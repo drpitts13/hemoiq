@@ -61,7 +61,7 @@ namespace HemoIQ.Services
                 if (donor) csv.WriteField(cell.DonorId ?? "");
                 if (rh) csv.WriteField(cell.RhPhenotype ?? "");
                 foreach (var ag in antigens)
-                    csv.WriteField(cell.GetTypedValue(ag) ?? cell.GetAntigen(ag));
+                    csv.WriteField(cell.GetTypedValue(ag) ?? AntigenConstants.AntigenNotTested); // untested is NT, never "-"
                 if (special) csv.WriteField(cell.SpecialTypes ?? "");
                 csv.NextRecord();
             }
@@ -213,7 +213,7 @@ namespace HemoIQ.Services
                     var normalized = NormalizeAntigen(raw);
                     if (normalized == null)
                     {
-                        result.Errors.Add($"Row {rowNum} cell {cellNumber}: invalid value '{raw}' for {ag} (use + or −).");
+                        result.Errors.Add($"Row {rowNum} cell {cellNumber}: invalid value '{raw}' for {ag} (use +, − or NT).");
                     }
                     else
                     {
@@ -227,7 +227,7 @@ namespace HemoIQ.Services
                     var normalized = NormalizeAntigen(raw);
                     if (normalized == null)
                     {
-                        result.Errors.Add($"Row {rowNum} cell {cellNumber}: invalid value '{raw}' for {ag} (use + or −).");
+                        result.Errors.Add($"Row {rowNum} cell {cellNumber}: invalid value '{raw}' for {ag} (use +, − or NT).");
                         imported.Antigens[ag] = "-";
                     }
                     else
@@ -253,6 +253,10 @@ namespace HemoIQ.Services
         {
             var v = raw.Trim();
             if (v.Length == 0) return "-";
+            // Not tested stays not tested (HemoIQ's own export writes NT; vendor sheets print "/"). It is never read
+            // as antigen-negative, which would let the cell rule out an antibody it was never typed for.
+            if (v.ToUpperInvariant() is "NT" or "N/T" or "N.T." or "ND" or "/" or "?")
+                return AntigenConstants.AntigenNotTested;
             if (v is "++" or "+/+" or "homo" or "HOMO" or "homozygous" or "Homozygous")
                 return AntigenConstants.AntigenHomozygous;
             if (v is "+" or "pos" or "POS" or "1" or "true" or "True") return "+";

@@ -150,6 +150,16 @@ namespace HemoIQ.Services.Vendors
         }
 
         /// <summary>
+        /// A PDF made by scanning or photocopying the paper antigram holds only a picture of the table. HemoIQ does not
+        /// read antigen results from pictures: a misread + or 0 would change which antibodies are ruled out.
+        /// </summary>
+        public const string ScannedPdfMessage =
+            "This PDF is a scanned image of an antigram: it contains no text, only a picture of the table, so HemoIQ " +
+            "cannot read the antigen results from it. HemoIQ does not guess results from images, because a misread + or 0 " +
+            "would change which antibodies are ruled out. Ask the vendor for the e-Antigram (text PDF or CSV), or type the " +
+            "antigram into a CSV with a Cell column and one column per antigen and use Import on the Panels tab.";
+
+        /// <summary>
         /// Explains why no antigen header was found. Barcode/QR sheets (such as Ortho
         /// Quick Antigram PDFs) and scanned pages hold the data in images, which cannot be read.
         /// </summary>
@@ -161,6 +171,8 @@ namespace HemoIQ.Services.Vendors
                 return "This PDF is an Ortho Quick Antigram barcode or QR-code sheet for scanning into Ortho's software. " +
                        "It lists lot numbers and expiry dates, but the antigen results are inside the barcode images and cannot be read. " +
                        "Import the e-Antigram PDF or CSV from your QuidelOrtho technical documents instead.";
+            if (string.IsNullOrWhiteSpace(text) && imageCount > 0)
+                return ScannedPdfMessage;
             if (imageCount >= 5)
                 return $"PDF does not contain a recognizable antigen header row. It contains {imageCount} images, so the antigen table " +
                        "may be a scanned image or barcodes rather than text, which HemoIQ cannot read. Use the vendor's text PDF, CSV, or XLSX.";

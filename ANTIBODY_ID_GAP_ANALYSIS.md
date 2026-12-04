@@ -9428,10 +9428,45 @@ copy without the source's typing in cells 12 to 22.
 **Tests:** `PanelCopyNumberingTests` (7).
 **Docs:** the panels help topic and USER_MANUAL.md.
 
+## Iteration 343: scanned Ortho antigram; NT through CSV export and import (user report)
+
+**Reported:** an Ortho Resolve Panel A antigram (lot VRA524) as a PDF,
+asking whether it can be imported.
+- **The PDF is a scan.** It holds one 3300×2550 JPEG and no text, so the
+  PDF reader finds no antigen header. The error said only "PDF does not
+  contain a recognizable antigen header row." A PDF with no text and at
+  least one image now gets `VendorAntigramParser.ScannedPdfMessage`. It
+  says the file is a picture, that HemoIQ does not read results from
+  pictures (no OCR: a misread + or 0 changes rule-outs), and what to do:
+  get the e-Antigram, or type the sheet into a CSV for **Import**.
+- **CSV export wrote untested antigens as "-".** `PanelCsvService.Export`
+  fell back to `GetAntigen`, which returns "-" for NT. A lot moved between
+  workstations through Export and Import came back with every untested
+  antigen typed negative, so those cells could rule out antibodies they
+  were never typed for. Export now writes NT.
+- **CSV import refused NT.** `NormalizeAntigen` accepted only +, -, ++
+  and blank, so even a correct NT failed to import. NT, N/T, N.T., ND, ?
+  and the vendor "/" mark now import as NT. The error for an invalid
+  value says "(use +, − or NT)".
+- **The user's sheet** was transcribed to a CSV outside the repository,
+  for import through **Panels → Import**. It comes in inactive for review
+  against the paper sheet. HemoIQ did not write it to the user's
+  database.
+
+**Tests:** `PanelCsvNotTestedTests` (11). They cover:
+- the NT marks;
+- the export and re-import round trip;
+- the error text;
+- the transcribed sheet importing inactive with its NT cells kept;
+- the scanned-PDF message.
+
+**Docs:** the panels help topic (Import, Download, Export) and
+USER_MANUAL.md.
+
 ## Likely next tick
 
 The improvement loop has stopped after five consecutive clean passes
-(Iterations 337–341). Iteration 342 fixed a user-reported issue with
-panel copy numbering. Start a new loop to resume.
+(Iterations 337–341). Iterations 342–343 fixed user-reported issues
+(panel copy numbering; scanned antigram PDFs and NT through CSV). Start a new loop to resume.
 
 Loop clean passes: 5/5
