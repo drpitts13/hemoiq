@@ -162,6 +162,7 @@
             <DataGrid x:Name="AntigenGrid"
                           ItemsSource="{Binding CellRows}"
                           AutoGenerateColumns="False"
+                          CanUserSortColumns="False"
                           IsReadOnly="True"
                           GridLinesVisibility="All"
                           HeadersVisibility="Column"

@@ -9403,9 +9403,35 @@ No new issue; the full suite passes.
 No new issue; the full suite passes. This is the fifth consecutive clean
 pass, so the loop stops: the branch is pushed and the installer rebuilt.
 
+## Iteration 342: panel copy numbering (user report)
+
+**Reported:** copying an 11-cell panel showed the cells as 4, 1, 8, 3,
+9 ... instead of 1 to 11. Copying with **Starting Cell #** 12 left the
+copy without the source's typing in cells 12 to 22.
+- **Numbering.** `CopyPanelCells` copied the source's cell numbers
+  unchanged and ignored the new panel's start cell, so a copy started at
+  12 kept cells 1 to 11 while the panel said 12 to 22. It now takes the
+  source cells in cell order and numbers them from the new start: source
+  cell 1 becomes 12, cell 2 becomes 13, and so on. Extra (warehouse)
+  antigens follow each cell.
+- **Cell count.** A copy whose **Number of Cells** differs from the
+  source is refused with `CopyCellCountMismatch`. `CopyPanel` checks
+  this before `AddPanel`, so no half-made panel is left behind.
+- **Autocontrol.** It is copied when both lots include one. If only the
+  new lot does, its AC row starts NT, as on a new panel.
+- **Grid order.** The antigen grid let a column-heading click sort the
+  rows. The sort stayed on the grid after the columns were rebuilt for
+  the next panel, so a fresh copy could show its cells by antigen value
+  (4, 1, 8, ...). `AntigenGrid` now has `CanUserSortColumns="False"`, so
+  the antigram always reads in cell order.
+
+**Tests:** `PanelCopyNumberingTests` (7).
+**Docs:** the panels help topic and USER_MANUAL.md.
+
 ## Likely next tick
 
 The improvement loop has stopped after five consecutive clean passes
-(Iterations 337–341). Start a new loop to resume.
+(Iterations 337–341). Iteration 342 fixed a user-reported issue with
+panel copy numbering. Start a new loop to resume.
 
 Loop clean passes: 5/5

@@ -552,6 +552,14 @@ namespace HemoIQ.ViewModels
             });
             dlg.Title = "Copy Panel — Edit Details";
             if (dlg.ShowDialog() != true) return;
+            // Every source cell is copied in order, renumbered from the new Start cell; the counts must match.
+            var sourceCount = _db.GetPanelCells(SelectedPanel.PanelId).Count(c => c.CellNumber != "AC");
+            if (sourceCount != dlg.NumCells)
+            {
+                MessageBox.Show(Data.DatabaseService.CopyCellCountMismatch(sourceCount, dlg.NumCells),
+                    "Panel not copied", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             if (!ConfirmLotNotDuplicate(dlg.Vendor, dlg.LotNumber, null)) return;
             // AddPanel creates placeholder cells; CopyPanelCells then replaces them with the real data.
             var sourceId = SelectedPanel.PanelId;

@@ -2539,17 +2539,45 @@ namespace HemoIQ.Data
             if (GetPanelUsage(targetPanelId) is { ProtectsHistory: true } used)
                 throw new InvalidOperationException(
                     $"Panel #{targetPanelId} holds test history ({used.Describe()}), so another lot's antigram cannot be copied over it.");
+            var target = GetPanel(targetPanelId)
+                ?? throw new InvalidOperationException($"Panel #{targetPanelId} no longer exists, so nothing was copied.");
+            // Source cells in cell order (1, 2, ... 10, 11), then the autocontrol. Cell i of the source becomes cell
+            // StartCell + i of the target, so a copy numbered from 12 holds the source's cell 1 as 12, cell 2 as 13.
+            var sourceCells = GetPanelCells(sourcePanelId);
+            var numbered = sourceCells.Where(c => c.CellNumber != "AC").ToList();
+            var sourceAc = sourceCells.FirstOrDefault(c => c.CellNumber == "AC");
+            if (numbered.Count != target.NumCells)
+                throw new InvalidOperationException(CopyCellCountMismatch(numbered.Count, target.NumCells));
             DeletePanelCellsCore(targetPanelId);
             var agCols = string.Join(", ", AntigenMapper.AllColumns);
-            using (var cmd = _conn.CreateCommand())
+            var mapping = new List<(int SourceId, string NewNumber)>();
+            for (int i = 0; i < numbered.Count; i++)
+                mapping.Add((numbered[i].Id, (target.StartCell + i).ToString()));
+            if (target.IncludeAc && sourceAc != null)
+                mapping.Add((sourceAc.Id, "AC"));
+            var newIds = new Dictionary<int, long>();
+            foreach (var (sourceId, newNumber) in mapping)
             {
-                cmd.CommandText = $@"
-                    INSERT INTO panel_cells (panel_id, cell_number, donor_id, rh_phenotype, special_types, {agCols})
-                    SELECT {targetPanelId}, cell_number, donor_id, rh_phenotype, special_types, {agCols}
-                    FROM panel_cells WHERE panel_id = $src";
-                cmd.Parameters.AddWithValue("$src", sourcePanelId);
-                cmd.ExecuteNonQuery();
+                using (var cmd = _conn.CreateCommand())
+                {
+                    cmd.CommandText = $@"
+                        INSERT INTO panel_cells (panel_id, cell_number, donor_id, rh_phenotype, special_types, {agCols})
+                        SELECT $tgt, $num, donor_id, rh_phenotype, special_types, {agCols}
+                        FROM panel_cells WHERE id = $srcCell";
+                    cmd.Parameters.AddWithValue("$tgt", targetPanelId);
+                    cmd.Parameters.AddWithValue("$num", newNumber);
+                    cmd.Parameters.AddWithValue("$srcCell", sourceId);
+                    cmd.ExecuteNonQuery();
+                }
+                using (var cmd = _conn.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT last_insert_rowid()";
+                    newIds[sourceId] = (long)(cmd.ExecuteScalar() ?? 0L);
+                }
             }
+            // The new lot has an autocontrol row but the source had none: add it untested, as a new panel does.
+            if (target.IncludeAc && sourceAc == null)
+                AddPanelCell(targetPanelId, "AC");
 
             using (var cmd = _conn.CreateCommand())
             {
@@ -2565,14 +2593,16 @@ namespace HemoIQ.Data
             using (var cmd = _conn.CreateCommand())
             {
                 cmd.CommandText = @"
-                    INSERT INTO panel_cell_extra_antigens (cell_id, antigen_name, value)
-                    SELECT t.id, x.antigen_name, x.value
-                    FROM panel_cell_extra_antigens x
-                    JOIN panel_cells s ON s.id = x.cell_id AND s.panel_id = $src
-                    JOIN panel_cells t ON t.panel_id = $tgt AND t.cell_number = s.cell_number";
-                cmd.Parameters.AddWithValue("$src", sourcePanelId);
-                cmd.Parameters.AddWithValue("$tgt", targetPanelId);
-                cmd.ExecuteNonQuery();
+                    INSERT OR REPLACE INTO panel_cell_extra_antigens (cell_id, antigen_name, value)
+                    SELECT $newCell, antigen_name, value FROM panel_cell_extra_antigens WHERE cell_id = $oldCell";
+                var newCell = cmd.Parameters.Add("$newCell", Microsoft.Data.Sqlite.SqliteType.Integer);
+                var oldCell = cmd.Parameters.Add("$oldCell", Microsoft.Data.Sqlite.SqliteType.Integer);
+                foreach (var (oldId, newId) in newIds)
+                {
+                    newCell.Value = newId;
+                    oldCell.Value = oldId;
+                    cmd.ExecuteNonQuery();
+                }
             }
 
             CopyPanelAntigenOrder(sourcePanelId, targetPanelId);
@@ -2590,6 +2620,11 @@ namespace HemoIQ.Data
                     cells = GetPanelCells(targetPanelId).Count,
                 }));
         }
+
+        /// <summary>Why a copy was refused when the new panel's cell count differs from the source's.</summary>
+        public static string CopyCellCountMismatch(int sourceCells, int targetCells) =>
+            $"The source panel has {sourceCells} cells but the new panel is set to {targetCells}. A copy takes every " +
+            $"cell in order, so set Number of cells to {sourceCells}. Nothing was copied.";
 
         // ── Panel antigen display order ───────────────────────────────────────
 
