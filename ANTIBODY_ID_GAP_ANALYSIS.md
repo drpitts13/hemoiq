@@ -9463,10 +9463,48 @@ asking whether it can be imported.
 **Docs:** the panels help topic (Import, Download, Export) and
 USER_MANUAL.md.
 
+## Iteration 344: live rule-outs on the Reactions headers across all panels (user request)
+
+**Requested:** show antibodies being ruled out in real time on the panels
+for a specimen. A rule-out on any panel should show in the column headers
+of every panel attached to the specimen.
+
+**Before:**
+- The header turned red only from **saved** reactions. It refreshed when
+  a run loaded and after Save & Analyze, so typing grades changed only the
+  row slashes.
+- The header count also skipped the analyzer's adsorbed-serum gate. An
+  R1R1-adsorbed aliquot could turn anti-C red even though analysis would
+  not rule it out.
+
+**Now:**
+- **One shared service.** `Services/LiveRuleouts.Compute` counts
+  nonreactive antigen-positive cells with the analyzer's rules: valid
+  negative and check cell, typed +, not destroyed by the cell treatment,
+  not removed by the serum treatment (`SerumRemovesAntibody`, now
+  internal), and dosage and required count per the Rules tab.
+- **Every panel run.** `ReactionsViewModel.RefreshRuledOutAntigens`
+  caches the saved evidence of every run on the specimen, on every
+  attached panel. `UpdateLiveRuleouts` puts the grades on screen
+  (`_rowsRunId`) in place of the current run's saved grades. It runs on
+  every grade edit, so a rule-out on any panel turns the header red on
+  every panel's grid as it happens.
+- **Header tooltip.** It names the panel, run and cell behind the
+  rule-out, marks unsaved cells, and gives "n of m required" while short.
+  It tells the user to confirm on the Analysis tab, which stays the
+  reviewed result.
+- **Hide ruled-out** now uses `HiddenRuledOutAntigens`, which comes from
+  saved grades only, so a column does not vanish while its grades are
+  being typed.
+
+**Tests:** `LiveRuleoutHeaderTests` (12).
+**Docs:** the reactions help topic and USER_MANUAL.md.
+
 ## Likely next tick
 
 The improvement loop has stopped after five consecutive clean passes
-(Iterations 337–341). Iterations 342–343 fixed user-reported issues
-(panel copy numbering; scanned antigram PDFs and NT through CSV). Start a new loop to resume.
+(Iterations 337–341). Iterations 342–344 handled user reports and requests
+(panel copy numbering; scanned antigram PDFs and NT through CSV; live
+rule-out headers across a specimen's panels). Start a new loop to resume.
 
 Loop clean passes: 5/5

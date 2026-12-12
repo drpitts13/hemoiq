@@ -17,7 +17,6 @@
                             <DataTrigger Binding="{Binding IsRuledOut}" Value="True">
                                 <Setter Property="Foreground" Value="#C62828"/>
                                 <Setter Property="FontWeight" Value="Bold"/>
-                                <Setter Property="ToolTip" Value="Ruled out for this specimen"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsDestroyed}" Value="True">
                                 <Setter Property="Foreground" Value="#9E9E9E"/>

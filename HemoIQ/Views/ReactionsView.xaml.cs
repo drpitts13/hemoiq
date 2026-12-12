@@ -20,7 +20,24 @@ namespace HemoIQ.Views
     {
         public string Antigen { get; }
         public string System { get; }
-        public string HeaderToolTip { get; }
+        private readonly string _baseToolTip;
+        private string _ruleoutNote = string.Empty;
+
+        /// <summary>The antigen's description, then which cells on which panels count toward ruling it out.</summary>
+        public string HeaderToolTip =>
+            string.IsNullOrEmpty(_ruleoutNote) ? _baseToolTip : _ruleoutNote + "\n\n" + _baseToolTip;
+
+        public string RuleoutNote
+        {
+            get => _ruleoutNote;
+            set
+            {
+                if (_ruleoutNote == value) return;
+                _ruleoutNote = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RuleoutNote)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HeaderToolTip)));
+            }
+        }
 
         private bool _isRuledOut;
         public bool IsRuledOut
@@ -40,7 +57,7 @@ namespace HemoIQ.Views
         {
             Antigen = antigen;
             System = Services.AntigramDisplay.SystemOf(antigen);
-            HeaderToolTip = $"{antigen} ({System}). With Show dosage: ++ homozygous, + heterozygous, +/? partner not typed.";
+            _baseToolTip = $"{antigen} ({System}). With Show dosage: ++ homozygous, + heterozygous, +/? partner not typed.";
         }
         public event PropertyChangedEventHandler? PropertyChanged;
     }
@@ -83,12 +100,13 @@ namespace HemoIQ.Views
 
         private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(ReactionsViewModel.RuledOutAntigens) ||
-                e.PropertyName == nameof(ReactionsViewModel.HideRuledOutAntigenColumns))
-            {
+            if (e.PropertyName == nameof(ReactionsViewModel.RuledOutNotes))
                 ApplyRuledOutToHeaders();
+            else if (e.PropertyName == nameof(ReactionsViewModel.RuledOutAntigens))
+                ApplyRuledOutToHeaders();
+            else if (e.PropertyName == nameof(ReactionsViewModel.HiddenRuledOutAntigens) ||
+                e.PropertyName == nameof(ReactionsViewModel.HideRuledOutAntigenColumns))
                 ApplyAntigenColumnVisibility();
-            }
             else if (e.PropertyName == nameof(ReactionsViewModel.DestroyedAntigens))
                 ApplyDestroyedToHeaders();
             else if (e.PropertyName == nameof(ReactionsViewModel.AntigenDisplayOrder) ||
@@ -107,7 +125,10 @@ namespace HemoIQ.Views
         {
             if (_vm == null) return;
             foreach (var (ag, header) in _antigenHeaders)
+            {
                 header.IsRuledOut = _vm.RuledOutAntigens.Contains(ag);
+                header.RuleoutNote = _vm.RuledOutNotes.TryGetValue(ag, out var note) ? note : string.Empty;
+            }
         }
 
         private void ApplyDestroyedToHeaders()
@@ -123,7 +144,7 @@ namespace HemoIQ.Views
             bool hide = _vm.HideRuledOutAntigenColumns;
             foreach (var (ag, col) in _antigenColumns)
             {
-                bool ruledOut = _vm.RuledOutAntigens.Contains(ag);
+                bool ruledOut = _vm.HiddenRuledOutAntigens.Contains(ag);
                 col.Visibility = hide && ruledOut ? Visibility.Collapsed : Visibility.Visible;
             }
         }

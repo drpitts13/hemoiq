@@ -424,9 +424,12 @@ namespace HemoIQ.ViewModels
                 || FilterSort == AntigramRowFilter.SortAntigenFirst)
                 ApplyVisibleRows();
             if (!_restoringDraft) WriteDraft();
-            if (_gradesDirty) return;
-            _gradesDirty = true;
-            OnPropertyChanged(nameof(HasUnsavedGrades));
+            if (!_gradesDirty)
+            {
+                _gradesDirty = true;
+                OnPropertyChanged(nameof(HasUnsavedGrades));
+            }
+            UpdateLiveRuleouts(); // the headers follow each grade as it is entered
         }
 
         private bool _restoringDraft;
@@ -562,6 +565,7 @@ namespace HemoIQ.ViewModels
             if (!_gradesDirty) return;
             _gradesDirty = false;
             OnPropertyChanged(nameof(HasUnsavedGrades));
+            UpdateLiveRuleouts(); // the header notes stop saying "unsaved"
         }
 
         public static bool NeedsDiscardPrompt(bool dirty, int? currentRunId, int? nextRunId) =>
@@ -810,56 +814,100 @@ namespace HemoIQ.ViewModels
             NonInterpretablePhases = new HashSet<string>(suppressedPhases);
         }
 
+        /// <summary>Saved evidence for every panel run on the specimen, reloaded when a run loads or is saved.</summary>
+        private readonly Dictionary<int, LiveRuleoutRun> _savedRuleoutRuns = new();
+        private List<Rule> _ruleoutRules = new();
+
+        /// <summary>The run whose cells are in <see cref="Rows"/>, so their on-screen grades replace its saved ones.</summary>
+        private int? _rowsRunId;
+
+        /// <summary>Per-antigen header tooltip: which cells on which panels ruled the antibody out.</summary>
+        private Dictionary<string, string> _ruledOutNotes = new(StringComparer.Ordinal);
+        public IReadOnlyDictionary<string, string> RuledOutNotes => _ruledOutNotes;
+
+        /// <summary>
+        /// Reloads the saved reactions of every panel run on the specimen, then recomputes the live rule-outs.
+        /// A nonreactive antigen-positive cell on any panel counts for the specimen, so a rule-out made on one panel
+        /// shows on the column headers of every panel attached to it.
+        /// </summary>
         public void RefreshRuledOutAntigens()
         {
-            if (SelectedSpecimen == null) { RuledOutAntigens = new(); return; }
-
-            var allReactions = _db.GetAllSpecimenReactions(SelectedSpecimen.AccessionNumber);
-            var rules = _db.GetAllRules();
-            var observed = new Dictionary<string, int>(StringComparer.Ordinal); // per antigen, case kept
-
-            var byRun = new Dictionary<int, List<Reaction>>();
-            foreach (var r in allReactions)
+            _savedRuleoutRuns.Clear();
+            if (SelectedSpecimen == null)
             {
-                if (!byRun.ContainsKey(r.RunId)) byRun[r.RunId] = new();
-                byRun[r.RunId].Add(r);
+                SetLiveRuleouts(new LiveRuleoutSummary());
+                return;
             }
 
-            foreach (var (runId, runRxns) in byRun)
+            _ruleoutRules = _db.GetAllRules();
+            var byRun = _db.GetAllSpecimenReactions(SelectedSpecimen.AccessionNumber)
+                .GroupBy(r => r.RunId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<Reaction>)g.ToList());
+            var runIds = byRun.Keys.ToList();
+            if (SelectedRun != null && !runIds.Contains(SelectedRun.RunId))
+                runIds.Add(SelectedRun.RunId);
+
+            var cellsByPanel = new Dictionary<int, List<PanelCell>>();
+            foreach (var runId in runIds)
             {
-                // We need the run's treatment to gate rule-outs
                 var run = _db.GetPanelRun(runId);
                 if (run == null) continue;
-                var ctx = CreateRunContext(run);
-
-                var cellDict = _db.GetPanelCells(run.PanelId).ToDictionary(c => c.CellNumber);
-                var antigens = AntigenConstants.GetAnalyzedAntigens(ctx.ExtraAntigens);
-                foreach (var rxn in runRxns)
-                {
-                    if (rxn.CellNumber == "AC" || !ctx.IsNegative(rxn)) continue;
-                    if (!cellDict.TryGetValue(rxn.CellNumber, out var cell)) continue;
-
-                    foreach (var ag in antigens)
-                    {
-                        if (!ctx.TypesAntigen(ag)) continue;
-                        if (cell.GetAntigen(ag) != "+") continue;
-                        if (!ctx.CanContributeRuleout(ag, cell)) continue;
-                        if (!CanRuleOutAntigen(ag, cell, rules)) continue;
-                        observed.TryGetValue(ag, out var count);
-                        observed[ag] = count + 1;
-                    }
-                }
+                if (!cellsByPanel.TryGetValue(run.PanelId, out var cells))
+                    cellsByPanel[run.PanelId] = cells = _db.GetPanelCells(run.PanelId);
+                var panelName = _db.GetPanel(run.PanelId)?.Name ?? $"Panel {run.PanelId}";
+                _savedRuleoutRuns[runId] = new LiveRuleoutRun(CreateRunContext(run), panelName, cells,
+                    byRun.TryGetValue(runId, out var rxns) ? rxns : Array.Empty<Reaction>());
             }
+            UpdateLiveRuleouts();
+        }
 
-            var labDefault = AppSettings.Current.DefaultMinRuleoutCount;
-            var result = new HashSet<string>();
-            foreach (var (ag, count) in observed)
+        /// <summary>
+        /// Recomputes the rule-outs from the cached saved evidence, with the grades now on screen in place of the
+        /// current run's saved grades. Called on every grade change, so the headers follow entry in real time.
+        /// </summary>
+        public void UpdateLiveRuleouts()
+        {
+            if (SelectedSpecimen == null) { SetLiveRuleouts(new LiveRuleoutSummary()); return; }
+            var runs = new List<LiveRuleoutRun>();
+            foreach (var (runId, saved) in _savedRuleoutRuns)
             {
-                var required = RuleoutPolicy.ResolveRequiredCount($"anti-{ag}", rules, labDefault);
-                if (count >= required)
-                    result.Add(ag);
+                if (runId == _rowsRunId && Rows.Count > 0)
+                {
+                    var onScreen = Rows.Select(r => LiveRuleouts.ToReaction(runId, r.CellNumber, r.IS, r.C37, r.AHG,
+                        r.CC, r.ExtraPhaseValues)).ToList();
+                    runs.Add(saved.WithReactions(onScreen, unsaved: _gradesDirty));
+                }
+                else
+                    runs.Add(saved);
             }
-            RuledOutAntigens = result;
+            SetLiveRuleouts(LiveRuleouts.Compute(runs, _ruleoutRules, AppSettings.Current.DefaultMinRuleoutCount));
+        }
+
+        private void SetLiveRuleouts(LiveRuleoutSummary summary)
+        {
+            var notes = summary.Cells.Keys.ToDictionary(ag => ag, summary.Describe, StringComparer.Ordinal);
+            var notesChanged = notes.Count != _ruledOutNotes.Count
+                || notes.Any(kv => !_ruledOutNotes.TryGetValue(kv.Key, out var old) || old != kv.Value);
+            if (notesChanged)
+            {
+                _ruledOutNotes = notes;
+                OnPropertyChanged(nameof(RuledOutNotes));
+            }
+            // Only a changed set redraws the headers; typing a grade that changes nothing leaves them alone.
+            if (!summary.RuledOut.SetEquals(RuledOutAntigens))
+                RuledOutAntigens = summary.RuledOut;
+            // Hide ruled-out follows saved grades only, so a column never vanishes while its grades are being typed.
+            if (!_gradesDirty && !summary.RuledOut.SetEquals(HiddenRuledOutAntigens))
+                HiddenRuledOutAntigens = new HashSet<string>(summary.RuledOut, StringComparer.Ordinal);
+        }
+
+        private HashSet<string> _hiddenRuledOutAntigens = new(StringComparer.Ordinal);
+
+        /// <summary>The columns Hide ruled-out removes: rule-outs from saved grades, never from grades still being typed.</summary>
+        public HashSet<string> HiddenRuledOutAntigens
+        {
+            get => _hiddenRuledOutAntigens;
+            private set => SetField(ref _hiddenRuledOutAntigens, value);
         }
 
         private static bool CanRuleOutAntigen(string antigen, PanelCell cell, List<Rule> rules)
@@ -937,6 +985,8 @@ namespace HemoIQ.ViewModels
             if (SelectedSpecimen == null || SelectedRun == null)
             {
                 Rows.Clear();
+                _rowsRunId = null;
+                RefreshRuledOutAntigens(); // a deleted last run must not leave its rule-outs on the headers
                 ResetCompareRows();
                 ApplyVisibleRows();
                 RefreshEntryProgress();
@@ -968,6 +1018,7 @@ namespace HemoIQ.ViewModels
                 reactions.TryGetValue(cell.CellNumber, out var rxn);
                 Rows.Add(new ReactionRow(cell, rxn, rules, ctx, OnGradeEdited));
             }
+            _rowsRunId = SelectedRun.RunId;
 
             OnPropertyChanged(nameof(GridExtraPhases)); // a stored phase no longer in Preferences gets its column back
             UpdateTreatmentBanner();
@@ -1293,6 +1344,7 @@ namespace HemoIQ.ViewModels
             MarkGradesClean();
             Drafts.Delete();
             Rows.Clear();
+            _rowsRunId = null;
             RefreshRuns();
             _main.SetStatus("Run deleted.");
         }

@@ -11,7 +11,7 @@ The Reactions tab is where you record IS, 37°C, AHG, and CC grades for each cel
 ## While you enter grades
 
 - **Compare** shows another run beside this one. Pick that run in the second list. Grade columns are named for the two runs. Rows that differ are highlighted, the Changed box is checked, and extra phases are included. The Changed box is display only.
-- **Hide ruled-out** hides antigen columns already ruled out for this specimen. The setting can also be turned on by default in Preferences.
+- **Hide ruled-out** hides antigen columns already ruled out for this specimen by saved grades. A rule-out from grades you have not saved yet turns the header red but does not hide the column until you save, so a column never disappears while you are entering its grades. The setting can also be turned on by default in Preferences.
 - **Show dosage** groups columns by blood-group system and marks homozygous ++, heterozygous +, or +/? when the antithetical antigen was not typed. This is display only. It does not change rule-out.
 - **Load Reactions** reloads grades from the database. If grades on screen are not saved, it first asks whether to discard them; **No** (the default) keeps them on screen.
 - **Ctrl+V** on a phase cell (IS, 37°C, AHG, CC or an extra phase) pastes grades copied from a spreadsheet, starting at the selected cell.
@@ -51,7 +51,7 @@ A blue banner names the cell or serum treatment when the run is not an ordinary 
 
 ## The grid
 
-Antigen columns come from the panel. A column that is NT on every cell is hidden. A typed minus stays. Red header text means that antibody is ruled out for this specimen. A strikethrough header means the antigen is destroyed by the cell treatment, so that column cannot support a rule-out on this run.
+Antigen columns come from the panel. A column that is NT on every cell is hidden. A typed minus stays. Red header text means that antibody is ruled out for this specimen. The headers update as you enter each grade, before you save. They count nonreactive antigen-positive cells on every panel and run attached to the specimen, so a rule-out on one panel shows in red on the headers of all of them. Each header's tooltip lists the panel, run and cell behind its rule-out, marking cells whose grades are not saved yet. It also says how many cells count so far when fewer than the required number do. The count follows the same rules as analysis: a valid negative (check cell reacted), an antigen typed + on the cell and not destroyed by the cell treatment, an antibody not adsorbed out of that serum, and the dosage and required-cell settings on the Rules tab. The headers are a live preview; the Analysis tab, run on saved grades, is the result to review and confirm. A strikethrough header means the antigen is destroyed by the cell treatment, so that column cannot support a rule-out on this run.
 
 Row colors: blue when no grades have been entered, green when the row contributed to a rule-out. Phase cells use yellow for w+ or 1+, orange for 2+, red for 3+, 4+, or hemolysis, and purple for mixed field. A pink CC cell is invalid when AHG is 0.
 

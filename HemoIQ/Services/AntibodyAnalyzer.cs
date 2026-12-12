@@ -568,7 +568,7 @@ namespace HemoIQ.Services
             return result;
         }
 
-        private static bool SerumRemovesAntibody(RunContext ctx, string antibody) =>
+        internal static bool SerumRemovesAntibody(RunContext ctx, string antibody) =>
             ctx.AutoAdsorptionCaution != null ||
             ctx.AbsorbedAntibodies.Any(a => RuleoutPolicy.SameAntibody(a, antibody));
 
