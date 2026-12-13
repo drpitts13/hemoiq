@@ -9500,11 +9500,68 @@ of every panel attached to the specimen.
 **Tests:** `LiveRuleoutHeaderTests` (12).
 **Docs:** the reactions help topic and USER_MANUAL.md.
 
+## Iteration 345: called dosing antibody withholds its antigen-positive cells (user request)
+
+**Requested:** many blood banks do not let a nonreactive cell carrying the
+antigen of a called dosing antibody rule out other antibodies. Example:
+anti-M called, M+N+ cells nonreactive. Add a setting that allows this or
+not, and test the rules thoroughly.
+
+**Implemented:**
+- **Setting.** `LabSettings.CalledDosingCellsRuleOutOthers` is shown in
+  Preferences as *Cells carrying a called dosing antibody's antigen may
+  rule out others*. The default is **not allowed**; the user chose it as
+  the conservative option.
+  - It is in `ClinicalSnapshot`, so changing it marks unconfirmed
+    analyses stale. Older snapshots without the key are not marked stale.
+  - It is in the Preferences export and import, and in `AnalysisRuleTrace`
+    (Serialize and Explain). The engine version is now 3.
+- **Dosing antigens.** `AntigenConstants.DosageAntigens`: C, c, E, e, Jka,
+  Jkb, Fya, Fyb, M, N, S, s (case-sensitive).
+- **Called.** A suspect meeting the identification rule whose antigen is
+  a dosing antigen (`CalledDosingRule.CalledAntigens`).
+- **Withheld.** `CalledDosingRule.WithheldBy` withholds a nonreactive cell
+  that carries a called antigen when all of these hold:
+  - the run types the antigen;
+  - the cell treatment does not destroy it;
+  - the called antibody was not adsorbed out of that serum.
+
+  The cell is never withheld from the called antibody itself; the Rules
+  tab's heterozygous setting governs that.
+- **Analyzer.** `AntibodyAnalyzer` repeats rule-outs and suspects until
+  the called set stops growing (withholding only removes rule-outs; at
+  most 6 passes). `CalculateRuleouts` adds one gated rule-out per
+  (antibody, called antigen), listing the cells and the reason.
+  `GetDetailedRuleouts` leaves those cells out. The result has
+  `CalledDosingAntibodies`.
+- **Live headers.** The Reactions headers withhold the same cells. The
+  called set comes from an analysis of the saved grades that stores
+  nothing, and the tooltip lists "Not counted" cells.
+
+**Tests:** `CalledDosingRuleoutTests` (51). They cover:
+- the full anti-M example in both modes;
+- gated reasons;
+- Rules-tab count and heterozygous interplay;
+- the called antibody never being withheld from itself;
+- every dosing and non-dosing antigen;
+- case sensitivity;
+- identification-rule gating;
+- two called antibodies;
+- the ficin, adsorption and untyped exceptions;
+- live headers;
+- snapshot and stale marking;
+- the rule trace;
+- Preferences export, import and dialog.
+
+**Docs:** the preferences, analysis-special and analysis-ruled-out help
+topics, and USER_MANUAL.md.
+
 ## Likely next tick
 
 The improvement loop has stopped after five consecutive clean passes
-(Iterations 337–341). Iterations 342–344 handled user reports and requests
+(Iterations 337–341). Iterations 342–345 handled user reports and requests
 (panel copy numbering; scanned antigram PDFs and NT through CSV; live
-rule-out headers across a specimen's panels). Start a new loop to resume.
+rule-out headers across a specimen's panels; called dosing antibody
+rule-out setting). Start a new loop to resume.
 
 Loop clean passes: 5/5

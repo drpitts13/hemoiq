@@ -13,7 +13,7 @@ namespace HemoIQ.Services
     /// </summary>
     public static class AnalysisRuleTrace
     {
-        public const string EngineVersion = "2";
+        public const string EngineVersion = "3";
 
         public static string Serialize(IEnumerable<Rule> rules, LabSettings settings)
         {
@@ -21,6 +21,7 @@ namespace HemoIQ.Services
             {
                 RuleEngineVersion = EngineVersion,
                 settings.DefaultMinRuleoutCount,
+                settings.CalledDosingCellsRuleOutOthers,
                 settings.AcsRuleoutCount,
                 AcsAntigens = settings.AcsAntigenList(),
                 settings.IdentificationCellCount,
@@ -57,6 +58,9 @@ namespace HemoIQ.Services
                 .Append(settings.SeparationCellCount > 0
                     ? $"; multiple-antibody separation suggests {settings.SeparationCellCount} isolated reactive cell(s) per co-identified antibody"
                     : "; multiple-antibody separation check is off")
+                .Append(settings.CalledDosingCellsRuleOutOthers
+                    ? "; nonreactive cells carrying a called dosing antibody's antigen may rule out other antibodies"
+                    : "; nonreactive cells carrying a called dosing antibody's antigen do not rule out other antibodies")
                 .Append('.');
             if (list.Count == 0)
             {

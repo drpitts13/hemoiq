@@ -158,6 +158,15 @@ namespace HemoIQ.Models
         private static readonly HashSet<string> WarehouseSet =
             new(WarehouseAntigens, System.StringComparer.Ordinal);
 
+        /// <summary>
+        /// Antigens whose antibodies commonly show dosage (react more strongly with homozygous cells): Rh C, c, E
+        /// and e; Kidd; Duffy; and MNS. Case-sensitive: C and c are different antigens.
+        /// </summary>
+        public static readonly IReadOnlySet<string> DosageAntigens = new HashSet<string>(System.StringComparer.Ordinal)
+        {
+            "C", "c", "E", "e", "Jka", "Jkb", "Fya", "Fyb", "M", "N", "S", "s",
+        };
+
         public static readonly IReadOnlyDictionary<string, string> AntitheticalPairs =
             BuildAntitheticalPairs();
 

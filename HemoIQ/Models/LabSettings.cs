@@ -63,6 +63,12 @@ namespace HemoIQ.Models
         /// 1 preserves historical behavior.
         /// </summary>
         public int DefaultMinRuleoutCount { get; set; } = 1;
+        /// <summary>
+        /// Whether a nonreactive cell carrying the antigen of a called dosing antibody (Rh C, c, E, e; Kidd; Duffy;
+        /// MNS), such as an M+N+ cell with anti-M called, may rule out other antibodies. False, the default, withholds
+        /// those cells, as many blood banks require: the negative reaction may reflect weak heterozygous expression.
+        /// </summary>
+        public bool CalledDosingCellsRuleOutOthers { get; set; }
         public string DefaultSpecimenType { get; set; } = "serum";
         public bool ShowInactiveByDefault { get; set; }
         public bool HideRuledOutAntigenColumns { get; set; }
@@ -291,6 +297,7 @@ namespace HemoIQ.Models
             AcsRuleoutCount,
             AcsAdditionalAntigens,
             DefaultMinRuleoutCount,
+            CalledDosingCellsRuleOutOthers,
             SeparationCellCount,
             ExtraPhases,
             RecentTransfusionWindowDays,

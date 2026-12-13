@@ -43,10 +43,19 @@ namespace HemoIQ.Services
 
         public Dictionary<string, int> Required { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>Nonreactive cells not counted because they carry a called dosing antibody's antigen.</summary>
+        public Dictionary<string, List<(LiveRuleoutCell Cell, string CalledAntigen)>> Withheld { get; } =
+            new(StringComparer.Ordinal);
+
         /// <summary>Header tooltip: which cells ruled the antibody out, on which panel, and that this is a preview.</summary>
         public string Describe(string antigen)
         {
-            if (!Cells.TryGetValue(antigen, out var cells) || cells.Count == 0) return string.Empty;
+            var withheld = Withheld.TryGetValue(antigen, out var w) && w.Count > 0
+                ? "\nNot counted (a called dosing antibody's antigen is on the cell): " + string.Join("; ",
+                    w.Select(x => $"{x.Cell.PanelName}, {x.Cell.RunLabel}, cell {x.Cell.CellNumber} ({x.CalledAntigen}+, anti-{x.CalledAntigen} called)"))
+                : "";
+            if (!Cells.TryGetValue(antigen, out var cells) || cells.Count == 0)
+                return withheld.Length == 0 ? string.Empty : $"anti-{antigen}: no counting cells so far." + withheld;
             var required = Required.TryGetValue(antigen, out var r) ? r : 1;
             var head = RuledOut.Contains(antigen)
                 ? $"anti-{antigen} ruled out for this specimen: {cells.Count} nonreactive {antigen}+ cell(s), {required} required."
@@ -56,7 +65,7 @@ namespace HemoIQ.Services
             var tail = cells.Any(c => c.Unsaved)
                 ? "Includes grades not saved yet. Save, then confirm on the Analysis tab."
                 : "Confirm on the Analysis tab.";
-            return head + "\n" + string.Join("\n", lines) + "\n" + tail;
+            return head + "\n" + string.Join("\n", lines) + withheld + "\n" + tail;
         }
     }
 
@@ -70,8 +79,9 @@ namespace HemoIQ.Services
     public static class LiveRuleouts
     {
         public static LiveRuleoutSummary Compute(IEnumerable<LiveRuleoutRun> runs, IReadOnlyList<Rule> rules,
-            int labDefaultRequired)
+            int labDefaultRequired, IReadOnlyCollection<string>? calledDosingAntigens = null)
         {
+            calledDosingAntigens ??= Array.Empty<string>();
             var summary = new LiveRuleoutSummary();
             foreach (var run in runs)
             {
@@ -86,6 +96,13 @@ namespace HemoIQ.Services
                         if (!ctx.TypesAntigen(ag) || cell.GetAntigen(ag) != "+") continue;
                         if (AntibodyAnalyzer.SerumRemovesAntibody(ctx, $"anti-{ag}")) continue;
                         if (!ctx.CanContributeRuleout(ag, cell)) continue;
+                        if (CalledDosingRule.WithheldBy(ctx, cell, ag, calledDosingAntigens) is string calledBy)
+                        {
+                            if (!summary.Withheld.TryGetValue(ag, out var held))
+                                summary.Withheld[ag] = held = new List<(LiveRuleoutCell, string)>();
+                            held.Add((new LiveRuleoutCell(run.PanelName, ctx.Run.DisplayLabel, rxn.CellNumber, run.Unsaved), calledBy));
+                            continue;
+                        }
                         if (!DosageAllows(ag, cell, rules)) continue;
                         if (!summary.Cells.TryGetValue(ag, out var list))
                             summary.Cells[ag] = list = new List<LiveRuleoutCell>();

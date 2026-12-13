@@ -818,6 +818,9 @@ namespace HemoIQ.ViewModels
         private readonly Dictionary<int, LiveRuleoutRun> _savedRuleoutRuns = new();
         private List<Rule> _ruleoutRules = new();
 
+        /// <summary>Called dosing antibodies' antigens from the saved grades' analysis; their cells are withheld.</summary>
+        private List<string> _calledDosingAntigens = new();
+
         /// <summary>The run whose cells are in <see cref="Rows"/>, so their on-screen grades replace its saved ones.</summary>
         private int? _rowsRunId;
 
@@ -858,6 +861,7 @@ namespace HemoIQ.ViewModels
                 _savedRuleoutRuns[runId] = new LiveRuleoutRun(CreateRunContext(run), panelName, cells,
                     byRun.TryGetValue(runId, out var rxns) ? rxns : Array.Empty<Reaction>());
             }
+            _calledDosingAntigens = CalledDosingAntigens(SelectedSpecimen.AccessionNumber, byRun.Count > 0);
             UpdateLiveRuleouts();
         }
 
@@ -880,7 +884,28 @@ namespace HemoIQ.ViewModels
                 else
                     runs.Add(saved);
             }
-            SetLiveRuleouts(LiveRuleouts.Compute(runs, _ruleoutRules, AppSettings.Current.DefaultMinRuleoutCount));
+            SetLiveRuleouts(LiveRuleouts.Compute(runs, _ruleoutRules, AppSettings.Current.DefaultMinRuleoutCount,
+                _calledDosingAntigens));
+        }
+
+        /// <summary>
+        /// The dosing antibodies analysis calls from the saved grades (nothing is stored), so the headers withhold the
+        /// same cells the Analysis tab will. Empty when the lab lets those cells rule out others.
+        /// </summary>
+        private List<string> CalledDosingAntigens(string accession, bool hasSavedGrades)
+        {
+            if (!hasSavedGrades || AppSettings.Current.CalledDosingCellsRuleOutOthers) return new List<string>();
+            try
+            {
+                return _analyzer.AnalyzeSpecimen(accession, updateDb: false).CalledDosingAntibodies
+                    .Select(ab => ab.StartsWith("anti-", StringComparison.Ordinal) ? ab[5..] : ab)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error($"Live rule-outs: could not find the called dosing antibodies for {accession}.", ex);
+                return new List<string>();
+            }
         }
 
         private void SetLiveRuleouts(LiveRuleoutSummary summary)

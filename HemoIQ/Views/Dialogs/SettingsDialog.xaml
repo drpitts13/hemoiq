@@ -99,7 +99,12 @@
 
             <Label Content="Default rule-outs:" Grid.Row="10" VerticalAlignment="Center"
                    ToolTip="Minimum qualifying antigen-positive nonreactive cells required to rule out an antibody when no per-antibody rule exists (1–5). A rule on the Rules tab overrides this for that antibody."/>
-            <TextBox x:Name="DefaultRuleoutBox" Grid.Row="10" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <StackPanel Grid.Row="10" Grid.Column="1" Margin="0,2">
+                <TextBox x:Name="DefaultRuleoutBox"/>
+                <CheckBox x:Name="CalledDosingRuleOutCheck" Margin="0,4,0,0"
+                          Content="Cells carrying a called dosing antibody's antigen may rule out others"
+                          ToolTip="When an antibody that can show dosage (Rh C, c, E, e; Kidd; Duffy; MNS) meets the identification rule, a nonreactive cell carrying its antigen (for example an M+N+ cell with anti-M) may be negative only because of weak heterozygous expression. Unticked (the default), such cells are not used to rule out other antibodies, and the Analysis tab lists them under gated rule-outs. Ticked, they rule out as usual."/>
+            </StackPanel>
 
             <Label Content="Default specimen type:" Grid.Row="11" VerticalAlignment="Center"/>
             <ComboBox x:Name="DefaultTypeBox" Grid.Row="11" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>

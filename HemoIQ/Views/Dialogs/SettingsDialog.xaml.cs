@@ -44,6 +44,7 @@ namespace HemoIQ.Views.Dialogs
             AcsAntigensBox.Text = s.AcsAdditionalAntigens;
             SeparationBox.Text = s.SeparationCellCount.ToString();
             DefaultRuleoutBox.Text = s.DefaultMinRuleoutCount.ToString();
+            CalledDosingRuleOutCheck.IsChecked = s.CalledDosingCellsRuleOutOthers;
             DefaultTypeBox.ItemsSource = AntigenConstants.SpecimenTypes;
             DefaultTypeBox.SelectedItem = s.DefaultSpecimenType;
             if (DefaultTypeBox.SelectedItem == null) DefaultTypeBox.SelectedIndex = 0;
@@ -287,6 +288,7 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.AcsAdditionalAntigens = acsAdditions;
             AppSettings.Current.SeparationCellCount = separationCount;
             AppSettings.Current.DefaultMinRuleoutCount = defaultRuleouts;
+            AppSettings.Current.CalledDosingCellsRuleOutOthers = CalledDosingRuleOutCheck.IsChecked == true;
             AppSettings.Current.DefaultSpecimenType = DefaultTypeBox.SelectedItem?.ToString() ?? "serum";
             AppSettings.Current.DefaultSpecimenDatingDays = datingDays;
             AppSettings.Current.ExpirationWarningDays = days;

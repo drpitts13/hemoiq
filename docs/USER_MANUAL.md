@@ -765,7 +765,7 @@ Select a row. The lower grid lists the cells that counted toward that rule-out, 
 - **Explain** lists the same cells, each marked "not counted: heterozygous" or "not counted: zygosity unknown", and gives such an antibody the status **Not ruled out (dosage)**.
 - **Selected Cells** recommends untested inventory cells that are homozygous for that antigen, for example "It is homozygous Jka+ Jkb- and, if nonreactive, would count toward ruling out anti-Jka (0 of 1 so far)". Cells carrying the antigen of a suspected antibody are skipped, because they are expected to react.
 
-Antigen-positive cells that reacted do not rule the antibody out. w+, mixed field, and hemolysis are reactive, so they do not count as rule-outs. Cells whose antigen was destroyed by ficin, papain, or DTT are listed on **Special Panels** as gated rule-outs instead of counting here.
+Antigen-positive cells that reacted do not rule the antibody out. w+, mixed field, and hemolysis are reactive, so they do not count as rule-outs. Cells whose antigen was destroyed by ficin, papain, or DTT are listed on **Special Panels** as gated rule-outs instead of counting here. So are cells withheld because they carry the antigen of a called dosing antibody, such as M+N+ cells while anti-M is called, unless Preferences lets them rule out others.
 
 The specimen detail pane on the Specimens tab repeats the ruled-out list as a summary. This tab is the one that shows the cells behind each count.
 
@@ -845,6 +845,8 @@ Enzyme and DTT runs are compared only with an untreated run on the same panel. T
 ## Gated rule-outs
 
 These rule-outs were suppressed because the antigen is destroyed by the cell treatment on that run. A ficin-treated or papain-treated panel cannot rule out an antibody to an enzyme-destroyed antigen. A DTT-treated panel cannot rule out an antibody to a DTT-destroyed antigen, including Kell-system antigens that DTT denatures. Lewis antigens (Lea, Leb) are not destroyed by ficin or papain; anti-Lea and anti-Leb usually react more strongly with enzyme-treated cells, so those cells can rule them out and a pattern that disappears on enzyme-treated cells does not point to Lewis. Indian antigens (Inb) are destroyed by ficin, papain and DTT, so none of those panels can rule out anti-Inb.
+
+A rule-out is also withheld when the lab does not let cells carrying a called dosing antibody's antigen rule out others (Preferences). For example, with anti-M called, a nonreactive M+N+ cell does not rule out anti-K. The **Treatment** column then reads, for example, *anti-M called (dosage)*, and the reason lists the cells.
 
 **Antibody**, **Treatment**, and **Reason** name what was withheld and why. Those cells still appear on the reaction grid with a strikethrough antigen header. They do not add to the rule-out count on the Ruled Out tab.
 
@@ -1228,6 +1230,7 @@ On a small screen the settings scroll; **Save**, **Cancel** and the other button
   - Names are case-sensitive and must be known antigens; an unknown name is refused when you save.
   - The analysis report lists the antibodies evaluated, the rule trace records the list, and changing it marks open analyses as stale.
 - **Default rule-outs** is the minimum number of qualifying antigen-positive nonreactive cells required to rule out an antibody when no custom rule exists. The range is 1 to 5. A rule on the Rules tab overrides this for that antibody.
+- **Cells carrying a called dosing antibody's antigen may rule out others** is unticked by default. Some antibodies can show dosage: those to Rh C, c, E and e, Kidd, Duffy and MNS antigens. When one is *called* (it meets the identification rule, for example 3 + 3), a nonreactive cell carrying its antigen may be negative only because the antigen is weakly expressed, as when anti-M reacts with M+N− cells but not M+N+ cells. Unticked, analysis does not use such a cell to rule out *other* antibodies, as many blood banks require. The **Special Panels** tab lists each antibody affected, with the cells and the reason, under gated rule-outs, and the Reactions headers count the same way. Ticked, those cells rule out as usual. A cell is never withheld from the called antibody itself; the Rules tab's heterozygous setting governs that. A cell is not withheld when the run's cell treatment destroys the called antigen (ficin and M, for example) or the run's serum had the called antibody adsorbed out, because those explain the negative reaction.
 
 ## Specimens and the database
 
@@ -1250,7 +1253,7 @@ On a small screen the settings scroll; **Save**, **Cancel** and the other button
 - **RT**, **PEG**, **Gel**, and **Solid** are suggested columns. Gel, Solid, and PEG count as IAT-like evidence. You can also type custom names.
 - **Titer grid (Dil1–Dil128)** adds serial-dilution columns. The last reactive tube is the titer endpoint. Dilution grades are not IAT, and they do not rule out or identify an antibody.
 
-Changes apply to the next analysis and to new specimens. They do not rewrite identifications you have already confirmed. Saving a new score threshold, ID cell rule, ACS rule-out count or antigens, default rule-out count, separation count, extra-phase list, recent-transfusion window, specimen dating days, dating look-back or RhIG passive window marks each unconfirmed analysis stale until you run analysis again, and the status line after **Save** says so. A save that changes only display or specimen-default settings says *Preferences saved.* alone. When the database is near its size limit, the warning stays on the same status line. Each such change is recorded in the audit log with the old and new values, whether made here or by importing Preferences. The lab name, department, facility letterhead, and specimen defaults do not.
+Changes apply to the next analysis and to new specimens. They do not rewrite identifications you have already confirmed. Saving a new score threshold, ID cell rule, ACS rule-out count or antigens, default rule-out count, the called dosing antibody setting, separation count, extra-phase list, recent-transfusion window, specimen dating days, dating look-back or RhIG passive window marks each unconfirmed analysis stale until you run analysis again, and the status line after **Save** says so. A save that changes only display or specimen-default settings says *Preferences saved.* alone. When the database is near its size limit, the warning stays on the same status line. Each such change is recorded in the audit log with the old and new values, whether made here or by importing Preferences. The lab name, department, facility letterhead, and specimen defaults do not.
 
 ## Users and roles
 
@@ -1283,7 +1286,7 @@ When users are registered, the initials entered for a supervisor review must be 
 - lab name and department;
 - facility name, address and contact information;
 - probability threshold;
-- identification, ACS, separation and default rule-out counts, and the ACS antigens added;
+- identification, ACS, separation and default rule-out counts, the ACS antigens added, and whether cells carrying a called dosing antibody's antigen may rule out others;
 - default specimen type;
 - expiration warning, specimen dating, transfusion window, dating look-back and RhIG window;
 - supervisor review and turnaround threshold;

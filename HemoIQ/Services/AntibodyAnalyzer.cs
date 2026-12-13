@@ -21,6 +21,9 @@ namespace HemoIQ.Services
 
         public AntibodyAnalyzer(DatabaseService db) => _db = db;
 
+        /// <summary>Antigens of the called dosing antibodies withholding cells in the analysis being computed.</summary>
+        private List<string> _calledDosing = new();
+
         // ── Public entry point ────────────────────────────────────────────────
 
         public AnalysisResult AnalyzeSpecimen(string specimenId, bool updateDb = true)
@@ -37,15 +40,36 @@ namespace HemoIQ.Services
             var rules = _db.GetAllRules();
             var scoreExclusions = new HashSet<string>(StringComparer.Ordinal);
             MarkPanreactiveUntreatedBesideAdsorption(byRun, contexts, scoreExclusions);
-            var observedRuleouts = CalculateRuleouts(byRun, contexts, antigens, rules, out var gatedRuleouts);
-            var detailedRuleouts = GetDetailedRuleouts(byRun, contexts, antigens, rules, out var dosageExcluded);
-            var evaluations = BuildRuleoutEvaluations(
-                observedRuleouts, detailedRuleouts, dosageExcluded, rules, byRun, contexts, antigens, scoreExclusions);
-            var ruledOut = evaluations
-                .Where(e => e.MeetsCriteria)
-                .ToDictionary(e => e.Antibody, e => e.ObservedCount);
-            var (suspected, suspectedStats, allScores) = CalculateProbabilities(
-                byRun, contexts, antigens, ruledOut, scoreExclusions);
+            // A called dosing antibody (for example anti-M meeting 3 + 3) can withhold its antigen-positive
+            // nonreactive cells from ruling out other antibodies (lab setting). Withholding only removes rule-outs,
+            // which can only add suspects, so the called set grows until it settles.
+            _calledDosing = new List<string>();
+            Dictionary<string, int> observedRuleouts;
+            List<GatedRuleout> gatedRuleouts;
+            Dictionary<string, List<RuleoutDetail>> detailedRuleouts;
+            List<RuleoutEvaluation> evaluations;
+            Dictionary<string, int> ruledOut;
+            Dictionary<string, double> suspected;
+            Dictionary<string, SuspectedStatistics> suspectedStats;
+            Dictionary<string, double> allScores;
+            for (var pass = 0; ; pass++)
+            {
+                observedRuleouts = CalculateRuleouts(byRun, contexts, antigens, rules, out gatedRuleouts);
+                detailedRuleouts = GetDetailedRuleouts(byRun, contexts, antigens, rules, out var dosageExcluded);
+                evaluations = BuildRuleoutEvaluations(
+                    observedRuleouts, detailedRuleouts, dosageExcluded, rules, byRun, contexts, antigens, scoreExclusions);
+                ruledOut = evaluations
+                    .Where(e => e.MeetsCriteria)
+                    .ToDictionary(e => e.Antibody, e => e.ObservedCount);
+                (suspected, suspectedStats, allScores) = CalculateProbabilities(
+                    byRun, contexts, antigens, ruledOut, scoreExclusions);
+                var grown = _calledDosing
+                    .Union(CalledDosingRule.CalledAntigens(suspectedStats, AppSettings.Current), StringComparer.Ordinal)
+                    .OrderBy(ag => ag, StringComparer.Ordinal)
+                    .ToList();
+                if (grown.Count == _calledDosing.Count || pass >= 5) break;
+                _calledDosing = grown;
+            }
             var patterns = PatternMatching(byRun, contexts, antigens, ruledOut, scoreExclusions);
             var suspectedEvidence = GetSuspectedAntibodyEvidence(
                 byRun, contexts, suspected, scoreExclusions);
@@ -87,6 +111,7 @@ namespace HemoIQ.Services
                 PhraseProbabilities = phaseProbabilities,
                 DosageEffects = dosageEffects,
                 GatedRuleouts = gatedRuleouts,
+                CalledDosingAntibodies = _calledDosing.Select(ag => $"anti-{ag}").ToList(),
                 TreatmentInferences = inferences,
                 Acs = EvaluateAcs(observedRuleouts, allScores),
                 RuleEngineVersion = AnalysisRuleTrace.EngineVersion,
@@ -420,6 +445,7 @@ namespace HemoIQ.Services
             var ruledOut = new Dictionary<string, int>();
             gatedRuleouts = new List<GatedRuleout>();
             var gatedSeen = new HashSet<string>(); // prevent duplicate gate messages
+            var dosingGates = new Dictionary<string, (GatedRuleout Gate, List<string> Cells)>(StringComparer.Ordinal);
 
             foreach (var (runId, runReactions) in byRun)
             {
@@ -492,6 +518,25 @@ namespace HemoIQ.Services
                             continue;
                         }
 
+                        if (CalledDosingRule.WithheldBy(ctx, cell, ag, _calledDosing) is string calledBy)
+                        {
+                            var gateKey = $"{antibody}|dosing|{calledBy}";
+                            if (!dosingGates.TryGetValue(gateKey, out var gate))
+                            {
+                                gate = (new GatedRuleout
+                                {
+                                    Antibody = antibody,
+                                    Antigen = ag,
+                                    CellTreatmentLabel = $"anti-{calledBy} called (dosage)",
+                                }, new List<string>());
+                                dosingGates[gateKey] = gate;
+                                gatedRuleouts.Add(gate.Gate);
+                            }
+                            gate.Cells.Add($"{rxn.CellNumber} ({ctx.Run.DisplayLabel})");
+                            gate.Gate.Reason = CalledDosingRule.Reason(ag, calledBy, gate.Cells);
+                            continue;
+                        }
+
                         if (CanRuleOut(ag, cell, rules))
                         {
                             ruledOut.TryGetValue(antibody, out var cnt);
@@ -535,6 +580,7 @@ namespace HemoIQ.Services
                         var antibodyForSerum = $"anti-{ag}";
                         if (SerumRemovesAntibody(ctx, antibodyForSerum)) continue;
                         if (!ctx.CanContributeRuleout(ag, cell)) continue;
+                        if (CalledDosingRule.WithheldBy(ctx, cell, ag, _calledDosing) != null) continue;
                         var target = CanRuleOut(ag, cell, rules) ? result : dosageExcluded;
 
                         var antibody = $"anti-{ag}";

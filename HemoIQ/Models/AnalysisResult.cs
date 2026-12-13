@@ -45,6 +45,12 @@ namespace HemoIQ.Models
         public List<GatedRuleout> GatedRuleouts { get; set; } = new();
 
         /// <summary>
+        /// Called dosing antibodies (meeting the identification rule) whose antigen-positive nonreactive cells were
+        /// withheld from ruling out other antibodies. Empty when the lab setting allows those cells to rule out.
+        /// </summary>
+        public List<string> CalledDosingAntibodies { get; set; } = new();
+
+        /// <summary>
         /// Clinical inferences drawn by comparing treated vs untreated runs,
         /// e.g. "Reactivity lost on ficin cells → Fya system suspect".
         /// </summary>

@@ -95,6 +95,8 @@ namespace HemoIQ.Services
             }, v => AntigenConstants.TryParseAcsAdditions(v, out _, out var problem) ? null : problem),
             Int("separationCellCount", 0, 5, s => s.SeparationCellCount, (s, v) => s.SeparationCellCount = v),
             Int("defaultMinRuleoutCount", 1, 5, s => s.DefaultMinRuleoutCount, (s, v) => s.DefaultMinRuleoutCount = v),
+            Bool("calledDosingCellsRuleOutOthers", s => s.CalledDosingCellsRuleOutOthers,
+                (s, v) => s.CalledDosingCellsRuleOutOthers = v),
             Text("defaultSpecimenType", 40,s => s.DefaultSpecimenType, (s, v) => s.DefaultSpecimenType = v,
                 v => v is "serum" or "plasma" or "eluate" ? null : "must be serum, plasma or eluate"),
             Int("expirationWarningDays", 1, 90, s => s.ExpirationWarningDays, (s, v) => s.ExpirationWarningDays = v),
