@@ -520,7 +520,7 @@ public class EnzymeTreatmentPatternTests
         Assert.Contains("not on the panel cell list: 7", AnalysisExplainer.FormatDocument(result));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Analyzer_CellMissingFromPanel_IsNamedOnTheReport()
     {
         using var iso = new IsolatedDatabase();

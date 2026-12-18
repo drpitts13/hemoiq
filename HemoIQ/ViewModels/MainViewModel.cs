@@ -34,6 +34,7 @@ namespace HemoIQ.ViewModels
         public ICommand? ShowSettingsCommand { get; set; }
         public ICommand? ShowPurgeDatabaseCommand { get; set; }
         public ICommand? ShowOpenArchiveCommand { get; set; }
+        public ICommand? ShowMoveToSqlServerCommand { get; set; }
         public ICommand? ShowAuditLogCommand { get; set; }
         public ICommand? ExportConfigurationCommand { get; set; }
         public ICommand? ImportConfigurationCommand { get; set; }
@@ -49,13 +50,20 @@ namespace HemoIQ.ViewModels
         public int SelectedTabIndex
         {
             get => _selectedTabIndex;
-            set => SetField(ref _selectedTabIndex, value);
+            set
+            {
+                if (!SetField(ref _selectedTabIndex, value)) return;
+                // Pick up Preferences another workstation saved (no-op on a local SQLite file).
+                SettingsService.RefreshShared(raiseChanged: true);
+            }
         }
 
         public MainViewModel()
         {
             SettingsService.Load();
             Database = new DatabaseService();
+            // On a shared SQL Server database, lab-wide Preferences come from the database.
+            SettingsService.UseSharedDatabase(Database);
             Analyzer = new AntibodyAnalyzer(Database);
 
             WorklistVM = new WorklistViewModel(Database, this);

@@ -81,10 +81,53 @@ comparisons, the import schema check, and Final ID entries.
   728 px, the work area of a 1366×768 screen, unless the dialog scrolls and caps itself. When
   adding a dialog, add it to that test.
 
+## Two database providers
+
+`DatabaseService` runs on a local SQLite file (the default) or a shared SQL Server database
+(`DatabaseTarget`, `%ProgramData%\HemoIQ\database.json` or `HEMOIQ_SQLSERVER`).
+
+- **Write SQLite-style SQL once.** Commands come from `NewCommand()`; parameters are added with
+  `cmd.AddParam("$name", value)`. On SQL Server, `SqlServerDialect` rewrites `$name`, `LIMIT`,
+  `COLLATE NOCASE`, `CAST`, `length()` and `last_insert_rowid()`, and the reader returns SQLite's
+  types (whole numbers as `long`).
+- **Statements that mean something different** (upserts, `INSERT OR IGNORE/REPLACE`) are written for
+  each provider with `Sql(sqlite, sqlServer)`. A SQLite-only statement that reaches SQL Server throws
+  `NotSupportedException` instead of being guessed at. Don't use `EXISTS (...)` as a selected value;
+  use `CASE WHEN EXISTS (...) THEN 1 ELSE 0 END`.
+- **Schema changes go in both places.** Add the SQLite migration as before, add the column to
+  `SqlServerSchema`, raise `SqlServerSchema.CurrentVersion` and add the upgrade step.
+  `SchemaParityTests` fails until both have it. Text columns on SQL Server use the binary collation
+  so K and k stay different (`SqlServerDialectTests`).
+- **Every change to an investigation calls `GuardSpecimenWrite`**, directly or through
+  `EnsureSpecimenUnlocked`, before it writes. It refuses the write while another workstation holds
+  the investigation, or when someone saved a newer revision after this workstation opened it.
+  `SpecimenWriteGuardTests` fails on a specimen writer that skips it. Views call
+  `NoteSpecimenOpened` when they load an investigation.
+- **Moving a SQLite file to SQL Server** is `SqlServerMigration`: it copies every SQLite table except
+  `record_leases`, in foreign-key order, with the same column names. A new table or column therefore
+  moves without changes there, as long as `SqlServerSchema` has it too (`SchemaParityTests`).
+  `SqlServerMigrationTests` fills a file with every seeder and compares analyses before and after.
+- **File maintenance is SQLite only.** Purge, archive, restore and the size limit refuse on SQL Server.
+
 ## Tests
 
 - Use `IsolatedDatabase` for anything that touches the database.
-- A test class that changes `AppSettings.Current` must be in `[Collection("PersistentDatabase")]`.
-  Otherwise it runs in parallel with tests that read the settings.
+- Test classes run one at a time (`TestAssemblySettings.cs` turns off xUnit parallelization).
+  `AppSettings.Current`, `AccessControl.CurrentLogin`, `SessionAccess.Current` and
+  `AppDataPaths.RootOverride` are process-wide, and the analyzer reads the settings. Putting
+  the writers in `[Collection("PersistentDatabase")]` was not enough: a collection only
+  serializes its own members, so a reader outside it (for example `WarehouseAntigenTests`)
+  still ran while a writer had `DefaultMinRuleoutCount` set to 3, and failed intermittently.
+  Keep parallelization off until that state is no longer static.
+- A test that changes shared settings restores them in `finally`.
+- Set `HEMOIQ_TEST_SQLSERVER` (for example to `(localdb)\MSSQLLocalDB`) to run the whole suite
+  against SQL Server: every `IsolatedDatabase` becomes a new, dropped-afterwards database. Tests of
+  the SQLite file itself use `[SqliteOnlyFact]`; tests of shared-database behaviour use
+  `[SqlServerFact]`. Two workstations in one test: `iso.OpenAnotherWorkstation()`.
+- A test that downloads from a vendor website uses `[LiveVendorFact]`, not `[Fact]`. It is
+  skipped unless `HEMOIQ_LIVE_TESTS=1`, so the ordinary run needs no internet and does not fail
+  when a vendor moves a file. Run the live tests before a release and after changing a vendor
+  source or the PDF parser. Don't hard-code a lot's PDF link; read the current one from the
+  vendor's catalog page.
 - Test the intermediate analysis (rule-out evaluations, conflicting cells, suggestions), not
   only the final answer.

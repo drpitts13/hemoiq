@@ -337,6 +337,8 @@ namespace HemoIQ.ViewModels
 
             if (_selectedSpecimen == null) return false;
             var sid = _selectedSpecimen.AccessionNumber;
+            // Before reading, so a change saved by another workstation from now on is detected at save.
+            _db.NoteSpecimenOpened(sid);
 
             foreach (var p in _db.GetSpecimenPanels(sid)) LinkedPanels.Add(p);
             var failed = LoadAnalysisSummary(sid);

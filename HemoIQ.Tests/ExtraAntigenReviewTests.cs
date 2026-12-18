@@ -26,7 +26,7 @@ public class ExtraAntigenReviewTests
     private static List<WorklistItem> ReviewItems(IsolatedDatabase iso) =>
         iso.Db.GetWorklistItems().Where(i => i.Kind == WorklistKind.ExtraAntigenReview).ToList();
 
-    [Fact]
+    [SqliteOnlyFact]
     public void LegacyAllNegativeColumn_IsListedForReview()
     {
         using var iso = new IsolatedDatabase();
@@ -40,7 +40,7 @@ public class ExtraAntigenReviewTests
         Assert.Contains("Doa is negative on all 3 cells", item.Detail);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void ColumnAddedNow_OrWithAPositiveCell_IsNotListed()
     {
         using var iso = new IsolatedDatabase();
@@ -55,7 +55,7 @@ public class ExtraAntigenReviewTests
         Assert.Empty(ReviewItems(iso));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void AuditedTypingEdit_ClearsTheItem()
     {
         using var iso = new IsolatedDatabase();
@@ -71,7 +71,7 @@ public class ExtraAntigenReviewTests
         Assert.Empty(ReviewItems(iso));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Verify_ClearsTheItem_IsAudited_AndChangesNoTyping()
     {
         using var iso = new IsolatedDatabase();
@@ -86,7 +86,7 @@ public class ExtraAntigenReviewTests
         Assert.Throws<ArgumentException>(() => iso.Db.VerifyExtraAntigenTyping(id, "Dob"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Verify_RequiresSupervisor_OnceUsersAreRegistered()
     {
         using var iso = new IsolatedDatabase();

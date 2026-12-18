@@ -83,8 +83,7 @@ public class StructuredPanelImportTests
             Assert.False(stored!.IsActive);
             Assert.Equal("json", stored.SourceFormat);
             Assert.Equal("JSON-LOT-1", stored.LotNumber);
-            Assert.True(File.Exists(stored.SourceArtifactPath));
-            Assert.Equal(parsed.SourceBytes, File.ReadAllBytes(stored.SourceArtifactPath!));
+            Assert.Equal(parsed.SourceBytes, StoredArtifact.Read(iso.Db, stored.SourceArtifactPath));
             Assert.Contains("stored inactive pending review", outcome.Review.Explanation);
 
             var cells = iso.Db.GetPanelCells(outcome.PanelId);
@@ -173,7 +172,7 @@ public class StructuredPanelImportTests
             var stored = iso.Db.GetPanel(outcome.PanelId);
             Assert.False(stored!.IsActive);
             Assert.Equal("json", stored.SourceFormat);
-            Assert.True(File.Exists(stored.SourceArtifactPath));
+            Assert.NotNull(StoredArtifact.Read(iso.Db, stored.SourceArtifactPath));
             Assert.False(iso.Db.GetPanelCells(outcome.PanelId)[0].HasTypedAntigen("Fya"));
         }
         finally { TryDelete(path); }

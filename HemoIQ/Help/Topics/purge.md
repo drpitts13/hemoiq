@@ -18,3 +18,5 @@ The preview line states how many specimens match before you commit.
 **Purge** deletes the matching specimens after you confirm. Once users are registered, only an Administrator can purge. If any matching specimen has a confirmed identification, an archive is required: without one, the purge is refused and nothing is deleted. The deletion and its audit entry are saved together. Panels that are still needed by remaining specimens stay. **Cancel** closes the dialog without deleting anything.
 
 After a purge, every tab reloads. The status bar reports how many specimens were removed and the new database size. **Help** opens this chapter.
+
+On a shared SQL Server database, Purge Database and Open Archive are not available: HemoIQ says so when you choose them. Retention and restore are done by the database administrator with SQL Server backups.

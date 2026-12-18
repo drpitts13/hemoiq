@@ -10,7 +10,7 @@ namespace HemoIQ.Tests;
 /// </summary>
 public class HipaaSecurityTests
 {
-    [Fact]
+    [SqliteOnlyFact]
     public void Database_UsesLocalFileStorageOnly()
     {
         using var iso = new IsolatedDatabase();
@@ -19,7 +19,7 @@ public class HipaaSecurityTests
         Assert.True(File.Exists(iso.DbPath));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void DatabaseFile_IsNotWorldReadableOnWindows()
     {
         if (!OperatingSystem.IsWindows()) return;

@@ -810,6 +810,13 @@ namespace HemoIQ.ViewModels
                 return;
             }
 
+            // Before reading the grades, so a change saved by another workstation from now on is detected at save.
+            _db.NoteSpecimenOpened(SelectedSpecimen.AccessionNumber);
+            if (_db.GetSpecimenHolder(SelectedSpecimen.AccessionNumber) is { } holder)
+                SetSaveStatus(false,
+                    $"In use by {holder.Login} on {holder.Workstation} since {holder.SinceUtc.ToLocalTime():HH:mm}. " +
+                    "You can view these results; saving waits until they move on or close HemoIQ.");
+
             if (SelectedSpecimen.IsActive == false || SelectedPanel?.IsActive == false)
             {
                 var inactiveItem = SelectedSpecimen.IsActive == false ? "specimen" : "panel";
@@ -921,6 +928,16 @@ namespace HemoIQ.ViewModels
                 MarkGradesClean();
                 Drafts.Delete();
                 return true;
+            }
+            catch (Exception ex) when (ex is RecordInUseException or RecordChangedException)
+            {
+                // Another workstation holds or has changed this investigation. Keep what was typed on
+                // screen so nothing is lost; the message says how to continue.
+                var msg = $"Not saved: {ex.Message}";
+                _main.SetStatus(msg);
+                SetSaveStatus(false, msg);
+                MessageBox.Show(ex.Message, "Investigation in use", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
             }
             catch (Exception ex)
             {

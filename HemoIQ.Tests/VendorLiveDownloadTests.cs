@@ -11,7 +11,7 @@ public class VendorLiveDownloadTests
 
     public VendorLiveDownloadTests(ITestOutputHelper output) => _output = output;
 
-    [Fact]
+    [LiveVendorFact]
     public async Task LiveCatalog_DownloadsAndPersistsSupportedVendors()
     {
         using var iso = new IsolatedDatabase();
@@ -41,7 +41,7 @@ public class VendorLiveDownloadTests
         // through Panels › Download from vendor, which shows the import review first.
     }
 
-    [Fact]
+    [LiveVendorFact]
     public async Task PublicPdf_ImportFile_ParsesKnownVendorAntigrams()
     {
         using var http = new VendorHttpClient();
@@ -51,11 +51,13 @@ public class VendorLiveDownloadTests
         var dir = Path.Combine(Path.GetTempPath(), "HemoIQVendorImport");
         Directory.CreateDirectory(dir);
 
+        // Bio-Rad replaces its antigram PDFs as lots turn over (F06171.31X was removed), so a
+        // fixed link goes stale. Take a current one from the same catalog page the app lists.
+        var bioRadUrl = await CurrentBioRadAntigramUrlAsync(http);
+
         var files = new (string Vendor, string Url, string FileName)[]
         {
-            (VendorIds.BioRad,
-                "https://backend.ih-area.bio-rad.com/system/files/F06171.31X_V.01.pdf",
-                "F06171.31X_V.01.pdf"),
+            (VendorIds.BioRad, bioRadUrl, Uri.UnescapeDataString(Path.GetFileName(new Uri(bioRadUrl).AbsolutePath))),
             (VendorIds.Quotient,
                 "https://alivedx.com/wp-content/uploads/2023/10/V265925.pdf",
                 "V265925.pdf"),
@@ -86,5 +88,25 @@ public class VendorLiveDownloadTests
             Assert.NotNull(iso.Db.FindPanelByVendorLot(parsed.Vendor, parsed.LotNumber));
             _output.WriteLine($"Persisted {vendor} lot {parsed.LotNumber} as panel #{id} from {path}");
         }
+    }
+
+    /// <summary>
+    /// A standard (untreated) ID-DiaPanel antigram from the Bio-Rad catalog: the F06171 sheet
+    /// with the highest number, which is the newest lot listed.
+    /// </summary>
+    private async Task<string> CurrentBioRadAntigramUrlAsync(VendorHttpClient http)
+    {
+        var lots = await new BioRadIhAreaSource(http).ListLotsAsync();
+        var url = lots
+            .Where(l => !l.EnzymeTreated && l.DownloadUrl != null
+                        && l.DownloadUrl.Contains("/system/files/F06171.", StringComparison.Ordinal))
+            .Select(l => l.DownloadUrl!)
+            .OrderByDescending(u => u, StringComparer.Ordinal)
+            .FirstOrDefault();
+        Assert.True(url != null,
+            $"The Bio-Rad catalog page ({BioRadIhAreaSource.ProductPageUrl}) listed no F06171 antigram PDF. " +
+            $"Found: {string.Join(", ", lots.Select(l => l.DownloadUrl))}");
+        _output.WriteLine($"Bio-Rad antigram chosen from the catalog: {url}");
+        return url!;
     }
 }

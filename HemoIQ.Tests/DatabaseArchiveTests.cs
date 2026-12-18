@@ -7,7 +7,7 @@ namespace HemoIQ.Tests;
 
 public class DatabaseArchiveTests
 {
-    [Fact]
+    [SqliteOnlyFact]
     public void InspectArchive_ListsPurgedSpecimensAndFlagsLiveOnes()
     {
         using var iso = new IsolatedDatabase();
@@ -32,7 +32,7 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void InspectArchive_MarksAccessionsAlreadyInLive()
     {
         using var iso = new IsolatedDatabase();
@@ -55,7 +55,7 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void InspectArchive_ShowsStoredAntibodiesDatAndNotes()
     {
         using var iso = new IsolatedDatabase();
@@ -91,14 +91,14 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void InspectArchive_RefusesLiveDatabasePath()
     {
         using var iso = new IsolatedDatabase();
         Assert.Throws<InvalidOperationException>(() => iso.Db.InspectArchive(iso.Db.DbPath));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void InspectArchive_RejectsFileWithoutSpecimensTable()
     {
         using var iso = new IsolatedDatabase();
@@ -122,7 +122,7 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void RestoreArchive_BringsBackPurgedSpecimenAndReactions()
     {
         using var iso = new IsolatedDatabase();
@@ -153,7 +153,7 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void RestoreArchive_SkipsAccessionsAlreadyPresent()
     {
         using var iso = new IsolatedDatabase();
@@ -175,7 +175,7 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void RestoreArchive_RestoresPanelDeletedFromLive()
     {
         using var iso = new IsolatedDatabase();
@@ -201,7 +201,7 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void RestoreArchive_RestoresAnalysisSnapshot()
     {
         using var iso = new IsolatedDatabase();
@@ -246,7 +246,7 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void RestoreArchive_RestoresSavedAntigenOrder_AndLeavesLiveOrder()
     {
         using var iso = new IsolatedDatabase();
@@ -284,7 +284,7 @@ public class DatabaseArchiveTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void RestoreArchive_RefusesLiveDatabasePath()
     {
         using var iso = new IsolatedDatabase();

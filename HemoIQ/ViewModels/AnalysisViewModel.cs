@@ -287,6 +287,7 @@ namespace HemoIQ.ViewModels
                 return true;
             }
 
+            _db.NoteSpecimenOpened(SelectedSpecimen.AccessionNumber);
             RefreshStaleState();
             LoadFinalCall(SelectedSpecimen);
 

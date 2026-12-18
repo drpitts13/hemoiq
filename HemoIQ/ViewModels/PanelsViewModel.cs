@@ -498,7 +498,7 @@ namespace HemoIQ.ViewModels
         private void ViewArtifact()
         {
             if (SelectedPanel == null) return;
-            var inspection = ImportArtifactInspector.Inspect(SelectedPanel);
+            var inspection = ImportArtifactInspector.Inspect(SelectedPanel, _db);
             var dlg = new Views.Dialogs.ArtifactViewerDialog(inspection)
             {
                 Owner = Application.Current?.MainWindow

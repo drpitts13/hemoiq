@@ -15,7 +15,7 @@ namespace HemoIQ.Services.Vendors
         public VendorPanelImportService(DatabaseService db, ImportArtifactStore? artifacts = null)
         {
             _db = db;
-            _artifacts = artifacts ?? new ImportArtifactStore(db.ArtifactDirectory);
+            _artifacts = artifacts ?? ImportArtifactStore.For(db);
         }
 
         public int Persist(VendorParseResult parsed, bool replaceExisting = false) =>

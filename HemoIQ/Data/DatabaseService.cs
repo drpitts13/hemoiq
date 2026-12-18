@@ -4,6 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using IsolationLevel = System.Data.IsolationLevel;
+using System.Data.Common;
+using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using HemoIQ.Models;
 using HemoIQ.Services;
@@ -15,19 +18,80 @@ namespace HemoIQ.Data
     /// </summary>
     public class DatabaseService : IDisposable
     {
-        private readonly SqliteConnection _conn;
+        private readonly DbConnection _conn;
 
+        /// <summary>The database this service opened: the local SQLite file or a shared SQL Server database.</summary>
+        public DatabaseTarget Target { get; }
+
+        public DatabaseProvider Provider => Target.Provider;
+
+        /// <summary>True on a shared SQL Server database that several workstations use at once.</summary>
+        public bool IsSqlServer => Target.Provider == DatabaseProvider.SqlServer;
+
+        /// <summary>The SQLite file. Empty on SQL Server, which has no file of its own.</summary>
         public string DbPath { get; }
 
-        public string ArtifactDirectory =>
-            Path.Combine(Path.GetDirectoryName(DbPath) ?? ".",
+        /// <summary>
+        /// Where import source files are kept. Beside the SQLite file; on SQL Server the files are
+        /// stored in the database and this is only a local folder for opening them.
+        /// </summary>
+        public string ArtifactDirectory => IsSqlServer
+            ? Path.Combine(Path.GetTempPath(), "HemoIQ-artifacts", SqlServerDatabaseName)
+            : Path.Combine(Path.GetDirectoryName(DbPath) ?? ".",
                 Path.GetFileNameWithoutExtension(DbPath) + "-artifacts");
 
-        public DatabaseService(string? dbPath = null)
+        /// <summary>
+        /// Identifies this running copy of HemoIQ to other workstations: who holds an investigation,
+        /// and who last changed it.
+        /// </summary>
+        public string SessionId { get; } = Guid.NewGuid().ToString("N");
+
+        /// <summary>
+        /// Opens the configured database: the shared SQL Server database when one is configured (see
+        /// <see cref="DatabaseTarget.ConfiguredSqlServer"/>), otherwise the local SQLite file.
+        /// </summary>
+        public DatabaseService() : this(DatabaseTarget.ConfiguredSqlServer() ?? DatabaseTarget.ForSqlite(DefaultDbPath()))
         {
-            DbPath = dbPath ?? DefaultDbPath();
+        }
+
+        /// <summary>Opens a SQLite file.</summary>
+        public DatabaseService(string? dbPath) : this(DatabaseTarget.ForSqlite(dbPath ?? DefaultDbPath()))
+        {
+        }
+
+        public DatabaseService(DatabaseTarget target)
+        {
+            Target = target;
+            if (target.Provider == DatabaseProvider.SqlServer)
+            {
+                DbPath = string.Empty;
+                var csb = new SqlConnectionStringBuilder(target.ConnectionString)
+                {
+                    // HemoIQ reads related rows while a result is still open, as SQLite allows.
+                    MultipleActiveResultSets = true,
+                };
+                if (string.IsNullOrWhiteSpace(csb.ApplicationName) || csb.ApplicationName == "Core Microsoft SqlClient Data Provider")
+                    csb.ApplicationName = "HemoIQ";
+                SqlServerDatabaseName = csb.InitialCatalog;
+                _conn = new SqlConnection(csb.ConnectionString);
+                _conn.Open();
+                SqlServerSchema.Ensure(NewCommand, RunInTransaction);
+                DeactivateExpiredSpecimens();
+                DeactivateExpiredPanels();
+                return;
+            }
+
+            DbPath = target.SqlitePath!;
+            SqlServerDatabaseName = string.Empty;
             _conn = new SqliteConnection($"Data Source={DbPath};Pooling=False");
             _conn.Open();
+            OpenSqlite();
+        }
+
+        private string SqlServerDatabaseName { get; }
+
+        private void OpenSqlite()
+        {
             EnableForeignKeys();
             CreateTables();
             MigrateSpecimenTimestamps();
@@ -53,11 +117,13 @@ namespace HemoIQ.Data
                 )");
             MigrateUserRoles();
             ExecNonQuery("CREATE INDEX IF NOT EXISTS ix_audit_entity ON audit_events(entity_type, entity_id)");
+            ExecNonQuery(SqlServerSchema.RecordLeasesTable(sqlServer: false));
             DeactivateExpiredSpecimens();
             DeactivateExpiredPanels();
         }
 
-        private static string DefaultDbPath()
+        /// <summary>The local SQLite file this workstation uses when no shared database is configured.</summary>
+        public static string DefaultDbPath()
         {
             // ANTIBODY_PANELS_DB is the variable name used before the rename to HemoIQ.
             var envPath = Environment.GetEnvironmentVariable("HEMOIQ_DB");
@@ -83,7 +149,7 @@ namespace HemoIQ.Data
 
         private void EnableForeignKeys()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "PRAGMA foreign_keys = ON;";
             cmd.ExecuteNonQuery();
         }
@@ -362,7 +428,7 @@ namespace HemoIQ.Data
         /// <summary>Databases created before the Read-only role have a role CHECK without it; rebuild the table to allow it.</summary>
         private void MigrateUserRoles()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'";
             var sql = cmd.ExecuteScalar() as string;
             if (sql == null || sql.Contains("'readonly'")) return;
@@ -480,12 +546,12 @@ namespace HemoIQ.Data
         {
             var today = DateTime.Now.ToString("yyyy-MM-dd");
             var expired = new List<(string Id, string Expiration)>();
-            using (var select = _conn.CreateCommand())
+            using (var select = NewCommand())
             {
                 select.CommandText = $@"
                     SELECT {keyColumn}, expiration_date FROM {table}
                     WHERE expiration_date IS NOT NULL AND expiration_date < $today AND is_active = 1";
-                select.Parameters.AddWithValue("$today", today);
+                select.AddParam("$today", today);
                 using var r = select.ExecuteReader();
                 while (r.Read()) expired.Add((Convert.ToString(r.GetValue(0))!, r.GetString(1)));
             }
@@ -494,9 +560,9 @@ namespace HemoIQ.Data
             {
                 foreach (var (id, expiration) in expired)
                 {
-                    using var cmd = _conn.CreateCommand();
+                    using var cmd = NewCommand();
                     cmd.CommandText = $"UPDATE {table} SET is_active = 0 WHERE {keyColumn} = $id AND is_active = 1";
-                    cmd.Parameters.AddWithValue("$id", id);
+                    cmd.AddParam("$id", id);
                     cmd.ExecuteNonQuery();
                     AppendAudit("auto_deactivate_expired", entityType, id, $"Expired {expiration}; deactivated automatically at startup",
                         JsonSerializer.Serialize(new { isActive = true, expiration }),
@@ -571,7 +637,7 @@ namespace HemoIQ.Data
         private HashSet<string> GetColumnNames(string table)
         {
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $"PRAGMA table_info({table})";
             using var r = cmd.ExecuteReader();
             while (r.Read()) set.Add(r.GetString(1));
@@ -588,21 +654,21 @@ namespace HemoIQ.Data
             var today = DateTime.Now.ToString("yyyy-MM-dd");
             var created = string.IsNullOrWhiteSpace(createdDate) ? today : createdDate.Trim();
             bool active = isActive ?? (expirationDate == null || string.Compare(expirationDate, today) >= 0);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 INSERT INTO specimens (accession_number, type, expiration_date, created_date, is_active,
                     notes, phenotype, previous_antibodies, dat_result, genotype)
                 VALUES ($acc, $type, $exp, $created, $active, $notes, $pheno, $prev, $dat, $geno)";
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
-            cmd.Parameters.AddWithValue("$type", type);
-            cmd.Parameters.AddWithValue("$exp", (object?)expirationDate ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$created", created);
-            cmd.Parameters.AddWithValue("$active", active ? 1 : 0);
-            cmd.Parameters.AddWithValue("$notes", (object?)notes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$pheno", (object?)phenotype ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$prev", (object?)previousAntibodies ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$dat", (object?)datResult ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$geno", (object?)genotype ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
+            cmd.AddParam("$type", type);
+            cmd.AddParam("$exp", (object?)expirationDate ?? DBNull.Value);
+            cmd.AddParam("$created", created);
+            cmd.AddParam("$active", active ? 1 : 0);
+            cmd.AddParam("$notes", (object?)notes ?? DBNull.Value);
+            cmd.AddParam("$pheno", (object?)phenotype ?? DBNull.Value);
+            cmd.AddParam("$prev", (object?)previousAntibodies ?? DBNull.Value);
+            cmd.AddParam("$dat", (object?)datResult ?? DBNull.Value);
+            cmd.AddParam("$geno", (object?)genotype ?? DBNull.Value);
             cmd.ExecuteNonQuery();
             AppendAudit("add_specimen", "specimen", accessionNumber, null, null,
                 JsonSerializer.Serialize(new { type, createdDate = created, expirationDate, isActive = active }));
@@ -610,9 +676,9 @@ namespace HemoIQ.Data
 
         public Specimen? GetSpecimen(string accessionNumber)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$acc", accessionNumber);
             using var r = cmd.ExecuteReader();
             return r.Read() ? ReadSpecimen(r) : null;
         }
@@ -620,7 +686,7 @@ namespace HemoIQ.Data
         public List<Specimen> GetAllSpecimens()
         {
             var list = new List<Specimen>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM specimens ORDER BY created_date DESC";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadSpecimen(r));
@@ -630,7 +696,7 @@ namespace HemoIQ.Data
         public List<Specimen> GetActiveSpecimens()
         {
             var list = new List<Specimen>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE is_active = 1 ORDER BY created_date DESC";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadSpecimen(r));
@@ -660,21 +726,21 @@ namespace HemoIQ.Data
             if (changed.Count == 0) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET type = $type, expiration_date = $exp, is_active = $active,
                     notes = $notes, phenotype = $pheno, previous_antibodies = $prev, dat_result = $dat,
                     genotype = $geno
                 WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$type", type);
-            cmd.Parameters.AddWithValue("$exp", (object?)expirationDate ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$active", isActive ? 1 : 0);
-            cmd.Parameters.AddWithValue("$notes", (object?)notes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$pheno", (object?)phenotype ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$prev", (object?)previousAntibodies ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$dat", (object?)datResult ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$geno", (object?)genotype ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$type", type);
+            cmd.AddParam("$exp", (object?)expirationDate ?? DBNull.Value);
+            cmd.AddParam("$active", isActive ? 1 : 0);
+            cmd.AddParam("$notes", (object?)notes ?? DBNull.Value);
+            cmd.AddParam("$pheno", (object?)phenotype ?? DBNull.Value);
+            cmd.AddParam("$prev", (object?)previousAntibodies ?? DBNull.Value);
+            cmd.AddParam("$dat", (object?)datResult ?? DBNull.Value);
+            cmd.AddParam("$geno", (object?)genotype ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_specimen", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(changed.ToDictionary(c => c.Key, c => c.Value.before)),
@@ -701,11 +767,11 @@ namespace HemoIQ.Data
             var count = transfused ? units : null;
             if (before.TransfusionProducts == codes && before.TransfusionUnits == count) return;
             EnsureSpecimenUnlocked(accessionNumber);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET transfusion_products = $p, transfusion_units = $u WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$p", (object?)codes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$u", (object?)count ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$p", (object?)codes ?? DBNull.Value);
+            cmd.AddParam("$u", (object?)count ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_transfusion_products", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { products = before.TransfusionProducts, units = before.TransfusionUnits }),
@@ -732,13 +798,13 @@ namespace HemoIQ.Data
             if (before.TransfusionStatus == code && before.LastTransfusionDate == date) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET transfusion_status = $status, last_transfusion_date = $date
                 WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$status", code);
-            cmd.Parameters.AddWithValue("$date", (object?)date ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$status", code);
+            cmd.AddParam("$date", (object?)date ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_transfusion", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { status = before.TransfusionStatus, lastTransfusionDate = before.LastTransfusionDate }),
@@ -768,11 +834,11 @@ namespace HemoIQ.Data
             if (before.DatIgg == newIgg && before.DatC3 == newC3) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET dat_igg = $igg, dat_c3 = $c3 WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$igg", (object?)newIgg ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$c3", (object?)newC3 ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$igg", (object?)newIgg ?? DBNull.Value);
+            cmd.AddParam("$c3", (object?)newC3 ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_dat", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { igg = before.DatIgg, c3 = before.DatC3 }),
@@ -788,10 +854,10 @@ namespace HemoIQ.Data
                          ?? throw new ArgumentException($"Specimen {accessionNumber} not found.");
             if (before.Hemolysis == level) return;
             EnsureSpecimenUnlocked(accessionNumber);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET hemolysis = $h WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$h", level.Length == 0 ? DBNull.Value : level);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$h", level.Length == 0 ? DBNull.Value : level);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_hemolysis", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { hemolysis = before.Hemolysis }),
@@ -801,7 +867,7 @@ namespace HemoIQ.Data
         public List<AppUser> GetUsers()
         {
             var list = new List<AppUser>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT login, initials, name, role, active FROM users ORDER BY active DESC, login";
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -843,15 +909,19 @@ namespace HemoIQ.Data
                                !string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException($"Initials {initials} already belong to another active user.");
 
-            using var cmd = _conn.CreateCommand();
-            cmd.CommandText = @"
+            using var cmd = NewCommand();
+            cmd.CommandText = Sql(@"
                 INSERT INTO users (login, initials, name, role, active) VALUES ($l, $i, $n, $r, $a)
-                ON CONFLICT(login) DO UPDATE SET initials = $i, name = $n, role = $r, active = $a";
-            cmd.Parameters.AddWithValue("$l", login);
-            cmd.Parameters.AddWithValue("$i", initials);
-            cmd.Parameters.AddWithValue("$n", (object?)(string.IsNullOrWhiteSpace(user.Name) ? null : user.Name.Trim()) ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$r", user.Role);
-            cmd.Parameters.AddWithValue("$a", user.Active ? 1 : 0);
+                ON CONFLICT(login) DO UPDATE SET initials = $i, name = $n, role = $r, active = $a",
+                @"
+                UPDATE users WITH (UPDLOCK, SERIALIZABLE) SET initials = $i, name = $n, role = $r, active = $a WHERE login = $l;
+                IF @@ROWCOUNT = 0
+                    INSERT INTO users (login, initials, name, role, active) VALUES ($l, $i, $n, $r, $a);");
+            cmd.AddParam("$l", login);
+            cmd.AddParam("$i", initials);
+            cmd.AddParam("$n", (object?)(string.IsNullOrWhiteSpace(user.Name) ? null : user.Name.Trim()) ?? DBNull.Value);
+            cmd.AddParam("$r", user.Role);
+            cmd.AddParam("$a", user.Active ? 1 : 0);
             cmd.ExecuteNonQuery();
             AppendAudit(before == null ? "add_user" : "update_user", "user", login, null,
                 before == null ? null : JsonSerializer.Serialize(new { before.Initials, before.Name, before.Role, before.Active }),
@@ -861,7 +931,7 @@ namespace HemoIQ.Data
         public List<Patient> GetAllPatients()
         {
             var list = new List<Patient>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT mrn FROM patients ORDER BY mrn";
             var mrns = new List<string>();
             using (var r = cmd.ExecuteReader())
@@ -875,9 +945,9 @@ namespace HemoIQ.Data
         {
             var key = Services.PatientHistory.NormalizeMrn(mrn);
             if (key == null) return null;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM patients WHERE mrn = $mrn";
-            cmd.Parameters.AddWithValue("$mrn", key);
+            cmd.AddParam("$mrn", key);
             using var r = cmd.ExecuteReader();
             if (!r.Read()) return null;
             return new Patient
@@ -952,24 +1022,33 @@ namespace HemoIQ.Data
                 before.Sex == after.Sex)
                 return;
 
-            using var cmd = _conn.CreateCommand();
-            cmd.CommandText = @"
+            using var cmd = NewCommand();
+            cmd.CommandText = Sql(@"
                 INSERT INTO patients (mrn, name, date_of_birth, blood_bank_comments, transfusion_requirements, antigen_negative,
                                       hpc_transplant, hpc_transplant_date, sex, updated_at)
                 VALUES ($mrn, $name, $dob, $comments, $req, $neg, $hpc, $hpcdate, $sex, $at)
                 ON CONFLICT(mrn) DO UPDATE SET name = $name, date_of_birth = $dob,
                     blood_bank_comments = $comments, transfusion_requirements = $req, antigen_negative = $neg,
-                    hpc_transplant = $hpc, hpc_transplant_date = $hpcdate, sex = $sex, updated_at = $at";
-            cmd.Parameters.AddWithValue("$mrn", key);
-            cmd.Parameters.AddWithValue("$name", (object?)after.Name ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$dob", (object?)after.DateOfBirth ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$comments", (object?)after.BloodBankComments ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$req", (object?)after.TransfusionRequirements ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$neg", (object?)after.AntigenNegative ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$hpc", after.HpcTransplant);
-            cmd.Parameters.AddWithValue("$hpcdate", (object?)after.HpcTransplantDate ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$sex", after.Sex);
-            cmd.Parameters.AddWithValue("$at", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                    hpc_transplant = $hpc, hpc_transplant_date = $hpcdate, sex = $sex, updated_at = $at",
+                @"
+                UPDATE patients WITH (UPDLOCK, SERIALIZABLE) SET name = $name, date_of_birth = $dob,
+                    blood_bank_comments = $comments, transfusion_requirements = $req, antigen_negative = $neg,
+                    hpc_transplant = $hpc, hpc_transplant_date = $hpcdate, sex = $sex, updated_at = $at
+                WHERE mrn = $mrn;
+                IF @@ROWCOUNT = 0
+                    INSERT INTO patients (mrn, name, date_of_birth, blood_bank_comments, transfusion_requirements, antigen_negative,
+                                          hpc_transplant, hpc_transplant_date, sex, updated_at)
+                    VALUES ($mrn, $name, $dob, $comments, $req, $neg, $hpc, $hpcdate, $sex, $at);");
+            cmd.AddParam("$mrn", key);
+            cmd.AddParam("$name", (object?)after.Name ?? DBNull.Value);
+            cmd.AddParam("$dob", (object?)after.DateOfBirth ?? DBNull.Value);
+            cmd.AddParam("$comments", (object?)after.BloodBankComments ?? DBNull.Value);
+            cmd.AddParam("$req", (object?)after.TransfusionRequirements ?? DBNull.Value);
+            cmd.AddParam("$neg", (object?)after.AntigenNegative ?? DBNull.Value);
+            cmd.AddParam("$hpc", after.HpcTransplant);
+            cmd.AddParam("$hpcdate", (object?)after.HpcTransplantDate ?? DBNull.Value);
+            cmd.AddParam("$sex", after.Sex);
+            cmd.AddParam("$at", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             cmd.ExecuteNonQuery();
             object? Snap(Patient? p) => p == null ? null : new
             {
@@ -987,9 +1066,9 @@ namespace HemoIQ.Data
         public List<Specimen> GetEluatesFor(string sourceAccession)
         {
             var list = new List<Specimen>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE source_accession = $src ORDER BY created_date, accession_number";
-            cmd.Parameters.AddWithValue("$src", sourceAccession);
+            cmd.AddParam("$src", sourceAccession);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadSpecimen(r));
             return list;
@@ -1021,10 +1100,10 @@ namespace HemoIQ.Data
             if (eluate.SourceAccession == src) return;
             EnsureSpecimenUnlocked(eluateAccession);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET source_accession = $src WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$src", (object?)src ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", eluateAccession);
+            cmd.AddParam("$src", (object?)src ?? DBNull.Value);
+            cmd.AddParam("$acc", eluateAccession);
             cmd.ExecuteNonQuery();
             AppendAudit("link_eluate", "specimen", eluateAccession, null,
                 JsonSerializer.Serialize(new { source = eluate.SourceAccession }),
@@ -1064,14 +1143,14 @@ namespace HemoIQ.Data
                 before.OrderingLocation == ol && before.OrderingProvider == op) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"UPDATE specimens SET collector = $c, collection_location = $cl,
                 ordering_location = $ol, ordering_provider = $op WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$c", (object?)c ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$cl", (object?)cl ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$ol", (object?)ol ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$op", (object?)op ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$c", (object?)c ?? DBNull.Value);
+            cmd.AddParam("$cl", (object?)cl ?? DBNull.Value);
+            cmd.AddParam("$ol", (object?)ol ?? DBNull.Value);
+            cmd.AddParam("$op", (object?)op ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_origin", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { collector = before.Collector, collectionLocation = before.CollectionLocation,
@@ -1095,10 +1174,10 @@ namespace HemoIQ.Data
             if (before.EncounterNumber == value) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET encounter_number = $e WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$e", (object?)value ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$e", (object?)value ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_encounter", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { encounter = before.EncounterNumber }),
@@ -1123,9 +1202,9 @@ namespace HemoIQ.Data
             var list = new List<Specimen>();
             var value = NormalizeEncounter(encounter);
             if (value == null) return list;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE encounter_number = $e COLLATE NOCASE ORDER BY created_date, accession_number";
-            cmd.Parameters.AddWithValue("$e", value);
+            cmd.AddParam("$e", value);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadSpecimen(r));
             return list;
@@ -1144,11 +1223,11 @@ namespace HemoIQ.Data
             if (before.CollectedAt == collected && before.ReceivedAt == received) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET collected_at = $c, received_at = $r WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$c", (object?)collected ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$r", (object?)received ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$c", (object?)collected ?? DBNull.Value);
+            cmd.AddParam("$r", (object?)received ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_collection", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { collectedAt = before.CollectedAt, receivedAt = before.ReceivedAt }),
@@ -1183,13 +1262,13 @@ namespace HemoIQ.Data
             if (before.PregnancyStatus == code && before.PregnancyEndDate == end && before.RhigDate == rhig) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"UPDATE specimens SET pregnancy_status = $s, pregnancy_end_date = $e, rhig_date = $r
                 WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$s", code);
-            cmd.Parameters.AddWithValue("$e", (object?)end ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$r", (object?)rhig ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$s", code);
+            cmd.AddParam("$e", (object?)end ?? DBNull.Value);
+            cmd.AddParam("$r", (object?)rhig ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_pregnancy", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { status = before.PregnancyStatus, endDate = before.PregnancyEndDate, rhigDate = before.RhigDate }),
@@ -1201,9 +1280,9 @@ namespace HemoIQ.Data
             var list = new List<Specimen>();
             var key = Services.PatientHistory.NormalizeMrn(mrn);
             if (key == null) return list;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE mrn = $mrn ORDER BY created_date DESC";
-            cmd.Parameters.AddWithValue("$mrn", key);
+            cmd.AddParam("$mrn", key);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadSpecimen(r));
             return list;
@@ -1224,10 +1303,10 @@ namespace HemoIQ.Data
             if (before.Mrn == key) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET mrn = $mrn WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$mrn", (object?)key ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$mrn", (object?)key ?? DBNull.Value);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("update_mrn", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { mrn = before.Mrn }),
@@ -1237,15 +1316,16 @@ namespace HemoIQ.Data
         public void SetSpecimenActive(string accessionNumber, bool active)
         {
             EnsureCanRecord();
+            GuardSpecimenWrite(accessionNumber);
             var before = GetSpecimen(accessionNumber);
             if (before == null || before.IsActive == active) return;
             AppendAudit("set_specimen_active", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { isActive = before.IsActive }),
                 JsonSerializer.Serialize(new { isActive = active }));
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET is_active = $active WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$active", active ? 1 : 0);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$active", active ? 1 : 0);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
         }
 
@@ -1254,9 +1334,10 @@ namespace HemoIQ.Data
             DateTime? identifiedAt = null, IReadOnlyList<string>? overrides = null)
         {
             EnsureCanRecord();
+            GuardSpecimenWrite(accessionNumber);
             if (antibodies != null && GetSpecimen(accessionNumber)?.IsCancelled == true)
                 throw new RecordLockedException(accessionNumber, cancelled: true);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET
                     final_antibodies = $ab,
@@ -1266,13 +1347,13 @@ namespace HemoIQ.Data
                     reviewed_by = NULL,
                     reviewed_at = NULL
                 WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$ab", (object?)antibodies ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$comment", (object?)comment ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$by", (object?)identifiedBy ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$at", antibodies == null
+            cmd.AddParam("$ab", (object?)antibodies ?? DBNull.Value);
+            cmd.AddParam("$comment", (object?)comment ?? DBNull.Value);
+            cmd.AddParam("$by", (object?)identifiedBy ?? DBNull.Value);
+            cmd.AddParam("$at", antibodies == null
                 ? DBNull.Value
                 : (identifiedAt ?? DateTime.Now).ToString("yyyy-MM-dd HH:mm"));
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             if (antibodies != null)
             {
@@ -1295,6 +1376,7 @@ namespace HemoIQ.Data
         public void SetSpecimenSupervisorReview(string accessionNumber, string reviewer, string? comment = null)
         {
             Services.AccessControl.Demand(this, Services.Permission.SupervisorReview);
+            GuardSpecimenWrite(accessionNumber);
             var initials = LabSettings.NormalizeInitials(reviewer);
             if (string.IsNullOrEmpty(initials))
                 throw new ArgumentException("Reviewer initials are required.", nameof(reviewer));
@@ -1313,11 +1395,11 @@ namespace HemoIQ.Data
                     "The supervisor review must be recorded by someone other than the person who confirmed the identification.");
 
             var at = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET reviewed_by = $by, reviewed_at = $at WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$by", initials);
-            cmd.Parameters.AddWithValue("$at", at);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$by", initials);
+            cmd.AddParam("$at", at);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("supervisor_review", "specimen", accessionNumber,
                 string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
@@ -1338,6 +1420,7 @@ namespace HemoIQ.Data
         public void CancelInvestigation(string accessionNumber, string reason)
         {
             EnsureCanRecord();
+            GuardSpecimenWrite(accessionNumber);
             if (string.IsNullOrWhiteSpace(reason))
                 throw new ArgumentException("A reason is required to cancel an investigation.", nameof(reason));
             var s = GetSpecimen(accessionNumber)
@@ -1348,11 +1431,11 @@ namespace HemoIQ.Data
                 throw new InvalidOperationException(
                     "Clear the confirmed identification with a reason before cancelling the investigation.");
             var at = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET cancelled_at = $at, cancel_reason = $r WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$at", at);
-            cmd.Parameters.AddWithValue("$r", reason.Trim());
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$at", at);
+            cmd.AddParam("$r", reason.Trim());
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("cancel_investigation", "specimen", accessionNumber, reason.Trim(),
                 afterJson: JsonSerializer.Serialize(new { cancelledAt = at }));
@@ -1364,13 +1447,14 @@ namespace HemoIQ.Data
             if (string.IsNullOrWhiteSpace(reason))
                 throw new ArgumentException("A reason is required to reinstate an investigation.", nameof(reason));
             Services.AccessControl.Demand(this, Services.Permission.ReinstateInvestigation);
+            GuardSpecimenWrite(accessionNumber);
             var s = GetSpecimen(accessionNumber)
                     ?? throw new ArgumentException($"Specimen {accessionNumber} not found.");
             if (!s.IsCancelled)
                 throw new InvalidOperationException($"{accessionNumber} is not cancelled.");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE specimens SET cancelled_at = NULL, cancel_reason = NULL WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
+            cmd.AddParam("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
             AppendAudit("reinstate_investigation", "specimen", accessionNumber, reason.Trim(),
                 beforeJson: JsonSerializer.Serialize(new { s.CancelledAt, s.CancelReason }));
@@ -1381,6 +1465,7 @@ namespace HemoIQ.Data
             if (string.IsNullOrWhiteSpace(reason))
                 throw new ArgumentException("A reason is required to clear a confirmed identification.", nameof(reason));
             Services.AccessControl.Demand(this, Services.Permission.ClearIdentification);
+            GuardSpecimenWrite(accessionNumber);
 
             var before = GetSpecimen(accessionNumber);
             SetSpecimenFinalCall(accessionNumber, null, null, null);
@@ -1403,6 +1488,7 @@ namespace HemoIQ.Data
         public void DeleteSpecimen(string accessionNumber)
         {
             EnsureCanRecord();
+            GuardSpecimenWrite(accessionNumber);
             var s = GetSpecimen(accessionNumber);
             if (s == null) return;
             if (s.HasFinalCall)
@@ -1416,21 +1502,21 @@ namespace HemoIQ.Data
                     "Remove those links before deleting it.");
 
             int reactionRows;
-            using (var count = _conn.CreateCommand())
+            using (var count = NewCommand())
             {
                 count.CommandText = @"
                     SELECT COUNT(*) FROM reactions r JOIN panel_runs pr ON pr.run_id = r.run_id
                     WHERE pr.specimen_id = $acc";
-                count.Parameters.AddWithValue("$acc", accessionNumber);
+                count.AddParam("$acc", accessionNumber);
                 reactionRows = Convert.ToInt32(count.ExecuteScalar());
             }
             var panels = GetSpecimenPanels(accessionNumber).Select(p => p.PanelId).ToList();
 
             RunInTransaction(() =>
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = NewCommand();
                 cmd.CommandText = "DELETE FROM specimens WHERE accession_number = $acc";
-                cmd.Parameters.AddWithValue("$acc", accessionNumber);
+                cmd.AddParam("$acc", accessionNumber);
                 cmd.ExecuteNonQuery();
                 AppendAudit("delete_specimen", "specimen", accessionNumber, null,
                     JsonSerializer.Serialize(new
@@ -1444,21 +1530,21 @@ namespace HemoIQ.Data
 
         public void TouchSpecimenReactionsUpdated(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET reactions_updated_at = $now WHERE accession_number = $id";
-            cmd.Parameters.AddWithValue("$now", DateTime.Now.ToString("o")[..19]);
-            cmd.Parameters.AddWithValue("$id", specimenId);
+            cmd.AddParam("$now", DateTime.Now.ToString("o")[..19]);
+            cmd.AddParam("$id", specimenId);
             cmd.ExecuteNonQuery();
         }
 
         public void SetSpecimenLastAnalyzed(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET last_analyzed_at = $now WHERE accession_number = $id";
-            cmd.Parameters.AddWithValue("$now", DateTime.Now.ToString("o")[..19]);
-            cmd.Parameters.AddWithValue("$id", specimenId);
+            cmd.AddParam("$now", DateTime.Now.ToString("o")[..19]);
+            cmd.AddParam("$id", specimenId);
             cmd.ExecuteNonQuery();
         }
 
@@ -1486,11 +1572,11 @@ namespace HemoIQ.Data
 
         public AnalysisStaleReason GetAnalysisStaleReason(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT reactions_updated_at, last_analyzed_at, final_antibodies FROM specimens
                 WHERE accession_number = $id";
-            cmd.Parameters.AddWithValue("$id", specimenId);
+            cmd.AddParam("$id", specimenId);
             string? ru;
             string? la;
             string? finalId;
@@ -1524,7 +1610,7 @@ namespace HemoIQ.Data
         public Dictionary<string, string> GetLatestSnapshotSettingsBySpecimen()
         {
             var map = new Dictionary<string, string>(StringComparer.Ordinal);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT specimen_id, settings_json
                 FROM analysis_snapshots
@@ -1542,27 +1628,27 @@ namespace HemoIQ.Data
 
         public void AddSpecimenAntibody(string specimenId, string antibody, double probability)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "DELETE FROM specimen_antibodies WHERE specimen_id = $id AND antibody = $ab";
-            cmd.Parameters.AddWithValue("$id", specimenId);
-            cmd.Parameters.AddWithValue("$ab", antibody);
+            cmd.AddParam("$id", specimenId);
+            cmd.AddParam("$ab", antibody);
             cmd.ExecuteNonQuery();
 
             cmd.CommandText = @"
                 INSERT INTO specimen_antibodies (specimen_id, antibody, probability)
                 VALUES ($id, $ab, $prob)";
-            cmd.Parameters.AddWithValue("$prob", probability);
+            cmd.AddParam("$prob", probability);
             cmd.ExecuteNonQuery();
         }
 
         public List<SpecimenAntibody> GetSpecimenAntibodies(string specimenId)
         {
             var list = new List<SpecimenAntibody>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT id, specimen_id, antibody, probability FROM specimen_antibodies
                 WHERE specimen_id = $id ORDER BY probability DESC";
-            cmd.Parameters.AddWithValue("$id", specimenId);
+            cmd.AddParam("$id", specimenId);
             using var r = cmd.ExecuteReader();
             while (r.Read())
                 list.Add(new SpecimenAntibody
@@ -1577,9 +1663,9 @@ namespace HemoIQ.Data
 
         public void ClearSpecimenAntibodies(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "DELETE FROM specimen_antibodies WHERE specimen_id = $id";
-            cmd.Parameters.AddWithValue("$id", specimenId);
+            cmd.AddParam("$id", specimenId);
             cmd.ExecuteNonQuery();
         }
 
@@ -1587,24 +1673,24 @@ namespace HemoIQ.Data
 
         public void AddSpecimenRuleout(string specimenId, string antibody, int count)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT id FROM specimen_ruleouts WHERE specimen_id = $id AND antibody = $ab";
-            cmd.Parameters.AddWithValue("$id", specimenId);
-            cmd.Parameters.AddWithValue("$ab", antibody);
+            cmd.AddParam("$id", specimenId);
+            cmd.AddParam("$ab", antibody);
             var existingId = cmd.ExecuteScalar();
             if (existingId != null)
             {
                 cmd.CommandText = "UPDATE specimen_ruleouts SET ruleout_count = $cnt WHERE id = $eid";
-                cmd.Parameters.AddWithValue("$cnt", count);
-                cmd.Parameters.AddWithValue("$eid", existingId);
+                cmd.AddParam("$cnt", count);
+                cmd.AddParam("$eid", existingId);
             }
             else
             {
                 cmd.CommandText = @"
                     INSERT INTO specimen_ruleouts (specimen_id, antibody, ruleout_count)
                     VALUES ($id, $ab, $cnt)";
-                cmd.Parameters.AddWithValue("$cnt", count);
+                cmd.AddParam("$cnt", count);
             }
             cmd.ExecuteNonQuery();
         }
@@ -1612,11 +1698,11 @@ namespace HemoIQ.Data
         public List<SpecimenRuleout> GetSpecimenRuleouts(string specimenId)
         {
             var list = new List<SpecimenRuleout>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT id, specimen_id, antibody, ruleout_count FROM specimen_ruleouts
                 WHERE specimen_id = $id ORDER BY antibody";
-            cmd.Parameters.AddWithValue("$id", specimenId);
+            cmd.AddParam("$id", specimenId);
             using var r = cmd.ExecuteReader();
             while (r.Read())
                 list.Add(new SpecimenRuleout
@@ -1631,9 +1717,9 @@ namespace HemoIQ.Data
 
         public void ClearSpecimenRuleouts(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "DELETE FROM specimen_ruleouts WHERE specimen_id = $id";
-            cmd.Parameters.AddWithValue("$id", specimenId);
+            cmd.AddParam("$id", specimenId);
             cmd.ExecuteNonQuery();
         }
 
@@ -1649,7 +1735,7 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             var today = DateTime.Now.ToString("yyyy-MM-dd");
             bool active = isActive ?? (expirationDate == null || string.Compare(expirationDate, today) >= 0);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 INSERT INTO panels (name, lot_number, vendor, num_cells, expiration_date, include_ac, start_cell, is_active,
                     catalog_number, product_line, enzyme_treated, source_url, source_format, imported_at, special_notes,
@@ -1657,23 +1743,23 @@ namespace HemoIQ.Data
                 VALUES ($name, $lot, $vendor, $num, $exp, $ac, $sc, $active,
                     $cat, $pline, $enz, $url, $fmt, $imp, $notes, $sha, $art);
                 SELECT last_insert_rowid();";
-            cmd.Parameters.AddWithValue("$name", name);
-            cmd.Parameters.AddWithValue("$lot", (object?)lotNumber ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$vendor", (object?)vendor ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$num", numCells);
-            cmd.Parameters.AddWithValue("$exp", (object?)expirationDate ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$ac", includeAc ? 1 : 0);
-            cmd.Parameters.AddWithValue("$sc", startCell);
-            cmd.Parameters.AddWithValue("$active", active ? 1 : 0);
-            cmd.Parameters.AddWithValue("$cat", (object?)catalogNumber ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$pline", (object?)productLine ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$enz", enzymeTreated ? 1 : 0);
-            cmd.Parameters.AddWithValue("$url", (object?)sourceUrl ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$fmt", (object?)sourceFormat ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$imp", (object?)importedAt ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$notes", (object?)specialNotes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$sha", (object?)sourceSha256 ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$art", (object?)sourceArtifactPath ?? DBNull.Value);
+            cmd.AddParam("$name", name);
+            cmd.AddParam("$lot", (object?)lotNumber ?? DBNull.Value);
+            cmd.AddParam("$vendor", (object?)vendor ?? DBNull.Value);
+            cmd.AddParam("$num", numCells);
+            cmd.AddParam("$exp", (object?)expirationDate ?? DBNull.Value);
+            cmd.AddParam("$ac", includeAc ? 1 : 0);
+            cmd.AddParam("$sc", startCell);
+            cmd.AddParam("$active", active ? 1 : 0);
+            cmd.AddParam("$cat", (object?)catalogNumber ?? DBNull.Value);
+            cmd.AddParam("$pline", (object?)productLine ?? DBNull.Value);
+            cmd.AddParam("$enz", enzymeTreated ? 1 : 0);
+            cmd.AddParam("$url", (object?)sourceUrl ?? DBNull.Value);
+            cmd.AddParam("$fmt", (object?)sourceFormat ?? DBNull.Value);
+            cmd.AddParam("$imp", (object?)importedAt ?? DBNull.Value);
+            cmd.AddParam("$notes", (object?)specialNotes ?? DBNull.Value);
+            cmd.AddParam("$sha", (object?)sourceSha256 ?? DBNull.Value);
+            cmd.AddParam("$art", (object?)sourceArtifactPath ?? DBNull.Value);
             var panelId = Convert.ToInt32(cmd.ExecuteScalar());
 
             // Cells start NT. Only synthetic demo data asks for negative, then types its positives.
@@ -1689,9 +1775,9 @@ namespace HemoIQ.Data
 
         public Panel? GetPanel(int panelId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM panels WHERE panel_id = $id";
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$id", panelId);
             using var r = cmd.ExecuteReader();
             return r.Read() ? ReadPanel(r) : null;
         }
@@ -1699,7 +1785,7 @@ namespace HemoIQ.Data
         public List<Panel> GetAllPanels()
         {
             var list = new List<Panel>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM panels ORDER BY name";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadPanel(r));
@@ -1709,7 +1795,7 @@ namespace HemoIQ.Data
         public List<Panel> GetActivePanels()
         {
             var list = new List<Panel>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM panels WHERE is_active = 1 ORDER BY name";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadPanel(r));
@@ -1749,13 +1835,13 @@ namespace HemoIQ.Data
         private HashSet<string> CellsWithReactions(int panelId)
         {
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT DISTINCT r.cell_number FROM reactions r JOIN panel_runs pr ON pr.run_id = r.run_id
                 WHERE pr.panel_id = $id
                   AND (COALESCE(r.""IS"", 'NT') NOT IN ('NT', '') OR COALESCE(r.C37, 'NT') NOT IN ('NT', '')
                        OR COALESCE(r.AHG, 'NT') NOT IN ('NT', '') OR COALESCE(r.CC, 'NT') NOT IN ('NT', ''))";
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$id", panelId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) set.Add(r.GetString(0));
             return set;
@@ -1766,33 +1852,33 @@ namespace HemoIQ.Data
             string? catalogNumber, string? productLine, bool enzymeTreated, string? specialNotes,
             List<string> removed, List<string> added)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE panels SET name=$name, lot_number=$lot, vendor=$vendor,
                 num_cells=$num, expiration_date=$exp, include_ac=$ac, start_cell=$sc, is_active=$active,
                 catalog_number=$cat, product_line=$pline, enzyme_treated=$enz, special_notes=$notes
                 WHERE panel_id=$id";
-            cmd.Parameters.AddWithValue("$name", name);
-            cmd.Parameters.AddWithValue("$lot", (object?)lotNumber ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$vendor", (object?)vendor ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$num", numCells);
-            cmd.Parameters.AddWithValue("$exp", (object?)expirationDate ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$ac", includeAc ? 1 : 0);
-            cmd.Parameters.AddWithValue("$sc", startCell);
-            cmd.Parameters.AddWithValue("$active", isActive ? 1 : 0);
-            cmd.Parameters.AddWithValue("$cat", (object?)catalogNumber ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$pline", (object?)productLine ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$enz", enzymeTreated ? 1 : 0);
-            cmd.Parameters.AddWithValue("$notes", (object?)specialNotes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$name", name);
+            cmd.AddParam("$lot", (object?)lotNumber ?? DBNull.Value);
+            cmd.AddParam("$vendor", (object?)vendor ?? DBNull.Value);
+            cmd.AddParam("$num", numCells);
+            cmd.AddParam("$exp", (object?)expirationDate ?? DBNull.Value);
+            cmd.AddParam("$ac", includeAc ? 1 : 0);
+            cmd.AddParam("$sc", startCell);
+            cmd.AddParam("$active", isActive ? 1 : 0);
+            cmd.AddParam("$cat", (object?)catalogNumber ?? DBNull.Value);
+            cmd.AddParam("$pline", (object?)productLine ?? DBNull.Value);
+            cmd.AddParam("$enz", enzymeTreated ? 1 : 0);
+            cmd.AddParam("$notes", (object?)specialNotes ?? DBNull.Value);
+            cmd.AddParam("$id", panelId);
             cmd.ExecuteNonQuery();
 
             foreach (var cellNumber in removed)
             {
-                using var del = _conn.CreateCommand();
+                using var del = NewCommand();
                 del.CommandText = "DELETE FROM panel_cells WHERE panel_id = $id AND cell_number = $cn";
-                del.Parameters.AddWithValue("$id", panelId);
-                del.Parameters.AddWithValue("$cn", cellNumber);
+                del.AddParam("$id", panelId);
+                del.AddParam("$cn", cellNumber);
                 del.ExecuteNonQuery();
             }
             foreach (var cellNumber in added)
@@ -1804,15 +1890,15 @@ namespace HemoIQ.Data
         public Panel? FindPanelByVendorLot(string? vendor, string? lotNumber)
         {
             if (string.IsNullOrWhiteSpace(lotNumber)) return null;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT * FROM panels
                 WHERE lot_number = $lot
                   AND ($vendor IS NULL OR vendor = $vendor)
                 ORDER BY panel_id
                 LIMIT 1";
-            cmd.Parameters.AddWithValue("$lot", lotNumber.Trim());
-            cmd.Parameters.AddWithValue("$vendor",
+            cmd.AddParam("$lot", lotNumber.Trim());
+            cmd.AddParam("$vendor",
                 string.IsNullOrWhiteSpace(vendor) ? DBNull.Value : vendor.Trim());
             using var r = cmd.ExecuteReader();
             return r.Read() ? ReadPanel(r) : null;
@@ -1822,29 +1908,29 @@ namespace HemoIQ.Data
             bool enzymeTreated, string? sourceUrl, string? sourceFormat, string? importedAt,
             string? specialNotes, string? sourceSha256 = null, string? sourceArtifactPath = null)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE panels SET catalog_number=$cat, product_line=$pline, enzyme_treated=$enz,
                     source_url=$url, source_format=$fmt, imported_at=$imp, special_notes=$notes,
                     source_sha256=$sha, source_artifact_path=$art
                 WHERE panel_id=$id";
-            cmd.Parameters.AddWithValue("$cat", (object?)catalogNumber ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$pline", (object?)productLine ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$enz", enzymeTreated ? 1 : 0);
-            cmd.Parameters.AddWithValue("$url", (object?)sourceUrl ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$fmt", (object?)sourceFormat ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$imp", (object?)importedAt ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$notes", (object?)specialNotes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$sha", (object?)sourceSha256 ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$art", (object?)sourceArtifactPath ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$cat", (object?)catalogNumber ?? DBNull.Value);
+            cmd.AddParam("$pline", (object?)productLine ?? DBNull.Value);
+            cmd.AddParam("$enz", enzymeTreated ? 1 : 0);
+            cmd.AddParam("$url", (object?)sourceUrl ?? DBNull.Value);
+            cmd.AddParam("$fmt", (object?)sourceFormat ?? DBNull.Value);
+            cmd.AddParam("$imp", (object?)importedAt ?? DBNull.Value);
+            cmd.AddParam("$notes", (object?)specialNotes ?? DBNull.Value);
+            cmd.AddParam("$sha", (object?)sourceSha256 ?? DBNull.Value);
+            cmd.AddParam("$art", (object?)sourceArtifactPath ?? DBNull.Value);
+            cmd.AddParam("$id", panelId);
             cmd.ExecuteNonQuery();
         }
 
         public Panel? FindPriorVendorPanel(string? vendor, string? productLine, string? excludeLot)
         {
             if (string.IsNullOrWhiteSpace(vendor)) return null;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT * FROM panels
                 WHERE vendor = $vendor
@@ -1855,10 +1941,10 @@ namespace HemoIQ.Data
                     imported_at DESC,
                     panel_id DESC
                 LIMIT 1";
-            cmd.Parameters.AddWithValue("$vendor", vendor.Trim());
-            cmd.Parameters.AddWithValue("$pline",
+            cmd.AddParam("$vendor", vendor.Trim());
+            cmd.AddParam("$pline",
                 string.IsNullOrWhiteSpace(productLine) ? DBNull.Value : productLine.Trim());
-            cmd.Parameters.AddWithValue("$lot",
+            cmd.AddParam("$lot",
                 string.IsNullOrWhiteSpace(excludeLot) ? DBNull.Value : excludeLot.Trim());
             using var r = cmd.ExecuteReader();
             return r.Read() ? ReadPanel(r) : null;
@@ -1871,10 +1957,10 @@ namespace HemoIQ.Data
         public void SetPanelActive(int panelId, bool active, Services.ActivationCoverage? acknowledgedCoverage = null)
         {
             EnsureCanRecord();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "UPDATE panels SET is_active = $active WHERE panel_id = $id";
-            cmd.Parameters.AddWithValue("$active", active ? 1 : 0);
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$active", active ? 1 : 0);
+            cmd.AddParam("$id", panelId);
             cmd.ExecuteNonQuery();
             var gaps = active ? acknowledgedCoverage : null;
             AppendAudit(active ? "activate_panel" : "deactivate_panel", "panel", panelId.ToString(),
@@ -1889,13 +1975,13 @@ namespace HemoIQ.Data
         public PanelUsage GetPanelUsage(int panelId)
         {
             var usage = new PanelUsage();
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = @"
                     SELECT sp.specimen_id, COALESCE(s.final_antibodies, '')
                     FROM specimen_panels sp LEFT JOIN specimens s ON s.accession_number = sp.specimen_id
                     WHERE sp.panel_id = $id ORDER BY sp.specimen_id";
-                cmd.Parameters.AddWithValue("$id", panelId);
+                cmd.AddParam("$id", panelId);
                 using var r = cmd.ExecuteReader();
                 while (r.Read())
                 {
@@ -1903,12 +1989,12 @@ namespace HemoIQ.Data
                     if (!string.IsNullOrWhiteSpace(r.GetString(1))) usage.ConfirmedSpecimens.Add(r.GetString(0));
                 }
             }
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = @"
                     SELECT COUNT(*) FROM reactions r JOIN panel_runs pr ON pr.run_id = r.run_id
                     WHERE pr.panel_id = $id";
-                cmd.Parameters.AddWithValue("$id", panelId);
+                cmd.AddParam("$id", panelId);
                 usage.ReactionCount = Convert.ToInt32(cmd.ExecuteScalar());
             }
             return usage;
@@ -1930,9 +2016,9 @@ namespace HemoIQ.Data
                     "Deactivate it instead so it is no longer offered for new testing.");
             RunInTransaction(() =>
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = NewCommand();
                 cmd.CommandText = "DELETE FROM panels WHERE panel_id = $id";
-                cmd.Parameters.AddWithValue("$id", panelId);
+                cmd.AddParam("$id", panelId);
                 cmd.ExecuteNonQuery();
                 AppendAudit("delete_panel", "panel", panelId.ToString(), null,
                     usage.LinkedSpecimens.Count == 0 ? null : JsonSerializer.Serialize(new { linkedSpecimens = usage.LinkedSpecimens }),
@@ -1948,18 +2034,18 @@ namespace HemoIQ.Data
             // New cells start untested: a missing antigram must never read as antigen-negative.
             var initial = typedNegative ? "'-'" : $"'{AntigenConstants.AntigenNotTested}'";
             var vals = string.Join(", ", GetAllAntigenColumns(_ => initial));
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = $@"
                     INSERT INTO panel_cells (panel_id, cell_number, {cols})
                     VALUES ($pid, $cn, {vals})";
-                cmd.Parameters.AddWithValue("$pid", panelId);
-                cmd.Parameters.AddWithValue("$cn", cellNumber);
+                cmd.AddParam("$pid", panelId);
+                cmd.AddParam("$cn", cellNumber);
                 cmd.ExecuteNonQuery();
             }
 
             long cellId;
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = "SELECT last_insert_rowid()";
                 cellId = (long)(cmd.ExecuteScalar() ?? 0L);
@@ -1970,12 +2056,12 @@ namespace HemoIQ.Data
         public List<PanelCell> GetPanelCells(int panelId)
         {
             var list = new List<PanelCell>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT * FROM panel_cells WHERE panel_id = $id
                 ORDER BY CASE WHEN cell_number = 'AC' THEN 999
                               ELSE CAST(cell_number AS INTEGER) END";
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$id", panelId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadPanelCell(r));
             AttachExtraAntigens(list);
@@ -1999,10 +2085,10 @@ namespace HemoIQ.Data
             }
 
             var col = AntigenMapper.GetColumn(antigen);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $"UPDATE panel_cells SET {col} = $val WHERE id = $id";
-            cmd.Parameters.AddWithValue("$val", value);
-            cmd.Parameters.AddWithValue("$id", cellId);
+            cmd.AddParam("$val", value);
+            cmd.AddParam("$id", cellId);
             cmd.ExecuteNonQuery();
         }
 
@@ -2016,9 +2102,9 @@ namespace HemoIQ.Data
             var v = (value ?? string.Empty).Trim();
             if (v.Length == 0) return AntigenConstants.AntigenNotTested;
             if (AntigenConstants.IsTypedAntigenValue(v) || v == AntigenConstants.AntigenNotTested) return v;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT cell_number FROM panel_cells WHERE id = $id";
-            cmd.Parameters.AddWithValue("$id", cellId);
+            cmd.AddParam("$id", cellId);
             var cell = cmd.ExecuteScalar() as string ?? $"#{cellId}";
             throw new ArgumentException(
                 $"Cell {cell} {antigen}: \"{v}\" is not a panel typing value (+, -, ++ for homozygous, or NT).");
@@ -2146,9 +2232,9 @@ namespace HemoIQ.Data
 
         private int? PanelIdOfCell(int cellId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT panel_id FROM panel_cells WHERE id = $id";
-            cmd.Parameters.AddWithValue("$id", cellId);
+            cmd.AddParam("$id", cellId);
             var v = cmd.ExecuteScalar();
             return v == null || v == DBNull.Value ? null : Convert.ToInt32(v);
         }
@@ -2162,15 +2248,15 @@ namespace HemoIQ.Data
 
         private void UpdatePanelCellMetadataCore(int cellId, string? donorId, string? rhPhenotype, string? specialTypes)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE panel_cells
                 SET donor_id = $donor, rh_phenotype = $rh, special_types = $notes
                 WHERE id = $id";
-            cmd.Parameters.AddWithValue("$donor", (object?)donorId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$rh", (object?)rhPhenotype ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$notes", (object?)specialTypes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$id", cellId);
+            cmd.AddParam("$donor", (object?)donorId ?? DBNull.Value);
+            cmd.AddParam("$rh", (object?)rhPhenotype ?? DBNull.Value);
+            cmd.AddParam("$notes", (object?)specialTypes ?? DBNull.Value);
+            cmd.AddParam("$id", cellId);
             cmd.ExecuteNonQuery();
         }
 
@@ -2183,9 +2269,9 @@ namespace HemoIQ.Data
 
         private void DeletePanelCellsCore(int panelId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "DELETE FROM panel_cells WHERE panel_id = $id";
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$id", panelId);
             cmd.ExecuteNonQuery();
         }
 
@@ -2254,14 +2340,14 @@ namespace HemoIQ.Data
                 UpdatePanelCellCore(cell);
             }
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE panels SET num_cells = $num, include_ac = $ac, start_cell = $sc
                 WHERE panel_id = $id";
-            cmd.Parameters.AddWithValue("$num", numeric);
-            cmd.Parameters.AddWithValue("$ac", includeAc ? 1 : 0);
-            cmd.Parameters.AddWithValue("$sc", startCell);
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$num", numeric);
+            cmd.AddParam("$ac", includeAc ? 1 : 0);
+            cmd.AddParam("$sc", startCell);
+            cmd.AddParam("$id", panelId);
             cmd.ExecuteNonQuery();
         }
 
@@ -2271,28 +2357,28 @@ namespace HemoIQ.Data
             EnsurePanelEditableWithoutAudit(targetPanelId);
             DeletePanelCellsCore(targetPanelId);
             var agCols = string.Join(", ", AntigenMapper.AllColumns);
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = $@"
                     INSERT INTO panel_cells (panel_id, cell_number, donor_id, rh_phenotype, special_types, {agCols})
                     SELECT {targetPanelId}, cell_number, donor_id, rh_phenotype, special_types, {agCols}
                     FROM panel_cells WHERE panel_id = $src";
-                cmd.Parameters.AddWithValue("$src", sourcePanelId);
+                cmd.AddParam("$src", sourcePanelId);
                 cmd.ExecuteNonQuery();
             }
 
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = @"
                     DELETE FROM panel_extra_antigens WHERE panel_id = $tgt;
                     INSERT INTO panel_extra_antigens (panel_id, antigen_name)
                     SELECT $tgt, antigen_name FROM panel_extra_antigens WHERE panel_id = $src";
-                cmd.Parameters.AddWithValue("$tgt", targetPanelId);
-                cmd.Parameters.AddWithValue("$src", sourcePanelId);
+                cmd.AddParam("$tgt", targetPanelId);
+                cmd.AddParam("$src", sourcePanelId);
                 cmd.ExecuteNonQuery();
             }
 
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = @"
                     INSERT INTO panel_cell_extra_antigens (cell_id, antigen_name, value)
@@ -2300,8 +2386,8 @@ namespace HemoIQ.Data
                     FROM panel_cell_extra_antigens x
                     JOIN panel_cells s ON s.id = x.cell_id AND s.panel_id = $src
                     JOIN panel_cells t ON t.panel_id = $tgt AND t.cell_number = s.cell_number";
-                cmd.Parameters.AddWithValue("$src", sourcePanelId);
-                cmd.Parameters.AddWithValue("$tgt", targetPanelId);
+                cmd.AddParam("$src", sourcePanelId);
+                cmd.AddParam("$tgt", targetPanelId);
                 cmd.ExecuteNonQuery();
             }
 
@@ -2313,12 +2399,12 @@ namespace HemoIQ.Data
         public List<string> GetPanelAntigenOrder(int panelId)
         {
             var list = new List<string>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT antigen_name FROM panel_antigen_order
                 WHERE panel_id = $id
                 ORDER BY sort_index";
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$id", panelId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(r.GetString(0));
             return list;
@@ -2385,22 +2471,22 @@ namespace HemoIQ.Data
 
         private void SetPanelAntigenOrderCore(int panelId, IReadOnlyList<string> antigens)
         {
-            using (var del = _conn.CreateCommand())
+            using (var del = NewCommand())
             {
                 del.CommandText = "DELETE FROM panel_antigen_order WHERE panel_id = $id";
-                del.Parameters.AddWithValue("$id", panelId);
+                del.AddParam("$id", panelId);
                 del.ExecuteNonQuery();
             }
 
             var extras = GetPanelExtraAntigens(panelId);
             var resolved = AntigenConstants.ResolveDisplayOrder(antigens, extras);
-            using var insert = _conn.CreateCommand();
+            using var insert = NewCommand();
             insert.CommandText = @"
                 INSERT INTO panel_antigen_order (panel_id, antigen_name, sort_index)
                 VALUES ($pid, $ag, $idx)";
-            insert.Parameters.AddWithValue("$pid", panelId);
-            var agParam = insert.Parameters.Add("$ag", SqliteType.Text);
-            var idxParam = insert.Parameters.Add("$idx", SqliteType.Integer);
+            insert.AddParam("$pid", panelId);
+            var agParam = insert.AddParam("$ag", null);
+            var idxParam = insert.AddParam("$idx", null);
             int i = 0;
             foreach (var ag in resolved)
             {
@@ -2414,14 +2500,14 @@ namespace HemoIQ.Data
         public void CopyPanelAntigenOrder(int sourcePanelId, int targetPanelId)
         {
             EnsureCanRecord();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 DELETE FROM panel_antigen_order WHERE panel_id = $tgt;
                 INSERT INTO panel_antigen_order (panel_id, antigen_name, sort_index)
                 SELECT $tgt, antigen_name, sort_index
                 FROM panel_antigen_order WHERE panel_id = $src";
-            cmd.Parameters.AddWithValue("$tgt", targetPanelId);
-            cmd.Parameters.AddWithValue("$src", sourcePanelId);
+            cmd.AddParam("$tgt", targetPanelId);
+            cmd.AddParam("$src", sourcePanelId);
             cmd.ExecuteNonQuery();
         }
 
@@ -2430,10 +2516,10 @@ namespace HemoIQ.Data
         public List<string> GetPanelExtraAntigens(int panelId)
         {
             var assigned = new HashSet<string>(StringComparer.Ordinal);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT antigen_name FROM panel_extra_antigens WHERE panel_id = $id";
-            cmd.Parameters.AddWithValue("$id", panelId);
+            cmd.AddParam("$id", panelId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) assigned.Add(r.GetString(0));
             return AntigenConstants.WarehouseAntigens.Where(assigned.Contains).ToList();
@@ -2444,7 +2530,7 @@ namespace HemoIQ.Data
             var ids = panelIds.Distinct().ToList();
             if (ids.Count == 0) return new();
             var assigned = new HashSet<string>(StringComparer.Ordinal);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $@"
                 SELECT DISTINCT antigen_name FROM panel_extra_antigens
                 WHERE panel_id IN ({string.Join(",", ids)})";
@@ -2455,12 +2541,12 @@ namespace HemoIQ.Data
 
         public bool PanelHasExtraAntigen(int panelId, string antigen)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT 1 FROM panel_extra_antigens
                 WHERE panel_id = $id AND antigen_name = $ag LIMIT 1";
-            cmd.Parameters.AddWithValue("$id", panelId);
-            cmd.Parameters.AddWithValue("$ag", antigen);
+            cmd.AddParam("$id", panelId);
+            cmd.AddParam("$ag", antigen);
             return cmd.ExecuteScalar() != null;
         }
 
@@ -2474,13 +2560,18 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             if (!AntigenConstants.IsWarehouse(antigen)) return;
             int inserted;
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
-                cmd.CommandText = @"
+                cmd.CommandText = Sql(@"
                     INSERT OR IGNORE INTO panel_extra_antigens (panel_id, antigen_name)
-                    VALUES ($pid, $ag)";
-                cmd.Parameters.AddWithValue("$pid", panelId);
-                cmd.Parameters.AddWithValue("$ag", antigen);
+                    VALUES ($pid, $ag)",
+                    @"
+                    INSERT INTO panel_extra_antigens (panel_id, antigen_name)
+                    SELECT $pid, $ag
+                    WHERE NOT EXISTS (SELECT 1 FROM panel_extra_antigens WITH (UPDLOCK, SERIALIZABLE)
+                                      WHERE panel_id = $pid AND antigen_name = $ag)");
+                cmd.AddParam("$pid", panelId);
+                cmd.AddParam("$ag", antigen);
                 inserted = cmd.ExecuteNonQuery();
             }
 
@@ -2522,23 +2613,23 @@ namespace HemoIQ.Data
             AppendAudit("remove_extra_antigen", "panel", panelId.ToString(), null,
                 JsonSerializer.Serialize(new { antigen, typed }), null);
             var saved = GetPanelAntigenOrder(panelId);
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = @"
                     DELETE FROM panel_cell_extra_antigens
                     WHERE antigen_name = $ag
                       AND cell_id IN (SELECT id FROM panel_cells WHERE panel_id = $pid)";
-                cmd.Parameters.AddWithValue("$ag", antigen);
-                cmd.Parameters.AddWithValue("$pid", panelId);
+                cmd.AddParam("$ag", antigen);
+                cmd.AddParam("$pid", panelId);
                 cmd.ExecuteNonQuery();
             }
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = NewCommand())
             {
                 cmd.CommandText = @"
                     DELETE FROM panel_extra_antigens
                     WHERE panel_id = $pid AND antigen_name = $ag";
-                cmd.Parameters.AddWithValue("$pid", panelId);
-                cmd.Parameters.AddWithValue("$ag", antigen);
+                cmd.AddParam("$pid", panelId);
+                cmd.AddParam("$ag", antigen);
                 cmd.ExecuteNonQuery();
             }
             if (saved.Count > 0)
@@ -2553,14 +2644,19 @@ namespace HemoIQ.Data
 
         private void UpsertExtraCellAntigen(int cellId, string antigen, string value)
         {
-            using var cmd = _conn.CreateCommand();
-            cmd.CommandText = @"
+            using var cmd = NewCommand();
+            cmd.CommandText = Sql(@"
                 INSERT INTO panel_cell_extra_antigens (cell_id, antigen_name, value)
                 VALUES ($id, $ag, $val)
-                ON CONFLICT(cell_id, antigen_name) DO UPDATE SET value = $val";
-            cmd.Parameters.AddWithValue("$id", cellId);
-            cmd.Parameters.AddWithValue("$ag", antigen);
-            cmd.Parameters.AddWithValue("$val", value);
+                ON CONFLICT(cell_id, antigen_name) DO UPDATE SET value = $val",
+                @"
+                UPDATE panel_cell_extra_antigens WITH (UPDLOCK, SERIALIZABLE) SET value = $val
+                WHERE cell_id = $id AND antigen_name = $ag;
+                IF @@ROWCOUNT = 0
+                    INSERT INTO panel_cell_extra_antigens (cell_id, antigen_name, value) VALUES ($id, $ag, $val);");
+            cmd.AddParam("$id", cellId);
+            cmd.AddParam("$ag", antigen);
+            cmd.AddParam("$val", value);
             cmd.ExecuteNonQuery();
         }
 
@@ -2568,7 +2664,7 @@ namespace HemoIQ.Data
         {
             if (cells.Count == 0) return;
             var byId = cells.ToDictionary(c => c.Id);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $@"
                 SELECT cell_id, antigen_name, value
                 FROM panel_cell_extra_antigens
@@ -2590,16 +2686,16 @@ namespace HemoIQ.Data
             EnsureSpecimenUnlocked(specimenId);
             try
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = NewCommand();
                 cmd.CommandText = @"
                     INSERT INTO specimen_panels (specimen_id, panel_id) VALUES ($sid, $pid)";
-                cmd.Parameters.AddWithValue("$sid", specimenId);
-                cmd.Parameters.AddWithValue("$pid", panelId);
+                cmd.AddParam("$sid", specimenId);
+                cmd.AddParam("$pid", panelId);
                 cmd.ExecuteNonQuery();
                 AppendAudit("link_panel", "specimen", specimenId, null,
                     afterJson: JsonSerializer.Serialize(new { panelId, panel = PanelAuditName(panelId) }));
             }
-            catch (SqliteException) { /* already linked */ }
+            catch (DbException) { /* already linked */ }
         }
 
         public void UnlinkSpecimenPanel(string specimenId, int panelId)
@@ -2614,11 +2710,11 @@ namespace HemoIQ.Data
                 throw new InvalidOperationException(
                     $"{PanelAuditName(panelId) ?? $"Panel #{panelId}"} has {graded} graded cell(s) for {specimenId}. " +
                     "Analysis uses them, so the panel stays attached. Clear its reactions on the Reactions tab (with a reason) first.");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 DELETE FROM specimen_panels WHERE specimen_id = $sid AND panel_id = $pid";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
-            cmd.Parameters.AddWithValue("$pid", panelId);
+            cmd.AddParam("$sid", specimenId);
+            cmd.AddParam("$pid", panelId);
             if (cmd.ExecuteNonQuery() > 0)
                 AppendAudit("unlink_panel", "specimen", specimenId, null,
                     beforeJson: JsonSerializer.Serialize(new { panelId, panel = PanelAuditName(panelId) }));
@@ -2638,7 +2734,7 @@ namespace HemoIQ.Data
         public Dictionary<string, List<(string Name, string? Vendor, string? Lot)>> GetPanelsBySpecimen()
         {
             var map = new Dictionary<string, List<(string, string?, string?)>>(StringComparer.OrdinalIgnoreCase);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT u.specimen_id, p.name, p.vendor, p.lot_number FROM (
                     SELECT specimen_id, panel_id FROM specimen_panels
@@ -2659,12 +2755,12 @@ namespace HemoIQ.Data
         public List<Panel> GetSpecimenPanels(string specimenId)
         {
             var list = new List<Panel>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT p.* FROM panels p
                 JOIN specimen_panels sp ON p.panel_id = sp.panel_id
                 WHERE sp.specimen_id = $sid ORDER BY p.name";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
+            cmd.AddParam("$sid", specimenId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadPanel(r));
             return list;
@@ -2674,7 +2770,7 @@ namespace HemoIQ.Data
 
         /// <summary>
         /// Creates a new panel run and returns its run_id.
-        /// Throws <see cref="SqliteException"/> if a run with the same
+        /// Throws a <see cref="DbException"/> if a run with the same
         /// (specimen, panel, cell_treatment, serum_treatment) already exists.
         /// </summary>
         public int AddPanelRun(string specimenId, int panelId,
@@ -2684,17 +2780,17 @@ namespace HemoIQ.Data
         {
             EnsureCanRecord();
             EnsureSpecimenUnlocked(specimenId);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 INSERT INTO panel_runs (specimen_id, panel_id, cell_treatment, serum_treatment, label, created_date)
                 VALUES ($sid, $pid, $ct, $st, $lbl, $dt);
                 SELECT last_insert_rowid();";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
-            cmd.Parameters.AddWithValue("$pid", panelId);
-            cmd.Parameters.AddWithValue("$ct", cellTreatment.ToString());
-            cmd.Parameters.AddWithValue("$st", serumTreatment.ToString());
-            cmd.Parameters.AddWithValue("$lbl", (object?)label ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$dt", DateTime.Now.ToString("yyyy-MM-dd"));
+            cmd.AddParam("$sid", specimenId);
+            cmd.AddParam("$pid", panelId);
+            cmd.AddParam("$ct", cellTreatment.ToString());
+            cmd.AddParam("$st", serumTreatment.ToString());
+            cmd.AddParam("$lbl", (object?)label ?? DBNull.Value);
+            cmd.AddParam("$dt", DateTime.Now.ToString("yyyy-MM-dd"));
             var runId = Convert.ToInt32(cmd.ExecuteScalar());
             AppendAudit("add_run", "specimen", specimenId, null, null, JsonSerializer.Serialize(new
             {
@@ -2713,13 +2809,13 @@ namespace HemoIQ.Data
         /// </summary>
         public int GetOrCreateDefaultRun(string specimenId, int panelId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT run_id FROM panel_runs
                 WHERE specimen_id = $sid AND panel_id = $pid
                   AND cell_treatment = 'None' AND serum_treatment = 'None'";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
-            cmd.Parameters.AddWithValue("$pid", panelId);
+            cmd.AddParam("$sid", specimenId);
+            cmd.AddParam("$pid", panelId);
             var existing = cmd.ExecuteScalar();
             if (existing != null && existing != DBNull.Value)
                 return Convert.ToInt32(existing);
@@ -2732,13 +2828,13 @@ namespace HemoIQ.Data
 
         public PanelRun? GetPanelRun(int runId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT pr.*, p.name AS panel_name
                 FROM panel_runs pr
                 JOIN panels p ON pr.panel_id = p.panel_id
                 WHERE pr.run_id = $id";
-            cmd.Parameters.AddWithValue("$id", runId);
+            cmd.AddParam("$id", runId);
             using var r = cmd.ExecuteReader();
             return r.Read() ? ReadPanelRun(r) : null;
         }
@@ -2746,15 +2842,15 @@ namespace HemoIQ.Data
         public List<PanelRun> GetPanelRuns(string specimenId, int panelId)
         {
             var list = new List<PanelRun>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT pr.*, p.name AS panel_name
                 FROM panel_runs pr
                 JOIN panels p ON pr.panel_id = p.panel_id
                 WHERE pr.specimen_id = $sid AND pr.panel_id = $pid
                 ORDER BY pr.run_id";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
-            cmd.Parameters.AddWithValue("$pid", panelId);
+            cmd.AddParam("$sid", specimenId);
+            cmd.AddParam("$pid", panelId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadPanelRun(r));
             return list;
@@ -2763,14 +2859,14 @@ namespace HemoIQ.Data
         public List<PanelRun> GetAllSpecimenRuns(string specimenId)
         {
             var list = new List<PanelRun>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT pr.*, p.name AS panel_name
                 FROM panel_runs pr
                 JOIN panels p ON pr.panel_id = p.panel_id
                 WHERE pr.specimen_id = $sid
                 ORDER BY p.name, pr.run_id";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
+            cmd.AddParam("$sid", specimenId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadPanelRun(r));
             return list;
@@ -2812,12 +2908,13 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             var run = GetPanelRun(runId);
             if (run == null) return;
+            GuardSpecimenWrite(run.SpecimenId);
             var snapshot = PrepareReactionDeletion(run, $"Deleting run '{run.DisplayLabel}'", reason);
             RunInTransaction(() =>
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = NewCommand();
                 cmd.CommandText = "DELETE FROM panel_runs WHERE run_id = $id";
-                cmd.Parameters.AddWithValue("$id", runId);
+                cmd.AddParam("$id", runId);
                 cmd.ExecuteNonQuery();
                 AppendAudit("delete_run", "specimen", run.SpecimenId,
                     string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(), JsonSerializer.Serialize(snapshot), null);
@@ -2917,12 +3014,12 @@ namespace HemoIQ.Data
             // Unchanged saves write nothing, so the audit log holds only real entries and changes.
             object? before = null;
             var replacesResult = false;
-            using (var read = _conn.CreateCommand())
+            using (var read = NewCommand())
             {
                 read.CommandText = @"SELECT ""IS"", C37, AHG, CC, extra_phases FROM reactions
                                      WHERE run_id = $rid AND cell_number = $cn";
-                read.Parameters.AddWithValue("$rid", runId);
-                read.Parameters.AddWithValue("$cn", cellNumber);
+                read.AddParam("$rid", runId);
+                read.AddParam("$cn", cellNumber);
                 using var r = read.ExecuteReader();
                 if (r.Read())
                 {
@@ -2938,17 +3035,24 @@ namespace HemoIQ.Data
                 }
             }
 
-            using var cmd = _conn.CreateCommand();
-            cmd.CommandText = @"
+            using var cmd = NewCommand();
+            cmd.CommandText = Sql(@"
                 INSERT OR REPLACE INTO reactions (run_id, cell_number, ""IS"", C37, AHG, CC, extra_phases)
-                VALUES ($rid, $cn, $is, $c37, $ahg, $cc, $extra)";
-            cmd.Parameters.AddWithValue("$rid", runId);
-            cmd.Parameters.AddWithValue("$cn", cellNumber);
-            cmd.Parameters.AddWithValue("$is", is_);
-            cmd.Parameters.AddWithValue("$c37", c37);
-            cmd.Parameters.AddWithValue("$ahg", ahg);
-            cmd.Parameters.AddWithValue("$cc", cc);
-            cmd.Parameters.AddWithValue("$extra", (object?)extra ?? DBNull.Value);
+                VALUES ($rid, $cn, $is, $c37, $ahg, $cc, $extra)",
+                @"
+                UPDATE reactions WITH (UPDLOCK, SERIALIZABLE)
+                SET ""IS"" = $is, C37 = $c37, AHG = $ahg, CC = $cc, extra_phases = $extra
+                WHERE run_id = $rid AND cell_number = $cn;
+                IF @@ROWCOUNT = 0
+                    INSERT INTO reactions (run_id, cell_number, ""IS"", C37, AHG, CC, extra_phases)
+                    VALUES ($rid, $cn, $is, $c37, $ahg, $cc, $extra);");
+            cmd.AddParam("$rid", runId);
+            cmd.AddParam("$cn", cellNumber);
+            cmd.AddParam("$is", is_);
+            cmd.AddParam("$c37", c37);
+            cmd.AddParam("$ahg", ahg);
+            cmd.AddParam("$cc", cc);
+            cmd.AddParam("$extra", (object?)extra ?? DBNull.Value);
             cmd.ExecuteNonQuery();
             if (run != null)
             {
@@ -2992,10 +3096,10 @@ namespace HemoIQ.Data
         private void EnsureCellOnPanel(int panelId, string cellNumber)
         {
             if (string.Equals(cellNumber, "AC", StringComparison.OrdinalIgnoreCase)) return;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT 1 FROM panel_cells WHERE panel_id = $pid AND cell_number = $cn";
-            cmd.Parameters.AddWithValue("$pid", panelId);
-            cmd.Parameters.AddWithValue("$cn", cellNumber);
+            cmd.AddParam("$pid", panelId);
+            cmd.AddParam("$cn", cellNumber);
             if (cmd.ExecuteScalar() != null) return;
             throw new ArgumentException(
                 $"Cell {cellNumber} is not on {PanelAuditName(panelId) ?? $"panel #{panelId}"}; grades can only be recorded for the panel's own cells.");
@@ -3009,17 +3113,17 @@ namespace HemoIQ.Data
         public List<Services.ReactionRecord> GetReactionRecords(string? specimenId = null)
         {
             var list = new List<Services.ReactionRecord>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT pr.specimen_id, pr.panel_id, p.name, rxn.cell_number,
                        rxn.""IS"", rxn.C37, rxn.AHG, rxn.CC, rxn.extra_phases,
-                       EXISTS (SELECT 1 FROM specimen_panels sp WHERE sp.specimen_id = pr.specimen_id AND sp.panel_id = pr.panel_id),
-                       EXISTS (SELECT 1 FROM panel_cells pc WHERE pc.panel_id = pr.panel_id AND pc.cell_number = rxn.cell_number)
+                       CASE WHEN EXISTS (SELECT 1 FROM specimen_panels sp WHERE sp.specimen_id = pr.specimen_id AND sp.panel_id = pr.panel_id) THEN 1 ELSE 0 END,
+                       CASE WHEN EXISTS (SELECT 1 FROM panel_cells pc WHERE pc.panel_id = pr.panel_id AND pc.cell_number = rxn.cell_number) THEN 1 ELSE 0 END
                 FROM reactions rxn
                 JOIN panel_runs pr ON rxn.run_id = pr.run_id
                 JOIN panels p ON p.panel_id = pr.panel_id
                 WHERE $sid IS NULL OR pr.specimen_id = $sid";
-            cmd.Parameters.AddWithValue("$sid", (object?)specimenId ?? DBNull.Value);
+            cmd.AddParam("$sid", (object?)specimenId ?? DBNull.Value);
             using var r = cmd.ExecuteReader();
             while (r.Read())
             {
@@ -3042,7 +3146,7 @@ namespace HemoIQ.Data
         public List<Reaction> GetReactions(int runId)
         {
             var list = new List<Reaction>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT rxn.reaction_id, rxn.run_id, rxn.cell_number,
                        rxn.""IS"", rxn.C37, rxn.AHG, rxn.CC, rxn.extra_phases,
@@ -3052,7 +3156,7 @@ namespace HemoIQ.Data
                 WHERE rxn.run_id = $rid
                 ORDER BY CASE WHEN rxn.cell_number = 'AC' THEN 999
                               ELSE CAST(rxn.cell_number AS INTEGER) END";
-            cmd.Parameters.AddWithValue("$rid", runId);
+            cmd.AddParam("$rid", runId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadReactionFull(r));
             return list;
@@ -3064,13 +3168,13 @@ namespace HemoIQ.Data
         /// </summary>
         public List<Reaction> GetReactions(string specimenId, int panelId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT run_id FROM panel_runs
                 WHERE specimen_id = $sid AND panel_id = $pid
                   AND cell_treatment = 'None' AND serum_treatment = 'None'";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
-            cmd.Parameters.AddWithValue("$pid", panelId);
+            cmd.AddParam("$sid", specimenId);
+            cmd.AddParam("$pid", panelId);
             var runId = cmd.ExecuteScalar();
             if (runId == null || runId == DBNull.Value) return new();
             return GetReactions(Convert.ToInt32(runId));
@@ -3080,7 +3184,7 @@ namespace HemoIQ.Data
         public List<Reaction> GetAllSpecimenReactions(string specimenId)
         {
             var list = new List<Reaction>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT rxn.reaction_id, rxn.run_id, rxn.cell_number,
                        rxn.""IS"", rxn.C37, rxn.AHG, rxn.CC, rxn.extra_phases,
@@ -3092,7 +3196,7 @@ namespace HemoIQ.Data
                 ORDER BY p.name, pr.run_id,
                     CASE WHEN rxn.cell_number = 'AC' THEN 999
                          ELSE CAST(rxn.cell_number AS INTEGER) END";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
+            cmd.AddParam("$sid", specimenId);
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadReactionFull(r));
             return list;
@@ -3109,13 +3213,14 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             var run = GetPanelRun(runId);
             if (run == null) return;
+            GuardSpecimenWrite(run.SpecimenId);
             if (GetReactions(runId).Count == 0) return;
             var snapshot = PrepareReactionDeletion(run, "Clearing this run", reason);
             RunInTransaction(() =>
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = NewCommand();
                 cmd.CommandText = "DELETE FROM reactions WHERE run_id = $rid";
-                cmd.Parameters.AddWithValue("$rid", runId);
+                cmd.AddParam("$rid", runId);
                 cmd.ExecuteNonQuery();
                 AppendAudit("clear_reactions", "specimen", run.SpecimenId,
                     string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(), JsonSerializer.Serialize(snapshot), null);
@@ -3169,10 +3274,10 @@ namespace HemoIQ.Data
 
         public int CountAuditEvents(string action, string entityId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM audit_events WHERE action = $a AND entity_id = $id";
-            cmd.Parameters.AddWithValue("$a", action);
-            cmd.Parameters.AddWithValue("$id", entityId);
+            cmd.AddParam("$a", action);
+            cmd.AddParam("$id", entityId);
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
@@ -3514,7 +3619,7 @@ namespace HemoIQ.Data
         public List<string> GetKnownAntigens()
         {
             var list = new List<string>(AntigenConstants.AllKnownAntigens);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT DISTINCT antigen_name FROM panel_extra_antigens";
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -3532,20 +3637,20 @@ namespace HemoIQ.Data
             Services.AccessControl.Demand(this, Services.Permission.ConfigureRules);
             antibody = Services.RuleValidation.NormalizeAntibody(antibody, GetKnownAntigens(), GetAllRules(), null);
             separationExemptFrom = NormalizeSeparationList(separationExempt, separationExemptFrom);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 INSERT INTO rules (name, description, antibody, exception_antigen,
                                    heterozygous_ok, min_ruleout_count, separation_exempt, separation_exempt_from)
                 VALUES ($name, $desc, $ab, $exc, $hetok, $min, $sep, $sepfrom);
                 SELECT last_insert_rowid();";
-            cmd.Parameters.AddWithValue("$name", name);
-            cmd.Parameters.AddWithValue("$desc", (object?)description ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$ab", antibody);
-            cmd.Parameters.AddWithValue("$exc", (object?)exceptionAntigen ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$hetok", heterozygousOk ? 1 : 0);
-            cmd.Parameters.AddWithValue("$min", minRuleoutCount);
-            cmd.Parameters.AddWithValue("$sep", separationExempt ? 1 : 0);
-            cmd.Parameters.AddWithValue("$sepfrom", (object?)separationExemptFrom ?? DBNull.Value);
+            cmd.AddParam("$name", name);
+            cmd.AddParam("$desc", (object?)description ?? DBNull.Value);
+            cmd.AddParam("$ab", antibody);
+            cmd.AddParam("$exc", (object?)exceptionAntigen ?? DBNull.Value);
+            cmd.AddParam("$hetok", heterozygousOk ? 1 : 0);
+            cmd.AddParam("$min", minRuleoutCount);
+            cmd.AddParam("$sep", separationExempt ? 1 : 0);
+            cmd.AddParam("$sepfrom", (object?)separationExemptFrom ?? DBNull.Value);
             var id = Convert.ToInt32(cmd.ExecuteScalar());
             AppendAudit("add_rule", "rule", id.ToString(), null,
                 afterJson: RuleAuditJson(GetRule(id)));
@@ -3555,7 +3660,7 @@ namespace HemoIQ.Data
         public List<Rule> GetAllRules()
         {
             var list = new List<Rule>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT * FROM rules ORDER BY name COLLATE NOCASE, rule_id";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadRule(r));
@@ -3570,21 +3675,21 @@ namespace HemoIQ.Data
             antibody = Services.RuleValidation.NormalizeAntibody(antibody, GetKnownAntigens(), GetAllRules(), ruleId);
             separationExemptFrom = NormalizeSeparationList(separationExempt, separationExemptFrom);
             var before = RuleAuditJson(GetRule(ruleId));
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE rules SET name=$name, description=$desc, antibody=$ab,
                 exception_antigen=$exc, heterozygous_ok=$hetok, min_ruleout_count=$min,
                 separation_exempt=$sep, separation_exempt_from=$sepfrom
                 WHERE rule_id=$id";
-            cmd.Parameters.AddWithValue("$name", name);
-            cmd.Parameters.AddWithValue("$desc", (object?)description ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$ab", antibody);
-            cmd.Parameters.AddWithValue("$exc", (object?)exceptionAntigen ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$hetok", heterozygousOk ? 1 : 0);
-            cmd.Parameters.AddWithValue("$min", minRuleoutCount);
-            cmd.Parameters.AddWithValue("$sep", separationExempt ? 1 : 0);
-            cmd.Parameters.AddWithValue("$sepfrom", (object?)separationExemptFrom ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$id", ruleId);
+            cmd.AddParam("$name", name);
+            cmd.AddParam("$desc", (object?)description ?? DBNull.Value);
+            cmd.AddParam("$ab", antibody);
+            cmd.AddParam("$exc", (object?)exceptionAntigen ?? DBNull.Value);
+            cmd.AddParam("$hetok", heterozygousOk ? 1 : 0);
+            cmd.AddParam("$min", minRuleoutCount);
+            cmd.AddParam("$sep", separationExempt ? 1 : 0);
+            cmd.AddParam("$sepfrom", (object?)separationExemptFrom ?? DBNull.Value);
+            cmd.AddParam("$id", ruleId);
             cmd.ExecuteNonQuery();
             var after = RuleAuditJson(GetRule(ruleId));
             if (before != after)
@@ -3608,7 +3713,7 @@ namespace HemoIQ.Data
         /// </summary>
         public string? LastAnalysisConfigurationChange()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT MAX(occurred_at_utc) FROM audit_events
                 WHERE action IN ('add_rule', 'update_rule', 'delete_rule', 'update_settings')";
@@ -3631,9 +3736,9 @@ namespace HemoIQ.Data
             Services.AccessControl.Demand(this, Services.Permission.ConfigureRules);
             var before = RuleAuditJson(GetRule(ruleId));
             if (before == null) return;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "DELETE FROM rules WHERE rule_id = $id";
-            cmd.Parameters.AddWithValue("$id", ruleId);
+            cmd.AddParam("$id", ruleId);
             cmd.ExecuteNonQuery();
             AppendAudit("delete_rule", "rule", ruleId.ToString(), null, before, null);
         }
@@ -3668,7 +3773,7 @@ namespace HemoIQ.Data
             if (whereClauses.Count == 0) return new();
 
             var where = string.Join(" AND ", whereClauses);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $@"
                 SELECT p.*, pc.*
                 FROM panel_cells pc
@@ -3676,7 +3781,7 @@ namespace HemoIQ.Data
                 WHERE {where}
                 ORDER BY p.name, pc.cell_number";
             foreach (var (name, value) in parameters)
-                cmd.Parameters.AddWithValue(name, value);
+                cmd.AddParam(name, value);
 
             var results = new List<(Panel, PanelCell)>();
             var cells = new List<PanelCell>();
@@ -3803,7 +3908,7 @@ namespace HemoIQ.Data
 
         // ── Readers ───────────────────────────────────────────────────────────
 
-        private static Specimen ReadSpecimen(SqliteDataReader r) => new Specimen
+        private static Specimen ReadSpecimen(DbDataReader r) => new Specimen
         {
             AccessionNumber = r.GetString(r.GetOrdinal("accession_number")),
             Type = r.GetString(r.GetOrdinal("type")),
@@ -3846,7 +3951,7 @@ namespace HemoIQ.Data
             ReviewedAt = SafeGetString(r, "reviewed_at"),
         };
 
-        private static Panel ReadPanel(SqliteDataReader r) => new Panel
+        private static Panel ReadPanel(DbDataReader r) => new Panel
         {
             PanelId = r.GetInt32(r.GetOrdinal("panel_id")),
             Name = r.GetString(r.GetOrdinal("name")),
@@ -3868,7 +3973,7 @@ namespace HemoIQ.Data
             SpecialNotes = SafeGetString(r, "special_notes"),
         };
 
-        private static PanelCell ReadPanelCell(SqliteDataReader r)
+        private static PanelCell ReadPanelCell(DbDataReader r)
         {
             var cell = new PanelCell
             {
@@ -3892,7 +3997,7 @@ namespace HemoIQ.Data
             return cell;
         }
 
-        private static PanelRun ReadPanelRun(SqliteDataReader r)
+        private static PanelRun ReadPanelRun(DbDataReader r)
         {
             var run = new PanelRun
             {
@@ -3914,7 +4019,7 @@ namespace HemoIQ.Data
         /// Reads a reaction from a result set that includes denormalized panel_run columns
         /// (specimen_id, panel_id, cell_treatment, serum_treatment).
         /// </summary>
-        private static Reaction ReadReactionFull(SqliteDataReader r)
+        private static Reaction ReadReactionFull(DbDataReader r)
         {
             var rxn = new Reaction
             {
@@ -3936,7 +4041,7 @@ namespace HemoIQ.Data
             return rxn;
         }
 
-        private static Rule ReadRule(SqliteDataReader r) => new Rule
+        private static Rule ReadRule(DbDataReader r) => new Rule
         {
             RuleId = r.GetInt32(r.GetOrdinal("rule_id")),
             Name = r.GetString(r.GetOrdinal("name")),
@@ -3951,9 +4056,24 @@ namespace HemoIQ.Data
 
         // ── Helpers ───────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// A command on this service's connection. On SQL Server it accepts the same SQLite-style SQL
+        /// (see <see cref="SqlServerDialect"/>) and joins the open transaction, if any.
+        /// </summary>
+        private DbCommand NewCommand()
+        {
+            if (_conn is SqlConnection sql)
+            {
+                var cmd = new SqlServerCommand(sql.CreateCommand());
+                if (_tx != null) cmd.Transaction = _tx;
+                return cmd;
+            }
+            return _conn.CreateCommand();
+        }
+
         private void ExecNonQuery(string sql)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
         }
@@ -3964,7 +4084,7 @@ namespace HemoIQ.Data
                 yield return transform(AntigenMapper.GetColumn(ag));
         }
 
-        private static string? SafeGetString(SqliteDataReader r, string col)
+        private static string? SafeGetString(DbDataReader r, string col)
         {
             try
             {
@@ -3974,7 +4094,7 @@ namespace HemoIQ.Data
             catch { return null; }
         }
 
-        private static int SafeGetInt(SqliteDataReader r, string col, int defaultValue = 0)
+        private static int SafeGetInt(DbDataReader r, string col, int defaultValue = 0)
         {
             try
             {
@@ -3991,6 +4111,8 @@ namespace HemoIQ.Data
 
         public long GetFileSizeBytes()
         {
+            // A shared SQL Server database is sized and backed up by its server, not by HemoIQ.
+            if (IsSqlServer) return 0;
             try
             {
                 var info = new FileInfo(DbPath);
@@ -4019,37 +4141,52 @@ namespace HemoIQ.Data
 
         public void ApplyMaxPageCount(long maxBytes)
         {
-            if (maxBytes <= 0) return;
+            if (maxBytes <= 0 || IsSqlServer) return;
             var pageSize = PragmaLong("page_size");
             if (pageSize <= 0) return;
             var pageCount = PragmaLong("page_count");
             var maxPages = maxBytes / pageSize;
             if (maxPages < pageCount) maxPages = pageCount;
             if (maxPages < 1) maxPages = 1;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $"PRAGMA max_page_count = {maxPages};";
             cmd.ExecuteNonQuery();
         }
 
         public int CountSpecimensCreatedBefore(string cutoffDate)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM specimens WHERE created_date < $cutoff";
-            cmd.Parameters.AddWithValue("$cutoff", cutoffDate);
+            cmd.AddParam("$cutoff", cutoffDate);
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
         public int CountConfirmedSpecimensCreatedBefore(string cutoffDate)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"SELECT COUNT(*) FROM specimens
                 WHERE created_date < $cutoff AND final_antibodies IS NOT NULL AND trim(final_antibodies) <> ''";
-            cmd.Parameters.AddWithValue("$cutoff", cutoffDate);
+            cmd.AddParam("$cutoff", cutoffDate);
             return Convert.ToInt32(cmd.ExecuteScalar());
+        }
+
+        /// <summary>
+        /// Message for the file-based maintenance that only a local SQLite database supports:
+        /// purge with archive, archive restore, and the size limit.
+        /// </summary>
+        public const string SharedDatabaseMaintenanceMessage =
+            "This workstation uses the shared SQL Server database. Purging, archiving and restoring " +
+            "specimens are done by the database administrator with SQL Server backup and retention, " +
+            "not from HemoIQ.";
+
+        private void RefuseOnSharedDatabase()
+        {
+            if (IsSqlServer) throw new NotSupportedException(SharedDatabaseMaintenanceMessage);
         }
 
         public PurgeResult PurgeSpecimensCreatedBefore(string cutoffDate, string? archivePath = null)
         {
+            RefuseOnSharedDatabase();
             if (string.IsNullOrWhiteSpace(cutoffDate))
                 throw new ArgumentException("Cutoff date is required.", nameof(cutoffDate));
 
@@ -4085,10 +4222,10 @@ namespace HemoIQ.Data
 
             RunInTransaction(() =>
             {
-                using (var cmd = _conn.CreateCommand())
+                using (var cmd = NewCommand())
                 {
                     cmd.CommandText = "DELETE FROM specimens WHERE created_date < $cutoff";
-                    cmd.Parameters.AddWithValue("$cutoff", cutoffDate);
+                    cmd.AddParam("$cutoff", cutoffDate);
                     cmd.ExecuteNonQuery();
                 }
                 AppendAudit("purge", "database", cutoffDate, createdArchive,
@@ -4106,6 +4243,7 @@ namespace HemoIQ.Data
 
         public ArchiveInspection InspectArchive(string archivePath)
         {
+            RefuseOnSharedDatabase();
             var path = ResolveArchivePath(archivePath);
             var liveAccessions = new HashSet<string>(StringComparer.Ordinal);
             foreach (var s in GetAllSpecimens())
@@ -4190,6 +4328,7 @@ namespace HemoIQ.Data
 
         public RestoreResult RestoreArchive(string archivePath)
         {
+            RefuseOnSharedDatabase();
             EnsureCanRecord();
             var path = ResolveArchivePath(archivePath);
             using (var probe = OpenArchiveReadOnly(path))
@@ -4208,7 +4347,7 @@ namespace HemoIQ.Data
                 AttachArchive(path);
                 FillRestoreSkipTable(skip);
 
-                using (var cmd = _conn.CreateCommand())
+                using (var cmd = NewCommand())
                 {
                     cmd.CommandText = "SELECT COUNT(*) FROM archive.specimens";
                     archiveSpecimenCount = Convert.ToInt32(cmd.ExecuteScalar());
@@ -4356,21 +4495,21 @@ namespace HemoIQ.Data
         {
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $n LIMIT 1";
-            cmd.Parameters.AddWithValue("$n", table);
+            cmd.AddParam("$n", table);
             return cmd.ExecuteScalar() != null;
         }
 
         private bool AttachedTableExists(string table)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "SELECT 1 FROM archive.sqlite_master WHERE type = 'table' AND name = $n LIMIT 1";
-            cmd.Parameters.AddWithValue("$n", table);
+            cmd.AddParam("$n", table);
             return cmd.ExecuteScalar() != null;
         }
 
         private int CountRows(string table)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $"SELECT COUNT(*) FROM {table}";
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
@@ -4391,7 +4530,7 @@ namespace HemoIQ.Data
         private List<string> GetColumnNamesOrdered(string table)
         {
             var list = new List<string>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $"PRAGMA table_info({table})";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(r.GetString(1));
@@ -4401,7 +4540,7 @@ namespace HemoIQ.Data
         private List<string> GetAttachedColumnNamesOrdered(string table)
         {
             var list = new List<string>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $"PRAGMA archive.table_info({table})";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(r.GetString(1));
@@ -4423,23 +4562,23 @@ namespace HemoIQ.Data
             ExecNonQuery("CREATE TEMP TABLE restore_skip (accession_number TEXT PRIMARY KEY)");
             foreach (var acc in skip)
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = NewCommand();
                 cmd.CommandText = "INSERT INTO restore_skip (accession_number) VALUES ($a)";
-                cmd.Parameters.AddWithValue("$a", acc);
+                cmd.AddParam("$a", acc);
                 cmd.ExecuteNonQuery();
             }
         }
 
         private int ExecNonQueryCount(string sql)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = sql;
             return cmd.ExecuteNonQuery();
         }
 
         private void BumpSequence(string table, string idColumn)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $@"
                 INSERT INTO sqlite_sequence(name, seq)
                 SELECT '{table}', COALESCE(MAX({idColumn}), 0) FROM {table}
@@ -4528,37 +4667,37 @@ namespace HemoIQ.Data
 
         private void CopyArchiveTable(string sql, string cutoffDate)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = sql;
-            cmd.Parameters.AddWithValue("$cutoff", cutoffDate);
+            cmd.AddParam("$cutoff", cutoffDate);
             cmd.ExecuteNonQuery();
         }
 
         private void AttachArchive(string path)
         {
             var escaped = path.Replace("'", "''");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $"ATTACH DATABASE '{escaped}' AS archive";
             cmd.ExecuteNonQuery();
         }
 
         private void DetachArchive()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "DETACH DATABASE archive";
             cmd.ExecuteNonQuery();
         }
 
         private void Vacuum()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = "VACUUM";
             cmd.ExecuteNonQuery();
         }
 
         private long PragmaLong(string name)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $"PRAGMA {name};";
             var value = cmd.ExecuteScalar();
             return value == null || value is DBNull ? 0 : Convert.ToInt64(value);
@@ -4570,8 +4709,251 @@ namespace HemoIQ.Data
             return specimen?.HasFinalCall == true || specimen?.IsCancelled == true;
         }
 
+        // ── Shared lab Preferences and import files (SQL Server) ───────────────
+
+        /// <summary>The lab-wide Preferences stored in the shared database, or null before the first workstation saves them.</summary>
+        public SharedSettingsRecord? GetSharedSettings()
+        {
+            if (!IsSqlServer) return null;
+            using var cmd = NewCommand();
+            cmd.CommandText = "SELECT version, settings_json, updated_at_utc, updated_by FROM lab_settings WHERE id = 1";
+            using var r = cmd.ExecuteReader();
+            if (!r.Read()) return null;
+            return new SharedSettingsRecord(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3));
+        }
+
+        /// <summary>
+        /// Stores lab-wide Preferences if they are still at <paramref name="expectedVersion"/> (0 when none
+        /// are stored yet). Returns false when another workstation saved first; nothing is changed then.
+        /// The caller audits the change (update_settings).
+        /// </summary>
+        public bool TrySaveSharedSettings(long expectedVersion, string settingsJson)
+        {
+            if (!IsSqlServer) return true;
+            using var cmd = NewCommand();
+            cmd.CommandText = expectedVersion == 0
+                ? @"
+                    INSERT INTO lab_settings (id, version, settings_json, updated_at_utc, updated_by)
+                    SELECT 1, 1, $json, $at, $by
+                    WHERE NOT EXISTS (SELECT 1 FROM lab_settings WITH (UPDLOCK, SERIALIZABLE) WHERE id = 1)"
+                : @"
+                    UPDATE lab_settings SET version = version + 1, settings_json = $json, updated_at_utc = $at, updated_by = $by
+                    WHERE id = 1 AND version = $expected";
+            cmd.AddParam("$json", settingsJson);
+            cmd.AddParam("$at", DateTime.UtcNow.ToString("o"));
+            cmd.AddParam("$by", Services.AccessControl.CurrentLogin ?? "");
+            cmd.AddParam("$expected", expectedVersion);
+            return cmd.ExecuteNonQuery() == 1;
+        }
+
+        /// <summary>
+        /// Keeps an import's source file in the shared database, so every workstation can open and verify
+        /// it. Returns the reference stored as the panel's artifact path.
+        /// </summary>
+        public string SaveImportArtifact(byte[] bytes, string fileName, string sha256)
+        {
+            EnsureCanRecord();
+            using var cmd = NewCommand();
+            cmd.CommandText = @"
+                INSERT INTO import_artifacts (sha256, file_name, content, stored_at_utc)
+                SELECT $sha, $name, $content, $at
+                WHERE NOT EXISTS (SELECT 1 FROM import_artifacts WITH (UPDLOCK, SERIALIZABLE) WHERE sha256 = $sha)";
+            cmd.AddParam("$sha", sha256);
+            cmd.AddParam("$name", fileName);
+            cmd.AddParam("$content", bytes);
+            cmd.AddParam("$at", DateTime.UtcNow.ToString("o"));
+            cmd.ExecuteNonQuery();
+            return ImportArtifactReference.Create(sha256, fileName);
+        }
+
+        /// <summary>The stored bytes of an import's source file, or null when the database has none.</summary>
+        public byte[]? GetImportArtifact(string sha256)
+        {
+            if (!IsSqlServer) return null;
+            using var cmd = NewCommand();
+            cmd.CommandText = "SELECT content FROM import_artifacts WHERE sha256 = $sha";
+            cmd.AddParam("$sha", sha256);
+            return cmd.ExecuteScalar() as byte[];
+        }
+
+        // ── Simultaneous users ──────────────────────────────────────────────
+        //
+        // Several workstations can use one shared database. Each investigation (specimen) has a row
+        // in record_leases saying which session last wrote to it, when, and its revision. A write
+        // first calls GuardSpecimenWrite, which:
+        //   1. refuses the write while another session holds the investigation and has used it in
+        //      the last SpecimenLeaseIdleTimeout (RecordInUseException);
+        //   2. refuses it when someone else saved a newer revision after this session opened the
+        //      investigation (RecordChangedException), so a stale screen cannot overwrite newer results;
+        //   3. otherwise takes or renews the hold, raises the revision, and releases the hold this
+        //      session had on any other investigation (a session works on one investigation at a time).
+        // The same rules apply to a local SQLite file, where they never conflict with a single user.
+
+        /// <summary>How long a workstation keeps an investigation after its last change.</summary>
+        public static readonly TimeSpan SpecimenLeaseIdleTimeout = TimeSpan.FromMinutes(15);
+
+        private const string SpecimenEntity = "specimen";
+
+        /// <summary>Revision of each investigation as this session last showed it to the user.</summary>
+        private readonly Dictionary<string, long> _openedRevision = new(StringComparer.Ordinal);
+
+        private string? _heldSpecimen;
+
+        /// <summary>This workstation's name, as other users see it.</summary>
+        public static string Workstation => Environment.MachineName;
+
+        /// <summary>Who holds an investigation now, other than this session; null when it is free.</summary>
+        public sealed record SpecimenHolder(string Login, string Workstation, DateTime SinceUtc);
+
+        private sealed record LeaseRow(string? Session, string? Login, string? Machine, DateTime? AcquiredUtc,
+            DateTime? RenewedUtc, long Revision, string? WriterSession, string? WriterLogin, string? WriterMachine,
+            DateTime? WrittenUtc);
+
+        private static DateTime? ParseUtc(string? value) =>
+            DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d)
+                ? d.ToUniversalTime()
+                : null;
+
+        private LeaseRow? ReadLease(string specimenId, bool forUpdate)
+        {
+            using var cmd = NewCommand();
+            var hint = forUpdate && IsSqlServer ? " WITH (UPDLOCK, HOLDLOCK)" : "";
+            cmd.CommandText = $@"
+                SELECT session_id, login, machine, acquired_at_utc, renewed_at_utc, revision,
+                       last_writer_session, last_writer_login, last_writer_machine, last_written_at_utc
+                FROM record_leases{hint}
+                WHERE entity_type = $type AND entity_id = $id";
+            cmd.AddParam("$type", SpecimenEntity);
+            cmd.AddParam("$id", specimenId);
+            using var r = cmd.ExecuteReader();
+            if (!r.Read()) return null;
+            string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
+            return new LeaseRow(S(0), S(1), S(2), ParseUtc(S(3)), ParseUtc(S(4)), r.GetInt64(5),
+                S(6), S(7), S(8), ParseUtc(S(9)));
+        }
+
+        private bool HeldByOther(LeaseRow? row, DateTime nowUtc) =>
+            row?.Session != null
+            && row.Session != SessionId
+            && row.RenewedUtc is DateTime renewed && nowUtc - renewed < SpecimenLeaseIdleTimeout
+            // The same person at the same workstation (for example after HemoIQ was closed abruptly).
+            && !(string.Equals(row.Login, Services.AccessControl.CurrentLogin, StringComparison.OrdinalIgnoreCase)
+                 && string.Equals(row.Machine, Workstation, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// The workstation that holds this investigation, if it is not this one. Views use it to show
+        /// "in use by" before the user starts typing.
+        /// </summary>
+        public SpecimenHolder? GetSpecimenHolder(string specimenId)
+        {
+            if (string.IsNullOrWhiteSpace(specimenId)) return null;
+            var row = ReadLease(specimenId, forUpdate: false);
+            return HeldByOther(row, DateTime.UtcNow)
+                ? new SpecimenHolder(row!.Login ?? "another user", row.Machine ?? "another workstation",
+                    row.AcquiredUtc ?? row.RenewedUtc ?? DateTime.UtcNow)
+                : null;
+        }
+
+        /// <summary>
+        /// Records that this session has just shown the investigation's current data to the user.
+        /// Views call it when they load an investigation; a later save is refused if someone else
+        /// changed the investigation in between.
+        /// </summary>
+        public void NoteSpecimenOpened(string specimenId)
+        {
+            if (string.IsNullOrWhiteSpace(specimenId)) return;
+            _openedRevision[specimenId] = ReadLease(specimenId, forUpdate: false)?.Revision ?? 0;
+        }
+
+        /// <summary>
+        /// Call before any change to an investigation. See the section comment above.
+        /// </summary>
+        private void GuardSpecimenWrite(string specimenId)
+        {
+            if (string.IsNullOrWhiteSpace(specimenId)) return;
+            RunInTransaction(() =>
+            {
+                var now = DateTime.UtcNow;
+                var row = ReadLease(specimenId, forUpdate: true);
+                if (HeldByOther(row, now))
+                    throw new RecordInUseException(specimenId, row!.Login ?? "another user",
+                        row.Machine ?? "another workstation", row.AcquiredUtc ?? row.RenewedUtc ?? now);
+
+                if (row != null && _openedRevision.TryGetValue(specimenId, out var opened)
+                    && row.Revision > opened && row.WriterSession != SessionId)
+                    throw new RecordChangedException(specimenId, row.WriterLogin ?? "another user",
+                        row.WriterMachine ?? "another workstation", row.WrittenUtc ?? now);
+
+                var acquired = row?.Session == SessionId && row.AcquiredUtc is DateTime a ? a : now;
+                using (var cmd = NewCommand())
+                {
+                    cmd.CommandText = Sql(@"
+                        INSERT INTO record_leases (entity_type, entity_id, session_id, login, machine,
+                            acquired_at_utc, renewed_at_utc, revision,
+                            last_writer_session, last_writer_login, last_writer_machine, last_written_at_utc)
+                        VALUES ($type, $id, $session, $login, $machine, $acquired, $now, 1, $session, $login, $machine, $now)
+                        ON CONFLICT(entity_type, entity_id) DO UPDATE SET
+                            session_id = $session, login = $login, machine = $machine,
+                            acquired_at_utc = $acquired, renewed_at_utc = $now, revision = revision + 1,
+                            last_writer_session = $session, last_writer_login = $login,
+                            last_writer_machine = $machine, last_written_at_utc = $now",
+                        @"
+                        UPDATE record_leases SET
+                            session_id = $session, login = $login, machine = $machine,
+                            acquired_at_utc = $acquired, renewed_at_utc = $now, revision = revision + 1,
+                            last_writer_session = $session, last_writer_login = $login,
+                            last_writer_machine = $machine, last_written_at_utc = $now
+                        WHERE entity_type = $type AND entity_id = $id;
+                        IF @@ROWCOUNT = 0
+                            INSERT INTO record_leases (entity_type, entity_id, session_id, login, machine,
+                                acquired_at_utc, renewed_at_utc, revision,
+                                last_writer_session, last_writer_login, last_writer_machine, last_written_at_utc)
+                            VALUES ($type, $id, $session, $login, $machine, $acquired, $now, 1, $session, $login, $machine, $now);");
+                    cmd.AddParam("$type", SpecimenEntity);
+                    cmd.AddParam("$id", specimenId);
+                    cmd.AddParam("$session", SessionId);
+                    cmd.AddParam("$login", Services.AccessControl.CurrentLogin ?? "");
+                    cmd.AddParam("$machine", Workstation);
+                    cmd.AddParam("$acquired", acquired.ToString("o"));
+                    cmd.AddParam("$now", now.ToString("o"));
+                    cmd.ExecuteNonQuery();
+                }
+                var written = (row?.Revision ?? 0) + 1;
+                // Only once the change is committed: a rolled-back save must not count as seen.
+                AfterCommit(() => _openedRevision[specimenId] = written);
+
+                if (_heldSpecimen != null && _heldSpecimen != specimenId)
+                    ReleaseSpecimen(_heldSpecimen);
+                _heldSpecimen = specimenId;
+            });
+        }
+
+        /// <summary>Lets other workstations change the investigation now, instead of after the idle timeout.</summary>
+        public void ReleaseSpecimen(string specimenId)
+        {
+            using var cmd = NewCommand();
+            cmd.CommandText = @"
+                UPDATE record_leases SET session_id = NULL
+                WHERE entity_type = $type AND entity_id = $id AND session_id = $session";
+            cmd.AddParam("$type", SpecimenEntity);
+            cmd.AddParam("$id", specimenId);
+            cmd.AddParam("$session", SessionId);
+            cmd.ExecuteNonQuery();
+            if (_heldSpecimen == specimenId) _heldSpecimen = null;
+        }
+
+        private void ReleaseAllHeldBySession()
+        {
+            using var cmd = NewCommand();
+            cmd.CommandText = "UPDATE record_leases SET session_id = NULL WHERE session_id = $session";
+            cmd.AddParam("$session", SessionId);
+            cmd.ExecuteNonQuery();
+            _heldSpecimen = null;
+        }
+
         public void EnsureSpecimenUnlocked(string specimenId)
         {
+            GuardSpecimenWrite(specimenId);
             var specimen = GetSpecimen(specimenId);
             if (specimen?.IsCancelled == true)
                 throw new RecordLockedException(specimenId, cancelled: true);
@@ -4589,7 +4971,13 @@ namespace HemoIQ.Data
         /// </summary>
         public void RunInTransaction(Action body)
         {
+            if (IsSqlServer)
+            {
+                RunInSqlServerTransaction(body);
+                return;
+            }
             var name = $"sp_{++_savepointDepth}";
+            var outermost = _savepointDepth == 1;
             try
             {
                 ExecNonQuery($"SAVEPOINT {name}");
@@ -4601,9 +4989,88 @@ namespace HemoIQ.Data
                 {
                     ExecNonQuery($"ROLLBACK TO {name}");
                     ExecNonQuery($"RELEASE {name}");
+                    if (outermost) _afterCommit.Clear();
                     throw;
                 }
                 ExecNonQuery($"RELEASE {name}");
+            }
+            finally
+            {
+                _savepointDepth--;
+            }
+            if (outermost) RunAfterCommit();
+        }
+
+        private readonly List<Action> _afterCommit = new();
+
+        /// <summary>Runs <paramref name="action"/> when the current transaction commits, or now if there is none.</summary>
+        private void AfterCommit(Action action)
+        {
+            if (_savepointDepth == 0) action();
+            else _afterCommit.Add(action);
+        }
+
+        private void RunAfterCommit()
+        {
+            var actions = _afterCommit.ToArray();
+            _afterCommit.Clear();
+            foreach (var a in actions) a();
+        }
+
+        private DbTransaction? _tx;
+
+        /// <summary>
+        /// Picks the statement for this provider where SQLite and SQL Server differ in meaning, not
+        /// just spelling (upserts, INSERT OR IGNORE / REPLACE). Both forms must do the same thing.
+        /// </summary>
+        private string Sql(string sqlite, string sqlServer) => IsSqlServer ? sqlServer : sqlite;
+
+        /// <summary>
+        /// SQL Server form of <see cref="RunInTransaction(Action)"/>: the outermost call owns a real
+        /// transaction, which every command joins (see <see cref="NewCommand"/>); nested calls use
+        /// SAVE TRANSACTION so an inner failure undoes only its own part, as SQLite savepoints do.
+        /// </summary>
+        private void RunInSqlServerTransaction(Action body)
+        {
+            if (_savepointDepth == 0)
+            {
+                _savepointDepth = 1;
+                _tx = _conn.BeginTransaction(IsolationLevel.ReadCommitted);
+                try
+                {
+                    body();
+                    _tx.Commit();
+                }
+                catch
+                {
+                    try { _tx.Rollback(); } catch (DbException) { /* already rolled back by the server */ }
+                    _afterCommit.Clear();
+                    throw;
+                }
+                finally
+                {
+                    _tx.Dispose();
+                    _tx = null;
+                    _savepointDepth = 0;
+                }
+                RunAfterCommit();
+                return;
+            }
+
+            var name = $"sp_{++_savepointDepth}";
+            try
+            {
+                ExecNonQuery($"SAVE TRANSACTION {name}");
+                try
+                {
+                    body();
+                }
+                catch
+                {
+                    // A doomed transaction cannot roll back to a savepoint; the outermost call rolls it all back.
+                    try { ExecNonQuery($"ROLLBACK TRANSACTION {name}"); } catch (DbException) { }
+                    throw;
+                }
             }
             finally
             {
@@ -4622,19 +5089,19 @@ namespace HemoIQ.Data
         public void AppendAudit(string action, string? entityType, string? entityId, string? reason,
             string? beforeJson = null, string? afterJson = null)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 INSERT INTO audit_events
                     (occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json)
                 VALUES ($at, $op, $action, $type, $id, $reason, $before, $after)";
-            cmd.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("o"));
-            cmd.Parameters.AddWithValue("$op", Services.AccessControl.CurrentLogin ?? "");
-            cmd.Parameters.AddWithValue("$action", action);
-            cmd.Parameters.AddWithValue("$type", (object?)entityType ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$id", (object?)entityId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$reason", (object?)reason ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$before", (object?)beforeJson ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$after", (object?)afterJson ?? DBNull.Value);
+            cmd.AddParam("$at", DateTime.UtcNow.ToString("o"));
+            cmd.AddParam("$op", Services.AccessControl.CurrentLogin ?? "");
+            cmd.AddParam("$action", action);
+            cmd.AddParam("$type", (object?)entityType ?? DBNull.Value);
+            cmd.AddParam("$id", (object?)entityId ?? DBNull.Value);
+            cmd.AddParam("$reason", (object?)reason ?? DBNull.Value);
+            cmd.AddParam("$before", (object?)beforeJson ?? DBNull.Value);
+            cmd.AddParam("$after", (object?)afterJson ?? DBNull.Value);
             cmd.ExecuteNonQuery();
         }
 
@@ -4646,14 +5113,14 @@ namespace HemoIQ.Data
         public List<AuditEvent> GetAuditEventsForEntity(string entityType, string entityId) =>
             QueryAuditEvents("entity_type = $type AND entity_id = $id", cmd =>
             {
-                cmd.Parameters.AddWithValue("$type", entityType);
-                cmd.Parameters.AddWithValue("$id", entityId);
+                cmd.AddParam("$type", entityType);
+                cmd.AddParam("$id", entityId);
             });
 
-        private List<AuditEvent> QueryAuditEvents(string where, Action<SqliteCommand> bind)
+        private List<AuditEvent> QueryAuditEvents(string where, Action<DbCommand> bind)
         {
             var list = new List<AuditEvent>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = $@"
                 SELECT id, occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json
                 FROM audit_events
@@ -4682,12 +5149,12 @@ namespace HemoIQ.Data
         {
             var list = new List<AuditEvent>();
             if (actions.Length == 0) return list;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             var names = actions.Select((a, i) => "$a" + i).ToList();
             cmd.CommandText = $@"
                 SELECT id, occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json
                 FROM audit_events WHERE action IN ({string.Join(", ", names)}) ORDER BY id";
-            for (int i = 0; i < actions.Length; i++) cmd.Parameters.AddWithValue(names[i], actions[i]);
+            for (int i = 0; i < actions.Length; i++) cmd.AddParam(names[i], actions[i]);
             using var r = cmd.ExecuteReader();
             while (r.Read())
                 list.Add(new AuditEvent
@@ -4708,13 +5175,13 @@ namespace HemoIQ.Data
         public List<AuditEvent> GetAuditEvents(int limit = 500)
         {
             var list = new List<AuditEvent>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT id, occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json
                 FROM audit_events
                 ORDER BY id DESC
                 LIMIT $limit";
-            cmd.Parameters.AddWithValue("$limit", limit);
+            cmd.AddParam("$limit", limit);
             using var r = cmd.ExecuteReader();
             while (r.Read())
             {
@@ -4739,27 +5206,27 @@ namespace HemoIQ.Data
             string? ruleEngineVersion = null, string? rulesJson = null, string? analyzedBy = null,
             string? absorptionJson = null, string? additionalTestingJson = null)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 INSERT INTO analysis_snapshots
                     (specimen_id, analyzed_at_utc, software_version, settings_json, input_fingerprint,
                      ruled_out_json, suspected_json, acs_json, rule_engine_version, rules_json, analyzed_by,
                      absorption_json, additional_testing_json)
                 VALUES ($sid, $at, $ver, $settings, $fp, $ro, $sus, $acs, $rev, $rules, $by, $abs, $more)";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
-            cmd.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("o"));
-            cmd.Parameters.AddWithValue("$ver", softwareVersion);
-            cmd.Parameters.AddWithValue("$settings", settingsJson);
-            cmd.Parameters.AddWithValue("$fp", inputFingerprint);
-            cmd.Parameters.AddWithValue("$ro", (object?)ruledOutJson ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$sus", (object?)suspectedJson ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$acs", (object?)acsJson ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$rev", (object?)ruleEngineVersion ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$rules", (object?)rulesJson ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$by",
+            cmd.AddParam("$sid", specimenId);
+            cmd.AddParam("$at", DateTime.UtcNow.ToString("o"));
+            cmd.AddParam("$ver", softwareVersion);
+            cmd.AddParam("$settings", settingsJson);
+            cmd.AddParam("$fp", inputFingerprint);
+            cmd.AddParam("$ro", (object?)ruledOutJson ?? DBNull.Value);
+            cmd.AddParam("$sus", (object?)suspectedJson ?? DBNull.Value);
+            cmd.AddParam("$acs", (object?)acsJson ?? DBNull.Value);
+            cmd.AddParam("$rev", (object?)ruleEngineVersion ?? DBNull.Value);
+            cmd.AddParam("$rules", (object?)rulesJson ?? DBNull.Value);
+            cmd.AddParam("$by",
                 (object?)(string.IsNullOrWhiteSpace(analyzedBy) ? null : analyzedBy.Trim()) ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$abs", (object?)absorptionJson ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$more", (object?)additionalTestingJson ?? DBNull.Value);
+            cmd.AddParam("$abs", (object?)absorptionJson ?? DBNull.Value);
+            cmd.AddParam("$more", (object?)additionalTestingJson ?? DBNull.Value);
             cmd.ExecuteNonQuery();
         }
 
@@ -4767,11 +5234,11 @@ namespace HemoIQ.Data
         public List<AnalysisSnapshot> GetAnalysisSnapshots(string specimenId)
         {
             var list = new List<AnalysisSnapshot>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT id, analyzed_at_utc, rule_engine_version, analyzed_by
                 FROM analysis_snapshots WHERE specimen_id = $sid ORDER BY id";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
+            cmd.AddParam("$sid", specimenId);
             using var r = cmd.ExecuteReader();
             while (r.Read())
                 list.Add(new AnalysisSnapshot
@@ -4787,7 +5254,7 @@ namespace HemoIQ.Data
 
         public AnalysisSnapshot? GetLatestAnalysisSnapshot(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = NewCommand();
             cmd.CommandText = @"
                 SELECT id, specimen_id, analyzed_at_utc, software_version, settings_json, input_fingerprint,
                        ruled_out_json, suspected_json, acs_json, rule_engine_version, rules_json, analyzed_by,
@@ -4796,7 +5263,7 @@ namespace HemoIQ.Data
                 WHERE specimen_id = $sid
                 ORDER BY id DESC
                 LIMIT 1";
-            cmd.Parameters.AddWithValue("$sid", specimenId);
+            cmd.AddParam("$sid", specimenId);
             using var r = cmd.ExecuteReader();
             if (!r.Read()) return null;
             return new AnalysisSnapshot
@@ -4818,6 +5285,17 @@ namespace HemoIQ.Data
             };
         }
 
-        public void Dispose() => _conn?.Dispose();
+        public void Dispose()
+        {
+            try
+            {
+                if (_conn.State == System.Data.ConnectionState.Open) ReleaseAllHeldBySession();
+            }
+            catch (DbException)
+            {
+                // Closing anyway; the hold expires after SpecimenLeaseIdleTimeout.
+            }
+            _conn.Dispose();
+        }
     }
 }

@@ -25,6 +25,8 @@ namespace HemoIQ.Services
 
         public AnalysisResult AnalyzeSpecimen(string specimenId, bool updateDb = true)
         {
+            // Analyze with the lab's current Preferences, even if another workstation just changed them.
+            SettingsService.RefreshShared();
             var reactions = _db.GetAllSpecimenReactions(specimenId);
             var empty = new AnalysisResult { SpecimenId = specimenId };
             if (reactions.Count == 0) return empty;

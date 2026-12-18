@@ -3,7 +3,7 @@
 ```mermaid
 flowchart LR
   ui[WPF Views and ViewModels] --> svc[Services]
-  svc --> db[DatabaseService SQLite]
+  svc --> db[DatabaseService: SQLite file or shared SQL Server]
   svc --> settings[settings.json]
   svc --> logs[AppLog files]
   analyzer[AntibodyAnalyzer] --> db
@@ -26,7 +26,9 @@ flowchart LR
 
 ## Data stores
 
-SQLite file with foreign keys enabled. Audit table is append-only (no delete API). Analysis snapshots cascade-delete with the specimen.
+SQLite file with foreign keys enabled, or a shared SQL Server database created by `SqlServerSchema` (same tables and columns, checked by `SchemaParityTests`; binary collation so antigen names stay case-sensitive). Audit table is append-only (no delete API). Analysis snapshots cascade-delete with the specimen.
+
+On a shared database, `record_leases` records which workstation holds each investigation and its revision. Every specimen writer calls `GuardSpecimenWrite` first (enforced by `SpecimenWriteGuardTests`), which refuses a change while another workstation holds the investigation or when the change would be based on an out-of-date screen. Lab-wide Preferences (`lab_settings`) are versioned; a concurrent save is refused rather than merged.
 
 ## External interfaces
 

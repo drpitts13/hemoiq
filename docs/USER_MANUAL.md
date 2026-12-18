@@ -46,6 +46,8 @@ This file is the same text as **Help → User Manual**. Chapters follow the topi
 - Preferences
 - Purge database
 - Open archive
+- Shared database
+    - Move to SQL Server
 - Audit log
 - Demo data
 - Keyboard shortcuts
@@ -1290,6 +1292,8 @@ The preview line states how many specimens match before you commit.
 
 After a purge, every tab reloads. The status bar reports how many specimens were removed and the new database size. **Help** opens this chapter.
 
+On a shared SQL Server database, Purge Database and Open Archive are not available: HemoIQ says so when you choose them. Retention and restore are done by the database administrator with SQL Server backups.
+
 ---
 
 # Open archive
@@ -1307,6 +1311,101 @@ After a purge, every tab reloads. The status bar reports how many specimens were
 The completion message reports how many specimens were restored, how many were skipped because they were already present, and how many panels were restored. Every tab reloads after a successful restore. **Help** opens this chapter.
 
 Store archive files with the same care as the live database. They contain specimen records.
+
+On a shared SQL Server database, Purge Database and Open Archive are not available: HemoIQ says so when you choose them. Retention and restore are done by the database administrator with SQL Server backups.
+
+---
+
+# Shared database
+
+HemoIQ normally keeps its data in one file on one workstation. A laboratory with several benches can instead put the data in one **SQL Server** database that every workstation uses at the same time.
+
+## Set it up
+
+This is done once by the database administrator and IT.
+
+1. Create an empty database on SQL Server 2017 or later, for example `HemoIQ`. Turn on read-committed snapshot isolation (`ALTER DATABASE HemoIQ SET READ_COMMITTED_SNAPSHOT ON`), so reading never waits for someone else's save.
+2. Give the Windows accounts of the HemoIQ users access to that database. The first workstation that connects creates the tables, so that account needs permission to create tables once; afterwards, read and write is enough.
+3. On each workstation, create `C:\ProgramData\HemoIQ\database.json`:
+
+```json
+{
+  "provider": "SqlServer",
+  "connectionString": "Server=bloodbank-sql;Database=HemoIQ;Integrated Security=True;Encrypt=True"
+}
+```
+
+Use Windows authentication (`Integrated Security=True`), not a SQL password. The database login is then the same Windows identity that HemoIQ records in the audit log and checks against its users and roles. The `HEMOIQ_SQLSERVER` environment variable, holding a connection string, takes precedence over the file.
+
+Without the file, HemoIQ uses its local file as before. To bring the data you already have into SQL Server, use **Tools → Move Database to SQL Server** (see **Move to SQL Server**) before the other workstations start using the database. It can also write `database.json` on the workstation it runs on.
+
+## Working at the same time
+
+- **One bench per investigation.** When you save anything to an investigation, your workstation holds it. Anyone else who tries to save to it is told who has it, on which workstation, and since when, and their change is not saved. The Reactions tab shows this as soon as the investigation is opened. The hold ends when you save to another investigation, when you close HemoIQ, or after 15 minutes without a change.
+- **No saving over newer results.** If someone else saves to an investigation after you opened it, your next save to it is refused and you are asked to open it again. Grades you typed stay on the screen so you can compare and re-enter them.
+- **One set of Preferences.** Thresholds, rule-out counts, phases and other lab-wide Preferences are stored in the shared database, so every bench analyzes the same way. A change made on one bench reaches the others when they switch tabs or run an analysis. If two people change Preferences at the same time, the second save is refused and shows the values that were saved first. Display choices (worklist filters, hidden columns, show inactive, default initials) stay on each workstation.
+- **Import source files** are stored in the shared database, so any bench can open and verify them in **Import artifact**.
+
+## Not available on a shared database
+
+Purge Database, Open Archive and the database size limit apply to the local file only.
+
+---
+
+# Move to SQL Server
+
+**Tools → Move Database to SQL Server** copies the data on this workstation (specimens, investigations, panels, reactions, analyses, rules, users, patients and the whole audit log) into an empty SQL Server database, so that several workstations can share it. Every record keeps its number, so reports, links and audit entries stay valid. Only an Administrator can run it, once users are registered.
+
+## Before you start
+
+1. The database administrator creates an **empty** SQL Server database, for example `HemoIQ`, turns on read-committed snapshot isolation (`ALTER DATABASE HemoIQ SET READ_COMMITTED_SNAPSHOT ON`), and gives your Windows account permission to create tables and write data in it.
+2. Choose a time when no one is using HemoIQ. Results entered on any workstation after the move starts are not copied.
+3. On the workstation that has the data, open HemoIQ and sign in to Windows as an Administrator of HemoIQ.
+
+## Test the move
+
+1. Choose **Tools → Move Database to SQL Server**.
+2. **From** shows this workstation's database file. Use **Browse…** only to move a different HemoIQ file.
+3. Under **To**, enter the **Server** (for example `bloodbank-sql` or `bloodbank-sql\INSTANCE`) and the **Database** name. HemoIQ connects with your Windows sign-in over an encrypted connection. Tick **Trust the server's certificate** only when IT tells you the server has no certificate from your organization.
+4. Click **Test the move**. HemoIQ copies everything, reads every row back and compares it with the original, then rolls the copy back. Nothing is saved in SQL Server, apart from the empty HemoIQ tables if the database had none.
+5. Read the result. It lists every table with the number of rows copied and checked, how many import source files were stored, and any that could not be found.
+
+## Move
+
+1. Leave **After the move, use the SQL Server database on this workstation** ticked to switch this workstation over when the move succeeds. HemoIQ writes `C:\ProgramData\HemoIQ\database.json` for you.
+2. Click **Move** and confirm. HemoIQ first saves a backup copy of the SQLite file beside it, named `…before-sqlserver-<date>-<time>.db`. It then copies and checks everything in one step: if anything fails, nothing is saved in SQL Server and the message names the table and row.
+3. When the move succeeds, **close and restart HemoIQ**. Until you restart, changes still go to the old file and are not in SQL Server.
+4. Point the other workstations at the database (see **Shared database**) and restart HemoIQ on each.
+
+The move also stores the Preferences of this workstation as the lab-wide Preferences, stores each panel's import source file in the database, and records a **migrate_database** event in the audit log.
+
+## What the move refuses
+
+- **A database that already holds HemoIQ data.** The move only fills an empty database, so it can never mix or overwrite records. Create a new empty database and move into that.
+- **A damaged SQLite file**, or one with records that point to records that no longer exist. Restore an earlier backup and try again.
+- **A value SQL Server cannot store**, such as text that is longer than the field allows. The message names the table, the row and the field.
+
+An import source file that is missing, or whose content changed since it was imported, is listed in the result. The panel is still moved, and **Import artifact** shows its source as missing.
+
+## Afterwards
+
+Keep the backup copy and the original SQLite file until the laboratory has checked the shared database, then store them as securely as the live database: they contain patient records. HemoIQ does not change or delete them.
+
+## From the command line
+
+IT can run the same move without the window. The result is written to the screen and to a report file beside the SQLite file.
+
+```
+HemoIQ.exe --move-to-sqlserver "Server=bloodbank-sql;Database=HemoIQ;Integrated Security=True;Encrypt=True" --test
+HemoIQ.exe --move-to-sqlserver "Server=bloodbank-sql;Database=HemoIQ;Integrated Security=True;Encrypt=True" --use-on-this-workstation
+```
+
+- `--test` checks everything and saves nothing.
+- `--from <file>` moves a file other than this workstation's database.
+- `--use-on-this-workstation` writes `database.json` after a successful move.
+- `--report <file>` names the report file.
+
+The exit code is 0 when the move (or test) succeeded, 1 when it failed and nothing was saved, and 2 when the command line is wrong.
 
 ---
 
