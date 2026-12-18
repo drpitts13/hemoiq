@@ -976,6 +976,7 @@ namespace HemoIQ.Data
             var key = Services.PatientHistory.NormalizeMrn(patient.Mrn)
                       ?? throw new ArgumentException("MRN is required for a patient record.");
             if (key.Length > 64) throw new ArgumentException("MRN cannot be longer than 64 characters.");
+            GuardRecordWrite(HeldRecord.Patient, key);
             string? dob = null;
             if (!string.IsNullOrWhiteSpace(patient.DateOfBirth))
             {
@@ -1808,6 +1809,7 @@ namespace HemoIQ.Data
             string? specialNotes = null)
         {
             EnsureCanRecord();
+            GuardPanelWrite(panelId);
             // Keep the cells that stay in range, with their typing; add only new cells and
             // remove only cells that fall out of range. Removing a cell with recorded
             // reactions is refused so test history keeps its antigram.
@@ -1908,6 +1910,7 @@ namespace HemoIQ.Data
             bool enzymeTreated, string? sourceUrl, string? sourceFormat, string? importedAt,
             string? specialNotes, string? sourceSha256 = null, string? sourceArtifactPath = null)
         {
+            GuardPanelWrite(panelId);
             using var cmd = NewCommand();
             cmd.CommandText = @"
                 UPDATE panels SET catalog_number=$cat, product_line=$pline, enzyme_treated=$enz,
@@ -1957,6 +1960,7 @@ namespace HemoIQ.Data
         public void SetPanelActive(int panelId, bool active, Services.ActivationCoverage? acknowledgedCoverage = null)
         {
             EnsureCanRecord();
+            GuardPanelWrite(panelId);
             using var cmd = NewCommand();
             cmd.CommandText = "UPDATE panels SET is_active = $active WHERE panel_id = $id";
             cmd.AddParam("$active", active ? 1 : 0);
@@ -2009,6 +2013,7 @@ namespace HemoIQ.Data
         public void DeletePanel(int panelId)
         {
             EnsureCanRecord();
+            GuardPanelWrite(panelId);
             var usage = GetPanelUsage(panelId);
             if (usage.ProtectsHistory)
                 throw new InvalidOperationException(
@@ -2030,6 +2035,7 @@ namespace HemoIQ.Data
 
         public void AddPanelCell(int panelId, string cellNumber, bool typedNegative = false)
         {
+            GuardPanelWrite(panelId);
             var cols = string.Join(", ", AntigenMapper.AllColumns);
             // New cells start untested: a missing antigram must never read as antigen-negative.
             var initial = typedNegative ? "'-'" : $"'{AntigenConstants.AntigenNotTested}'";
@@ -2071,7 +2077,9 @@ namespace HemoIQ.Data
         public void UpdatePanelCellAntigen(int cellId, string antigen, string value)
         {
             EnsureCanRecord();
-            EnsurePanelEditableWithoutAudit(PanelIdOfCell(cellId));
+            var panelId = PanelIdOfCell(cellId);
+            GuardPanelWrite(panelId);
+            EnsurePanelEditableWithoutAudit(panelId);
             UpdatePanelCellAntigenCore(cellId, antigen, value);
         }
 
@@ -2161,6 +2169,7 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             var changes = DescribePanelCellChanges(panelId, edited);
             if (changes.Count == 0) return changes;
+            GuardPanelWrite(panelId);
             var usage = GetPanelUsage(panelId);
             if (usage.ProtectsHistory && string.IsNullOrWhiteSpace(reason))
                 throw new ReasonRequiredException(
@@ -2188,7 +2197,9 @@ namespace HemoIQ.Data
         public void UpdatePanelCell(PanelCell cell)
         {
             EnsureCanRecord();
-            EnsurePanelEditableWithoutAudit(PanelIdOfCell(cell.Id));
+            var panelId = PanelIdOfCell(cell.Id);
+            GuardPanelWrite(panelId);
+            EnsurePanelEditableWithoutAudit(panelId);
             UpdatePanelCellCore(cell);
         }
 
@@ -2242,7 +2253,9 @@ namespace HemoIQ.Data
         public void UpdatePanelCellMetadata(int cellId, string? donorId, string? rhPhenotype, string? specialTypes)
         {
             EnsureCanRecord();
-            EnsurePanelEditableWithoutAudit(PanelIdOfCell(cellId));
+            var panelId = PanelIdOfCell(cellId);
+            GuardPanelWrite(panelId);
+            EnsurePanelEditableWithoutAudit(panelId);
             UpdatePanelCellMetadataCore(cellId, donorId, rhPhenotype, specialTypes);
         }
 
@@ -2263,6 +2276,7 @@ namespace HemoIQ.Data
         public void DeletePanelCells(int panelId)
         {
             EnsureCanRecord();
+            GuardPanelWrite(panelId);
             EnsurePanelEditableWithoutAudit(panelId);
             DeletePanelCellsCore(panelId);
         }
@@ -2279,6 +2293,7 @@ namespace HemoIQ.Data
         public void ReplacePanelCells(int panelId, IReadOnlyList<PanelCell> cells)
         {
             EnsureCanRecord();
+            GuardPanelWrite(panelId);
             EnsurePanelEditableWithoutAudit(panelId);
             RunInTransaction(() => ReplacePanelCellsCore(panelId, cells));
         }
@@ -2354,6 +2369,7 @@ namespace HemoIQ.Data
         public void CopyPanelCells(int sourcePanelId, int targetPanelId)
         {
             EnsureCanRecord();
+            GuardPanelWrite(targetPanelId);
             EnsurePanelEditableWithoutAudit(targetPanelId);
             DeletePanelCellsCore(targetPanelId);
             var agCols = string.Join(", ", AntigenMapper.AllColumns);
@@ -2461,6 +2477,7 @@ namespace HemoIQ.Data
         public void SetPanelAntigenOrder(int panelId, IReadOnlyList<string> antigens)
         {
             EnsureCanRecord();
+            GuardPanelWrite(panelId);
             var previous = GetPanelAntigenOrder(panelId);
             SetPanelAntigenOrderCore(panelId, antigens);
             var current = GetPanelAntigenOrder(panelId);
@@ -2500,6 +2517,7 @@ namespace HemoIQ.Data
         public void CopyPanelAntigenOrder(int sourcePanelId, int targetPanelId)
         {
             EnsureCanRecord();
+            GuardPanelWrite(targetPanelId);
             using var cmd = NewCommand();
             cmd.CommandText = @"
                 DELETE FROM panel_antigen_order WHERE panel_id = $tgt;
@@ -2558,6 +2576,7 @@ namespace HemoIQ.Data
         public void AddPanelExtraAntigen(int panelId, string antigen)
         {
             EnsureCanRecord();
+            GuardPanelWrite(panelId);
             if (!AntigenConstants.IsWarehouse(antigen)) return;
             int inserted;
             using (var cmd = NewCommand())
@@ -2597,6 +2616,7 @@ namespace HemoIQ.Data
         public void RemovePanelExtraAntigen(int panelId, string antigen)
         {
             EnsureCanRecord();
+            GuardPanelWrite(panelId);
             var typed = GetPanelCells(panelId)
                 .Where(c => c.HasTypedAntigen(antigen))
                 .ToDictionary(c => c.CellNumber, c => c.Antigens[antigen]);
@@ -3672,6 +3692,7 @@ namespace HemoIQ.Data
             bool separationExempt = false, string? separationExemptFrom = null)
         {
             Services.AccessControl.Demand(this, Services.Permission.ConfigureRules);
+            GuardRecordWrite(HeldRecord.Rule, ruleId.ToString(CultureInfo.InvariantCulture));
             antibody = Services.RuleValidation.NormalizeAntibody(antibody, GetKnownAntigens(), GetAllRules(), ruleId);
             separationExemptFrom = NormalizeSeparationList(separationExempt, separationExemptFrom);
             var before = RuleAuditJson(GetRule(ruleId));
@@ -3734,6 +3755,7 @@ namespace HemoIQ.Data
         public void DeleteRule(int ruleId)
         {
             Services.AccessControl.Demand(this, Services.Permission.ConfigureRules);
+            GuardRecordWrite(HeldRecord.Rule, ruleId.ToString(CultureInfo.InvariantCulture));
             var before = RuleAuditJson(GetRule(ruleId));
             if (before == null) return;
             using var cmd = NewCommand();
@@ -4814,7 +4836,10 @@ namespace HemoIQ.Data
                 ? d.ToUniversalTime()
                 : null;
 
-        private LeaseRow? ReadLease(string specimenId, bool forUpdate)
+        private LeaseRow? ReadLease(string specimenId, bool forUpdate) =>
+            ReadLease(SpecimenEntity, specimenId, forUpdate);
+
+        private LeaseRow? ReadLease(string entityType, string entityId, bool forUpdate)
         {
             using var cmd = NewCommand();
             var hint = forUpdate && IsSqlServer ? " WITH (UPDLOCK, HOLDLOCK)" : "";
@@ -4823,8 +4848,8 @@ namespace HemoIQ.Data
                        last_writer_session, last_writer_login, last_writer_machine, last_written_at_utc
                 FROM record_leases{hint}
                 WHERE entity_type = $type AND entity_id = $id";
-            cmd.AddParam("$type", SpecimenEntity);
-            cmd.AddParam("$id", specimenId);
+            cmd.AddParam("$type", entityType);
+            cmd.AddParam("$id", entityId);
             using var r = cmd.ExecuteReader();
             if (!r.Read()) return null;
             string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
@@ -4833,9 +4858,12 @@ namespace HemoIQ.Data
         }
 
         private bool HeldByOther(LeaseRow? row, DateTime nowUtc) =>
+            HeldByOther(row, nowUtc, SpecimenLeaseIdleTimeout);
+
+        private bool HeldByOther(LeaseRow? row, DateTime nowUtc, TimeSpan timeout) =>
             row?.Session != null
             && row.Session != SessionId
-            && row.RenewedUtc is DateTime renewed && nowUtc - renewed < SpecimenLeaseIdleTimeout
+            && row.RenewedUtc is DateTime renewed && nowUtc - renewed < timeout
             // The same person at the same workstation (for example after HemoIQ was closed abruptly).
             && !(string.Equals(row.Login, Services.AccessControl.CurrentLogin, StringComparison.OrdinalIgnoreCase)
                  && string.Equals(row.Machine, Workstation, StringComparison.OrdinalIgnoreCase));
@@ -4949,6 +4977,227 @@ namespace HemoIQ.Data
             cmd.AddParam("$session", SessionId);
             cmd.ExecuteNonQuery();
             _heldSpecimen = null;
+        }
+
+        // ── Editing holds on panels, patients and rules ─────────────────────
+        //
+        // An investigation is held by the workstation that last changed it. Panels, patients and
+        // rules are held explicitly instead, for as long as someone has one open for editing:
+        //   1. a screen calls TryHoldForEditing before it lets the user change the record. It returns
+        //      null when this workstation now holds it, or who holds it; the screen then shows the
+        //      record read-only;
+        //   2. while the editor is open the screen calls RenewEditHold every EditHoldRenewInterval,
+        //      and ReleaseEditHold when it closes (closing HemoIQ releases every hold);
+        //   3. every writer calls GuardRecordWrite, which refuses a change while another workstation
+        //      holds the record (RecordInUseException), whoever or whatever makes the change;
+        //   4. a hold that is not renewed for EditHoldTimeout (HemoIQ closed abruptly, the network
+        //      dropped) lapses. If someone else then changed the record, the first workstation's save
+        //      is refused (RecordChangedException) instead of overwriting their change.
+
+        /// <summary>How long an editing hold lasts after its last renewal.</summary>
+        public static readonly TimeSpan EditHoldTimeout = TimeSpan.FromMinutes(3);
+
+        /// <summary>How often an open editor renews its hold.</summary>
+        public static readonly TimeSpan EditHoldRenewInterval = TimeSpan.FromMinutes(1);
+
+        /// <summary>Revision of each record this session holds, as it was when the hold was taken.</summary>
+        private readonly Dictionary<(HeldRecord, string), long> _heldRevision = new();
+
+        private static string EntityType(HeldRecord kind) => kind switch
+        {
+            HeldRecord.Panel => "panel",
+            HeldRecord.Patient => "patient",
+            _ => "rule",
+        };
+
+        private static string HoldKey(HeldRecord kind, string id) =>
+            kind == HeldRecord.Patient
+                ? Services.PatientHistory.NormalizeMrn(id) ?? id.Trim()
+                : id.Trim();
+
+        private static RecordHolder Holder(LeaseRow row) =>
+            new(row.Login ?? "another user", row.Machine ?? "another workstation",
+                row.AcquiredUtc ?? row.RenewedUtc ?? DateTime.UtcNow);
+
+        /// <summary>Names the record for messages, for example "Panel #12 (Resolve A, lot 1234)".</summary>
+        public string DescribeHeldRecord(HeldRecord kind, string id)
+        {
+            var key = HoldKey(kind, id);
+            switch (kind)
+            {
+                case HeldRecord.Panel:
+                    var panel = int.TryParse(key, out var pid) ? GetPanel(pid) : null;
+                    return panel == null ? $"Panel #{key}"
+                        : $"Panel #{key} ({panel.Name}{(string.IsNullOrWhiteSpace(panel.LotNumber) ? "" : $", lot {panel.LotNumber}")})";
+                case HeldRecord.Patient:
+                    return $"Patient {key}";
+                default:
+                    var rule = int.TryParse(key, out var rid) ? GetRule(rid) : null;
+                    return rule == null ? $"Rule #{key}" : $"Rule '{rule.Name}'";
+            }
+        }
+
+        /// <summary>Who has the record open for editing, if it is not this workstation; null when no one does.</summary>
+        public RecordHolder? GetEditHolder(HeldRecord kind, string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            var row = ReadLease(EntityType(kind), HoldKey(kind, id), forUpdate: false);
+            return HeldByOther(row, DateTime.UtcNow, EditHoldTimeout) ? Holder(row!) : null;
+        }
+
+        /// <summary>
+        /// Takes the record for editing. Returns null when this workstation now holds it, so the user
+        /// may change it; otherwise returns who holds it, and the record must be shown read-only.
+        /// Read the record again after this call, so the editor starts from the current version.
+        /// </summary>
+        public RecordHolder? TryHoldForEditing(HeldRecord kind, string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A record to edit is required.", nameof(id));
+            // Someone who may not change records must not keep others from changing them.
+            EnsureCanRecord();
+            var type = EntityType(kind);
+            var key = HoldKey(kind, id);
+            RecordHolder? holder = null;
+            RunInTransaction(() =>
+            {
+                var now = DateTime.UtcNow;
+                var row = ReadLease(type, key, forUpdate: true);
+                if (HeldByOther(row, now, EditHoldTimeout))
+                {
+                    holder = Holder(row!);
+                    return;
+                }
+                var stillMine = row?.Session == SessionId && row.RenewedUtc is DateTime r && now - r < EditHoldTimeout;
+                var acquired = stillMine && row!.AcquiredUtc is DateTime a ? a : now;
+                using (var cmd = NewCommand())
+                {
+                    cmd.CommandText = Sql(@"
+                        INSERT INTO record_leases (entity_type, entity_id, session_id, login, machine,
+                            acquired_at_utc, renewed_at_utc, revision)
+                        VALUES ($type, $id, $session, $login, $machine, $acquired, $now, 0)
+                        ON CONFLICT(entity_type, entity_id) DO UPDATE SET
+                            session_id = $session, login = $login, machine = $machine,
+                            acquired_at_utc = $acquired, renewed_at_utc = $now",
+                        @"
+                        UPDATE record_leases SET
+                            session_id = $session, login = $login, machine = $machine,
+                            acquired_at_utc = $acquired, renewed_at_utc = $now
+                        WHERE entity_type = $type AND entity_id = $id;
+                        IF @@ROWCOUNT = 0
+                            INSERT INTO record_leases (entity_type, entity_id, session_id, login, machine,
+                                acquired_at_utc, renewed_at_utc, revision)
+                            VALUES ($type, $id, $session, $login, $machine, $acquired, $now, 0);");
+                    cmd.AddParam("$type", type);
+                    cmd.AddParam("$id", key);
+                    cmd.AddParam("$session", SessionId);
+                    cmd.AddParam("$login", Services.AccessControl.CurrentLogin ?? "");
+                    cmd.AddParam("$machine", Workstation);
+                    cmd.AddParam("$acquired", acquired.ToString("o"));
+                    cmd.AddParam("$now", now.ToString("o"));
+                    cmd.ExecuteNonQuery();
+                }
+                var revision = row?.Revision ?? 0;
+                AfterCommit(() => _heldRevision[(kind, key)] = revision);
+            });
+            return holder;
+        }
+
+        /// <summary>
+        /// Keeps this workstation's hold alive while the editor is open. Returns false when the hold
+        /// was lost (it lapsed and another workstation took the record).
+        /// </summary>
+        public bool RenewEditHold(HeldRecord kind, string id)
+        {
+            using var cmd = NewCommand();
+            cmd.CommandText = @"
+                UPDATE record_leases SET renewed_at_utc = $now
+                WHERE entity_type = $type AND entity_id = $id AND session_id = $session";
+            cmd.AddParam("$type", EntityType(kind));
+            cmd.AddParam("$id", HoldKey(kind, id));
+            cmd.AddParam("$session", SessionId);
+            cmd.AddParam("$now", DateTime.UtcNow.ToString("o"));
+            return cmd.ExecuteNonQuery() > 0;
+        }
+
+        /// <summary>Lets other workstations edit the record again.</summary>
+        public void ReleaseEditHold(HeldRecord kind, string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return;
+            var key = HoldKey(kind, id);
+            using var cmd = NewCommand();
+            cmd.CommandText = @"
+                UPDATE record_leases SET session_id = NULL
+                WHERE entity_type = $type AND entity_id = $id AND session_id = $session";
+            cmd.AddParam("$type", EntityType(kind));
+            cmd.AddParam("$id", key);
+            cmd.AddParam("$session", SessionId);
+            cmd.ExecuteNonQuery();
+            _heldRevision.Remove((kind, key));
+        }
+
+        /// <summary>
+        /// Call before any change to a panel, patient or rule. See the section comment above.
+        /// </summary>
+        private void GuardRecordWrite(HeldRecord kind, string? id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return;
+            var type = EntityType(kind);
+            var key = HoldKey(kind, id);
+            RunInTransaction(() =>
+            {
+                var now = DateTime.UtcNow;
+                var row = ReadLease(type, key, forUpdate: true);
+                if (HeldByOther(row, now, EditHoldTimeout))
+                    throw new RecordInUseException(kind, DescribeHeldRecord(kind, key), row!.Login ?? "another user",
+                        row.Machine ?? "another workstation", row.AcquiredUtc ?? row.RenewedUtc ?? now);
+
+                if (row != null && _heldRevision.TryGetValue((kind, key), out var opened)
+                    && row.Revision > opened && row.WriterSession != SessionId)
+                    throw new RecordChangedException(DescribeHeldRecord(kind, key), row.WriterLogin ?? "another user",
+                        row.WriterMachine ?? "another workstation", row.WrittenUtc ?? now,
+                        "Close it and open it again to see the current version, then repeat your change.");
+
+                using (var cmd = NewCommand())
+                {
+                    cmd.CommandText = Sql(@"
+                        INSERT INTO record_leases (entity_type, entity_id, revision,
+                            last_writer_session, last_writer_login, last_writer_machine, last_written_at_utc)
+                        VALUES ($type, $id, 1, $session, $login, $machine, $now)
+                        ON CONFLICT(entity_type, entity_id) DO UPDATE SET
+                            revision = revision + 1,
+                            renewed_at_utc = CASE WHEN session_id = $session THEN $now ELSE renewed_at_utc END,
+                            last_writer_session = $session, last_writer_login = $login,
+                            last_writer_machine = $machine, last_written_at_utc = $now",
+                        @"
+                        UPDATE record_leases SET
+                            revision = revision + 1,
+                            renewed_at_utc = CASE WHEN session_id = $session THEN $now ELSE renewed_at_utc END,
+                            last_writer_session = $session, last_writer_login = $login,
+                            last_writer_machine = $machine, last_written_at_utc = $now
+                        WHERE entity_type = $type AND entity_id = $id;
+                        IF @@ROWCOUNT = 0
+                            INSERT INTO record_leases (entity_type, entity_id, revision,
+                                last_writer_session, last_writer_login, last_writer_machine, last_written_at_utc)
+                            VALUES ($type, $id, 1, $session, $login, $machine, $now);");
+                    cmd.AddParam("$type", type);
+                    cmd.AddParam("$id", key);
+                    cmd.AddParam("$session", SessionId);
+                    cmd.AddParam("$login", Services.AccessControl.CurrentLogin ?? "");
+                    cmd.AddParam("$machine", Workstation);
+                    cmd.AddParam("$now", now.ToString("o"));
+                    cmd.ExecuteNonQuery();
+                }
+                var written = (row?.Revision ?? 0) + 1;
+                AfterCommit(() =>
+                {
+                    if (_heldRevision.ContainsKey((kind, key))) _heldRevision[(kind, key)] = written;
+                });
+            });
+        }
+
+        private void GuardPanelWrite(int? panelId)
+        {
+            if (panelId is int id) GuardRecordWrite(HeldRecord.Panel, id.ToString(CultureInfo.InvariantCulture));
         }
 
         public void EnsureSpecimenUnlocked(string specimenId)

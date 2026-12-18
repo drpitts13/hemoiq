@@ -23,6 +23,24 @@ namespace HemoIQ.Models
             Workstation = workstation;
             SinceUtc = sinceUtc;
         }
+
+        /// <summary>
+        /// Another workstation has a panel, patient or rule open for editing. <paramref name="record"/>
+        /// names it for the user, for example "Panel #12 (Resolve A lot 1234)".
+        /// </summary>
+        public RecordInUseException(HeldRecord kind, string record, string heldBy, string workstation, DateTime sinceUtc)
+            : base($"{record} is open for editing by {heldBy} on {workstation} since {sinceUtc.ToLocalTime():HH:mm}. " +
+                   "You can view it, but your change was not saved. Try again when they have finished editing it.")
+        {
+            Kind = kind;
+            AccessionNumber = record;
+            HeldBy = heldBy;
+            Workstation = workstation;
+            SinceUtc = sinceUtc;
+        }
+
+        /// <summary>The kind of record, or null for an investigation (specimen).</summary>
+        public HeldRecord? Kind { get; }
     }
 
     /// <summary>
@@ -36,9 +54,11 @@ namespace HemoIQ.Models
         public string Workstation { get; }
         public DateTime ChangedAtUtc { get; }
 
-        public RecordChangedException(string accessionNumber, string changedBy, string workstation, DateTime changedAtUtc)
+        public RecordChangedException(string accessionNumber, string changedBy, string workstation, DateTime changedAtUtc,
+            string? reopen = null)
             : base($"{changedBy} on {workstation} changed {accessionNumber} at {changedAtUtc.ToLocalTime():HH:mm}, after you opened it. " +
-                   "Your change was not saved. Open the investigation again to see the current results, then repeat your change.")
+                   "Your change was not saved. " +
+                   (reopen ?? "Open the investigation again to see the current results, then repeat your change."))
         {
             AccessionNumber = accessionNumber;
             ChangedBy = changedBy;

@@ -103,6 +103,11 @@ comparisons, the import schema check, and Final ID entries.
   the investigation, or when someone saved a newer revision after this workstation opened it.
   `SpecimenWriteGuardTests` fails on a specimen writer that skips it. Views call
   `NoteSpecimenOpened` when they load an investigation.
+- **Every change to a panel, patient or rule calls `GuardPanelWrite` or `GuardRecordWrite`** before
+  it writes; `EditHoldTests` fails on a writer that skips it (new records, `AddPanel` and `AddRule`,
+  are listed there). A screen that lets the user change one takes the hold first with
+  `EditHold.Begin`, reads the record again, shows it read-only (`ReadOnlyDialog.Apply`) when someone
+  else holds it, and disposes the hold when the editor closes.
 - **Moving a SQLite file to SQL Server** is `SqlServerMigration`: it copies every SQLite table except
   `record_leases`, in foreign-key order, with the same column names. A new table or column therefore
   moves without changes there, as long as `SqlServerSchema` has it too (`SchemaParityTests`).

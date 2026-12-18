@@ -23,9 +23,31 @@ namespace HemoIQ.ViewModels
             {
                 var previous = _selectedRule?.RuleId;
                 if (!SetField(ref _selectedRule, value)) return;
+                UpdateHeldByNotice();
                 if (_main.SelectedTabIndex == 8 && previous != _selectedRule?.RuleId)
                     AnnounceStatus();
             }
+        }
+
+        private string? _heldByNotice;
+
+        /// <summary>
+        /// Set when another workstation has the selected rule open for editing: this workstation can
+        /// view it but not change it until they finish. Empty otherwise.
+        /// </summary>
+        public string? HeldByNotice
+        {
+            get => _heldByNotice;
+            private set => SetField(ref _heldByNotice, value);
+        }
+
+        private static string Key(Rule rule) => rule.RuleId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        private void UpdateHeldByNotice()
+        {
+            var holder = _selectedRule == null ? null : _db.GetEditHolder(HeldRecord.Rule, Key(_selectedRule));
+            HeldByNotice = holder == null ? null
+                : EditHold.ReadOnlyNotice(_db.DescribeHeldRecord(HeldRecord.Rule, Key(_selectedRule!)), holder);
         }
 
         public ICommand AddCommand { get; }
@@ -102,15 +124,23 @@ namespace HemoIQ.ViewModels
         private void EditRule()
         {
             if (SelectedRule == null || !CanConfigure()) return;
-            var dlg = new Views.Dialogs.RuleDialog(SelectedRule);
-            if (dlg.ShowDialog() != true) return;
+            var ruleId = SelectedRule.RuleId;
+            using var hold = EditHold.Begin(_db, HeldRecord.Rule, Key(SelectedRule), out var holder);
+            // Start from the stored version, which may be newer than this screen's list.
+            var dlg = new Views.Dialogs.RuleDialog(_db.GetRule(ruleId) ?? SelectedRule);
+            if (holder != null)
+            {
+                HeldByNotice = EditHold.ReadOnlyNotice(_db.DescribeHeldRecord(HeldRecord.Rule, Key(SelectedRule)), holder);
+                Views.Dialogs.ReadOnlyDialog.Apply(dlg, HeldByNotice);
+            }
+            if (dlg.ShowDialog() != true || hold == null) return;
             try
             {
-                _db.UpdateRule(SelectedRule.RuleId, dlg.RuleName, dlg.Description, dlg.Antibody,
+                _db.UpdateRule(ruleId, dlg.RuleName, dlg.Description, dlg.Antibody,
                     dlg.ExceptionAntigen, dlg.HeterozygousOk, dlg.MinRuleoutCount,
                     dlg.SeparationExempt, dlg.SeparationExemptFrom);
             }
-            catch (System.ArgumentException ex)
+            catch (System.Exception ex) when (ex is System.ArgumentException or System.InvalidOperationException)
             {
                 MessageBox.Show(ex.Message, "Rule not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
@@ -123,9 +153,24 @@ namespace HemoIQ.ViewModels
         private void DeleteRule()
         {
             if (SelectedRule == null || !CanConfigure()) return;
+            using var hold = EditHold.Begin(_db, HeldRecord.Rule, Key(SelectedRule), out var holder);
+            if (hold == null)
+            {
+                HeldByNotice = EditHold.ReadOnlyNotice(_db.DescribeHeldRecord(HeldRecord.Rule, Key(SelectedRule)), holder!);
+                MessageBox.Show(HeldByNotice, "Rule not deleted", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
             if (MessageBox.Show($"Delete rule '{SelectedRule.Name}'?",
                 "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-            _db.DeleteRule(SelectedRule.RuleId);
+            try
+            {
+                _db.DeleteRule(SelectedRule.RuleId);
+            }
+            catch (System.InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Rule not deleted", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             _main.WorklistVM.Refresh();
             Refresh();
             _main.SetStatus("Rule deleted. Its settings are kept in the audit log." + StaleNote);
@@ -172,7 +217,8 @@ namespace HemoIQ.ViewModels
                 var (added, updated) = RuleTransfer.Apply(_db, preview);
                 _main.SetStatus($"Rules imported: {added} added, {updated} updated." + StaleNote);
             }
-            catch (System.Exception ex) when (ex is System.ArgumentException or System.UnauthorizedAccessException)
+            catch (System.Exception ex) when (ex is System.ArgumentException or System.UnauthorizedAccessException
+                                                  or System.InvalidOperationException)
             {
                 MessageBox.Show("No rules were changed.\n\n" + ex.Message,"Rules not imported", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;

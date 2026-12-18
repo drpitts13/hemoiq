@@ -28,7 +28,7 @@ flowchart LR
 
 SQLite file with foreign keys enabled, or a shared SQL Server database created by `SqlServerSchema` (same tables and columns, checked by `SchemaParityTests`; binary collation so antigen names stay case-sensitive). Audit table is append-only (no delete API). Analysis snapshots cascade-delete with the specimen.
 
-On a shared database, `record_leases` records which workstation holds each investigation and its revision. Every specimen writer calls `GuardSpecimenWrite` first (enforced by `SpecimenWriteGuardTests`), which refuses a change while another workstation holds the investigation or when the change would be based on an out-of-date screen. Lab-wide Preferences (`lab_settings`) are versioned; a concurrent save is refused rather than merged.
+On a shared database, `record_leases` records which workstation holds each investigation and its revision. Every specimen writer calls `GuardSpecimenWrite` first (enforced by `SpecimenWriteGuardTests`), which refuses a change while another workstation holds the investigation or when the change would be based on an out-of-date screen. Panels, patients and rules are held explicitly while a workstation has one open for editing (`TryHoldForEditing`, renewed every minute, lapsing after 3 minutes without renewal); other workstations show the record read-only, and every panel, patient and rule writer calls `GuardRecordWrite` first (enforced by `EditHoldTests`), which refuses the change while another workstation holds the record or when a lapsed hold would overwrite a newer change. Lab-wide Preferences (`lab_settings`) are versioned; a concurrent save is refused rather than merged.
 
 ## External interfaces
 

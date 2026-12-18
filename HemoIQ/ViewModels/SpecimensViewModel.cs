@@ -248,8 +248,13 @@ namespace HemoIQ.ViewModels
         {
             var mrn = SelectedSpecimen?.Mrn;
             if (string.IsNullOrWhiteSpace(mrn)) return;
+            // While this workstation edits the patient, others can only view it.
+            using var hold = EditHold.Begin(_db, HeldRecord.Patient, mrn, out var holder);
             var dlg = new Views.Dialogs.PatientDialog(mrn, _db.GetPatient(mrn));
-            if (dlg.ShowDialog() != true) return;
+            if (holder != null)
+                Views.Dialogs.ReadOnlyDialog.Apply(dlg,
+                    EditHold.ReadOnlyNotice(_db.DescribeHeldRecord(HeldRecord.Patient, mrn), holder));
+            if (dlg.ShowDialog() != true || hold == null) return;
             try
             {
                 _db.SavePatient(dlg.Result);
