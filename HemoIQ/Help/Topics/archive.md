@@ -13,3 +13,5 @@
 The completion message reports how many specimens were restored, how many were skipped because they were already present, and how many panels were restored. Every tab reloads after a successful restore. **Help** opens this chapter.
 
 Store archive files with the same care as the live database. They contain specimen records.
+
+On a shared SQL Server database, Purge Database and Open Archive are not available: HemoIQ says so when you choose them. Retention and restore are done by the database administrator with SQL Server backups.

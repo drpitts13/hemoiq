@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -88,6 +89,47 @@ namespace HemoIQ.ViewModels
                     CommandManager.InvalidateRequerySuggested();
                 }
             }
+        }
+
+        private string? _heldByNotice;
+
+        /// <summary>
+        /// Set when another workstation has the selected panel open for editing: this workstation can
+        /// view it but not change it until they finish. Empty otherwise.
+        /// </summary>
+        public string? HeldByNotice
+        {
+            get => _heldByNotice;
+            private set => SetField(ref _heldByNotice, value);
+        }
+
+        /// <summary>This workstation's hold on the panel whose antigens are being edited.</summary>
+        private EditHold? _antigenHold;
+
+        private string PanelKey(Panel panel) => panel.PanelId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        private void UpdateHeldByNotice()
+        {
+            var holder = _selectedPanel == null ? null : _db.GetEditHolder(HeldRecord.Panel, PanelKey(_selectedPanel));
+            HeldByNotice = holder == null ? null
+                : EditHold.ReadOnlyNotice(_db.DescribeHeldRecord(HeldRecord.Panel, PanelKey(_selectedPanel!)), holder);
+        }
+
+        /// <summary>
+        /// Holds the selected panel for a change. Returns null, after telling the user who is editing
+        /// it, when another workstation has it open.
+        /// </summary>
+        private EditHold? HoldSelectedPanel(string action)
+        {
+            var key = PanelKey(SelectedPanel!);
+            var hold = EditHold.Begin(_db, HeldRecord.Panel, key, out var holder);
+            if (hold == null)
+            {
+                var notice = EditHold.ReadOnlyNotice(_db.DescribeHeldRecord(HeldRecord.Panel, key), holder!);
+                HeldByNotice = notice;
+                MessageBox.Show(notice, action, MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            return hold;
         }
 
         /// <summary>
@@ -335,6 +377,7 @@ namespace HemoIQ.ViewModels
             AntigenDisplayOrder.Clear();
             if (_selectedPanel == null)
             {
+                HeldByNotice = null;
                 AntigenColumnsRevision++;
                 return;
             }
@@ -344,6 +387,7 @@ namespace HemoIQ.ViewModels
                 AntigenDisplayOrder.Add(ag);
             foreach (var c in _db.GetPanelCells(_selectedPanel.PanelId))
                 CellRows.Add(new PanelCellRow(c));
+            UpdateHeldByNotice();
             OnPropertyChanged(nameof(GridAntigens));
             OnPropertyChanged(nameof(PanelColumnNote));
             AntigenColumnsRevision++;
@@ -414,14 +458,23 @@ namespace HemoIQ.ViewModels
         private void EditPanel()
         {
             if (SelectedPanel == null) return;
-            var dlg = new Views.Dialogs.PanelDialog(SelectedPanel);
-            if (dlg.ShowDialog() != true) return;
-            if (!ConfirmLotNotDuplicate(dlg.Vendor, dlg.LotNumber, SelectedPanel.PanelId)) return;
+            var key = PanelKey(SelectedPanel);
+            using var hold = EditHold.Begin(_db, HeldRecord.Panel, key, out var holder);
+            // Start from the stored version, which may be newer than this screen's list.
+            var current = _db.GetPanel(SelectedPanel.PanelId) ?? SelectedPanel;
+            var dlg = new Views.Dialogs.PanelDialog(current);
+            if (holder != null)
+            {
+                HeldByNotice = EditHold.ReadOnlyNotice(_db.DescribeHeldRecord(HeldRecord.Panel, key), holder);
+                Views.Dialogs.ReadOnlyDialog.Apply(dlg, HeldByNotice);
+            }
+            if (dlg.ShowDialog() != true || hold == null) return;
+            if (!ConfirmLotNotDuplicate(dlg.Vendor, dlg.LotNumber, current.PanelId)) return;
             try
             {
-                _db.UpdatePanel(SelectedPanel.PanelId, dlg.PanelName, dlg.LotNumber,
+                _db.UpdatePanel(current.PanelId, dlg.PanelName, dlg.LotNumber,
                     dlg.Vendor, dlg.NumCells, dlg.ExpirationDate, dlg.IncludeAc, dlg.StartCell, dlg.ItemIsActive,
-                    dlg.CatalogNumber, dlg.ProductLine, dlg.EnzymeTreated, SelectedPanel.SpecialNotes);
+                    dlg.CatalogNumber, dlg.ProductLine, dlg.EnzymeTreated, current.SpecialNotes);
             }
             catch (System.InvalidOperationException ex)
             {
@@ -435,6 +488,8 @@ namespace HemoIQ.ViewModels
         private void DeletePanel()
         {
             if (SelectedPanel == null) return;
+            using var hold = HoldSelectedPanel("Delete panel");
+            if (hold == null) return;
             if (MessageBox.Show($"Delete panel '{SelectedPanel.Name}'?",
                 "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             try
@@ -453,6 +508,8 @@ namespace HemoIQ.ViewModels
         private void ActivatePanel()
         {
             if (SelectedPanel == null || SelectedPanel.IsActive) return;
+            using var hold = HoldSelectedPanel("Activate panel");
+            if (hold == null) return;
             var hash = string.IsNullOrWhiteSpace(SelectedPanel.SourceSha256)
                 ? "no source hash"
                 : SelectedPanel.SourceSha256;
@@ -498,7 +555,7 @@ namespace HemoIQ.ViewModels
         private void ViewArtifact()
         {
             if (SelectedPanel == null) return;
-            var inspection = ImportArtifactInspector.Inspect(SelectedPanel);
+            var inspection = ImportArtifactInspector.Inspect(SelectedPanel, _db);
             var dlg = new Views.Dialogs.ArtifactViewerDialog(inspection)
             {
                 Owner = Application.Current?.MainWindow
@@ -683,6 +740,8 @@ namespace HemoIQ.ViewModels
         private void AddExtraAntigen()
         {
             if (SelectedPanel == null) return;
+            using var hold = HoldSelectedPanel("Add antigen");
+            if (hold == null) return;
             var already = new HashSet<string>(ExtraAntigens);
             var available = AntigenConstants.WarehouseCatalog
                 .Where(d => !already.Contains(d.Name))
@@ -700,8 +759,17 @@ namespace HemoIQ.ViewModels
                 "Select non-standard antigens to add to this panel. Type +/− on each cell after adding.");
             if (dlg.ShowDialog() != true) return;
 
-            foreach (var ag in dlg.SelectedAntigens)
-                _db.AddPanelExtraAntigen(SelectedPanel.PanelId, ag);
+            try
+            {
+                foreach (var ag in dlg.SelectedAntigens)
+                    _db.AddPanelExtraAntigen(SelectedPanel.PanelId, ag);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Antigen not added", MessageBoxButton.OK, MessageBoxImage.Warning);
+                LoadCells();
+                return;
+            }
             LoadCells();
             _main.SetStatus($"Added {string.Join(", ", dlg.SelectedAntigens)} to '{SelectedPanel.Name}'.");
         }
@@ -709,6 +777,8 @@ namespace HemoIQ.ViewModels
         private void RemoveExtraAntigen()
         {
             if (SelectedPanel == null || ExtraAntigens.Count == 0) return;
+            using var hold = HoldSelectedPanel("Remove antigen");
+            if (hold == null) return;
             var assigned = AntigenConstants.WarehouseCatalog
                 .Where(d => ExtraAntigens.Contains(d.Name))
                 .ToList();
@@ -740,6 +810,10 @@ namespace HemoIQ.ViewModels
         private void BeginEditAntigens()
         {
             if (SelectedPanel == null) return;
+            _antigenHold = HoldSelectedPanel("Edit panel");
+            if (_antigenHold == null) return;
+            // Start from the stored typing, which may be newer than what this screen showed.
+            LoadCells();
             IsEditingAntigens = true;
             _main.SetStatus($"Editing antigens for '{SelectedPanel.Name}'. Save or Cancel when done.");
         }
@@ -772,6 +846,16 @@ namespace HemoIQ.ViewModels
             try
             {
                 _db.SavePanelCellEdits(SelectedPanel.PanelId, cells, reason);
+                _db.SetPanelAntigenOrder(SelectedPanel.PanelId, AntigenDisplayOrder.ToList());
+            }
+            catch (RecordChangedException ex)
+            {
+                // The hold lapsed and someone else changed the panel: show their version.
+                MessageBox.Show($"Typing was not saved.\n\n{ex.Message}", "Panel not saved",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                EndAntigenEdit();
+                LoadCells();
+                return;
             }
             catch (System.Exception ex)
             {
@@ -779,8 +863,7 @@ namespace HemoIQ.ViewModels
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            _db.SetPanelAntigenOrder(SelectedPanel.PanelId, AntigenDisplayOrder.ToList());
-            IsEditingAntigens = false;
+            EndAntigenEdit();
             NotifyPanelsChanged();
             _main.SetStatus(changes.Count == 0
                 ? $"Panel '{SelectedPanel.Name}': no typing changes."
@@ -801,9 +884,16 @@ namespace HemoIQ.ViewModels
             return filled;
         }
 
-        private void CancelEdit()
+        private void EndAntigenEdit()
         {
             IsEditingAntigens = false;
+            _antigenHold?.Dispose();
+            _antigenHold = null;
+        }
+
+        private void CancelEdit()
+        {
+            EndAntigenEdit();
             LoadCells();
             _main.SetStatus("Antigen edits cancelled.");
         }

@@ -76,7 +76,7 @@ public class SpecimenOriginTests
         Assert.Contains("Origin: not recorded", other);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Database_RejectsOverlongLocation_EvenOutsideTheService()
     {
         using var iso = new IsolatedDatabase();

@@ -45,8 +45,7 @@ public class PanelImportReviewTests
         Assert.False(stored!.IsActive);
         Assert.False(string.IsNullOrWhiteSpace(stored.SourceSha256));
         Assert.Equal(outcome.Review.Sha256, stored.SourceSha256);
-        Assert.True(File.Exists(stored.SourceArtifactPath));
-        Assert.Equal(parsed.SourceBytes, File.ReadAllBytes(stored.SourceArtifactPath!));
+        Assert.Equal(parsed.SourceBytes, StoredArtifact.Read(iso.Db, stored.SourceArtifactPath));
         Assert.Equal(PanelImportReviewer.Hash(parsed.SourceBytes!), stored.SourceSha256);
         Assert.Contains("stored inactive pending review", outcome.Review.Explanation);
         Assert.Contains("No prior lot", outcome.Review.Explanation);

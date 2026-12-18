@@ -27,7 +27,7 @@ public static class HelpCatalog
         "specimen-dialog", "select-panel", "panel-dialog", "download-vendor",
         "import-review", "artifact-viewer", "panel-compare", "warehouse-antigen",
         "panel-run", "reason-dialog", "rule-dialog", "preferences", "purge",
-        "archive", "audit-log"
+        "archive", "audit-log", "move-to-sqlserver"
     ];
 
     private static readonly (string Id, string Title, string? ParentId)[] Definitions =
@@ -66,6 +66,8 @@ public static class HelpCatalog
         ("preferences", "Preferences", null),
         ("purge", "Purge database", null),
         ("archive", "Open archive", null),
+        ("shared-database", "Shared database", null),
+        ("move-to-sqlserver", "Move to SQL Server", "shared-database"),
         ("audit-log", "Audit log", null),
         ("demo-data", "Demo data", null),
         ("shortcuts", "Keyboard shortcuts", null)

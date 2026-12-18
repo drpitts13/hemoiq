@@ -15,6 +15,8 @@ namespace HemoIQ.Services
         ConfigureRules,
         ManageUsers,
         PurgeData,
+        /// <summary>Move the workstation's SQLite database into a shared SQL Server database.</summary>
+        MoveDatabase,
         /// <summary>Record or change laboratory data: specimens, patients, panels, reactions, identifications.</summary>
         RecordResults,
     }
@@ -41,6 +43,7 @@ namespace HemoIQ.Services
             [Permission.ConfigureRules] = new[] { UserRole.Supervisor, UserRole.Administrator },
             [Permission.ManageUsers] = new[] { UserRole.Administrator },
             [Permission.PurgeData] = new[] { UserRole.Administrator },
+            [Permission.MoveDatabase] = new[] { UserRole.Administrator },
             [Permission.RecordResults] = new[] { UserRole.Technologist, UserRole.Supervisor, UserRole.Administrator },
         };
 
@@ -53,6 +56,7 @@ namespace HemoIQ.Services
             Permission.ConfigureRules => "add, edit, or delete analysis rules",
             Permission.ManageUsers => "manage users and roles",
             Permission.PurgeData => "purge specimens from the database",
+            Permission.MoveDatabase => "move the database to SQL Server",
             Permission.RecordResults => "record or change laboratory data",
             _ => p.ToString(),
         };

@@ -85,7 +85,7 @@ public class ValidationStressTests
         Assert.Equal(value, iso.Db.GetPanelCells(panelId).Single().GetAntigen("D"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void UpdatePanelCellAntigen_InvalidAntigenName_ThrowsSqliteException()
     {
         using var iso = new IsolatedDatabase();
@@ -124,7 +124,7 @@ public class ValidationStressTests
         Assert.Equal("+", results[0].cell.GetAntigen("D"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void DuplicateSpecimenPrimaryKey_ThrowsSqliteException()
     {
         using var iso = new IsolatedDatabase();
@@ -165,7 +165,7 @@ public class ValidationStressTests
         Assert.Equal(500, iso.Db.GetAllSpecimens().Count);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void AnalyzeSpecimen_WithGarbageReactionValues_DoesNotCrash()
     {
         using var iso = new IsolatedDatabase();

@@ -32,6 +32,15 @@ public class AuditCoverageGuardTests
         ("FillRestoreSkipTable", "temporary table used during restore"),
         ("FillRestoreSkipPanels", "temporary table used during restore"),
         ("BumpSequence", "SQLite sequence plumbing during restore"),
+        ("GuardSpecimenWrite", "who is working on an investigation and its revision; the change it guards is audited"),
+        ("ReleaseSpecimen", "ends a workstation's hold on an investigation; changes no laboratory data"),
+        ("TryHoldForEditing", "takes a workstation's editing hold on a panel, patient or rule; changes no laboratory data"),
+        ("RenewEditHold", "keeps a workstation's editing hold alive; changes no laboratory data"),
+        ("ReleaseEditHold", "ends a workstation's editing hold; changes no laboratory data"),
+        ("GuardRecordWrite", "who is editing a panel, patient or rule and its revision; the change it guards is audited"),
+        ("ReleaseAllHeldBySession", "ends a closing workstation's holds; changes no laboratory data"),
+        ("TrySaveSharedSettings", "shared copy of lab Preferences; the caller audits update_settings"),
+        ("SaveImportArtifact", "keeps an import's source file; the panel import that stores it is audited"),
     };
 
     private static string DatabaseSource()

@@ -14,18 +14,36 @@ public class PersistentDatabaseFixture : IDisposable
     public AntibodyAnalyzer Analyzer { get; }
     public ReportService Reports { get; }
 
+    private readonly string? _sqlServerDatabase;
+
     public PersistentDatabaseFixture()
     {
         var testDataDir = Path.Combine(AppContext.BaseDirectory, "TestData");
         Directory.CreateDirectory(testDataDir);
         DbPath = Path.Combine(testDataDir, "seeded_hemoiq.db");
-        TestDataSeeder.EnsureSeeded(DbPath);
-        Db = new DatabaseService(DbPath);
+        if (TestSqlServer.Enabled)
+        {
+            // One seeded database for the run, dropped at the end.
+            var (target, name) = TestSqlServer.CreateDatabase();
+            _sqlServerDatabase = name;
+            Db = new DatabaseService(target);
+            TestDataSeeder.SeedInto(Db);
+        }
+        else
+        {
+            TestDataSeeder.EnsureSeeded(DbPath);
+            Db = new DatabaseService(DbPath);
+        }
         Analyzer = new AntibodyAnalyzer(Db);
         Reports = new ReportService(Db);
     }
 
-    public void Dispose() => Db.Dispose();
+    public void Dispose()
+    {
+        Db.Dispose();
+        if (_sqlServerDatabase != null)
+            TestSqlServer.DropDatabase(_sqlServerDatabase);
+    }
 }
 
 [CollectionDefinition("PersistentDatabase")]

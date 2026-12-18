@@ -52,7 +52,7 @@ public class DataConsistencyCheckTests
         Assert.Empty(iso.Db.GetSpecimenPanels("DC-1"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void LegacyDetachedPanelWithGrades_IsFound_AndListedOnTheWorklist()
     {
         using var iso = new IsolatedDatabase();
@@ -72,7 +72,7 @@ public class DataConsistencyCheckTests
         Assert.Equal("Review", LabSettings.WorklistCategory(item.Kind));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void GradesForMissingCells_AndUnrecognizedGrades_AreFound()
     {
         using var iso = new IsolatedDatabase();

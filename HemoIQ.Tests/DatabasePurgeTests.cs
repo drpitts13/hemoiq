@@ -6,7 +6,7 @@ namespace HemoIQ.Tests;
 
 public class DatabasePurgeTests
 {
-    [Fact]
+    [SqliteOnlyFact]
     public void CapacityStatus_FlagsNearCapacityAgainstInjectedMax()
     {
         using var iso = new IsolatedDatabase();
@@ -23,7 +23,7 @@ public class DatabasePurgeTests
         Assert.Equal(size, plenty.FileBytes);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void ApplyMaxPageCount_DoesNotThrow()
     {
         using var iso = new IsolatedDatabase();
@@ -31,7 +31,7 @@ public class DatabasePurgeTests
         iso.Db.ApplyMaxPageCount(1);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void LabSettings_Clamp_KeepsMaxDatabaseSizeInRange()
     {
         var low = new LabSettings { MaxDatabaseSizeMb = 1 };
@@ -47,7 +47,7 @@ public class DatabasePurgeTests
         Assert.Equal(500, ok.MaxDatabaseSizeMb);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void CountSpecimensCreatedBefore_MatchesRowsThatWouldBePurged()
     {
         using var iso = new IsolatedDatabase();
@@ -64,7 +64,7 @@ public class DatabasePurgeTests
         Assert.NotNull(iso.Db.GetPanel(usedPanelId));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void KeepDaysCutoff_DeletesOnlyOlderSpecimens()
     {
         using var iso = new IsolatedDatabase();
@@ -81,7 +81,7 @@ public class DatabasePurgeTests
         Assert.NotNull(iso.Db.GetSpecimen("NEW-KEEPDAYS"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Purge_CascadesReactionsAndAnalysis_LeavesNewerSpecimen()
     {
         using var iso = new IsolatedDatabase();
@@ -99,7 +99,7 @@ public class DatabasePurgeTests
         Assert.NotEmpty(iso.Db.GetReactions("NEW-SPEC", panelId));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Purge_LeavesPanelsAndRulesInLiveDatabase()
     {
         using var iso = new IsolatedDatabase();
@@ -113,7 +113,7 @@ public class DatabasePurgeTests
         Assert.Contains(iso.Db.GetAllRules(), r => r.RuleId == ruleId);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Purge_WithArchive_CopiesPurgedSpecimensAndReferencedPanels()
     {
         using var iso = new IsolatedDatabase();
@@ -151,7 +151,7 @@ public class DatabasePurgeTests
         }
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Purge_Vacuum_CompletesAndReportsFileSize()
     {
         using var iso = new IsolatedDatabase();
@@ -164,7 +164,7 @@ public class DatabasePurgeTests
         Assert.True(File.Exists(iso.Db.DbPath));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Purge_RefusesArchivePathEqualToLiveDatabase()
     {
         using var iso = new IsolatedDatabase();
@@ -174,7 +174,7 @@ public class DatabasePurgeTests
         Assert.NotNull(iso.Db.GetSpecimen("OLD-PATH"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void FormatBytes_UsesReadableUnits()
     {
         Assert.Equal("512 B", DatabaseCapacityStatus.FormatBytes(512));

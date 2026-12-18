@@ -31,6 +31,29 @@ namespace HemoIQ.Services
         public static ArtifactInspection Inspect(Panel panel) =>
             Inspect(panel.SourceArtifactPath, panel.SourceSha256);
 
+        /// <summary>
+        /// Inspects a panel's source file wherever it is kept. A file stored in the shared database is
+        /// copied to this workstation's artifact folder first, so it can be verified and opened.
+        /// </summary>
+        public static ArtifactInspection Inspect(Panel panel, Data.DatabaseService db)
+        {
+            if (!Data.ImportArtifactReference.TryParse(panel.SourceArtifactPath, out var sha, out var fileName))
+                return Inspect(panel);
+            var bytes = db.GetImportArtifact(sha);
+            if (bytes == null)
+                return new ArtifactInspection
+                {
+                    Status = ArtifactIntegrity.Missing,
+                    Path = panel.SourceArtifactPath,
+                    ExpectedSha256 = panel.SourceSha256,
+                    Explanation = $"The source file is not in the shared database. Expected SHA-256 {panel.SourceSha256 ?? sha}."
+                };
+            Directory.CreateDirectory(db.ArtifactDirectory);
+            var local = System.IO.Path.Combine(db.ArtifactDirectory, System.IO.Path.GetFileName(fileName));
+            File.WriteAllBytes(local, bytes);
+            return Inspect(local, panel.SourceSha256);
+        }
+
         public static ArtifactInspection Inspect(string? path, string? expectedSha, int previewLines = 24)
         {
             if (string.IsNullOrWhiteSpace(path) && string.IsNullOrWhiteSpace(expectedSha))
