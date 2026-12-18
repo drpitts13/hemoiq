@@ -215,7 +215,7 @@ namespace HemoIQ.Services
                 : "No selected-cell recommendation currently names this antibody.";
 
             if (result.SuspectedStatistics.TryGetValue(antibody, out var stats))
-                exp.IdentificationNote = stats.IdentificationDetail;
+                exp.IdentificationNote = stats.IdentificationDetail + stats.ScoredApartNote;
 
             exp.Narrative = FormatNarrative(exp, score, suspected);
             return exp;

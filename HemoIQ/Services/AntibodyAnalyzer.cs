@@ -837,6 +837,91 @@ namespace HemoIQ.Services
 
         // ── Probabilities (Fisher's Exact Test) ───────────────────────────────
 
+        /// <summary>One antigen's 2 × 2 table of cells against reactions, with the cells behind the ID rule.</summary>
+        private sealed class ScoreTally
+        {
+            public double PosWithAg, PosWithoutAg, NegWithAg, NegWithoutAg;
+            public readonly HashSet<(int PanelId, string CellNumber)> PosAgPosCells = new();
+            public readonly HashSet<(int PanelId, string CellNumber)> NegAgNegCells = new();
+            /// <summary>Reactive cells left out because another suspected antibody's antigen is on them.</summary>
+            public int ExplainedReactive;
+            public readonly SortedSet<string> ExplainedBy = new(StringComparer.Ordinal);
+            public double Total => PosWithAg + PosWithoutAg + NegWithAg + NegWithoutAg;
+        }
+
+        private ScoreTally TallyScore(
+            string ag, Dictionary<int, List<Reaction>> byRun, Dictionary<int, RunContext> contexts,
+            ISet<string> scoreExclusions, Dictionary<int, Dictionary<string, PanelCell>> cellsByPanel,
+            IReadOnlyCollection<string> explainers)
+        {
+            var antibody = $"anti-{ag}";
+            var t = new ScoreTally();
+            foreach (var (runId, runReactions) in byRun)
+            {
+                if (!contexts.TryGetValue(runId, out var ctx)) continue;
+                if (!ctx.TypesAntigen(ag)) continue;
+                // Skip this run for this antigen if the treatment destroys it
+                if (AntigenTreatmentEffects.GetCellEffect(ctx.Run.CellTreatment, ag) == AntigenEffect.Destroyed)
+                    continue;
+                if (ExcludedFromOrdinaryScores(ctx, antibody, scoreExclusions))
+                    continue;
+
+                var weight = ctx.EvidenceWeight;
+                if (!cellsByPanel.TryGetValue(ctx.Run.PanelId, out var cellDict))
+                    cellsByPanel[ctx.Run.PanelId] = cellDict = _db.GetPanelCells(ctx.Run.PanelId).ToDictionary(c => c.CellNumber);
+
+                foreach (var rxn in runReactions)
+                {
+                    if (rxn.CellNumber == "AC") continue;
+                    if (!cellDict.TryGetValue(rxn.CellNumber, out var cell)) continue;
+                    if (!cell.HasTypedAntigen(ag)) continue;
+                    bool agPresent = ctx.IsAntigenPresent(cell, ag);
+                    bool isPos = ctx.IsPositive(rxn);
+                    if (isPos && agPresent)
+                        t.PosAgPosCells.Add((ctx.Run.PanelId, rxn.CellNumber));
+                    if (!isPos && !agPresent && ctx.IsNegative(rxn))
+                        t.NegAgNegCells.Add((ctx.Run.PanelId, rxn.CellNumber));
+
+                    if (isPos && explainers.Count > 0)
+                    {
+                        // A reactive cell carrying another suspected antibody's antigen says nothing about this
+                        // antibody: its reaction is already explained, whether or not this antigen is also present.
+                        var by = explainers.Where(o => o != ag && ExplainsReaction(ctx, cell, o)).ToList();
+                        if (by.Count > 0)
+                        {
+                            t.ExplainedReactive++;
+                            t.ExplainedBy.UnionWith(by.Select(o => $"anti-{o}"));
+                            continue;
+                        }
+                    }
+
+                    if (isPos && agPresent) t.PosWithAg += weight;
+                    else if (isPos) t.PosWithoutAg += weight;
+                    else if (agPresent) t.NegWithAg += weight;
+                    else t.NegWithoutAg += weight;
+                }
+            }
+            return t;
+        }
+
+        /// <summary>The other antibody's antigen is typed, present and not destroyed on this run's cell.</summary>
+        private static bool ExplainsReaction(RunContext ctx, PanelCell cell, string antigen) =>
+            ctx.TypesAntigen(antigen)
+            && AntigenTreatmentEffects.GetCellEffect(ctx.Run.CellTreatment, antigen) != AntigenEffect.Destroyed
+            && cell.HasTypedAntigen(antigen)
+            && ctx.IsAntigenPresent(cell, antigen);
+
+        private static (double PValue, double FisherComp, double Pattern, double Combined)? ScoreOf(ScoreTally t)
+        {
+            if (t.Total == 0 || t.PosWithAg == 0) return null;
+            var pvalue = FisherExactOneSided(
+                (int)Math.Round(t.PosWithAg), (int)Math.Round(t.PosWithoutAg),
+                (int)Math.Round(t.NegWithAg), (int)Math.Round(t.NegWithoutAg));
+            double fisherComp = pvalue < 0.5 ? 1 - pvalue : 0.0;
+            double pattern = (t.PosWithAg + t.PosWithoutAg) > 0 ? t.PosWithAg / (t.PosWithAg + t.PosWithoutAg) : 0;
+            return (pvalue, fisherComp, pattern, (fisherComp + pattern) / 2);
+        }
+
         private (Dictionary<string, double>, Dictionary<string, SuspectedStatistics>, Dictionary<string, double>)
             CalculateProbabilities(
                 Dictionary<int, List<Reaction>> byRun,
@@ -848,78 +933,75 @@ namespace HemoIQ.Services
             var suspected = new Dictionary<string, double>();
             var stats = new Dictionary<string, SuspectedStatistics>();
             var allScores = new Dictionary<string, double>();
+            var threshold = AppSettings.Current.ProbabilityThreshold;
+            var cellsByPanel = new Dictionary<int, Dictionary<string, PanelCell>>();
+            var plain = antigens.ToDictionary(ag => ag,
+                ag => TallyScore(ag, byRun, contexts, scoreExclusions, cellsByPanel, Array.Empty<string>()));
+
+            // Multiple antibodies: each antibody's reactive cells count against the others ("Ag- but reactive"), so
+            // anti-E + anti-K + anti-Fya can leave anti-K and anti-Fya scoring low. Antibodies that are not ruled out
+            // and either meet the identification cell rule or score above the threshold become explainers; each
+            // antibody is then also scored on the cells no other explainer accounts for. That can lift another
+            // antibody over the threshold, so the set grows until it settles. The higher of the two scores is kept,
+            // so this never lowers a score, and the ID rule still counts every cell.
+            int idRequired = AppSettings.Current.IdentificationCellCount;
+            if (idRequired < 1 || idRequired > 3) idRequired = 3;
+            bool MeetsIdRule(string ag) =>
+                plain[ag].PosAgPosCells.Count >= idRequired && plain[ag].NegAgNegCells.Count >= idRequired;
+            var explainers = new SortedSet<string>(StringComparer.Ordinal);
+            ScoreTally? Apart(string ag) => explainers.Any(o => o != ag)
+                ? TallyScore(ag, byRun, contexts, scoreExclusions, cellsByPanel, explainers)
+                : null;
+            double Best(string ag)
+            {
+                var best = ScoreOf(plain[ag])?.Combined ?? 0;
+                var apart = Apart(ag);
+                if (apart != null && ScoreOf(apart) is { } a) best = Math.Max(best, a.Combined);
+                return best;
+            }
+            for (var pass = 0; pass <= antigens.Count; pass++)
+            {
+                var add = antigens
+                    .Where(ag => !explainers.Contains(ag) && !ruledOut.ContainsKey($"anti-{ag}")
+                        && (MeetsIdRule(ag) || Best(ag) > threshold))
+                    .ToList();
+                if (add.Count == 0) break;
+                explainers.UnionWith(add);
+            }
 
             foreach (var ag in antigens)
             {
                 var antibody = $"anti-{ag}";
-                double posWithAg = 0, posWithoutAg = 0, negWithAg = 0, negWithoutAg = 0;
-                var posAgPosCells = new HashSet<(int PanelId, string CellNumber)>();
-                var negAgNegCells = new HashSet<(int PanelId, string CellNumber)>();
-
-                foreach (var (runId, runReactions) in byRun)
+                var t = plain[ag];
+                var score = ScoreOf(t);
+                if (score == null) continue;
+                var apart = Apart(ag);
+                if (apart != null && apart.ExplainedReactive > 0 && ScoreOf(apart) is { } a
+                    && a.Combined > score.Value.Combined)
                 {
-                    if (!contexts.TryGetValue(runId, out var ctx)) continue;
-                    if (!ctx.TypesAntigen(ag)) continue;
-                    // Skip this run for this antigen if the treatment destroys it
-                    if (AntigenTreatmentEffects.GetCellEffect(ctx.Run.CellTreatment, ag)
-                            == AntigenEffect.Destroyed)
-                        continue;
-                    if (ExcludedFromOrdinaryScores(ctx, antibody, scoreExclusions))
-                        continue;
-
-                    var weight = ctx.EvidenceWeight;
-                    var cellDict = _db.GetPanelCells(ctx.Run.PanelId).ToDictionary(c => c.CellNumber);
-
-                    foreach (var rxn in runReactions)
-                    {
-                        if (rxn.CellNumber == "AC") continue;
-                        if (!cellDict.TryGetValue(rxn.CellNumber, out var cell)) continue;
-                        if (!cell.HasTypedAntigen(ag)) continue;
-                        bool agPresent = ctx.IsAntigenPresent(cell, ag);
-                        bool isPos = ctx.IsPositive(rxn);
-                        if (isPos && agPresent)
-                        {
-                            posWithAg += weight;
-                            posAgPosCells.Add((ctx.Run.PanelId, rxn.CellNumber));
-                        }
-                        else if (isPos && !agPresent) posWithoutAg += weight;
-                        else if (!isPos && agPresent) negWithAg += weight;
-                        else negWithoutAg += weight;
-
-                        if (!isPos && !agPresent && ctx.IsNegative(rxn))
-                            negAgNegCells.Add((ctx.Run.PanelId, rxn.CellNumber));
-                    }
+                    score = a;
                 }
-
-                double total = posWithAg + posWithoutAg + negWithAg + negWithoutAg;
-                if (total == 0 || posWithAg == 0) continue;
+                else apart = null;
 
                 try
                 {
-                    var pvalue = FisherExactOneSided(
-                        (int)Math.Round(posWithAg), (int)Math.Round(posWithoutAg),
-                        (int)Math.Round(negWithAg), (int)Math.Round(negWithoutAg));
-                    double fisherComp = pvalue < 0.5 ? 1 - pvalue : 0.0;
-                    double patternScore = (posWithAg + posWithoutAg) > 0
-                        ? posWithAg / (posWithAg + posWithoutAg) : 0;
-                    double combined = posWithAg > 0
-                        ? (fisherComp + patternScore) / 2 : fisherComp;
+                    var (pvalue, fisherComp, patternScore, combined) = score.Value;
+                    var counted = apart ?? t;
                     allScores[antibody] = Math.Round(combined, 3);
 
-                    if (combined <= AppSettings.Current.ProbabilityThreshold) continue;
+                    if (combined <= threshold) continue;
 
                     bool include;
                     if (ruledOut.TryGetValue(antibody, out var ruleoutCnt))
-                        include = combined > 0.95 && posWithoutAg == 0 && ruleoutCnt <= 2 && posWithAg >= 3;
+                        include = combined > 0.95 && counted.PosWithoutAg == 0 && ruleoutCnt <= 2 && counted.PosWithAg >= 3;
                     else
                         include = true;
 
                     if (!include) continue;
                     double rounded = Math.Round(combined, 3);
-                    int required = AppSettings.Current.IdentificationCellCount;
-                    if (required < 1 || required > 3) required = 3;
-                    int posCount = posAgPosCells.Count;
-                    int negCount = negAgNegCells.Count;
+                    int required = idRequired;
+                    int posCount = t.PosAgPosCells.Count;
+                    int negCount = t.NegAgNegCells.Count;
                     suspected[antibody] = rounded;
                     stats[antibody] = new SuspectedStatistics
                     {
@@ -930,7 +1012,9 @@ namespace HemoIQ.Services
                         PositiveAgPositiveCount = posCount,
                         NegativeAgNegativeCount = negCount,
                         IdentificationRequired = required,
-                        MeetsIdentificationRule = posCount >= required && negCount >= required
+                        MeetsIdentificationRule = posCount >= required && negCount >= required,
+                        ScoredApartFrom = apart?.ExplainedBy.ToList() ?? new List<string>(),
+                        CellsExplainedByOthers = apart?.ExplainedReactive ?? 0,
                     };
                 }
                 catch { /* skip */ }

@@ -708,6 +708,7 @@ This tab lists antibodies whose combined score meets the threshold from Preferen
 ## The score grid
 
 - **Antibody**, **Score**, **Fisher p-value**, and **Pattern Score** describe the statistical support.
+- **Scored apart from** applies when more than one antibody is present, such as anti-E, anti-K and anti-Fya. A reactive cell carrying another suspected antibody's antigen is already explained by that antibody, so it is left out of this antibody's score instead of counting as an antigen-negative cell that reacted. The column names those antibodies and how many cells were left out. Another antibody is used this way only if it is not ruled out and it meets the ID cell rule or scores above the threshold. The higher of the ordinary score and this score is shown, so a score is never lowered. The ID rule columns still count every cell. **-** means the ordinary score was used. Reports and **Explain** show the same note.
 - **Ag+ reactive** is the number of antigen-positive cells that reacted.
 - **Ag- nonreactive** is the number of antigen-negative cells that did not react.
 - **ID rule** shows whether the row meets the identification cell rule from Preferences. The usual standard is 3 antigen-positive reactive cells and 3 antigen-negative nonreactive cells.

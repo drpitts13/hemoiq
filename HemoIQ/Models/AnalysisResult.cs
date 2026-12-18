@@ -214,6 +214,20 @@ namespace HemoIQ.Models
         public int NegativeAgNegativeCount { get; set; }
         public int IdentificationRequired { get; set; }
         public bool MeetsIdentificationRule { get; set; }
+        /// <summary>
+        /// Other suspected antibodies whose antigen-positive reactive cells were left out of this score, because
+        /// their reactions are explained by those antibodies. Empty when the ordinary score was higher.
+        /// </summary>
+        public List<string> ScoredApartFrom { get; set; } = new();
+        /// <summary>How many reactive cells were left out of this score as explained by <see cref="ScoredApartFrom"/>.</summary>
+        public int CellsExplainedByOthers { get; set; }
+
+        public string ScoredApartLabel => ScoredApartFrom.Count == 0
+            ? "-"
+            : $"{string.Join(", ", ScoredApartFrom)} ({CellsExplainedByOthers} cell{(CellsExplainedByOthers == 1 ? "" : "s")})";
+
+        /// <summary>"  Scored apart from anti-E (12 cells)" for reports, or empty.</summary>
+        public string ScoredApartNote => ScoredApartFrom.Count == 0 ? "" : $"  Scored apart from {ScoredApartLabel}";
 
         public string IdentificationRuleLabel =>
             $"{IdentificationRequired} + {IdentificationRequired}";

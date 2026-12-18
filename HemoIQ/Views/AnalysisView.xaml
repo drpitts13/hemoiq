@@ -158,6 +158,13 @@
                             <DataGridTextColumn Header="Score" Binding="{Binding Score}" Width="80"/>
                             <DataGridTextColumn Header="Fisher p-value" Binding="{Binding FisherPValue}" Width="100"/>
                             <DataGridTextColumn Header="Pattern Score" Binding="{Binding PatternScore}" Width="100"/>
+                            <DataGridTextColumn Header="Scored apart from" Binding="{Binding ScoredApartFrom}" Width="160">
+                                <DataGridTextColumn.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="ToolTip" Value="With more than one antibody, reactive cells carrying another suspected antibody's antigen are already explained, so they were left out of this score. The ID rule still counts every cell. '-' means the ordinary score was used."/>
+                                    </Style>
+                                </DataGridTextColumn.CellStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Ag+ reactive" Binding="{Binding AgPositiveReactive}" Width="100"/>
                             <DataGridTextColumn Header="Ag- nonreactive" Binding="{Binding AgNegativeNonreactive}" Width="120"/>
                             <DataGridTextColumn Header="ID rule" Binding="{Binding IdentificationRule}" Width="110"/>

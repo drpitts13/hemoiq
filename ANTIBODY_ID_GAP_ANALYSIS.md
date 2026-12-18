@@ -9556,12 +9556,51 @@ not, and test the rules thoroughly.
 **Docs:** the preferences, analysis-special and analysis-ruled-out help
 topics, and USER_MANUAL.md.
 
+## Iteration 346: score multiple antibodies apart from each other's cells (beta-site report)
+
+**Reported:** a beta site worked up anti-E, anti-K and anti-Fya on four
+panels. Separation cells were present for each (E+K-Fya-, E-K+Fya-,
+E-K-Fya+), and everything else was ruled out except Cw, which their SOP
+does not require. Only anti-E was identified; anti-K and anti-Fya scored
+well below the threshold.
+
+**Cause:** `CalculateProbabilities` scored each antigen on its own. Every
+reactive E+ or Fya+ cell that lacked K counted against anti-K as "Ag-
+but reactive". A reproduction on 44 cells gave anti-K 0.55 and anti-Fya
+0.80; at a 0.9 threshold neither was suspected.
+
+**Fixed:**
+- **Explainers.** An antibody explains cells if it is not ruled out and
+  either meets the ID cell rule or scores above the threshold. The set
+  grows until it settles.
+- **Scoring apart.** Each antibody is also scored with reactive cells
+  that carry another explainer's antigen left out. Only antigens typed,
+  present and not destroyed on that run count.
+- **Never lower.** The higher of the ordinary and apart scores is kept.
+  The ID rule still counts every cell.
+- **Shown for review.** `SuspectedStatistics.ScoredApartFrom` and
+  `CellsExplainedByOthers` appear in the Analysis tab's *Scored apart
+  from* column, in reports and in Explain.
+
+**Tests:** `MultipleAntibodyScoringTests` (13). They cover:
+- the reported scenario at thresholds 0.5, 0.8, 0.9 and 0.95;
+- the antibodies named in each score;
+- ruled-out antibodies never explaining cells;
+- the ID rule counting every cell;
+- Cw not suspected;
+- a single antibody scored as before;
+- two antibodies;
+- the never-lower and destroyed-antigen guards;
+- the grid, report and Explain wiring.
+
+The full suite showed no other changes.
+
 ## Likely next tick
 
 The improvement loop has stopped after five consecutive clean passes
-(Iterations 337–341). Iterations 342–345 handled user reports and requests
+(Iterations 337–341). Iterations 342–346 handled user reports and requests
 (panel copy numbering; scanned antigram PDFs and NT through CSV; live
 rule-out headers across a specimen's panels; called dosing antibody
-rule-out setting). Start a new loop to resume.
+rule-out setting; scoring multiple antibodies apart). Start a new loop to resume.
 
 Loop clean passes: 5/5

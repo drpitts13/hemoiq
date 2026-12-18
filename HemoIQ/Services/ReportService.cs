@@ -895,7 +895,7 @@ namespace HemoIQ.Services
             AnalysisResult analysis)
         {
             analysis.SuspectedStatistics.TryGetValue(antibody, out var stats);
-            var id = stats != null ? $"  {stats.IdentificationDetail}" : "";
+            var id = stats != null ? $"  {stats.IdentificationDetail}{stats.ScoredApartNote}" : "";
             return $"  {antibody}  {ScoreLabel(probability)}{id}";
         }
 

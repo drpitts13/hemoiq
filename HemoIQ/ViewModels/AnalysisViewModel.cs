@@ -408,6 +408,7 @@ namespace HemoIQ.ViewModels
                     Score = $"{prob * 100:F1}%",
                     FisherPValue = stats != null ? $"{stats.FisherPValue:F4}" : "-",
                     PatternScore = stats != null ? $"{stats.PatternScore:F3}" : "-",
+                    ScoredApartFrom = stats?.ScoredApartLabel ?? "-",
                     AgPositiveReactive = stats != null
                         ? $"{stats.PositiveAgPositiveCount} / {stats.IdentificationRequired}" : "-",
                     AgNegativeNonreactive = stats != null
@@ -922,7 +923,7 @@ namespace HemoIQ.ViewModels
                 foreach (var (ab, prob) in r.Suspected.OrderByDescending(x => x.Value))
                 {
                     r.SuspectedStatistics.TryGetValue(ab, out var stats);
-                    var id = stats != null ? $"  {stats.IdentificationDetail}" : "";
+                    var id = stats != null ? $"  {stats.IdentificationDetail}{stats.ScoredApartNote}" : "";
                     sb.AppendLine($"  {ab}  ({ReportService.ScoreLabel(prob)}){id}");
                 }
                 sb.AppendLine();
@@ -1078,6 +1079,8 @@ namespace HemoIQ.ViewModels
         public string Score { get; set; } = string.Empty;
         public string FisherPValue { get; set; } = string.Empty;
         public string PatternScore { get; set; } = string.Empty;
+        /// <summary>Other antibodies whose reactive cells were left out of this score, e.g. "anti-E, anti-Fya (21 cells)".</summary>
+        public string ScoredApartFrom { get; set; } = "-";
         public string AgPositiveReactive { get; set; } = string.Empty;
         public string AgNegativeNonreactive { get; set; } = string.Empty;
         public string IdentificationRule { get; set; } = string.Empty;
