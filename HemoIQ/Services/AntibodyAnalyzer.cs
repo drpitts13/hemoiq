@@ -46,6 +46,9 @@ namespace HemoIQ.Services
                 .ToDictionary(e => e.Antibody, e => e.ObservedCount);
             var (suspected, suspectedStats, allScores) = CalculateProbabilities(
                 byRun, contexts, antigens, ruledOut, scoreExclusions);
+            var residualFindings = FindResidualAntibodies(
+                byRun, contexts, antigens, ruledOut, scoreExclusions, suspected, suspectedStats);
+            ApplyIdentificationChecks(byRun, contexts, scoreExclusions, suspectedStats);
             var patterns = PatternMatching(byRun, contexts, antigens, ruledOut, scoreExclusions);
             var suspectedEvidence = GetSuspectedAntibodyEvidence(
                 byRun, contexts, suspected, scoreExclusions);
@@ -82,6 +85,7 @@ namespace HemoIQ.Services
                 DosageEffects = dosageEffects,
                 GatedRuleouts = gatedRuleouts,
                 TreatmentInferences = inferences,
+                ResidualFindings = residualFindings,
                 Acs = EvaluateAcs(observedRuleouts, allScores),
                 RuleEngineVersion = AnalysisRuleTrace.EngineVersion,
                 RuleConfigurationNote = AnalysisRuleTrace.Explain(rules, AppSettings.Current),
@@ -350,6 +354,23 @@ namespace HemoIQ.Services
                         if (cell.GetAntigen(ag) != "+") continue;
                         var antibody = $"anti-{ag}";
 
+                        if (ctx.PrewarmRemoves(antibody))
+                        {
+                            var gateKey = $"{antibody}|prewarm";
+                            if (gatedSeen.Add(gateKey))
+                                gatedRuleouts.Add(new GatedRuleout
+                                {
+                                    Antibody = antibody,
+                                    Antigen = ag,
+                                    CellTreatmentLabel =
+                                        AntigenTreatmentEffects.GetDisplayName(ctx.Run.SerumTreatment),
+                                    Reason =
+                                        $"{RunName(ctx)} is prewarmed, which is expected to remove cold-reacting {antibody}; " +
+                                        "a nonreactive cell in it cannot rule that antibody out. Rule it out on non-prewarmed testing.",
+                                });
+                            continue;
+                        }
+
                         if (SerumRemovesAntibody(ctx, antibody))
                         {
                             var gateKey = $"{antibody}|serum|{ctx.Run.SerumTreatment}";
@@ -427,6 +448,7 @@ namespace HemoIQ.Services
                         if (cell.GetAntigen(ag) != "+") continue;
                         var antibodyForSerum = $"anti-{ag}";
                         if (SerumRemovesAntibody(ctx, antibodyForSerum)) continue;
+                        if (ctx.PrewarmRemoves(antibodyForSerum)) continue;
                         if (!ctx.CanContributeRuleout(ag, cell)) continue;
                         var target = CanRuleOut(ag, cell, rules) ? result : dosageExcluded;
 
@@ -461,6 +483,9 @@ namespace HemoIQ.Services
             return result;
         }
 
+        private static string RunName(RunContext ctx) =>
+            string.IsNullOrWhiteSpace(ctx.Run.DisplayLabel) ? ctx.Run.SerumTreatment.ToString() : ctx.Run.DisplayLabel;
+
         private static bool SerumRemovesAntibody(RunContext ctx, string antibody) =>
             ctx.AbsorbedAntibodies.Any(a => RuleoutPolicy.SameAntibody(a, antibody));
 
@@ -474,6 +499,13 @@ namespace HemoIQ.Services
         {
             if (_panreactiveUntreatedRunIds.Contains(ctx.Run.RunId))
                 return true;
+            if (ctx.PrewarmRemoves(antibody))
+            {
+                exclusions.Add(
+                    $"{RunName(ctx)} is prewarmed, which is expected to remove cold-reacting {antibody}; " +
+                    "its reactions were excluded from that antibody's probability and pattern scores. Not a diagnosis.");
+                return true;
+            }
             if (!SerumRemovesAntibody(ctx, antibody)) return false;
             var label = string.IsNullOrWhiteSpace(ctx.Run.DisplayLabel)
                 ? ctx.Run.SerumTreatment.ToString()
@@ -776,6 +808,364 @@ namespace HemoIQ.Services
                 catch { /* skip */ }
             }
             return (suspected, stats, allScores);
+        }
+
+        // ── Identification rule: conflicts and borrowed support ───────────────
+
+        /// <summary>
+        /// Antigens whose expression varies so much between donors that a nonreactive positive cell
+        /// is expected with a genuine antibody; their nonreactive cells are not conflicts.
+        /// </summary>
+        private static readonly HashSet<string> VariableExpressionAntigens = new(StringComparer.Ordinal)
+        {
+            "P1", "Xga"
+        };
+
+        /// <summary>
+        /// The cell counts alone (Ag+ reactive, Ag- nonreactive) are not enough for the
+        /// identification rule: it is also not met when an antigen-positive cell that should react
+        /// did not (homozygous for a dosage antigen, or positive for an antigen without dosage), on a
+        /// run where the antigen is intact. Reactivity another antibody can explain is the separate
+        /// multiple-antibody separation criterion, with its own rule and history exemptions.
+        /// Scores and the suspected list are unchanged.
+        /// </summary>
+        private void ApplyIdentificationChecks(
+            Dictionary<int, List<Reaction>> byRun,
+            Dictionary<int, RunContext> contexts,
+            ISet<string> scoreExclusions,
+            Dictionary<string, SuspectedStatistics> stats)
+        {
+            if (stats.Count == 0) return;
+            var cellsByPanel = contexts.Values.Select(c => c.Run.PanelId).Distinct()
+                .ToDictionary(id => id, id => _db.GetPanelCells(id).ToDictionary(c => c.CellNumber));
+            var panelNames = contexts.Values.Select(c => c.Run.PanelId).Distinct()
+                .ToDictionary(id => id, id => _db.GetPanel(id)?.Name ?? $"Panel {id}");
+            foreach (var (antibody, st) in stats)
+            {
+                var ag = antibody.StartsWith("anti-", StringComparison.Ordinal) ? antibody[5..] : antibody;
+                if (!AntigenConstants.IsKnown(ag)) continue;
+                st.ConflictingCells.Clear();
+                var seenConflict = new HashSet<(int, string)>();
+
+                foreach (var (runId, reactions) in byRun)
+                {
+                    if (!contexts.TryGetValue(runId, out var ctx)) continue;
+                    if (!ctx.TypesAntigen(ag)) continue;
+                    if (ExcludedFromOrdinaryScores(ctx, antibody, scoreExclusions)) continue;
+                    var cells = cellsByPanel[ctx.Run.PanelId];
+                    foreach (var rxn in reactions)
+                    {
+                        if (rxn.CellNumber == "AC") continue;
+                        if (!cells.TryGetValue(rxn.CellNumber, out var cell)) continue;
+                        if (!cell.HasTypedAntigen(ag) || !ctx.IsAntigenPresent(cell, ag)) continue;
+                        if (ctx.IsNegative(rxn) && ShouldHaveReacted(cell, ag)
+                                 && seenConflict.Add((ctx.Run.PanelId, rxn.CellNumber)))
+                        {
+                            var where = string.IsNullOrWhiteSpace(ctx.Run.DisplayLabel)
+                                ? panelNames[ctx.Run.PanelId]
+                                : $"{panelNames[ctx.Run.PanelId]}, {ctx.Run.DisplayLabel}";
+                            st.ConflictingCells.Add($"{where} cell {rxn.CellNumber}");
+                        }
+                    }
+                }
+
+                var countsMet = st.PositiveAgPositiveCount >= st.IdentificationRequired
+                                && st.NegativeAgNegativeCount >= st.IdentificationRequired;
+                st.MeetsIdentificationRule = countsMet && st.ConflictingCells.Count == 0;
+            }
+        }
+
+        /// <summary>
+        /// A nonreactive cell positive for the antigen argues against the antibody when the cell is
+        /// homozygous for a dosage antigen, or the antigen has no antithetical partner (no dosage),
+        /// except antigens of widely variable expression.
+        /// </summary>
+        private static bool ShouldHaveReacted(PanelCell cell, string ag)
+        {
+            if (VariableExpressionAntigens.Contains(ag)) return false;
+            if (!AntigenConstants.AntitheticalPairs.ContainsKey(ag)) return true;
+            return cell.IsHomozygousFor(ag);
+        }
+
+        // ── Second pass: reactivity the leading antibody cannot explain ────────
+
+        /// <summary>Most antibodies the second pass may add to one specimen.</summary>
+        private const int MaxResidualAntibodies = 3;
+
+        /// <summary>
+        /// Each antibody is first scored on every cell, so reactive cells caused by a second
+        /// antibody count against it: with anti-Fya present, the Fya+ K- cells that react make
+        /// anti-K look unlikely. This pass sets aside the cells the leading antibody explains
+        /// (those positive for its antigen) and scores every other antigen on the cells that
+        /// remain. The best remaining specificity is added, its cells are set aside in turn, and
+        /// the search repeats while reactive cells are left unexplained. On enzyme- or DTT-treated
+        /// cells an antigen the treatment destroys counts as absent, so loss of reactivity is evidence.
+        /// Rule-outs are never overridden, and an autocontrol-positive specimen is not searched.
+        /// Added antibodies go into <paramref name="suspected"/> with their remaining-cell score.
+        /// </summary>
+        private List<ResidualFinding> FindResidualAntibodies(
+            Dictionary<int, List<Reaction>> byRun,
+            Dictionary<int, RunContext> contexts,
+            IReadOnlyList<string> antigens,
+            Dictionary<string, int> ruledOut,
+            ISet<string> scoreExclusions,
+            Dictionary<string, double> suspected,
+            Dictionary<string, SuspectedStatistics> stats)
+        {
+            var findings = new List<ResidualFinding>();
+            if (suspected.Count == 0) return findings;
+            if (!ResidualSearchApplies(byRun, contexts)) return findings;
+            byRun = WithoutDttResolvedPanreactivity(byRun, contexts);
+
+            var cellsByPanel = contexts.Values.Select(c => c.Run.PanelId).Distinct()
+                .ToDictionary(id => id, id => _db.GetPanelCells(id).ToDictionary(c => c.CellNumber));
+            var panelNames = contexts.Values.Select(c => c.Run.PanelId).Distinct()
+                .ToDictionary(id => id, id => _db.GetPanel(id)?.Name ?? $"Panel {id}");
+            var acs = new HashSet<string>(AppSettings.Current.AcsAntigenList(), StringComparer.Ordinal);
+            var threshold = AppSettings.Current.ProbabilityThreshold;
+
+            var explained = new List<string> { suspected.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).First().Key[5..] };
+            for (int round = 0; round < MaxResidualAntibodies; round++)
+            {
+                bool Remaining(RunContext ctx, PanelCell cell) =>
+                    explained.All(e => ctx.TypesAntigen(e) && cell.HasTypedAntigen(e) && !ctx.IsAntigenPresent(cell, e));
+
+                if (!AnyReactive(byRun, contexts, cellsByPanel, Remaining)) break;
+
+                var candidates = new List<ResidualFinding>();
+                foreach (var ag in antigens)
+                {
+                    if (explained.Contains(ag) || !AntigenConstants.IsKnown(ag)) continue;
+                    var antibody = $"anti-{ag}";
+                    if (ruledOut.ContainsKey(antibody)) continue;
+                    if (AntigenConstants.AntitheticalPairs.TryGetValue(ag, out var partner)
+                        && explained.Contains(partner) && !NullPhenotypeCommon.Contains(ag)) continue;
+                    if (!HasUntreatedNegativeCell(ag, contexts, cellsByPanel)) continue;
+                    var tally = TallyAntigen(ag, antibody, byRun, contexts, cellsByPanel, panelNames, scoreExclusions, Remaining,
+                        destroyedCountsAsNegative: true);
+                    if (tally.PosWithAg < 1) continue;
+                    var p = FisherExactOneSided(
+                        (int)Math.Round(tally.PosWithAg), (int)Math.Round(tally.PosWithoutAg),
+                        (int)Math.Round(tally.NegWithAg), (int)Math.Round(tally.NegWithoutAg));
+                    double fisherComp = p < 0.5 ? 1 - p : 0.0;
+                    double pattern = tally.PosWithAg / (tally.PosWithAg + tally.PosWithoutAg);
+                    double combined = Math.Round((fisherComp + pattern) / 2, 3);
+                    if (combined <= threshold || pattern < 0.5) continue;
+                    var candidate = new ResidualFinding
+                    {
+                        Antibody = antibody,
+                        Antigen = ag,
+                        ExplainedBy = explained.Select(e => $"anti-{e}").ToList(),
+                        Score = combined,
+                        SupportingCells = tally.Supporting,
+                        ConflictingCells = tally.Conflicting,
+                        RemainingCells = tally.Cells,
+                    };
+                    candidates.Add(candidate);
+                }
+                if (candidates.Count == 0) break;
+                var best = candidates.Aggregate((x, y) => Better(y, x, acs) ? y : x);
+                best.Alternatives = candidates
+                    .Where(c => c != best && Math.Abs(c.Score - best.Score) <= 0.0005
+                                && c.SupportingCells.SequenceEqual(best.SupportingCells)
+                                && c.ConflictingCells.Count == best.ConflictingCells.Count)
+                    .Select(c => c.Antibody)
+                    .OrderBy(a => a, StringComparer.Ordinal)
+                    .ToList();
+                explained.Add(best.Antigen);
+                if (suspected.ContainsKey(best.Antibody)) continue;
+                var alsoFits = best.IsAmbiguous
+                    ? $" {string.Join(", ", best.Alternatives)} fit{(best.Alternatives.Count == 1 ? "s" : "")} these cells equally well; " +
+                      $"cells positive for {best.Antigen} and negative for {string.Join(", ", best.Alternatives.Select(a => a[5..]))} would separate them."
+                    : string.Empty;
+
+                best.Explanation =
+                    $"{best.Antibody}: with the cells positive for {string.Join(", ", best.ExplainedBy.Select(a => a[5..]))} set aside " +
+                    $"(explained by {string.Join(", ", best.ExplainedBy)}), {best.RemainingCells} cell(s) remain. " +
+                    $"Their reactivity follows {best.Antigen}: {best.SupportingCells.Count} reactive {best.Antigen}+ cell(s) " +
+                    $"({string.Join("; ", best.SupportingCells)})" +
+                    (best.ConflictingCells.Count > 0 ? $"; conflicting: {string.Join("; ", best.ConflictingCells)}" : "; no conflicting cells") +
+                    $". Remaining-cell score {best.Score:P0}. Test further {best.Antigen}+ cells negative for " +
+                    $"{string.Join(", ", best.ExplainedBy.Select(a => a[5..]))} to confirm." + alsoFits;
+                suspected[best.Antibody] = best.Score;
+                var all = TallyAntigen(best.Antigen, best.Antibody, byRun, contexts, cellsByPanel, panelNames, scoreExclusions, (_, _) => true);
+                int required = AppSettings.Current.IdentificationCellCount;
+                if (required < 1 || required > 3) required = 3;
+                stats[best.Antibody] = new SuspectedStatistics
+                {
+                    CombinedScore = best.Score,
+                    PatternScore = Math.Round(best.SupportingCells.Count / (double)Math.Max(1, best.SupportingCells.Count + best.ConflictingCells.Count), 4),
+                    PositiveAgPositiveCount = all.Supporting.Count,
+                    NegativeAgNegativeCount = all.NegAgNegCells,
+                    IdentificationRequired = required,
+                    MeetsIdentificationRule = all.Supporting.Count >= required && all.NegAgNegCells >= required,
+                };
+                findings.Add(best);
+            }
+            return findings;
+        }
+
+        /// <summary>
+        /// Antithetical pairs whose double-negative phenotype is common enough to make both
+        /// antibodies (Fy(a-b-), Le(a-b-)). For other pairs the second pass never adds an antibody
+        /// whose partner is already explained, such as anti-k beside anti-K.
+        /// </summary>
+        private static readonly HashSet<string> NullPhenotypeCommon = new(StringComparer.Ordinal)
+        {
+            "Fya", "Fyb", "Lea", "Leb"
+        };
+
+        /// <summary>
+        /// Drops untreated runs that react with nearly every cell when a DTT-treated run of the same
+        /// panel does not: the picture of daratumumab (anti-CD38) interference, where the untreated
+        /// cells carry no specificity. The second pass then reads the DTT run alone for that panel.
+        /// </summary>
+        private static Dictionary<int, List<Reaction>> WithoutDttResolvedPanreactivity(
+            Dictionary<int, List<Reaction>> byRun, Dictionary<int, RunContext> contexts)
+        {
+            var resolvedPanels = byRun
+                .Where(kv => contexts.TryGetValue(kv.Key, out var c) && c.Run.CellTreatment == CellTreatment.DTT
+                             && !IsPanreactive(c, kv.Value, out _, out _))
+                .Select(kv => contexts[kv.Key].Run.PanelId)
+                .ToHashSet();
+            if (resolvedPanels.Count == 0) return byRun;
+            return byRun
+                .Where(kv => !(contexts.TryGetValue(kv.Key, out var c)
+                               && c.Run.CellTreatment == CellTreatment.None
+                               && resolvedPanels.Contains(c.Run.PanelId)
+                               && IsPanreactive(c, kv.Value, out _, out _)))
+                .ToDictionary(kv => kv.Key, kv => kv.Value);
+        }
+
+        /// <summary>
+        /// True when some untreated linked cell is typed negative for the antigen. Without one, an
+        /// antibody to a high-prevalence antigen (k, Kpb, Jsb, Lub) has no antigen-negative evidence
+        /// except treatment loss, which daratumumab-like interference produces too; the second pass
+        /// leaves those to the high-prevalence pattern.
+        /// </summary>
+        private static bool HasUntreatedNegativeCell(
+            string ag, Dictionary<int, RunContext> contexts, Dictionary<int, Dictionary<string, PanelCell>> cellsByPanel) =>
+            contexts.Values
+                .Where(c => c.Run.CellTreatment == CellTreatment.None && c.TypesAntigen(ag))
+                .Select(c => c.Run.PanelId).Distinct()
+                .Any(id => cellsByPanel[id].Values.Any(cell =>
+                    cell.CellNumber != "AC" && cell.HasTypedAntigen(ag) && cell.GetAntigen(ag) == "-"));
+
+        /// <summary>Prefers the higher score; on a tie, a clinically significant antigen, then more supporting cells.</summary>
+        private static bool Better(ResidualFinding a, ResidualFinding b, ISet<string> acs)
+        {
+            if (Math.Abs(a.Score - b.Score) > 0.0005) return a.Score > b.Score;
+            var aAcs = acs.Contains(a.Antigen);
+            if (aAcs != acs.Contains(b.Antigen)) return aAcs;
+            if (a.SupportingCells.Count != b.SupportingCells.Count) return a.SupportingCells.Count > b.SupportingCells.Count;
+            return string.CompareOrdinal(a.Antigen, b.Antigen) < 0;
+        }
+
+        /// <summary>Fewest nonreactive cells the second pass needs to compare against.</summary>
+        private const int MinResidualNonreactiveCells = 2;
+
+        /// <summary>
+        /// The search compares reactive with nonreactive cells, so it is skipped when a reactive
+        /// autocontrol suggests an autoantibody (or daratumumab-like interference) or when fewer than
+        /// <see cref="MinResidualNonreactiveCells"/> cells are nonreactive. A strong single antibody
+        /// that reacts with most cells (anti-c, anti-e) does not stop it.
+        /// </summary>
+        private static bool ResidualSearchApplies(Dictionary<int, List<Reaction>> byRun, Dictionary<int, RunContext> contexts)
+        {
+            int nonreactive = 0;
+            foreach (var (runId, reactions) in byRun)
+            {
+                if (!contexts.TryGetValue(runId, out var ctx)) continue;
+                foreach (var rxn in reactions)
+                {
+                    if (string.Equals(rxn.CellNumber, "AC", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (ctx.IsPositive(rxn)) return false;
+                        continue;
+                    }
+                    if (ctx.IsNegative(rxn)) nonreactive++;
+                }
+            }
+            return nonreactive >= MinResidualNonreactiveCells;
+        }
+
+        private static bool AnyReactive(
+            Dictionary<int, List<Reaction>> byRun,
+            Dictionary<int, RunContext> contexts,
+            Dictionary<int, Dictionary<string, PanelCell>> cellsByPanel,
+            Func<RunContext, PanelCell, bool> include)
+        {
+            foreach (var (runId, reactions) in byRun)
+            {
+                if (!contexts.TryGetValue(runId, out var ctx)) continue;
+                var cells = cellsByPanel[ctx.Run.PanelId];
+                foreach (var rxn in reactions)
+                {
+                    if (rxn.CellNumber == "AC") continue;
+                    if (cells.TryGetValue(rxn.CellNumber, out var cell) && include(ctx, cell) && ctx.IsPositive(rxn))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        private sealed class AntigenTally
+        {
+            public double PosWithAg, PosWithoutAg, NegWithAg, NegWithoutAg;
+            public int Cells, NegAgNegCells;
+            public List<string> Supporting { get; } = new();
+            public List<string> Conflicting { get; } = new();
+        }
+
+        /// <summary>
+        /// Counts the included cells for one antigen with the same run rules as the ordinary scores:
+        /// runs that do not type the antigen, destroy it, or are excluded for the antibody are skipped,
+        /// and treated runs carry their evidence weight.
+        /// </summary>
+        private AntigenTally TallyAntigen(
+            string ag, string antibody,
+            Dictionary<int, List<Reaction>> byRun,
+            Dictionary<int, RunContext> contexts,
+            Dictionary<int, Dictionary<string, PanelCell>> cellsByPanel,
+            Dictionary<int, string> panelNames,
+            ISet<string> scoreExclusions,
+            Func<RunContext, PanelCell, bool> include,
+            bool destroyedCountsAsNegative = false)
+        {
+            var t = new AntigenTally();
+            var seenNeg = new HashSet<(int, string)>();
+            foreach (var (runId, reactions) in byRun)
+            {
+                if (!contexts.TryGetValue(runId, out var ctx)) continue;
+                if (!ctx.TypesAntigen(ag)) continue;
+                if (!destroyedCountsAsNegative
+                    && AntigenTreatmentEffects.GetCellEffect(ctx.Run.CellTreatment, ag) == AntigenEffect.Destroyed) continue;
+                if (ExcludedFromOrdinaryScores(ctx, antibody, scoreExclusions)) continue;
+                var weight = ctx.EvidenceWeight;
+                var cells = cellsByPanel[ctx.Run.PanelId];
+                var where = string.IsNullOrWhiteSpace(ctx.Run.DisplayLabel)
+                    ? panelNames[ctx.Run.PanelId]
+                    : $"{panelNames[ctx.Run.PanelId]}, {ctx.Run.DisplayLabel}";
+                foreach (var rxn in reactions)
+                {
+                    if (rxn.CellNumber == "AC") continue;
+                    if (!cells.TryGetValue(rxn.CellNumber, out var cell)) continue;
+                    if (!cell.HasTypedAntigen(ag) || !include(ctx, cell)) continue;
+                    bool agPresent = ctx.IsAntigenPresent(cell, ag);
+                    bool isPos = ctx.IsPositive(rxn);
+                    t.Cells++;
+                    var label = $"{where} cell {rxn.CellNumber}";
+                    if (isPos && agPresent) { t.PosWithAg += weight; t.Supporting.Add(label); }
+                    else if (isPos) { t.PosWithoutAg += weight; t.Conflicting.Add(label + " reactive, " + ag + "-"); }
+                    else if (agPresent) { t.NegWithAg += weight; if (ctx.IsNegative(rxn)) t.Conflicting.Add(label + " nonreactive, " + ag + "+"); }
+                    else
+                    {
+                        t.NegWithoutAg += weight;
+                        if (ctx.IsNegative(rxn) && seenNeg.Add((ctx.Run.PanelId, rxn.CellNumber))) t.NegAgNegCells++;
+                    }
+                }
+            }
+            return t;
         }
 
         // ── Pattern matching ──────────────────────────────────────────────────
@@ -1338,6 +1728,10 @@ namespace HemoIQ.Services
                 }
                 else
                 {
+                    if (stats.ConflictingCells.Count > 0)
+                        important.Add($"{ab} does not meet the {stats.IdentificationRuleLabel} identification rule: " +
+                            $"{stats.ConflictingCells.Count} {ag}+ cell(s) that should react did not " +
+                            $"({string.Join("; ", stats.ConflictingCells)}). Review the specificity, or retest those cells.");
                     if (stats.PositiveAgPositiveCount < n)
                     {
                         var need = n - stats.PositiveAgPositiveCount;

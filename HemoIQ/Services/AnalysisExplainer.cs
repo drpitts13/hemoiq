@@ -91,6 +91,13 @@ namespace HemoIQ.Services
                     sb.AppendLine("  " + exclusion);
                 sb.AppendLine();
             }
+            if (result.ResidualFindings.Count > 0)
+            {
+                sb.AppendLine("Second pass over reactivity the leading antibody cannot explain (evidence only):");
+                foreach (var finding in result.ResidualFindings)
+                    sb.AppendLine("  " + finding.Explanation);
+                sb.AppendLine();
+            }
             if (result.UntypeableSpecificities.Count > 0)
             {
                 sb.AppendLine("Specificities the current panels cannot type:");
@@ -216,6 +223,10 @@ namespace HemoIQ.Services
 
             if (result.SuspectedStatistics.TryGetValue(antibody, out var stats))
                 exp.IdentificationNote = stats.IdentificationDetail;
+            var residual = result.ResidualFindings.FirstOrDefault(f =>
+                string.Equals(f.Antibody, antibody, StringComparison.Ordinal));
+            if (residual != null)
+                exp.ResidualNote = residual.Explanation;
 
             exp.Narrative = FormatNarrative(exp, score, suspected);
             return exp;
@@ -334,6 +345,8 @@ namespace HemoIQ.Services
                 sb.Append(" Combined analytical score ").Append((score * 100).ToString("F1")).Append("%.");
             if (!string.IsNullOrWhiteSpace(exp.IdentificationNote))
                 sb.Append(' ').Append(exp.IdentificationNote).Append('.');
+            if (!string.IsNullOrWhiteSpace(exp.ResidualNote))
+                sb.Append(" Found on the second pass: ").Append(exp.ResidualNote);
             sb.Append(' ').Append(exp.RuleoutCriteria);
             if (exp.RuleoutCells.Count > 0)
                 sb.Append(" Cells used for rule-out: ").Append(string.Join("; ", exp.RuleoutCells)).Append('.');

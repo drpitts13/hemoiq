@@ -127,6 +127,16 @@ namespace HemoIQ.Services
         /// </summary>
         public IReadOnlyList<string> AbsorbedAntibodies => _absorbedAntibodies;
 
+        /// <summary>
+        /// Cold-reacting specificities this run's prewarming is expected to remove (empty unless
+        /// the serum was prewarmed). Not adsorption: the run is still ordinary evidence for others.
+        /// </summary>
+        public IReadOnlyList<string> PrewarmRemovedAntibodies =>
+            AntigenTreatmentEffects.GetPrewarmRemovedAntibodies(Run.SerumTreatment);
+
+        public bool PrewarmRemoves(string antibody) =>
+            PrewarmRemovedAntibodies.Any(a => Services.RuleoutPolicy.SameAntibody(a, antibody));
+
         public bool IsAutoAdsorbed =>
             Run.SerumTreatment == SerumTreatment.AutoAdsorption;
 
