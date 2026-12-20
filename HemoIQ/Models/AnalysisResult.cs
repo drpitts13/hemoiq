@@ -30,6 +30,11 @@ namespace HemoIQ.Models
         public List<CandidateExplanation> CandidateExplanations { get; set; } = new();
         public List<string> SpecialReactionNotes { get; set; } = new();
         public List<ReactionPatternNote> ReactionPatterns { get; set; } = new();
+        /// <summary>
+        /// Antibodies found by the second pass: scored only on the cells the leading antibody
+        /// cannot explain. Each one is also in <see cref="Suspected"/>. Analytical evidence, not a diagnosis.
+        /// </summary>
+        public List<ResidualFinding> ResidualFindings { get; set; } = new();
         public string RuleEngineVersion { get; set; } = string.Empty;
         public string RuleConfigurationNote { get; set; } = string.Empty;
         public string AnalyzedBy { get; set; } = string.Empty;
@@ -82,6 +87,32 @@ namespace HemoIQ.Models
         /// False means the antigen was not on the panel.
         /// </summary>
         public bool NotTestedOnEveryCell { get; set; }
+        public string Explanation { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// A specificity found in reactivity left over once other antibodies account for their
+    /// antigen-positive cells, e.g. anti-K among the Fya-negative cells of an anti-Fya panel.
+    /// </summary>
+    public class ResidualFinding
+    {
+        public string Antibody { get; set; } = string.Empty;
+        public string Antigen { get; set; } = string.Empty;
+        /// <summary>The antibodies whose antigen-positive cells were set aside first.</summary>
+        public List<string> ExplainedBy { get; set; } = new();
+        /// <summary>Analytical evidence 0–1 on the remaining cells, not a diagnosis.</summary>
+        public double Score { get; set; }
+        /// <summary>Remaining cells that were reactive and carry the antigen.</summary>
+        public List<string> SupportingCells { get; set; } = new();
+        /// <summary>Remaining cells that were reactive without the antigen, or nonreactive with it.</summary>
+        public List<string> ConflictingCells { get; set; } = new();
+        public int RemainingCells { get; set; }
+        /// <summary>
+        /// Other specificities that fit the remaining cells exactly as well; the explanation names
+        /// them and the cells that would separate them.
+        /// </summary>
+        public List<string> Alternatives { get; set; } = new();
+        public bool IsAmbiguous => Alternatives.Count > 0;
         public string Explanation { get; set; } = string.Empty;
     }
 
@@ -209,15 +240,36 @@ namespace HemoIQ.Models
         public int IdentificationRequired { get; set; }
         public bool MeetsIdentificationRule { get; set; }
 
+        /// <summary>
+        /// Antigen-positive cells that did not react although they should have: homozygous for a
+        /// dosage antigen, or positive for an antigen without dosage. Any one stops the rule being met.
+        /// Nonreactive heterozygous cells are not listed: weak antibodies show dosage.
+        /// </summary>
+        public List<string> ConflictingCells { get; set; } = new();
+
         public string IdentificationRuleLabel =>
             $"{IdentificationRequired} + {IdentificationRequired}";
 
         public string IdentificationStatus =>
             MeetsIdentificationRule ? $"Meets {IdentificationRuleLabel}" : "Incomplete";
 
+        /// <summary>Why the rule is not met although the cell counts are; empty otherwise.</summary>
+        public string NotMetReason
+        {
+            get
+            {
+                if (MeetsIdentificationRule) return string.Empty;
+                var parts = new List<string>();
+                if (ConflictingCells.Count > 0)
+                    parts.Add($"{ConflictingCells.Count} antigen-positive cell(s) did not react ({string.Join("; ", ConflictingCells)})");
+                return string.Join("; ", parts);
+            }
+        }
+
         public string IdentificationDetail =>
             $"{IdentificationStatus} ({PositiveAgPositiveCount}/{IdentificationRequired} Ag+ reactive, " +
-            $"{NegativeAgNegativeCount}/{IdentificationRequired} Ag- nonreactive)";
+            $"{NegativeAgNegativeCount}/{IdentificationRequired} Ag- nonreactive" +
+            (NotMetReason.Length > 0 ? $"; {NotMetReason}" : string.Empty) + ")";
     }
 
     public class PatternMatch
@@ -351,6 +403,8 @@ namespace HemoIQ.Models
         public string AbsorptionNote { get; set; } = string.Empty;
         public string AdditionalTesting { get; set; } = string.Empty;
         public string IdentificationNote { get; set; } = string.Empty;
+        /// <summary>Why the second pass over unexplained cells added this antibody; empty otherwise.</summary>
+        public string ResidualNote { get; set; } = string.Empty;
     }
 
     public class PatientTypingConsideration

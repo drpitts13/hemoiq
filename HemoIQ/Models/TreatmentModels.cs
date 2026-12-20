@@ -180,6 +180,20 @@ namespace HemoIQ.Models
             };
 
         /// <summary>
+        /// Cold-reacting (usually IgM) specificities that prewarming is expected to remove. A
+        /// nonreactive cell in a prewarmed run therefore cannot rule them out, and prewarmed
+        /// reactions are left out of their scores; they are assessed on non-prewarmed testing.
+        /// </summary>
+        public static readonly IReadOnlyList<string> PrewarmRemovableAntibodies =
+            new[] { "anti-M", "anti-N", "anti-P1", "anti-Lea", "anti-Leb", "anti-Lua" };
+
+        /// <summary>The specificities the serum treatment's prewarming is expected to remove.</summary>
+        public static IReadOnlyList<string> GetPrewarmRemovedAntibodies(SerumTreatment serumTreatment) =>
+            serumTreatment == SerumTreatment.Prewarmed
+                ? PrewarmRemovableAntibodies
+                : System.Array.Empty<string>();
+
+        /// <summary>
         /// Phases that are NOT interpretable for antibody identification given the serum treatment.
         /// </summary>
         public static IReadOnlyList<string> GetNonInterpretablePhases(SerumTreatment serumTreatment) =>
