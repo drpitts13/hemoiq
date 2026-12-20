@@ -248,8 +248,13 @@ namespace HemoIQ.ViewModels
         {
             var mrn = SelectedSpecimen?.Mrn;
             if (string.IsNullOrWhiteSpace(mrn)) return;
+            // While this workstation edits the patient, others can only view it.
+            using var hold = EditHold.Begin(_db, HeldRecord.Patient, mrn, out var holder);
             var dlg = new Views.Dialogs.PatientDialog(mrn, _db.GetPatient(mrn));
-            if (dlg.ShowDialog() != true) return;
+            if (holder != null)
+                Views.Dialogs.ReadOnlyDialog.Apply(dlg,
+                    EditHold.ReadOnlyNotice(_db.DescribeHeldRecord(HeldRecord.Patient, mrn), holder));
+            if (dlg.ShowDialog() != true || hold == null) return;
             try
             {
                 _db.SavePatient(dlg.Result);
@@ -337,6 +342,8 @@ namespace HemoIQ.ViewModels
 
             if (_selectedSpecimen == null) return false;
             var sid = _selectedSpecimen.AccessionNumber;
+            // Before reading, so a change saved by another workstation from now on is detected at save.
+            _db.NoteSpecimenOpened(sid);
 
             foreach (var p in _db.GetSpecimenPanels(sid)) LinkedPanels.Add(p);
             var failed = LoadAnalysisSummary(sid);

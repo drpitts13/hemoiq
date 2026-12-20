@@ -85,10 +85,11 @@ public class ImportArtifactViewerTests
             });
             var panel = iso.Db.GetPanel(outcome.PanelId);
             Assert.True(panel!.HasImportArtifact);
-            var inspection = ImportArtifactInspector.Inspect(panel);
+            var inspection = ImportArtifactInspector.Inspect(panel, iso.Db);
             Assert.Equal(ArtifactIntegrity.Present, inspection.Status);
             Assert.Equal(panel.SourceSha256, inspection.ActualSha256);
-            Assert.True(File.Exists(panel.SourceArtifactPath));
+            // The inspected copy is a file this workstation can open (on SQL Server, copied out of the database).
+            Assert.True(File.Exists(inspection.Path));
         }
         finally
         {
@@ -111,7 +112,7 @@ public class ImportArtifactViewerTests
             parsed.SourceFormat = "csv";
             var id = new VendorPanelImportService(iso.Db).Persist(parsed);
             var panel = iso.Db.GetPanel(id);
-            var inspection = ImportArtifactInspector.Inspect(panel!);
+            var inspection = ImportArtifactInspector.Inspect(panel!, iso.Db);
             Assert.Equal(ArtifactIntegrity.Present, inspection.Status);
             Assert.Contains("matches the stored hash", inspection.Explanation);
         }

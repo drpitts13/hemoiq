@@ -47,8 +47,7 @@ public class LabCsvImportTests
             var stored = iso.Db.GetPanel(outcome.PanelId);
             Assert.False(stored!.IsActive);
             Assert.Equal(PanelImportReviewer.Hash(parsed.SourceBytes!), stored.SourceSha256);
-            Assert.True(File.Exists(stored.SourceArtifactPath));
-            Assert.Equal(parsed.SourceBytes, File.ReadAllBytes(stored.SourceArtifactPath!));
+            Assert.Equal(parsed.SourceBytes, StoredArtifact.Read(iso.Db, stored.SourceArtifactPath));
             Assert.Contains("stored inactive pending review", outcome.Review.Explanation);
             Assert.Contains("No prior lot", outcome.Review.Explanation);
             Assert.Contains(stored.SourceSha256!, outcome.Review.Explanation);

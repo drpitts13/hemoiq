@@ -39,7 +39,7 @@ public class PatientSexTests
         Assert.Equal("No Sex (PS-2)", iso.Db.GetPatient("PS-2")!.Display);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Database_RejectsUnknownSexCode()
     {
         using var iso = new IsolatedDatabase();

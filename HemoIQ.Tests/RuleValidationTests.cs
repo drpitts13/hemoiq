@@ -54,7 +54,7 @@ public class RuleValidationTests
         Assert.DoesNotContain(problems, p => p.Title.Contains("anti-k"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Database_AddAndUpdate_Validate_AndWorklistListsStoredProblems()
     {
         using var iso = new IsolatedDatabase();

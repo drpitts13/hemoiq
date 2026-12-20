@@ -19,7 +19,7 @@ public class CancelledAnalyticsTests
         cmd.ExecuteNonQuery();
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void CancelledWithFinalId_NotCountedInAnalytics_AndListedOnWorklist_UntilResolved()
     {
         using var iso = new IsolatedDatabase();
@@ -42,7 +42,7 @@ public class CancelledAnalyticsTests
         Assert.DoesNotContain(iso.Db.GetWorklistItems(), i => i.Kind == WorklistKind.InconsistentStatus);
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void ReinstatingKeepsTheIdentification_AndResolvesTheItem()
     {
         using var iso = new IsolatedDatabase();

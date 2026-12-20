@@ -13,7 +13,12 @@ Licensed blood-bank / immunohematology technologists and supervisors working in 
 
 ## Intended use environment
 
-A local Windows workstation. The database and settings files reside on the workstation (or a path set by `HEMOIQ_DB`). The application does not expose a network server.
+Windows workstations in a clinical laboratory, in one of two configurations:
+
+- **Single workstation:** the database and settings files reside on the workstation (or a path set by `HEMOIQ_DB`).
+- **Shared database:** several workstations use one laboratory SQL Server database, configured in `%ProgramData%\HemoIQ\database.json` with Windows authentication. Lab-wide Preferences and import source files are kept in that database; an investigation is held by one workstation at a time.
+
+The application does not expose a network server.
 
 ## Indications
 

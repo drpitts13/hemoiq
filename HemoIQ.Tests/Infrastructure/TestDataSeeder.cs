@@ -30,14 +30,20 @@ public static class TestDataSeeder
             File.Delete(dbPath);
 
         Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
-        using var db = new DatabaseService(dbPath);
+        using (var db = new DatabaseService(dbPath))
+            SeedInto(db);
+
+        File.WriteAllText(markerPath, DateTime.UtcNow.ToString("o"));
+    }
+
+    /// <summary>Fills an empty database with the shared seed data (used directly on SQL Server).</summary>
+    public static void SeedInto(DatabaseService db)
+    {
         var panelIds = SeedPanels(db);
         SeedSpecimens(db, panelIds);
         SeedSampleReactions(db, panelIds);
         SeedRules(db);
         SeedAdditionalAnalysisScenarios(db, panelIds);
-
-        File.WriteAllText(markerPath, DateTime.UtcNow.ToString("o"));
     }
 
     public static IReadOnlyList<int> SeedPanels(DatabaseService db)

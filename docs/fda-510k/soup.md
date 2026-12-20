@@ -5,7 +5,8 @@ From [HemoIQ.csproj](../../HemoIQ/HemoIQ.csproj) and the .NET 8 runtime.
 | Component | Version | Purpose | Anomaly / residual note |
 |---|---|---|---|
 | .NET 8 Windows runtime | 8.x | Execution environment | Microsoft support lifecycle |
-| Microsoft.Data.Sqlite | 10.0.7 | Persistence | Parameterized SQL; FK on |
+| Microsoft.Data.Sqlite | 10.0.7 | Persistence (single workstation) | Parameterized SQL; FK on |
+| Microsoft.Data.SqlClient | 6.1.7 | Persistence (shared SQL Server database) | Parameterized SQL; TLS per connection string; Windows authentication recommended. 6.1 is the newest line with a .NET 8 build |
 | CsvHelper | 33.1.0 | CSV import/export | Not used for identification math |
 | MathNet.Numerics | 5.0.0 | Referenced; Fisher implementation is custom in `AntibodyAnalyzer` | Unused SOUP until adopted |
 | PDFsharp-WPF | 6.2.4 | PDF reports | Rendering only |
@@ -14,7 +15,7 @@ From [HemoIQ.csproj](../../HemoIQ/HemoIQ.csproj) and the .NET 8 runtime.
 
 Cybersecurity posture for this local app:
 
-- Relies on Windows interactive logon.
+- Relies on Windows interactive logon; on a shared database, also on SQL Server Windows authentication.
 - Database file ACL checked in `HipaaSecurityTests`.
 - Vendor HTTP client restricted to HTTPS and an allow-list.
 - No inbound server.

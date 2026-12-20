@@ -57,7 +57,7 @@ public class SpecimenHistoryProtectionTests
         Assert.NotNull(iso.Db.GetSpecimen("SH-3"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Purge_WithoutArchive_IsRefused_WhenConfirmedIdentificationsWouldBeLost()
     {
         using var iso = new IsolatedDatabase();
@@ -72,7 +72,7 @@ public class SpecimenHistoryProtectionTests
         Assert.NotNull(iso.Db.GetSpecimen("OLD-2"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Purge_WithoutArchive_IsAllowed_WhenNothingIsConfirmed()
     {
         using var iso = new IsolatedDatabase();
@@ -82,7 +82,7 @@ public class SpecimenHistoryProtectionTests
         Assert.Null(iso.Db.GetSpecimen("OLD-3"));
     }
 
-    [Fact]
+    [SqliteOnlyFact]
     public void Purge_RequiresAdministrator_OnceUsersAreRegistered()
     {
         using var iso = new IsolatedDatabase();

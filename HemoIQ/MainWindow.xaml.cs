@@ -1,7 +1,8 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using HemoIQ.Help;
+using HemoIQ.Data;
 using HemoIQ.Models;
 using HemoIQ.Services;
 using HemoIQ.ViewModels;
@@ -31,6 +32,7 @@ namespace HemoIQ
             vm.ShowSettingsCommand = new RelayCommand(ShowSettings);
             vm.ShowPurgeDatabaseCommand = new RelayCommand(ShowPurgeDatabase);
             vm.ShowOpenArchiveCommand = new RelayCommand(ShowOpenArchive);
+            vm.ShowMoveToSqlServerCommand = new RelayCommand(ShowMoveToSqlServer);
             vm.ShowAuditLogCommand = new RelayCommand(ShowAuditLog);
             vm.ExportConfigurationCommand = new RelayCommand(ExportConfiguration);
             vm.ImportConfigurationCommand = new RelayCommand(ImportConfiguration);
@@ -84,8 +86,18 @@ namespace HemoIQ
                 ShowPurgeDatabase();
         }
 
+        /// <summary>True, after telling the user, when this workstation uses the shared SQL Server database.</summary>
+        private bool RefuseSharedDatabaseMaintenance()
+        {
+            if (!ViewModel.Database.IsSqlServer) return false;
+            MessageBox.Show(DatabaseService.SharedDatabaseMaintenanceMessage, "Shared database",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return true;
+        }
+
         private void ShowPurgeDatabase()
         {
+            if (RefuseSharedDatabaseMaintenance()) return;
             var dlg = new Views.Dialogs.PurgeDatabaseDialog(ViewModel.Database) { Owner = this };
             if (dlg.ShowDialog() != true) return;
 
@@ -106,8 +118,34 @@ namespace HemoIQ
                 MessageBoxImage.Information);
         }
 
+        private void ShowMoveToSqlServer()
+        {
+            if (ViewModel.Database.IsSqlServer)
+            {
+                MessageBox.Show(this,
+                    "This workstation already uses the shared SQL Server database. Run the move on the workstation " +
+                    "that has the SQLite file, or see Help for the command-line move.",
+                    "Move Database to SQL Server", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            try
+            {
+                Services.AccessControl.Demand(ViewModel.Database, Services.Permission.MoveDatabase);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Move Database to SQL Server", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            var dlg = new Views.Dialogs.MoveToSqlServerDialog(ViewModel.Database) { Owner = this };
+            dlg.ShowDialog();
+            if (dlg.SwitchedToSqlServer)
+                ViewModel.SetStatus("The database was moved to SQL Server. Restart HemoIQ to use it.");
+        }
+
         private void ShowOpenArchive()
         {
+            if (RefuseSharedDatabaseMaintenance()) return;
             var dlg = new Views.Dialogs.RestoreArchiveDialog(ViewModel.Database) { Owner = this };
             if (dlg.ShowDialog() != true || dlg.RestoreResult == null) return;
 

@@ -137,6 +137,12 @@ public class RecordResultsPermissionTests
         ("AddPanelCell", "called by guarded panel creation and replacement"),
         ("SetPanelVendorMetadata", "called only while importing, after the guarded AddPanel"),
         ("GetOrCreateDefaultRun", "creates the empty run a viewer needs to open the reaction grid; no results"),
+        ("EnsureSpecimenUnlocked", "check made before a change; records which workstation holds the investigation, and every caller is guarded"),
+        ("ReleaseSpecimen", "ends this workstation's own hold on an investigation; changes no laboratory data"),
+        ("RenewEditHold", "renews this workstation's own editing hold, taken with a permission check; changes no laboratory data"),
+        ("ReleaseEditHold", "ends this workstation's own editing hold; changes no laboratory data"),
+        ("Dispose", "releases this workstation's holds when HemoIQ closes; changes no laboratory data"),
+        ("TrySaveSharedSettings", "shared copy of Preferences; the Preferences dialog and imports demand ConfigurePreferences"),
     };
 
     [Fact]
@@ -156,11 +162,12 @@ public class RecordResultsPermissionTests
         }
         var writers = methods.Where(kv => Regex.IsMatch(kv.Value.Body, @"\b(UPDATE \w+\s+SET|DELETE FROM \w+|INSERT (?:OR \w+ )?INTO \w+)|AppendAudit\("))
             .Select(kv => kv.Key).ToHashSet();
+        // A call on another object (conn.Dispose(), _tx.Dispose()) is not a call to this class's method.
         for (var changed = true; changed;)
         {
             changed = false;
             foreach (var (name, (_, body)) in methods)
-                if (!writers.Contains(name) && writers.Any(w => w != name && Regex.IsMatch(body, $@"\b{w}\(")))
+                if (!writers.Contains(name) && writers.Any(w => w != name && Regex.IsMatch(body, $@"(?<!\.)\b{w}\(")))
                     changed = writers.Add(name);
         }
         var missing = writers

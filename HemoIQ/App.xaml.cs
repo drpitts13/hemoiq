@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -30,6 +30,13 @@ namespace HemoIQ
                 Keyboard.PreviewKeyDownEvent,
                 new KeyEventHandler(OnPreviewKeyDown));
 
+            if (MoveToSqlServerCommand.Requested(e.Args))
+            {
+                var code = MoveToSqlServerCommand.Run(e.Args, Console.Out);
+                ExitWithoutWindow(code);
+                return;
+            }
+
             var manualFlag = Array.FindIndex(e.Args, a =>
                 string.Equals(a, "--write-manual", StringComparison.OrdinalIgnoreCase));
             if (manualFlag >= 0)
@@ -41,7 +48,7 @@ namespace HemoIQ
                 if (!string.IsNullOrEmpty(directory))
                     Directory.CreateDirectory(directory);
                 File.WriteAllText(path, UserManual.Build());
-                Shutdown();
+                ExitWithoutWindow(0);
                 return;
             }
 
@@ -53,7 +60,7 @@ namespace HemoIQ
                 DemoDataSeeder.SeedIfNeeded(db);
                 DemoDataSeeder.AnalyzeIfNeverAnalyzed(db, analyzer);
                 E2EWorkflowSeeder.SeedIfNeeded(db, analyzer);
-                Shutdown();
+                ExitWithoutWindow(0);
                 return;
             }
 
@@ -64,12 +71,18 @@ namespace HemoIQ
                     .ImportRandomLotPerVendorAsync(db).GetAwaiter().GetResult();
                 foreach (var row in results)
                     Console.WriteLine($"{row.Vendor}: {(row.Persisted ? "OK" : "SKIP")} {row.LotNumber} {row.Message}");
-                Shutdown(results.Any(r => r.DownloadSupported && !r.Persisted) ? 2 : 0);
+                ExitWithoutWindow(results.Any(r => r.DownloadSupported && !r.Persisted) ? 2 : 0);
                 return;
             }
 
             base.OnStartup(e);
+            // Opened here rather than by StartupUri, so a command-line run above never opens it.
+            MainWindow = new MainWindow();
+            MainWindow.Show();
         }
+
+        /// <summary>Ends a command-line run; the main window is only opened after these checks.</summary>
+        private void ExitWithoutWindow(int exitCode) => Shutdown(exitCode);
 
         private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {

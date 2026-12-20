@@ -29,7 +29,7 @@ namespace HemoIQ.Services
         public LabPanelImportService(DatabaseService db, ImportArtifactStore? artifacts = null)
         {
             _db = db;
-            _artifacts = artifacts ?? new ImportArtifactStore(db.ArtifactDirectory);
+            _artifacts = artifacts ?? ImportArtifactStore.For(db);
         }
 
         public PanelImportOutcome Import(PanelCsvImportResult parsed, LabPanelImportRequest request,
