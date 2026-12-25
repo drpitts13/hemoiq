@@ -92,19 +92,19 @@ public class ExtraAntigenReviewTests
         using var iso = new IsolatedDatabase();
         var id = iso.Db.AddPanel("Legacy", "LG-6", "V", 3, null, false);
         AddLegacyColumn(iso, id, "Doa");
-        var previous = AccessControl.CurrentLogin;
+        var previous = iso.Session.CurrentLogin;
         try
         {
-            AccessControl.CurrentLogin = "adm";
+            iso.Session.CurrentLogin = "adm";
             iso.Db.SaveUser(new AppUser { Login = "adm", Initials = "AD", Role = UserRole.Administrator });
             iso.Db.SaveUser(new AppUser { Login = "tech", Initials = "TE", Role = UserRole.Technologist });
-            AccessControl.CurrentLogin = "tech";
+            iso.Session.CurrentLogin = "tech";
             Assert.Throws<UnauthorizedAccessException>(() => iso.Db.VerifyExtraAntigenTyping(id, "Doa"));
             Assert.Single(ReviewItems(iso));
         }
         finally
         {
-            AccessControl.CurrentLogin = previous;
+            iso.Session.CurrentLogin = previous;
         }
     }
 }

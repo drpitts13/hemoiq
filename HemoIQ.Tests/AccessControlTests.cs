@@ -7,34 +7,18 @@ namespace HemoIQ.Tests;
 [Collection("PersistentDatabase")]
 public class AccessControlTests
 {
-    private static T As<T>(string login, Func<T> body)
-    {
-        var previous = AccessControl.CurrentLogin;
-        try
-        {
-            AccessControl.CurrentLogin = login;
-            return body();
-        }
-        finally
-        {
-            AccessControl.CurrentLogin = previous;
-        }
-    }
-
-    private static void As(string login, Action body) => As(login, () => { body(); return 0; });
-
     /// <summary>Registry with admin "adm" (AD), supervisor "sup" (SU), technologist "tech" (TE).</summary>
     private static IsolatedDatabase WithRegistry()
     {
         var iso = new IsolatedDatabase();
         iso.Db.AddSpecimen("AC-1", "serum", null);
-        As("adm", () =>
+        iso.As("adm", () =>
         {
             iso.Db.SaveUser(new AppUser { Login = "adm", Initials = "AD", Name = "Admin", Role = UserRole.Administrator });
             iso.Db.SaveUser(new AppUser { Login = "sup", Initials = "SU", Name = "Sup", Role = UserRole.Supervisor });
             iso.Db.SaveUser(new AppUser { Login = "tech", Initials = "TE", Name = "Tech", Role = UserRole.Technologist });
         });
-        As("tech", () => iso.Db.SetSpecimenFinalCall("AC-1", "anti-E", null, "TE"));
+        iso.As("tech", () => iso.Db.SetSpecimenFinalCall("AC-1", "anti-E", null, "TE"));
         return iso;
     }
 
@@ -44,14 +28,14 @@ public class AccessControlTests
         using var iso = new IsolatedDatabase();
         Assert.False(AccessControl.RegistryEnabled(iso.Db));
         foreach (var p in Enum.GetValues<Permission>())
-            Assert.True(As("anyone", () => AccessControl.Can(iso.Db, p)));
+            Assert.True(iso.As("anyone", () => AccessControl.Can(iso.Db, p)));
     }
 
     [Fact]
     public void Technologist_IsRefusedReviewClearAndPreferences()
     {
         using var iso = WithRegistry();
-        As("tech", () =>
+        iso.As("tech", () =>
         {
             Assert.False(AccessControl.Can(iso.Db, Permission.ConfigurePreferences));
             var ex = Assert.Throws<UnauthorizedAccessException>(() => iso.Db.SetSpecimenSupervisorReview("AC-1", "TE"));
@@ -65,7 +49,7 @@ public class AccessControlTests
     public void Supervisor_CanReviewWithOwnInitialsOnly_ButNotChangePreferences()
     {
         using var iso = WithRegistry();
-        As("sup", () =>
+        iso.As("sup", () =>
         {
             Assert.False(AccessControl.Can(iso.Db, Permission.ConfigurePreferences));
             var ex = Assert.Throws<InvalidOperationException>(() => iso.Db.SetSpecimenSupervisorReview("AC-1", "AD"));
@@ -81,7 +65,7 @@ public class AccessControlTests
     public void UnregisteredLogin_IsRefused_WithClearMessage()
     {
         using var iso = WithRegistry();
-        As("stranger", () =>
+        iso.As("stranger", () =>
         {
             var ex = Assert.Throws<UnauthorizedAccessException>(() =>
                 AccessControl.Demand(iso.Db, Permission.SupervisorReview));
@@ -93,7 +77,7 @@ public class AccessControlTests
     public void Administrator_CanDoEverything()
     {
         using var iso = WithRegistry();
-        As("adm", () =>
+        iso.As("adm", () =>
         {
             foreach (var p in Enum.GetValues<Permission>())
                 Assert.True(AccessControl.Can(iso.Db, p));
@@ -104,7 +88,7 @@ public class AccessControlTests
     public void FirstUserMustBeAdmin_AndLastAdminCannotBeDemotedOrDeactivated()
     {
         using var iso = new IsolatedDatabase();
-        As("x", () =>
+        iso.As("x", () =>
         {
             var first = Assert.Throws<InvalidOperationException>(() =>
                 iso.Db.SaveUser(new AppUser { Login = "x", Initials = "XX", Role = UserRole.Technologist }));
@@ -123,9 +107,9 @@ public class AccessControlTests
     public void ManagingUsers_RequiresAdmin_RejectsDuplicateInitials_AndIsAudited()
     {
         using var iso = WithRegistry();
-        As("sup", () => Assert.Throws<UnauthorizedAccessException>(() =>
+        iso.As("sup", () => Assert.Throws<UnauthorizedAccessException>(() =>
             iso.Db.SaveUser(new AppUser { Login = "new", Initials = "NW", Role = UserRole.Technologist })));
-        As("adm", () =>
+        iso.As("adm", () =>
         {
             Assert.Throws<ArgumentException>(() =>
                 iso.Db.SaveUser(new AppUser { Login = "dup", Initials = "te", Role = UserRole.Technologist }));
@@ -141,6 +125,6 @@ public class AccessControlTests
     public void LoginMatching_IsCaseInsensitive()
     {
         using var iso = WithRegistry();
-        Assert.True(As("SUP", () => AccessControl.Can(iso.Db, Permission.SupervisorReview)));
+        Assert.True(iso.As("SUP", () => AccessControl.Can(iso.Db, Permission.SupervisorReview)));
     }
 }

@@ -15,7 +15,7 @@ namespace HemoIQ.Data
     {
         public void TouchSpecimenReactionsUpdated(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET reactions_updated_at = $now WHERE accession_number = $id";
             cmd.Parameters.AddWithValue("$now", DateTime.Now.ToString("o")[..19]);
@@ -37,7 +37,7 @@ namespace HemoIQ.Data
         {
             EnsureCanRecord();
             EnsureSpecimenUnlocked(specimenId);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO panel_runs (specimen_id, panel_id, cell_treatment, serum_treatment, label, created_date)
                 VALUES ($sid, $pid, $ct, $st, $lbl, $dt);
@@ -66,7 +66,7 @@ namespace HemoIQ.Data
         /// </summary>
         public int GetOrCreateDefaultRun(string specimenId, int panelId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT run_id FROM panel_runs
                 WHERE specimen_id = $sid AND panel_id = $pid
@@ -85,7 +85,7 @@ namespace HemoIQ.Data
 
         public PanelRun? GetPanelRun(int runId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT pr.*, p.name AS panel_name
                 FROM panel_runs pr
@@ -99,7 +99,7 @@ namespace HemoIQ.Data
         public List<PanelRun> GetPanelRuns(string specimenId, int panelId)
         {
             var list = new List<PanelRun>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT pr.*, p.name AS panel_name
                 FROM panel_runs pr
@@ -116,7 +116,7 @@ namespace HemoIQ.Data
         public List<PanelRun> GetAllSpecimenRuns(string specimenId)
         {
             var list = new List<PanelRun>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT pr.*, p.name AS panel_name
                 FROM panel_runs pr
@@ -168,7 +168,7 @@ namespace HemoIQ.Data
             var snapshot = PrepareReactionDeletion(run, $"Deleting run '{run.DisplayLabel}'", reason);
             RunInTransaction(() =>
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = CreateCommand();
                 cmd.CommandText = "DELETE FROM panel_runs WHERE run_id = $id";
                 cmd.Parameters.AddWithValue("$id", runId);
                 cmd.ExecuteNonQuery();
@@ -270,7 +270,7 @@ namespace HemoIQ.Data
             // Unchanged saves write nothing, so the audit log holds only real entries and changes.
             object? before = null;
             var replacesResult = false;
-            using (var read = _conn.CreateCommand())
+            using (var read = CreateCommand())
             {
                 read.CommandText = @"SELECT ""IS"", C37, AHG, CC, extra_phases FROM reactions
                                      WHERE run_id = $rid AND cell_number = $cn";
@@ -291,7 +291,7 @@ namespace HemoIQ.Data
                 }
             }
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT OR REPLACE INTO reactions (run_id, cell_number, ""IS"", C37, AHG, CC, extra_phases)
                 VALUES ($rid, $cn, $is, $c37, $ahg, $cc, $extra)";
@@ -345,7 +345,7 @@ namespace HemoIQ.Data
         private void EnsureCellOnPanel(int panelId, string cellNumber)
         {
             if (string.Equals(cellNumber, "AC", StringComparison.OrdinalIgnoreCase)) return;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT 1 FROM panel_cells WHERE panel_id = $pid AND cell_number = $cn";
             cmd.Parameters.AddWithValue("$pid", panelId);
             cmd.Parameters.AddWithValue("$cn", cellNumber);
@@ -362,7 +362,7 @@ namespace HemoIQ.Data
         public List<Services.ReactionRecord> GetReactionRecords(string? specimenId = null)
         {
             var list = new List<Services.ReactionRecord>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT pr.specimen_id, pr.panel_id, p.name, rxn.cell_number,
                        rxn.""IS"", rxn.C37, rxn.AHG, rxn.CC, rxn.extra_phases,
@@ -395,7 +395,7 @@ namespace HemoIQ.Data
         public List<Reaction> GetReactions(int runId)
         {
             var list = new List<Reaction>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT rxn.reaction_id, rxn.run_id, rxn.cell_number,
                        rxn.""IS"", rxn.C37, rxn.AHG, rxn.CC, rxn.extra_phases,
@@ -417,7 +417,7 @@ namespace HemoIQ.Data
         /// </summary>
         public List<Reaction> GetReactions(string specimenId, int panelId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT run_id FROM panel_runs
                 WHERE specimen_id = $sid AND panel_id = $pid
@@ -433,7 +433,7 @@ namespace HemoIQ.Data
         public List<Reaction> GetAllSpecimenReactions(string specimenId)
         {
             var list = new List<Reaction>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT rxn.reaction_id, rxn.run_id, rxn.cell_number,
                        rxn.""IS"", rxn.C37, rxn.AHG, rxn.CC, rxn.extra_phases,
@@ -465,7 +465,7 @@ namespace HemoIQ.Data
             var snapshot = PrepareReactionDeletion(run, "Clearing this run", reason);
             RunInTransaction(() =>
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = CreateCommand();
                 cmd.CommandText = "DELETE FROM reactions WHERE run_id = $rid";
                 cmd.Parameters.AddWithValue("$rid", runId);
                 cmd.ExecuteNonQuery();

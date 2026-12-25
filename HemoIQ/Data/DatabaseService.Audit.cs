@@ -15,7 +15,7 @@ namespace HemoIQ.Data
     {
         public int CountAuditEvents(string action, string entityId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM audit_events WHERE action = $a AND entity_id = $id";
             cmd.Parameters.AddWithValue("$a", action);
             cmd.Parameters.AddWithValue("$id", entityId);
@@ -25,13 +25,13 @@ namespace HemoIQ.Data
         public void AppendAudit(string action, string? entityType, string? entityId, string? reason,
             string? beforeJson = null, string? afterJson = null)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO audit_events
                     (occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json)
                 VALUES ($at, $op, $action, $type, $id, $reason, $before, $after)";
             cmd.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("o"));
-            cmd.Parameters.AddWithValue("$op", Services.AccessControl.CurrentLogin ?? "");
+            cmd.Parameters.AddWithValue("$op", Session.CurrentLogin);
             cmd.Parameters.AddWithValue("$action", action);
             cmd.Parameters.AddWithValue("$type", (object?)entityType ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$id", (object?)entityId ?? DBNull.Value);
@@ -56,7 +56,7 @@ namespace HemoIQ.Data
         private List<AuditEvent> QueryAuditEvents(string where, Action<SqliteCommand> bind)
         {
             var list = new List<AuditEvent>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $@"
                 SELECT id, occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json
                 FROM audit_events
@@ -85,7 +85,7 @@ namespace HemoIQ.Data
         {
             var list = new List<AuditEvent>();
             if (actions.Length == 0) return list;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             var names = actions.Select((a, i) => "$a" + i).ToList();
             cmd.CommandText = $@"
                 SELECT id, occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json
@@ -111,7 +111,7 @@ namespace HemoIQ.Data
         public List<AuditEvent> GetAuditEvents(int limit = 500)
         {
             var list = new List<AuditEvent>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT id, occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json
                 FROM audit_events

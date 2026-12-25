@@ -18,13 +18,6 @@ public class ConfigurationBundleTests
         return ConfigurationBundle.Export(source.Db.GetAllRules(), settings, Now);
     }
 
-    private static void As(string login, Action body)
-    {
-        var previous = AccessControl.CurrentLogin;
-        try { AccessControl.CurrentLogin = login; body(); }
-        finally { AccessControl.CurrentLogin = previous; }
-    }
-
     [Fact]
     public void ExportThenImport_ReproducesRulesAndPreferences_InOneAuditedStep()
     {
@@ -116,7 +109,7 @@ public class ConfigurationBundleTests
     {
         var json = SourceBundle();
         using var iso = new IsolatedDatabase();
-        As("adm", () =>
+        iso.As("adm", () =>
         {
             iso.Db.SaveUser(new AppUser { Login = "adm", Initials = "AD", Name = "Admin", Role = UserRole.Administrator });
             iso.Db.SaveUser(new AppUser { Login = "sup", Initials = "SU", Name = "Sup", Role = UserRole.Supervisor });
@@ -124,12 +117,12 @@ public class ConfigurationBundleTests
         var settings = new LabSettings();
         var preview = ConfigurationBundle.Preview(json, iso.Db.GetAllRules(), iso.Db.GetKnownAntigens(), settings);
 
-        As("sup", () => Assert.Throws<UnauthorizedAccessException>(() =>
+        iso.As("sup", () => Assert.Throws<UnauthorizedAccessException>(() =>
             ConfigurationBundle.Apply(iso.Db, settings, preview, false, null)));
         Assert.Empty(iso.Db.GetAllRules());
         Assert.NotEqual("Reference Lab", settings.LabName);
 
-        As("adm", () => ConfigurationBundle.Apply(iso.Db, settings, preview, false, null));
+        iso.As("adm", () => ConfigurationBundle.Apply(iso.Db, settings, preview, false, null));
         Assert.Equal(2, iso.Db.GetAllRules().Count);
         Assert.Equal("Reference Lab", settings.LabName);
     }

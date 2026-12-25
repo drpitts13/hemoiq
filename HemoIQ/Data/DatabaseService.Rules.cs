@@ -19,7 +19,7 @@ namespace HemoIQ.Data
         public List<string> GetKnownAntigens()
         {
             var list = new List<string>(AntigenConstants.AllKnownAntigens);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT DISTINCT antigen_name FROM panel_extra_antigens";
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -37,7 +37,7 @@ namespace HemoIQ.Data
             Services.AccessControl.Demand(this, Services.Permission.ConfigureRules);
             antibody = Services.RuleValidation.NormalizeAntibody(antibody, GetKnownAntigens(), GetAllRules(), null);
             separationExemptFrom = NormalizeSeparationList(separationExempt, separationExemptFrom);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO rules (name, description, antibody, exception_antigen,
                                    heterozygous_ok, min_ruleout_count, separation_exempt, separation_exempt_from)
@@ -60,7 +60,7 @@ namespace HemoIQ.Data
         public List<Rule> GetAllRules()
         {
             var list = new List<Rule>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM rules ORDER BY name COLLATE NOCASE, rule_id";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadRule(r));
@@ -75,7 +75,7 @@ namespace HemoIQ.Data
             antibody = Services.RuleValidation.NormalizeAntibody(antibody, GetKnownAntigens(), GetAllRules(), ruleId);
             separationExemptFrom = NormalizeSeparationList(separationExempt, separationExemptFrom);
             var before = RuleAuditJson(GetRule(ruleId));
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE rules SET name=$name, description=$desc, antibody=$ab,
                 exception_antigen=$exc, heterozygous_ok=$hetok, min_ruleout_count=$min,
@@ -113,7 +113,7 @@ namespace HemoIQ.Data
         /// </summary>
         public string? LastAnalysisConfigurationChange()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT MAX(occurred_at_utc) FROM audit_events
                 WHERE action IN ('add_rule', 'update_rule', 'delete_rule', 'update_settings')";
@@ -136,7 +136,7 @@ namespace HemoIQ.Data
             Services.AccessControl.Demand(this, Services.Permission.ConfigureRules);
             var before = RuleAuditJson(GetRule(ruleId));
             if (before == null) return;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "DELETE FROM rules WHERE rule_id = $id";
             cmd.Parameters.AddWithValue("$id", ruleId);
             cmd.ExecuteNonQuery();

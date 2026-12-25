@@ -16,7 +16,7 @@ namespace HemoIQ.Data
         public List<AppUser> GetUsers()
         {
             var list = new List<AppUser>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT login, initials, name, role, active FROM users ORDER BY active DESC, login";
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -58,7 +58,7 @@ namespace HemoIQ.Data
                                !string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException($"Initials {initials} already belong to another active user.");
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO users (login, initials, name, role, active) VALUES ($l, $i, $n, $r, $a)
                 ON CONFLICT(login) DO UPDATE SET initials = $i, name = $n, role = $r, active = $a";

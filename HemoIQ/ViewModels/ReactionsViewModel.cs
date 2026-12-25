@@ -249,7 +249,7 @@ namespace HemoIQ.ViewModels
         /// True when the signed-in session may not record results (Read-only role or unregistered login):
         /// the grid is read-only, grade keys and paste do nothing, and no recovery draft is written.
         /// </summary>
-        public bool GradesReadOnly => !SessionAccess.CanRecord;
+        public bool GradesReadOnly => !_session.CanRecord;
 
         /// <summary>Called when the signed-in user or role may have changed.</summary>
         public void NotifySessionChanged()
@@ -367,9 +367,14 @@ namespace HemoIQ.ViewModels
 
         public static string[] ReactionValues => AntigenConstants.ReactionValues.ToArray();
 
-        public ReactionsViewModel(DatabaseService db, AntibodyAnalyzer analyzer, MainViewModel main)
+        /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
+        private readonly ISessionContext _session;
+
+        /// <param name="session">The session; the database's session when null.</param>
+        public ReactionsViewModel(DatabaseService db, AntibodyAnalyzer analyzer, MainViewModel main, ISessionContext? session = null)
         {
             _db = db;
+            _session = session ?? db.Session;
             _main = main;
             Filter = new AntigramFilterViewModel(Rows);
             Compare = new RunCompareViewModel(db, Rows, Runs, () => SelectedRun);
@@ -380,17 +385,17 @@ namespace HemoIQ.ViewModels
             LoadCommand = new RelayCommand(LoadReactions,
                 () => SelectedSpecimen != null && SelectedRun != null);
             SaveCommand = new RelayCommand(_save.SaveGradesOnly,
-                () => SessionAccess.CanRecord && (SelectedSpecimen != null && SelectedRun != null && Rows.Count > 0));
-            SaveAnalyzeCommand = new RelayCommand(_save.SaveAndAnalyze,
-                () => SessionAccess.CanRecord && (SelectedSpecimen != null && SelectedRun != null && Rows.Count > 0));
+                () => _session.CanRecord && IsNotBusy && (SelectedSpecimen != null && SelectedRun != null && Rows.Count > 0));
+            SaveAnalyzeCommand = new AsyncRelayCommand(_save.SaveAndAnalyzeAsync,
+                () => _session.CanRecord && IsNotBusy && (SelectedSpecimen != null && SelectedRun != null && Rows.Count > 0));
             ClearCommand = new RelayCommand(_runActions.ClearReactions,
-                () => SessionAccess.CanRecord && (SelectedSpecimen != null && SelectedRun != null));
+                () => _session.CanRecord && IsNotBusy && (SelectedSpecimen != null && SelectedRun != null));
             FillNegativesCommand = new RelayCommand(FillRemainingNegatives,
-                () => SessionAccess.CanRecord && (Rows.Count > 0));
+                () => _session.CanRecord && (Rows.Count > 0));
             AddRunCommand = new RelayCommand(_runActions.AddRun,
-                () => SessionAccess.CanRecord && (SelectedSpecimen != null && SelectedPanel != null));
+                () => _session.CanRecord && IsNotBusy && (SelectedSpecimen != null && SelectedPanel != null));
             DeleteRunCommand = new RelayCommand(_runActions.DeleteRun,
-                () => SessionAccess.CanRecord && (SelectedRun != null && !(SelectedRun?.IsUntreated ?? true)));
+                () => _session.CanRecord && IsNotBusy && (SelectedRun != null && !(SelectedRun?.IsUntreated ?? true)));
 
             RefreshSpecimens();
         }

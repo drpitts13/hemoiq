@@ -31,7 +31,14 @@ namespace HemoIQ.Services
     {
         private readonly DatabaseService _db;
 
-        public ReportService(DatabaseService db) => _db = db;
+        private readonly ISettingsProvider _settings;
+
+        /// <param name="settings">Lab settings for report headers and review rules; the database's settings when null.</param>
+        public ReportService(DatabaseService db, ISettingsProvider? settings = null)
+        {
+            _db = db;
+            _settings = settings ?? db.Settings;
+        }
 
         // ── Text preview ──────────────────────────────────────────────────────
 
@@ -159,7 +166,7 @@ namespace HemoIQ.Services
             var p = _db.GetPanel(panelId.Value);
             if (p == null) return "Panel not found.";
             var sb = new StringBuilder();
-            var lab = AppSettings.Current.LabName;
+            var lab = _settings.Current.LabName;
             sb.AppendLine(lab.ToUpperInvariant());
             sb.AppendLine("PANEL ANTIGRAM");
             sb.AppendLine($"{p.Name}   Lot: {p.LotNumber ?? "N/A"}   Vendor: {p.Vendor ?? "N/A"}   Exp: {p.ExpirationDate ?? "N/A"}");
@@ -246,7 +253,7 @@ namespace HemoIQ.Services
             var s = _db.GetSpecimen(specimenId);
             if (s == null) return $"Specimen {specimenId} not found.";
 
-            var settings = AppSettings.Current;
+            var settings = _settings.Current;
             var analyzer = new AntibodyAnalyzer(_db);
             var analysis = analyzer.AnalyzeSpecimen(specimenId, updateDb: false);
             var runs = _db.GetAllSpecimenRuns(specimenId);
@@ -324,7 +331,7 @@ namespace HemoIQ.Services
                     sb.AppendLine($"  Warning overridden at confirmation: {o}");
                 if (s.IsReviewed)
                     sb.AppendLine($"  Supervisor reviewed by {s.ReviewedBy} on {s.ReviewedAt ?? "—"}");
-                else if (AppSettings.Current.RequireSupervisorReview)
+                else if (_settings.Current.RequireSupervisorReview)
                     sb.AppendLine("  Supervisor review: PENDING");
                 if (!string.IsNullOrWhiteSpace(s.FinalComment))
                     sb.AppendLine($"  Comment: {s.FinalComment}");
@@ -555,7 +562,7 @@ namespace HemoIQ.Services
 
         private string AnalysisTraceLine(string specimenId)
         {
-            var settings = AppSettings.Current;
+            var settings = _settings.Current;
             var snap = _db.GetLatestAnalysisSnapshot(specimenId);
             var version = snap?.SoftwareVersion ?? SoftwareIdentity.Version;
             var settingsText = snap?.SettingsJson
@@ -612,7 +619,7 @@ namespace HemoIQ.Services
             var allSpecimens = _db.GetAllSpecimens().Where(s => s.IsActive).ToList();
             var pending = allSpecimens.Where(s => !s.HasFinalCall).ToList();
             var sb = new StringBuilder();
-            var settings = AppSettings.Current;
+            var settings = _settings.Current;
             sb.AppendLine(settings.LabName.ToUpperInvariant());
             sb.AppendLine("PENDING WORK SUMMARY");
             sb.AppendLine($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm}");

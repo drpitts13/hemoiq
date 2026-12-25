@@ -108,16 +108,17 @@ namespace HemoIQ.ViewModels
         private List<Specimen> _allSpecimens = new();
         private List<Panel> _allPanels = new();
 
-        public ReportsViewModel(DatabaseService db, MainViewModel? main = null)
+        /// <param name="reports">The report service; a new one over <paramref name="db"/> when null.</param>
+        public ReportsViewModel(DatabaseService db, MainViewModel? main = null, ReportService? reports = null)
         {
             _db = db;
             _main = main;
-            _reportService = new ReportService(db);
+            _reportService = reports ?? new ReportService(db);
 
-            ExportCsvCommand = new RelayCommand(ExportCsv);
-            ExportPdfCommand = new RelayCommand(ExportPdf);
-            CopyCommand = new RelayCommand(CopyPreview, () => CanSharePreview(PreviewText));
-            PrintCommand = new RelayCommand(PrintPreview, () => CanSharePreview(PreviewText));
+            ExportCsvCommand = new AsyncRelayCommand(ExportCsvAsync, () => IsNotBusy);
+            ExportPdfCommand = new AsyncRelayCommand(ExportPdfAsync, () => IsNotBusy);
+            CopyCommand = new RelayCommand(CopyPreview, () => IsNotBusy && CanSharePreview(PreviewText));
+            PrintCommand = new RelayCommand(PrintPreview, () => IsNotBusy && CanSharePreview(PreviewText));
 
             _allSpecimens = _db.GetAllSpecimens();
             _allPanels = _db.GetAllPanels();
@@ -188,21 +189,47 @@ namespace HemoIQ.ViewModels
             _ => ReportType.AllSpecimens
         };
 
+        // Counts preview requests, so a background preview that finishes after a newer one is dropped.
+        private int _previewGeneration;
+
+        /// <summary>
+        /// Regenerates the preview. On the UI thread the report is built on a background thread
+        /// (whole-database reports read every specimen) and shown when it finishes; without a
+        /// dispatcher (tests) it is built inline, so <see cref="PreviewText"/> is current on return.
+        /// </summary>
         private void UpdatePreview()
         {
             OnPropertyChanged(nameof(NeedsSpecimen));
             OnPropertyChanged(nameof(NeedsPanel));
+            var type = GetReportType();
+            var accession = SelectedSpecimen?.AccessionNumber;
+            var panelId = SelectedPanel?.PanelId;
+            var generation = ++_previewGeneration;
+            if (System.Threading.SynchronizationContext.Current is System.Windows.Threading.DispatcherSynchronizationContext)
+                _ = UpdatePreviewInBackgroundAsync(generation, type, accession, panelId);
+            else
+                PreviewText = GeneratePreview(type, accession, panelId);
+        }
+
+        private string GeneratePreview(ReportType type, string? accession, int? panelId)
+        {
             try
             {
-                PreviewText = _reportService.GeneratePreviewText(
-                    GetReportType(),
-                    SelectedSpecimen?.AccessionNumber,
-                    SelectedPanel?.PanelId);
+                return _reportService.GeneratePreviewText(type, accession, panelId);
             }
             catch (System.Exception ex)
             {
-                PreviewText = $"Error generating report: {ex.Message}";
+                return $"Error generating report: {ex.Message}";
             }
+        }
+
+        private async Task UpdatePreviewInBackgroundAsync(int generation, ReportType type, string? accession, int? panelId)
+        {
+            // GeneratePreview turns every failure into the preview's error text, so this task never faults.
+            var text = await RunBusyAsync("Generating the report preview...",
+                () => GeneratePreview(type, accession, panelId), _main);
+            if (generation == _previewGeneration)
+                PreviewText = text;
         }
 
         public static bool CanSharePreview(string? text) =>
@@ -277,14 +304,16 @@ namespace HemoIQ.ViewModels
             return doc;
         }
 
-        private void ExportCsv()
+        private async Task ExportCsvAsync()
         {
             var dlg = new SaveFileDialog { Filter = "CSV Files|*.csv", DefaultExt = "csv" };
             if (dlg.ShowDialog() != true) return;
+            var (type, file, accession, panelId, recipient) =
+                (GetReportType(), dlg.FileName, SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId, RecipientOrNull);
             try
             {
-                _reportService.ExportToCsv(GetReportType(), dlg.FileName,
-                    SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId, RecipientOrNull);
+                await RunBusyAsync("Exporting CSV...",
+                    () => _reportService.ExportToCsv(type, file, accession, panelId, recipient), _main);
                 _main?.SetStatus($"CSV exported: {dlg.FileName}");
                 MessageBox.Show("CSV exported successfully.", "Export", MessageBoxButton.OK, MessageBoxImage.Information);
             }
@@ -294,14 +323,16 @@ namespace HemoIQ.ViewModels
             }
         }
 
-        private void ExportPdf()
+        private async Task ExportPdfAsync()
         {
             var dlg = new SaveFileDialog { Filter = "PDF Files|*.pdf", DefaultExt = "pdf" };
             if (dlg.ShowDialog() != true) return;
+            var (type, file, accession, panelId, recipient) =
+                (GetReportType(), dlg.FileName, SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId, RecipientOrNull);
             try
             {
-                _reportService.ExportToPdf(GetReportType(), dlg.FileName,
-                    SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId, RecipientOrNull);
+                await RunBusyAsync("Exporting PDF...",
+                    () => _reportService.ExportToPdf(type, file, accession, panelId, recipient), _main);
                 _main?.SetStatus($"PDF exported: {dlg.FileName}");
                 MessageBox.Show("PDF exported successfully.", "Export", MessageBoxButton.OK, MessageBoxImage.Information);
             }

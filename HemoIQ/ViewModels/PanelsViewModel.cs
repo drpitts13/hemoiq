@@ -177,26 +177,31 @@ namespace HemoIQ.ViewModels
         public ICommand ViewArtifactCommand { get; }
         public ICommand CompareCommand { get; }
 
-        public PanelsViewModel(DatabaseService db, MainViewModel main)
+        /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
+        private readonly ISessionContext _session;
+
+        /// <param name="session">The session; the database's session when null.</param>
+        public PanelsViewModel(DatabaseService db, MainViewModel main, ISessionContext? session = null)
         {
             _db = db;
+            _session = session ?? db.Session;
             _main = main;
-            AddCommand = new RelayCommand(AddPanel, () => SessionAccess.CanRecord && (!IsEditingAntigens));
-            EditCommand = new RelayCommand(BeginEditAntigens, () => SessionAccess.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
-            EditDetailsCommand = new RelayCommand(EditPanel, () => SessionAccess.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
-            DeleteCommand = new RelayCommand(DeletePanel, () => SessionAccess.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
-            CopyCommand = new RelayCommand(CopyPanel, () => SessionAccess.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
-            ImportCsvCommand = new RelayCommand(ImportCsv, () => SessionAccess.CanRecord && (!IsEditingAntigens));
-            DownloadVendorCommand = new RelayCommand(DownloadFromVendor, () => SessionAccess.CanRecord && (!IsEditingAntigens));
+            AddCommand = new RelayCommand(AddPanel, () => _session.CanRecord && (!IsEditingAntigens));
+            EditCommand = new RelayCommand(BeginEditAntigens, () => _session.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
+            EditDetailsCommand = new RelayCommand(EditPanel, () => _session.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
+            DeleteCommand = new RelayCommand(DeletePanel, () => _session.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
+            CopyCommand = new RelayCommand(CopyPanel, () => _session.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
+            ImportCsvCommand = new RelayCommand(ImportCsv, () => _session.CanRecord && (!IsEditingAntigens));
+            DownloadVendorCommand = new RelayCommand(DownloadFromVendor, () => _session.CanRecord && (!IsEditingAntigens));
             ExportCsvCommand = new RelayCommand(ExportCsv, () => SelectedPanel != null && !IsEditingAntigens);
             PrintAntigramCommand = new RelayCommand(PrintAntigram, () => SelectedPanel != null && !IsEditingAntigens);
-            AddExtraAntigenCommand = new RelayCommand(AddExtraAntigen, () => SessionAccess.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
-            RemoveExtraAntigenCommand = new RelayCommand(RemoveExtraAntigen, () => SessionAccess.CanRecord && (SelectedPanel != null && !IsEditingAntigens && ExtraAntigens.Count > 0));
+            AddExtraAntigenCommand = new RelayCommand(AddExtraAntigen, () => _session.CanRecord && (SelectedPanel != null && !IsEditingAntigens));
+            RemoveExtraAntigenCommand = new RelayCommand(RemoveExtraAntigen, () => _session.CanRecord && (SelectedPanel != null && !IsEditingAntigens && ExtraAntigens.Count > 0));
             SaveCellsCommand = new RelayCommand(SaveAllCells, () => IsEditingAntigens);
             CancelEditCommand = new RelayCommand(CancelEdit, () => IsEditingAntigens);
             RefreshCommand = new RelayCommand(Refresh);
             ActivateCommand = new RelayCommand(ActivatePanel,
-                () => SessionAccess.CanRecord && (SelectedPanel != null && !SelectedPanel.IsActive && !IsEditingAntigens));
+                () => _session.CanRecord && (SelectedPanel != null && !SelectedPanel.IsActive && !IsEditingAntigens));
             ViewArtifactCommand = new RelayCommand(ViewArtifact,
                 () => SelectedPanel != null && SelectedPanel.HasImportArtifact && !IsEditingAntigens);
             CompareCommand = new RelayCommand(ComparePanels,

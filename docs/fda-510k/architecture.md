@@ -20,6 +20,44 @@ flowchart LR
   `HemoIQ/Data/Repositories/`.
 - **Models:** specimens, panels, reactions, analysis DTOs, `RecordLockedException`.
 
+## Composition and shared state
+
+[AppServices.cs](../../HemoIQ/AppServices.cs) is the composition root
+(Microsoft.Extensions.DependencyInjection). `App.OnStartup` builds it once and resolves
+`MainWindow`; it registers, all as singletons:
+
+| Service | Implementation | Notes |
+|---|---|---|
+| `ISettingsProvider` | `AppSettings.Instance` (`SettingsProvider`, settings.json) | The `AppSettings.Current` facade reads the same instance |
+| `ISessionContext` | `SessionContext` | Windows login used by permission checks and audit entries; cached `CanRecord` for the screens |
+| `DatabaseService` and its eight repository interfaces | one object | Takes the session and settings |
+| `AntibodyAnalyzer`, `ReportService` | | |
+| `MainViewModel` | | Creates the tab view models, passing the same services |
+
+Each `DatabaseService` carries its own session (`DatabaseService.Session`), so `AccessControl` and
+`SessionAccess` are stateless: they read the login from the database they are given. Tests give each
+temporary database its own session. The remaining static facades (`AppSettings`, `SettingsService`)
+hold no state of their own; `MutableStaticGuardTests` fails on any new mutable static.
+
+## Threading
+
+Slow, user-started work runs on a thread-pool thread and is awaited on the UI thread, which then
+updates the screen: Run Analysis, Save & Analyze, Worklist refresh, Analytics refresh,
+investigation search, report preview and CSV/PDF export, purge/archive/restore, vendor file
+parsing and import, and the scheduled data-consistency check. View models show `IsBusy` /
+`BusyText`, and the status bar shows an indeterminate progress bar with the text. Commands that
+must not overlap are disabled while busy (`AsyncRelayCommand` cannot start twice). Exceptions are
+rethrown on the UI thread, where they are handled as before (message box or the application's
+unhandled-exception handler and AppLog).
+
+`DatabaseService` serializes use of its one SQLite connection with a re-entrant gate: each
+command holds it from creation to disposal (so a reader is read under it), and
+`RunInTransaction` / `RunExclusive` hold it for their whole body, so a background write and a UI
+read never run on the connection at once and no other thread's statement can land inside an open
+savepoint. Purge and restore run under `RunExclusive`. `AntibodyAnalyzer` keeps working state in
+fields, so screens call it through `AnalyzerCalls`, which takes the analyzer's lock.
+`BackgroundWorkTests` hammers the connection from several threads.
+
 ## Safety-related modules
 
 - Identification engine: [AntibodyAnalyzer.cs](../../HemoIQ/Services/AntibodyAnalyzer.cs)

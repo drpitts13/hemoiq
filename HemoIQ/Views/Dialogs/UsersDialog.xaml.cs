@@ -27,9 +27,9 @@ namespace HemoIQ.Views.Dialogs
             UsersGrid.ItemsSource = _db.GetUsers();
             var me = AccessControl.CurrentUser(_db);
             CurrentUserText.Text = !AccessControl.RegistryEnabled(_db)
-                ? $"No users registered. Signed in as Windows login '{AccessControl.CurrentLogin}'."
+                ? $"No users registered. Signed in as Windows login '{_db.Session.CurrentLogin}'."
                 : me == null
-                    ? $"Windows login '{AccessControl.CurrentLogin}' is not an active user."
+                    ? $"Windows login '{_db.Session.CurrentLogin}' is not an active user."
                     : $"Signed in as {me.DisplayName}, {me.RoleLabel}.";
         }
 
@@ -44,7 +44,7 @@ namespace HemoIQ.Views.Dialogs
             ActiveCheck.IsChecked = u.Active;
         }
 
-        private void UseMyLogin_Click(object sender, RoutedEventArgs e) => LoginBox.Text = AccessControl.CurrentLogin;
+        private void UseMyLogin_Click(object sender, RoutedEventArgs e) => LoginBox.Text = _db.Session.CurrentLogin;
 
         private void Save_Click(object sender, RoutedEventArgs e)
         {

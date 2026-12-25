@@ -11,6 +11,7 @@ namespace HemoIQ.Views.Dialogs
     public partial class PurgeDatabaseDialog : Window
     {
         private readonly DatabaseService _db;
+        private readonly DialogBusy _busy;
 
         public int DeletedCount { get; private set; }
         public string? ArchivePath { get; private set; }
@@ -20,6 +21,7 @@ namespace HemoIQ.Views.Dialogs
         {
             _db = db;
             InitializeComponent();
+            _busy = new DialogBusy(this);
             BeforeDatePicker.SelectedDate = DateTime.Today.AddYears(-1);
             RefreshCapacity();
             UpdatePreview();
@@ -90,8 +92,10 @@ namespace HemoIQ.Views.Dialogs
                 : $"This will permanently delete {count} specimen(s) created before {cutoff}, including their reactions and analysis.";
         }
 
-        private void PurgeClick(object sender, RoutedEventArgs e)
+        // async void: a WPF event handler. The purge (and archive) runs in the background.
+        private async void PurgeClick(object sender, RoutedEventArgs e)
         {
+            if (_busy.IsBusy) return;
             if (!TryGetCutoff(out var cutoff, out var error))
             {
                 MessageBox.Show(error, "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -134,7 +138,9 @@ namespace HemoIQ.Views.Dialogs
 
             try
             {
-                var result = _db.PurgeSpecimensCreatedBefore(cutoff, archivePath);
+                var result = await _busy.RunAsync(archivePath != null ? "archiving and purging..." : "purging...",
+                    // Exclusive: the archive ATTACH, delete and VACUUM must not interleave with other work.
+                    () => _db.RunExclusive(() => _db.PurgeSpecimensCreatedBefore(cutoff, archivePath)));
                 DeletedCount = result.SpecimensDeleted;
                 ArchivePath = result.ArchivePath;
                 SizeAfterDisplay = DatabaseCapacityStatus.FormatBytes(result.FileSizeBytesAfter);

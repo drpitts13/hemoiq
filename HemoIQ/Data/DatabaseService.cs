@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using HemoIQ.Data.Repositories;
 using HemoIQ.Models;
@@ -15,6 +17,15 @@ namespace HemoIQ.Data
     /// Full CRUD layer over hemoiq.db (mirrors database.py). A partial class: each area is in its own
     /// DatabaseService.&lt;Area&gt;.cs file, and each area has a narrow interface in
     /// <see cref="Repositories"/> for classes that need only that area.
+    /// <para>
+    /// Thread safety: the one <see cref="SqliteConnection"/> is never used by two threads at once.
+    /// Every command is created through <see cref="CreateCommand"/>, which holds the connection gate
+    /// (a re-entrant lock) until the command is disposed, so a reader is iterated under the gate too;
+    /// <see cref="RunInTransaction(Action)"/> and <see cref="RunExclusive{T}(Func{T})"/> hold it for their
+    /// whole body, so another thread can never slip a statement into an open savepoint. Background
+    /// work (<see cref="RunAsync{T}(Func{DatabaseService, T})"/>) may therefore run while the UI thread
+    /// reads: the two simply take turns.
+    /// </para>
     /// </summary>
     public partial class DatabaseService : IDisposable,
         ISpecimenRepository, IPatientRepository, IPanelRepository, IReactionRepository,
@@ -22,14 +33,28 @@ namespace HemoIQ.Data
     {
         private readonly SqliteConnection _conn;
 
+        /// <summary>The connection gate; see the class remarks.</summary>
+        private readonly object _gate = new();
+
         public string DbPath { get; }
+
+        /// <summary>Who is using this database: the login permission checks and audit entries use.</summary>
+        public ISessionContext Session { get; }
+
+        /// <summary>The workstation settings this database reads (clinical settings, worklist thresholds).</summary>
+        public ISettingsProvider Settings { get; }
 
         public string ArtifactDirectory =>
             Path.Combine(Path.GetDirectoryName(DbPath) ?? ".",
                 Path.GetFileNameWithoutExtension(DbPath) + "-artifacts");
 
-        public DatabaseService(string? dbPath = null)
+        /// <param name="dbPath">The database file; the default location when null.</param>
+        /// <param name="session">Who is using it; a new session for the signed-in Windows login when null.</param>
+        /// <param name="settings">Workstation settings; <see cref="AppSettings.Instance"/> when null.</param>
+        public DatabaseService(string? dbPath = null, ISessionContext? session = null, ISettingsProvider? settings = null)
         {
+            Session = session ?? new SessionContext();
+            Settings = settings ?? AppSettings.Instance;
             DbPath = dbPath ?? DefaultDbPath();
             _conn = new SqliteConnection($"Data Source={DbPath};Pooling=False");
             _conn.Open();
@@ -65,7 +90,7 @@ namespace HemoIQ.Data
 
         private void EnableForeignKeys()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "PRAGMA foreign_keys = ON;";
             cmd.ExecuteNonQuery();
         }
@@ -223,9 +248,72 @@ namespace HemoIQ.Data
 
         // ── Helpers ───────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// A command on the connection that holds the connection gate until it is disposed. Always
+        /// create it with <c>using</c>, on the thread that disposes it.
+        /// </summary>
+        private SqliteCommand CreateCommand()
+        {
+            Monitor.Enter(_gate);
+            try
+            {
+                return new GatedCommand(_conn, _gate);
+            }
+            catch
+            {
+                Monitor.Exit(_gate);
+                throw;
+            }
+        }
+
+        private sealed class GatedCommand : SqliteCommand
+        {
+            private object? _gate;
+
+            public GatedCommand(SqliteConnection connection, object gate) : base(null, connection)
+            {
+                _gate = gate;
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                try
+                {
+                    base.Dispose(disposing);
+                }
+                finally
+                {
+                    var gate = Interlocked.Exchange(ref _gate, null);
+                    if (gate != null && disposing && Monitor.IsEntered(gate))
+                        Monitor.Exit(gate);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Runs <paramref name="body"/> holding the connection gate, so no other thread uses the
+        /// database until it returns. For multi-step work that must see a consistent database.
+        /// </summary>
+        public T RunExclusive<T>(Func<T> body)
+        {
+            lock (_gate)
+                return body();
+        }
+
+        /// <summary>
+        /// Runs database work on a thread-pool thread. Each command still takes the connection gate,
+        /// so the UI thread can keep reading meanwhile. Await it from the UI thread and update bound
+        /// state after the await (the continuation returns to the dispatcher); exceptions surface at
+        /// the await.
+        /// </summary>
+        public Task<T> RunAsync<T>(Func<DatabaseService, T> work) => Task.Run(() => work(this));
+
+        /// <summary><see cref="RunAsync{T}(Func{DatabaseService, T})"/> for work without a result.</summary>
+        public Task RunAsync(Action<DatabaseService> work) => Task.Run(() => work(this));
+
         private void ExecNonQuery(string sql)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
         }
@@ -266,6 +354,12 @@ namespace HemoIQ.Data
         /// </summary>
         public void RunInTransaction(Action body)
         {
+            lock (_gate)
+                RunInTransactionCore(body);
+        }
+
+        private void RunInTransactionCore(Action body)
+        {
             var name = $"sp_{++_savepointDepth}";
             try
             {
@@ -296,6 +390,10 @@ namespace HemoIQ.Data
             return result;
         }
 
-        public void Dispose() => _conn?.Dispose();
+        public void Dispose()
+        {
+            lock (_gate)
+                _conn?.Dispose();
+        }
     }
 }

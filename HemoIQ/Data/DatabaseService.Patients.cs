@@ -16,7 +16,7 @@ namespace HemoIQ.Data
         public List<Patient> GetAllPatients()
         {
             var list = new List<Patient>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT mrn FROM patients ORDER BY mrn";
             var mrns = new List<string>();
             using (var r = cmd.ExecuteReader())
@@ -30,7 +30,7 @@ namespace HemoIQ.Data
         {
             var key = Services.PatientHistory.NormalizeMrn(mrn);
             if (key == null) return null;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM patients WHERE mrn = $mrn";
             cmd.Parameters.AddWithValue("$mrn", key);
             using var r = cmd.ExecuteReader();
@@ -107,7 +107,7 @@ namespace HemoIQ.Data
                 before.Sex == after.Sex)
                 return;
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO patients (mrn, name, date_of_birth, blood_bank_comments, transfusion_requirements, antigen_negative,
                                       hpc_transplant, hpc_transplant_date, sex, updated_at)

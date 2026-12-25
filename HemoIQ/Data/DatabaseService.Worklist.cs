@@ -52,7 +52,7 @@ namespace HemoIQ.Data
             var today = DateTime.Now.Date;
             var horizon = today.AddDays(expirationWarningDays).ToString("yyyy-MM-dd");
             var todayStr = today.ToString("yyyy-MM-dd");
-            var currentSettingsJson = AppSettings.Current.ClinicalSettingsJson();
+            var currentSettingsJson = Settings.Current.ClinicalSettingsJson();
             var savedSettings = GetLatestSnapshotSettingsBySpecimen();
 
             var configChanged = LastAnalysisConfigurationChange();
@@ -130,7 +130,7 @@ namespace HemoIQ.Data
                     }
                 }
 
-                if (Services.OverdueTesting.Item(this, s, Services.AppSettings.Current.TurnaroundThresholdDays, DateTime.Now)
+                if (Services.OverdueTesting.Item(this, s, Settings.Current.TurnaroundThresholdDays, DateTime.Now)
                     is WorklistItem overdue)
                     items.Add(overdue);
 
@@ -153,7 +153,7 @@ namespace HemoIQ.Data
                     });
                 }
 
-                if (s.HasFinalCall && !s.IsReviewed && Services.AppSettings.Current.RequireSupervisorReview)
+                if (s.HasFinalCall && !s.IsReviewed && Settings.Current.RequireSupervisorReview)
                 {
                     items.Add(new WorklistItem
                     {

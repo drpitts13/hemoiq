@@ -55,14 +55,14 @@ namespace HemoIQ.Data
             var maxPages = maxBytes / pageSize;
             if (maxPages < pageCount) maxPages = pageCount;
             if (maxPages < 1) maxPages = 1;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $"PRAGMA max_page_count = {maxPages};";
             cmd.ExecuteNonQuery();
         }
 
         public int CountSpecimensCreatedBefore(string cutoffDate)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM specimens WHERE created_date < $cutoff";
             cmd.Parameters.AddWithValue("$cutoff", cutoffDate);
             return Convert.ToInt32(cmd.ExecuteScalar());
@@ -70,7 +70,7 @@ namespace HemoIQ.Data
 
         public int CountConfirmedSpecimensCreatedBefore(string cutoffDate)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"SELECT COUNT(*) FROM specimens
                 WHERE created_date < $cutoff AND final_antibodies IS NOT NULL AND trim(final_antibodies) <> ''";
             cmd.Parameters.AddWithValue("$cutoff", cutoffDate);
@@ -114,7 +114,7 @@ namespace HemoIQ.Data
 
             RunInTransaction(() =>
             {
-                using (var cmd = _conn.CreateCommand())
+                using (var cmd = CreateCommand())
                 {
                     cmd.CommandText = "DELETE FROM specimens WHERE created_date < $cutoff";
                     cmd.Parameters.AddWithValue("$cutoff", cutoffDate);
@@ -237,7 +237,7 @@ namespace HemoIQ.Data
                 AttachArchive(path);
                 FillRestoreSkipTable(skip);
 
-                using (var cmd = _conn.CreateCommand())
+                using (var cmd = CreateCommand())
                 {
                     cmd.CommandText = "SELECT COUNT(*) FROM archive.specimens";
                     archiveSpecimenCount = Convert.ToInt32(cmd.ExecuteScalar());
@@ -391,7 +391,7 @@ namespace HemoIQ.Data
 
         private bool AttachedTableExists(string table)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT 1 FROM archive.sqlite_master WHERE type = 'table' AND name = $n LIMIT 1";
             cmd.Parameters.AddWithValue("$n", table);
             return cmd.ExecuteScalar() != null;
@@ -399,7 +399,7 @@ namespace HemoIQ.Data
 
         private int CountRows(string table)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $"SELECT COUNT(*) FROM {table}";
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
@@ -420,7 +420,7 @@ namespace HemoIQ.Data
         private List<string> GetColumnNamesOrdered(string table)
         {
             var list = new List<string>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $"PRAGMA table_info({table})";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(r.GetString(1));
@@ -430,7 +430,7 @@ namespace HemoIQ.Data
         private List<string> GetAttachedColumnNamesOrdered(string table)
         {
             var list = new List<string>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $"PRAGMA archive.table_info({table})";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(r.GetString(1));
@@ -452,7 +452,7 @@ namespace HemoIQ.Data
             ExecNonQuery("CREATE TEMP TABLE restore_skip (accession_number TEXT PRIMARY KEY)");
             foreach (var acc in skip)
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = CreateCommand();
                 cmd.CommandText = "INSERT INTO restore_skip (accession_number) VALUES ($a)";
                 cmd.Parameters.AddWithValue("$a", acc);
                 cmd.ExecuteNonQuery();
@@ -461,14 +461,14 @@ namespace HemoIQ.Data
 
         private int ExecNonQueryCount(string sql)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = sql;
             return cmd.ExecuteNonQuery();
         }
 
         private void BumpSequence(string table, string idColumn)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $@"
                 INSERT INTO sqlite_sequence(name, seq)
                 SELECT '{table}', COALESCE(MAX({idColumn}), 0) FROM {table}
@@ -487,7 +487,7 @@ namespace HemoIQ.Data
             if (File.Exists(archivePath))
                 File.Delete(archivePath);
 
-            using (new DatabaseService(archivePath))
+            using (new DatabaseService(archivePath, Session, Settings))
             {
                 // Creates the same schema, then releases the file for ATTACH.
             }
@@ -557,7 +557,7 @@ namespace HemoIQ.Data
 
         private void CopyArchiveTable(string sql, string cutoffDate)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = sql;
             cmd.Parameters.AddWithValue("$cutoff", cutoffDate);
             cmd.ExecuteNonQuery();
@@ -566,28 +566,28 @@ namespace HemoIQ.Data
         private void AttachArchive(string path)
         {
             var escaped = path.Replace("'", "''");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $"ATTACH DATABASE '{escaped}' AS archive";
             cmd.ExecuteNonQuery();
         }
 
         private void DetachArchive()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "DETACH DATABASE archive";
             cmd.ExecuteNonQuery();
         }
 
         private void Vacuum()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "VACUUM";
             cmd.ExecuteNonQuery();
         }
 
         private long PragmaLong(string name)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $"PRAGMA {name};";
             var value = cmd.ExecuteScalar();
             return value == null || value is DBNull ? 0 : Convert.ToInt64(value);

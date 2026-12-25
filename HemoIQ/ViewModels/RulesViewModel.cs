@@ -35,16 +35,21 @@ namespace HemoIQ.ViewModels
         public ICommand ExportCommand { get; }
         public ICommand ImportCommand { get; }
 
-        public RulesViewModel(DatabaseService db, MainViewModel main)
+        /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
+        private readonly ISessionContext _session;
+
+        /// <param name="session">The session; the database's session when null.</param>
+        public RulesViewModel(DatabaseService db, MainViewModel main, ISessionContext? session = null)
         {
             _db = db;
+            _session = session ?? db.Session;
             _main = main;
-            AddCommand = new RelayCommand(AddRule, () => SessionAccess.CanRecord);
-            EditCommand = new RelayCommand(EditRule, () => SessionAccess.CanRecord && (SelectedRule != null));
-            DeleteCommand = new RelayCommand(DeleteRule, () => SessionAccess.CanRecord && (SelectedRule != null));
+            AddCommand = new RelayCommand(AddRule, () => _session.CanRecord);
+            EditCommand = new RelayCommand(EditRule, () => _session.CanRecord && (SelectedRule != null));
+            DeleteCommand = new RelayCommand(DeleteRule, () => _session.CanRecord && (SelectedRule != null));
             RefreshCommand = new RelayCommand(Refresh);
             ExportCommand = new RelayCommand(ExportRules, () => Rules.Count > 0);
-            ImportCommand = new RelayCommand(ImportRules, () => SessionAccess.CanRecord);
+            ImportCommand = new RelayCommand(ImportRules, () => _session.CanRecord);
             Refresh();
         }
 

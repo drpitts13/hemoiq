@@ -10,6 +10,7 @@ namespace HemoIQ.Views.Dialogs
     {
         private readonly DatabaseService _db;
         private ArchiveInspection? _inspection;
+        private readonly DialogBusy _busy;
 
         public RestoreResult? RestoreResult { get; private set; }
 
@@ -17,6 +18,7 @@ namespace HemoIQ.Views.Dialogs
         {
             _db = db;
             InitializeComponent();
+            _busy = new DialogBusy(this);
             if (!string.IsNullOrWhiteSpace(initialPath))
                 LoadArchive(initialPath);
         }
@@ -63,9 +65,10 @@ namespace HemoIQ.Views.Dialogs
             }
         }
 
-        private void RestoreClick(object sender, RoutedEventArgs e)
+        // async void: a WPF event handler. The restore runs in the background.
+        private async void RestoreClick(object sender, RoutedEventArgs e)
         {
-            if (_inspection == null || _inspection.RestorableCount <= 0) return;
+            if (_busy.IsBusy || _inspection == null || _inspection.RestorableCount <= 0) return;
 
             var confirm = MessageBox.Show(
                 $"Restore {_inspection.RestorableCount} specimen(s) from this archive into the live database?\n\n" +
@@ -77,7 +80,8 @@ namespace HemoIQ.Views.Dialogs
 
             try
             {
-                RestoreResult = _db.RestoreArchive(_inspection.Path);
+                var path = _inspection.Path;
+                RestoreResult = await _busy.RunAsync("restoring...", () => _db.RunExclusive(() => _db.RestoreArchive(path)));
                 DialogResult = true;
             }
             catch (Exception ex)

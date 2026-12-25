@@ -13,13 +13,25 @@ public sealed class IsolatedDatabase : IDisposable
     public AntibodyAnalyzer Analyzer { get; }
     public ReportService Reports { get; }
 
+    /// <summary>
+    /// This database's own session: who it acts as. Tests in parallel each have their own, so
+    /// changing the login here never affects another test.
+    /// </summary>
+    public SessionContext Session { get; } = new();
+
     public IsolatedDatabase()
     {
         DbPath = Path.Combine(Path.GetTempPath(), $"abpanels_test_{Guid.NewGuid():N}.db");
-        Db = new DatabaseService(DbPath);
+        Db = new DatabaseService(DbPath, Session);
         Analyzer = new AntibodyAnalyzer(Db);
         Reports = new ReportService(Db);
     }
+
+    /// <summary>Runs <paramref name="body"/> signed in as <paramref name="login"/>, then restores the previous login.</summary>
+    public T As<T>(string login, Func<T> body) => Db.As(login, body);
+
+    /// <inheritdoc cref="As{T}(string, Func{T})"/>
+    public void As(string login, Action body) => Db.As(login, body);
 
     public void Dispose()
     {

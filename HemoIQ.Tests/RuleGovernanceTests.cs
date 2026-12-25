@@ -8,26 +8,10 @@ namespace HemoIQ.Tests;
 [Collection("PersistentDatabase")]
 public class RuleGovernanceTests
 {
-    private static T As<T>(string login, Func<T> body)
-    {
-        var previous = AccessControl.CurrentLogin;
-        try
-        {
-            AccessControl.CurrentLogin = login;
-            return body();
-        }
-        finally
-        {
-            AccessControl.CurrentLogin = previous;
-        }
-    }
-
-    private static void As(string login, Action body) => As(login, () => { body(); return 0; });
-
     private static IsolatedDatabase WithRegistry()
     {
         var iso = new IsolatedDatabase();
-        As("adm", () =>
+        iso.As("adm", () =>
         {
             iso.Db.SaveUser(new AppUser { Login = "adm", Initials = "AD", Name = "Admin", Role = UserRole.Administrator });
             iso.Db.SaveUser(new AppUser { Login = "sup", Initials = "SU", Name = "Sup", Role = UserRole.Supervisor });
@@ -41,17 +25,17 @@ public class RuleGovernanceTests
     {
         using var iso = WithRegistry();
         Assert.Throws<UnauthorizedAccessException>(() =>
-            As("tech", () => iso.Db.AddRule("Tech rule", null, "anti-K", null, false, 2)));
+            iso.As("tech", () => iso.Db.AddRule("Tech rule", null, "anti-K", null, false, 2)));
         Assert.DoesNotContain(iso.Db.GetAllRules(), r => r.Name == "Tech rule");
 
-        var id = As("sup", () => iso.Db.AddRule("Sup rule", null, "anti-K", null, false, 2));
+        var id = iso.As("sup", () => iso.Db.AddRule("Sup rule", null, "anti-K", null, false, 2));
         var ex = Assert.Throws<UnauthorizedAccessException>(() =>
-            As("tech", () => iso.Db.UpdateRule(id, "Sup rule", null, "anti-K", null, true, 1)));
+            iso.As("tech", () => iso.Db.UpdateRule(id, "Sup rule", null, "anti-K", null, true, 1)));
         Assert.Contains("add, edit, or delete analysis rules", ex.Message);
-        Assert.Throws<UnauthorizedAccessException>(() => As("tech", () => iso.Db.DeleteRule(id)));
+        Assert.Throws<UnauthorizedAccessException>(() => iso.As("tech", () => iso.Db.DeleteRule(id)));
         Assert.Equal(2, iso.Db.GetRule(id)!.MinRuleoutCount);
 
-        As("adm", () => iso.Db.UpdateRule(id, "Sup rule", null, "anti-K", null, false, 1));
+        iso.As("adm", () => iso.Db.UpdateRule(id, "Sup rule", null, "anti-K", null, false, 1));
         Assert.Equal(1, iso.Db.GetRule(id)!.MinRuleoutCount);
     }
 

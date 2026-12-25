@@ -9,13 +9,6 @@ namespace HemoIQ.Tests;
 [Collection("PersistentDatabase")]
 public class RecordResultsPermissionTests
 {
-    private static void As(string login, Action body)
-    {
-        var previous = AccessControl.CurrentLogin;
-        try { AccessControl.CurrentLogin = login; body(); }
-        finally { AccessControl.CurrentLogin = previous; }
-    }
-
     /// <summary>Admin "adm", technologist "tech", read-only "view"; specimen RR-1 linked to a panel.</summary>
     private static (IsolatedDatabase Iso, int Panel) WithRegistry()
     {
@@ -23,7 +16,7 @@ public class RecordResultsPermissionTests
         var panel = iso.Db.AddPanel("RR", "RR-L", "V", 3, null, false);
         iso.Db.AddSpecimen("RR-1", "serum", null);
         iso.Db.LinkSpecimenPanel("RR-1", panel);
-        As("adm", () =>
+        iso.As("adm", () =>
         {
             iso.Db.SaveUser(new AppUser { Login = "adm", Initials = "AD", Role = UserRole.Administrator });
             iso.Db.SaveUser(new AppUser { Login = "tech", Initials = "TE", Role = UserRole.Technologist });
@@ -37,7 +30,7 @@ public class RecordResultsPermissionTests
     {
         var (iso, panel) = WithRegistry();
         using var _ = iso;
-        As("view", () =>
+        iso.As("view", () =>
         {
             Assert.NotNull(iso.Db.GetSpecimen("RR-1"));
             Assert.Equal(3, iso.Db.GetPanelCells(panel).Count);
@@ -60,7 +53,7 @@ public class RecordResultsPermissionTests
     {
         var (iso, _) = WithRegistry();
         using var __ = iso;
-        As("stranger", () =>
+        iso.As("stranger", () =>
             Assert.Contains("Windows login 'stranger' is not an active HemoIQ user",
                 Assert.Throws<UnauthorizedAccessException>(() => iso.Db.AddSpecimen("RR-3", "serum", null)).Message));
     }
@@ -70,7 +63,7 @@ public class RecordResultsPermissionTests
     {
         var (iso, panel) = WithRegistry();
         using var _ = iso;
-        As("tech", () =>
+        iso.As("tech", () =>
         {
             iso.Db.SaveReaction("RR-1", panel, "1", "0", "0", "2+", "NT");
             iso.Db.AddSpecimen("RR-4", "serum", null);
@@ -83,7 +76,7 @@ public class RecordResultsPermissionTests
     public void EmptyRegistry_StillAllowsEverything()
     {
         using var iso = new IsolatedDatabase();
-        As("anyone", () => iso.Db.AddSpecimen("RR-5", "serum", null));
+        iso.As("anyone", () => iso.Db.AddSpecimen("RR-5", "serum", null));
         Assert.NotNull(iso.Db.GetSpecimen("RR-5"));
     }
 
@@ -109,7 +102,7 @@ public class RecordResultsPermissionTests
             }
             using var db = new HemoIQ.Data.DatabaseService(path);
             Assert.Equal("adm", Assert.Single(db.GetUsers()).Login);
-            As("adm", () => db.SaveUser(new AppUser { Login = "view", Initials = "VW", Role = UserRole.ReadOnly }));
+            db.As("adm", () => db.SaveUser(new AppUser { Login = "view", Initials = "VW", Role = UserRole.ReadOnly }));
             Assert.Equal(UserRole.ReadOnly, db.GetUsers().Single(u => u.Login == "view").Role);
         }
         finally

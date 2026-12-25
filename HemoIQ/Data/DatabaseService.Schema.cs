@@ -87,7 +87,7 @@ namespace HemoIQ.Data
 
         private bool HasAnyTable()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'";
             return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
         }
@@ -399,7 +399,7 @@ namespace HemoIQ.Data
         /// <summary>Databases created before the Read-only role have a role CHECK without it; rebuild the table to allow it.</summary>
         private void MigrateUserRoles()
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'";
             var sql = cmd.ExecuteScalar() as string;
             if (sql == null || sql.Contains("'readonly'")) return;
@@ -517,7 +517,7 @@ namespace HemoIQ.Data
         {
             var today = DateTime.Now.ToString("yyyy-MM-dd");
             var expired = new List<(string Id, string Expiration)>();
-            using (var select = _conn.CreateCommand())
+            using (var select = CreateCommand())
             {
                 select.CommandText = $@"
                     SELECT {keyColumn}, expiration_date FROM {table}
@@ -531,7 +531,7 @@ namespace HemoIQ.Data
             {
                 foreach (var (id, expiration) in expired)
                 {
-                    using var cmd = _conn.CreateCommand();
+                    using var cmd = CreateCommand();
                     cmd.CommandText = $"UPDATE {table} SET is_active = 0 WHERE {keyColumn} = $id AND is_active = 1";
                     cmd.Parameters.AddWithValue("$id", id);
                     cmd.ExecuteNonQuery();
@@ -601,7 +601,7 @@ namespace HemoIQ.Data
         private HashSet<string> GetColumnNames(string table)
         {
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $"PRAGMA table_info({table})";
             using var r = cmd.ExecuteReader();
             while (r.Read()) set.Add(r.GetString(1));

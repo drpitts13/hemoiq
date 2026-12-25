@@ -13,6 +13,7 @@ namespace HemoIQ.Views.Dialogs
         private readonly DatabaseService _db;
         private readonly VendorCatalogService _catalog;
         private readonly VendorPanelImportService _importer;
+        private readonly DialogBusy _busy;
 
         public int? ImportedPanelId { get; private set; }
         public string? ImportedPanelName { get; private set; }
@@ -23,6 +24,7 @@ namespace HemoIQ.Views.Dialogs
             _db = db;
             _catalog = new VendorCatalogService();
             _importer = new VendorPanelImportService(db);
+            _busy = new DialogBusy(this);
             VendorBox.ItemsSource = _catalog.Sources.Select(s => s.DisplayName).ToList();
             VendorBox.SelectedIndex = 0;
             Closed += (_, _) => _catalog.Dispose();
@@ -93,7 +95,7 @@ namespace HemoIQ.Views.Dialogs
             try
             {
                 var parsed = await _catalog.DownloadAndParseAsync(lot).ConfigureAwait(true);
-                PersistParsed(parsed);
+                await PersistParsedAsync(parsed);
             }
             catch (Exception ex)
             {
@@ -105,10 +107,11 @@ namespace HemoIQ.Views.Dialogs
             }
         }
 
-        private void ImportFileClick(object sender, RoutedEventArgs e)
+        // async void: a WPF event handler. Parsing (a PDF can take seconds) and saving run in the background.
+        private async void ImportFileClick(object sender, RoutedEventArgs e)
         {
             var source = SelectedSource;
-            if (source == null) return;
+            if (source == null || _busy.IsBusy) return;
             var open = new OpenFileDialog
             {
                 Title = "Import vendor panel file",
@@ -117,9 +120,10 @@ namespace HemoIQ.Views.Dialogs
             if (open.ShowDialog() != true) return;
             try
             {
-                var parsed = _catalog.ImportFile(source.VendorId, open.FileName);
+                var (vendorId, file) = (source.VendorId, open.FileName);
+                var parsed = await _busy.RunAsync("reading the file...", () => _catalog.ImportFile(vendorId, file));
                 parsed.SourceUrl ??= open.FileName;
-                PersistParsed(parsed);
+                await PersistParsedAsync(parsed);
             }
             catch (Exception ex)
             {
@@ -127,7 +131,7 @@ namespace HemoIQ.Views.Dialogs
             }
         }
 
-        private void PersistParsed(VendorParseResult parsed)
+        private async Task PersistParsedAsync(VendorParseResult parsed)
         {
             if (!parsed.Success)
             {
@@ -148,7 +152,7 @@ namespace HemoIQ.Views.Dialogs
                 replace = true;
             }
 
-            var outcome = _importer.Import(parsed, replace);
+            var outcome = await _busy.RunAsync("saving the panel...", () => _importer.Import(parsed, replace));
             ImportedPanelId = outcome.PanelId;
             ImportedPanelName = parsed.Name;
             var reviewDlg = new ImportReviewDialog(outcome.Review) { Owner = this };
