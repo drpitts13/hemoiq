@@ -187,10 +187,11 @@ public class SchemaMigrationTests
                 Assert.Equal("2+", reaction.AHG);
                 Assert.Equal("adm", Assert.Single(db.GetUsers()).Login);
                 Assert.Equal("2020-01-02", db.GetSpecimen("OLD-1")!.CreatedDate);
-                // One audit entry per migration applied, starting with the baseline.
+                // One audit entry per migration applied, in order.
                 var audits = db.GetAuditEventsByAction("schema_migration");
-                Assert.Equal(DatabaseService.Migrations.Count, audits.Count);
-                Assert.Contains(audits, a => a.EntityId == "1");
+                Assert.Equal(
+                    DatabaseService.Migrations.Select(m => m.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)).OrderBy(n => n, StringComparer.Ordinal),
+                    audits.Select(a => a.EntityId!).OrderBy(n => n, StringComparer.Ordinal));
             }
             AssertSameSchema(FreshSchema(), DescribeSchema(path));
         }

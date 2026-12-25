@@ -18,6 +18,14 @@ namespace HemoIQ.ViewModels
         /// <summary>Multiple-antibody separation: "2 / 1", "Exempt (history)", or "-" when not evaluated.</summary>
         public string Separation { get; set; } = "-";
         public bool SeparationShort { get; set; }
+        /// <summary>Supporting likelihood ratio (model-based, beside the Fisher score); "-" when not computed.</summary>
+        public string LikelihoodRatio { get; set; } = "-";
+        /// <summary>Posterior probability under the likelihood model and population prior; "-" when not computed.</summary>
+        public string Posterior { get; set; } = "-";
+        /// <summary>The full likelihood sentence (counts, error model, prior), shown as a tooltip.</summary>
+        public string LikelihoodDetail { get; set; } = string.Empty;
+        /// <summary>Explicit identification-rule status: met as 3 + 3, met by the lab rule, or what is missing.</summary>
+        public string RuleStatus { get; set; } = "-";
     }
 
     public class RuleoutRow
@@ -121,6 +129,16 @@ namespace HemoIQ.ViewModels
         public string Antibody { get; set; } = string.Empty;
         public string TreatmentLabel { get; set; } = string.Empty;
         public string Reason { get; set; } = string.Empty;
+    }
+
+    public class CrossPanelPairRow
+    {
+        public string Comparison { get; set; } = string.Empty;
+        public string UntreatedCell { get; set; } = string.Empty;
+        public string TreatedCell { get; set; } = string.Empty;
+        public string MatchQuality { get; set; } = string.Empty;
+        public string Disagreeing { get; set; } = string.Empty;
+        public string Change { get; set; } = string.Empty;
     }
 
     public class TreatmentInferenceRow

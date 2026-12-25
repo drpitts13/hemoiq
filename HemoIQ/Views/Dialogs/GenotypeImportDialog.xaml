@@ -1,0 +1,53 @@
+<Window x:Class="HemoIQ.Views.Dialogs.GenotypeImportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:help="clr-namespace:HemoIQ.Help"
+        help:Help.Topic="genotype-import"
+        Title="Import molecular genotype report" Width="820" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <StackPanel Margin="16,12">
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="Reads a CSV or TSV genotyping report (sample id, gene or system, allele 1 and allele 2 or genotype, predicted phenotype). Review the preview, confirm the patient, then import. Predicted phenotypes are evidence, not a serologic type."/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="32"/>
+            </Grid.RowDefinitions>
+            <Label Content="Report file:" VerticalAlignment="Center"/>
+            <TextBox x:Name="FileBox" Grid.Column="1" IsReadOnly="True" VerticalAlignment="Center"/>
+            <Button Grid.Column="2" Content="Browse..." Width="84" Margin="8,0,0,0" Click="BrowseClick"/>
+            <Label Content="Patient MRN:" Grid.Row="1" VerticalAlignment="Center"/>
+            <TextBox x:Name="MrnBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" LostFocus="RefreshPreview"/>
+            <Label Content="Sample:" Grid.Row="2" VerticalAlignment="Center"/>
+            <ComboBox x:Name="SampleBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="RefreshPreview"/>
+        </Grid>
+        <DataGrid x:Name="PreviewGrid" Height="240" Margin="0,8,0,0" IsReadOnly="True" AutoGenerateColumns="False"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Gene" Binding="{Binding Gene}" Width="60"/>
+                <DataGridTextColumn Header="Alleles" Binding="{Binding Alleles}" Width="170"/>
+                <DataGridTextColumn Header="Predicted (catalog)" Binding="{Binding Predicted}" Width="150"/>
+                <DataGridTextColumn Header="Report" Binding="{Binding Reported}" Width="100"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100"/>
+                <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <CheckBox x:Name="ConfirmMatchCheck" Margin="0,8,0,0" Checked="ConfirmChanged" Unchecked="ConfirmChanged"
+                  Content="I confirm that this sample belongs to this patient."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Help" Width="84" Margin="0,0,8,0"
+                    Command="{x:Static help:HelpCommands.ShowContext}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
+                    ToolTip="Open help for this section (F1)"/>
+            <Button x:Name="ImportButton" Content="Import" Width="84" Margin="0,0,8,0" IsEnabled="False" Click="ImportClick"/>
+            <Button Content="Cancel" Width="84" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

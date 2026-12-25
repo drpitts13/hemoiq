@@ -74,6 +74,18 @@ namespace HemoIQ.Models
         public AcsEvaluation Acs { get; set; } = new();
 
         /// <summary>
+        /// Supporting likelihood-ratio and posterior evidence for each suspected antibody, keyed by
+        /// antibody. Shown beside the Fisher score; it changes no verdict. Not a diagnosis.
+        /// </summary>
+        public Dictionary<string, CandidateLikelihood> Likelihoods { get; set; } = new();
+
+        /// <summary>
+        /// Treated runs compared with an untreated run on a different panel, cells matched by
+        /// antigen profile. Evidence for review, not a diagnosis.
+        /// </summary>
+        public List<CrossPanelTreatmentComparison> CrossPanelTreatmentComparisons { get; set; } = new();
+
+        /// <summary>
         /// The pipeline stages that produced this result, in order, with elapsed time and a short
         /// summary for each. Diagnostic only: not serialized and not part of the stored snapshot.
         /// </summary>
@@ -411,6 +423,10 @@ namespace HemoIQ.Models
         public string AbsorptionNote { get; set; } = string.Empty;
         public string AdditionalTesting { get; set; } = string.Empty;
         public string IdentificationNote { get; set; } = string.Empty;
+        /// <summary>The identification-rule status in words (met as 3 + 3, by the lab rule, or what is missing).</summary>
+        public string RuleStatusNote { get; set; } = string.Empty;
+        /// <summary>Supporting likelihood-ratio sentence for a suspected antibody; empty otherwise.</summary>
+        public string LikelihoodNote { get; set; } = string.Empty;
         /// <summary>Why the second pass over unexplained cells added this antibody; empty otherwise.</summary>
         public string ResidualNote { get; set; } = string.Empty;
     }

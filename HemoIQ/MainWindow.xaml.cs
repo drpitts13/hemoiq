@@ -47,6 +47,10 @@ namespace HemoIQ
             vm.ExportConfigurationCommand = new RelayCommand(ExportConfiguration);
             vm.ImportConfigurationCommand = new RelayCommand(ImportConfiguration);
             vm.ShowConsistencyReportCommand = new AsyncRelayCommand(ShowConsistencyReportAsync);
+            vm.ImportGenotypeReportCommand = new RelayCommand(() =>
+                new Views.Dialogs.GenotypeImportDialog(ViewModel.Database, ViewModel.SpecimensVM.SelectedSpecimen?.Mrn) { Owner = this }.ShowDialog());
+            vm.ShowAntigenNegativeCalculatorCommand = new RelayCommand(
+                () => new Views.Dialogs.AntigenNegativeCalculatorDialog { Owner = this }.ShowDialog());
             vm.GoToCommand = new RelayCommand(() => { GoToBox.Focus(); GoToBox.SelectAll(); });
             vm.VerifyAuditLogCommand = new AsyncRelayCommand(VerifyAuditLogAsync);
             vm.BackUpNowCommand = new AsyncRelayCommand(BackUpNowAsync);

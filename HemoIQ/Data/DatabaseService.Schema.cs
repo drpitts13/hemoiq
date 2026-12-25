@@ -65,6 +65,21 @@ namespace HemoIQ.Data
                 db => db.MigrateCompetencyRecords()),
             new Migration(7, "Selected-cell inventory: selected_cells table for single cells and rare-cell vials",
                 db => db.CreateSelectedCellsTable()),
+            new Migration(8, "Add patient_genotype: structured molecular genotype per patient and gene, from imported genotyping reports",
+                db => db.ExecNonQuery(@"
+                    CREATE TABLE IF NOT EXISTS patient_genotype (
+                        mrn TEXT NOT NULL CHECK (length(mrn) BETWEEN 1 AND 64),
+                        gene TEXT NOT NULL CHECK (length(gene) BETWEEN 1 AND 8),
+                        allele1 TEXT NOT NULL CHECK (length(allele1) BETWEEN 1 AND 40),
+                        allele2 TEXT NOT NULL DEFAULT '' CHECK (length(allele2) <= 40),
+                        predicted TEXT NOT NULL DEFAULT '',
+                        reported_phenotype TEXT NOT NULL DEFAULT '',
+                        sample_id TEXT NOT NULL DEFAULT '',
+                        source_file TEXT NOT NULL DEFAULT '',
+                        imported_at TEXT NOT NULL,
+                        imported_by TEXT NOT NULL DEFAULT '',
+                        PRIMARY KEY (mrn, gene)
+                    )")),
         };
 
         /// <summary>

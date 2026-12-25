@@ -4,7 +4,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 24. When the run stores its result, replaces the specimen's rule-outs and suspected
+/// Stage 25. When the run stores its result, replaces the specimen's rule-outs and suspected
 /// antibodies and saves the analysis snapshot (software version, clinical settings, input
 /// fingerprint, rule trace, operator, adsorption audit, additional testing). A preview run
 /// stores nothing. The stage trace is not part of the snapshot.

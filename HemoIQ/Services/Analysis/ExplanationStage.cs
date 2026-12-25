@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 23. Builds the per-candidate explanations (Explain Analysis) and the suggestion list:
+/// Stage 24. Builds the per-candidate explanations (Explain Analysis) and the suggestion list:
 /// critical warnings first, then important findings, then informational notes, without duplicates.
 /// </summary>
 public sealed class ExplanationStage : IAnalysisStage

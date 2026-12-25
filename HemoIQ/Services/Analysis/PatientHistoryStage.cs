@@ -41,8 +41,10 @@ public sealed class PatientHistoryStage : IAnalysisStage
             specimen.TransfusionStatus, specimen.LastTransfusionDate, specimen.CreatedDate,
             settings.RecentTransfusionWindowDays, specimen.Phenotype, specimen.Notes, specimen.TransfusionProducts),
             db.GetPatient(specimen.Mrn), specimen.CollectedAt ?? specimen.CreatedDate), historyFinding);
+        // The specimen's genotype text, plus the patient's imported molecular genotype when there is one.
+        var genotype = GenotypeReportImport.CombinedGenotype(specimen.Genotype, db.GetPatientGenotype(specimen.Mrn));
         var typing = PatientTypingParser.Parse(
-            specimen.Phenotype, specimen.PreviousAntibodies, specimen.Notes, specimen.Genotype, transfusion);
+            specimen.Phenotype, specimen.PreviousAntibodies, specimen.Notes, genotype, transfusion);
         result.PatientPhenotypeUnreliable = typing.PhenotypeUnreliable;
         result.TransfusionContextNote = transfusion.Explanation;
         result.PatientTypingConsiderations = PatientTypingParser.Evaluate(typing);

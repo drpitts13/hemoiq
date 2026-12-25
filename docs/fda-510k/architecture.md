@@ -105,7 +105,7 @@ matches `AnalysisPipeline.Stages`.
 | 9 | `AntibodyCombinations` | Pairs of suspected antibodies that together explain the reactive cells. |
 | 10 | `PhaseProbabilities` | Fisher and pattern score per interpretable phase. |
 | 11 | `DosageEffects` | Homozygous versus heterozygous reaction strength. |
-| 12 | `TreatmentInferences` | Reactivity lost on enzyme- or DTT-treated cells, consistent with a suspected antibody. |
+| 12 | `TreatmentInferences` | Reactivity lost on enzyme- or DTT-treated cells, consistent with a suspected antibody. A treated run with no untreated run on its own panel is paired with an untreated run on another panel (lot or vendor), cells matched by antigen profile (`CrossPanelTreatmentPairing`). |
 | 13 | `LockCheck` | A storing run refuses a locked specimen (`RecordLockedException`). |
 | 14 | `Coverage` | Clinically significant antigens not typed, and specificities the panels cannot type. |
 | 15 | `AcsEvaluation` | All clinically significant antibodies ruled out, with exceptions. |
@@ -115,9 +115,12 @@ matches `AnalysisPipeline.Stages`.
 | 19 | `ReactionPatterns` | Panreactive, autoantibody, HTLA and similar patterns; HTLA titration and neutralization notes. |
 | 20 | `MultipleAntibodySeparation` | Separation criterion for antibodies that meet the identification rule. |
 | 21 | `SelectedCells` | Inventory cells that would resolve remaining candidates or fill a separation shortfall. |
-| 22 | `TreatmentComparisons` | Enzyme, DTT and adsorption comparisons; the sorted score-exclusion notes. |
-| 23 | `Explanations` | Candidate explanations and the ordered suggestion list. |
-| 24 | `Persist` | Storing run only: rule-outs, suspected antibodies and the analysis snapshot. |
+| 22 | `TreatmentComparisons` | Enzyme, DTT and adsorption comparisons (including cross-panel pairs matched by antigen profile, with per-antigen effect and match quality); the sorted score-exclusion notes. |
+| 23 | `LikelihoodScoring` | Supporting evidence only: likelihood ratio and posterior per suspected antibody (error model in Preferences, priors in the embedded `antibody-priors.json`) and the explicit identification-rule status. Changes no verdict. |
+| 24 | `Explanations` | Candidate explanations and the ordered suggestion list. |
+| 25 | `Persist` | Storing run only: rule-outs, suspected antibodies and the analysis snapshot. |
+
+The rule sandbox (`RuleSandbox`, Rules › Sandbox…) runs these stages without `Persist`, in a preview context, once with the stored rules and once with proposed rules substituted after `InputAssembly`; its only write is one `rule_sandbox_run` audit entry. Reference data used by stages 13 and 23 and by the genotype import and unit calculator are embedded JSON tables (`HemoIQ/Resources/Data`: ISBT allele catalog, antibody priors, antigen frequencies), each naming its source and version, validated at startup (`EmbeddedDataValidation`).
 
 ## Data stores
 

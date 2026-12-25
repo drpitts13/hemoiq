@@ -44,17 +44,17 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 20 | Likelihood-ratio / Bayesian candidate scoring shown beside Fisher, with explicit 3 + 3 status per candidate | Clearer strength of evidence | L |
-| 21 | Cross-panel enzyme and DTT pairing (currently out of scope) | Real labs treat cells from a second panel | L |
-| 22 | Move the ISBT allele catalog to a data file and expand it (more RHD/RHCE/FY/JK/KEL variants) | Gap matrix repeats "more ISBT alleles later" | M |
-| 23 | Import molecular genotype reports (CSV) into structured patient genotype | Removes free-text typing for genotyped patients | M |
+| 20 | Likelihood-ratio / Bayesian candidate scoring shown beside Fisher, with explicit 3 + 3 status per candidate | Clearer strength of evidence | L · **Done** |
+| 21 | Cross-panel enzyme and DTT pairing (currently out of scope) | Real labs treat cells from a second panel | L · **Done** |
+| 22 | Move the ISBT allele catalog to a data file and expand it (more RHD/RHCE/FY/JK/KEL variants) | Gap matrix repeats "more ISBT alleles later" | M · **Partial** (catalog is an embedded, versioned, validated data file with RHD/RHCE/KEL/FY/JK/MNS/DI/DO/CO/LU alleles; the older pattern rules and variant-risk notes still run first in code, and the catalog only adds antigens they do not predict, so existing predictions are unchanged) |
+| 23 | Import molecular genotype reports (CSV) into structured patient genotype | Removes free-text typing for genotyped patients | M · **Done** |
 | 24 | Antibody titer trending across a patient's specimens, with critical-titer alerts | Prenatal anti-D/anti-K monitoring | M · **Done** |
 | 25 | Prenatal / HDFN workflow: gestational age, partner phenotype, critical titer thresholds | A common blood-bank workflow | L · **Done** |
-| 26 | Antigen-negative unit calculator: expected compatible-donor frequency for the identified antibodies | Tells the transfusion service how many units to screen | M |
+| 26 | Antigen-negative unit calculator: expected compatible-donor frequency for the identified antibodies | Tells the transfusion service how many units to screen | M · **Done** |
 | 27 | Visual exclusion matrix (candidates x cells heat map) on the Analysis tab | Faster review | M · **Done** |
 | 28 | Selected-cell inventory across all active panels plus rare-cell vial tracking (count, expiry) | Recommendations use what is actually on the shelf | M · **Done** |
 | 29 | Configurable reaction grade scale and custom method names (gap item) | Labs with different grading conventions | M · **Done** |
-| 30 | Rule sandbox: run a proposed rule set against historical cases and show which results would change before activating | Safe rule governance | M |
+| 30 | Rule sandbox: run a proposed rule set against historical cases and show which results would change before activating | Safe rule governance | M · **Done** |
 
 ## E. Workflow and UI
 

@@ -1,0 +1,7 @@
+Sample ID	Gene	Allele 1	Allele 2	Predicted Phenotype
+MRN-GT1	FY	FY*01	FY*02N.01	Fy(a+b-)
+MRN-GT1	JK	JK*01	JK*02	Jk(a+b+)
+MRN-GT1	KEL	KEL*02	KEL*02	K- k+
+MRN-GT1	RHCE	RHCE*02	RHCE*01	C+ c+ E- e+
+MRN-GT1	DO	DO*01	DO*99.99	
+OTHER-7	FY	FY*02	FY*02	Fy(a-b+)

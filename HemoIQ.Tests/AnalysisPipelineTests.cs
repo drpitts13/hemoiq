@@ -197,7 +197,7 @@ public class AnalysisPipelineTests
         "IdentificationRule", "PatternMatching", "SuspectedEvidence", "AntibodyCombinations",
         "PhaseProbabilities", "DosageEffects", "TreatmentInferences", "LockCheck", "Coverage",
         "AcsEvaluation", "ResultAssembly", "PatientHistory", "SpecialReactionNotes", "ReactionPatterns",
-        "MultipleAntibodySeparation", "SelectedCells", "TreatmentComparisons", "Explanations", "Persist",
+        "MultipleAntibodySeparation", "SelectedCells", "TreatmentComparisons", "LikelihoodScoring", "Explanations", "Persist",
     };
 
     [Fact]

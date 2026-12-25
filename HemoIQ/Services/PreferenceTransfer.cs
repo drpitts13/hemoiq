@@ -153,6 +153,9 @@ namespace HemoIQ.Services
             }),
             Text("methodNames", 600, s => s.MethodNames, (s, v) => s.MethodNames = v,
                 v => Services.MethodNames.TryCreate(v, out _, out var p) ? null : string.Join(" ", p)),
+            Int("likelihoodFalsePositivePercent", 1, 20, s => s.LikelihoodFalsePositivePercent, (s, v) => s.LikelihoodFalsePositivePercent = v),
+            Int("likelihoodFalseNegativePercent", 1, 30, s => s.LikelihoodFalseNegativePercent, (s, v) => s.LikelihoodFalseNegativePercent = v),
+            Int("likelihoodHeterozygousFalseNegativePercent", 1, 50, s => s.LikelihoodHeterozygousFalseNegativePercent, (s, v) => s.LikelihoodHeterozygousFalseNegativePercent = v),
         };
 
         /// <summary>

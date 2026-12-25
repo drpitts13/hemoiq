@@ -47,6 +47,8 @@ namespace HemoIQ.ViewModels
         public ICommand? ExportConfigurationCommand { get; set; }
         public ICommand? ImportConfigurationCommand { get; set; }
         public ICommand? ShowConsistencyReportCommand { get; set; }
+        public ICommand? ShowAntigenNegativeCalculatorCommand { get; set; }
+        public ICommand? ImportGenotypeReportCommand { get; set; }
         public ICommand? GoToCommand { get; set; }
         public ICommand? VerifyAuditLogCommand { get; set; }
         public ICommand? BackUpNowCommand { get; set; }

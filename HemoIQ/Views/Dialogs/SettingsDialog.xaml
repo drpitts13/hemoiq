@@ -72,6 +72,7 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -301,6 +302,17 @@
             <Label Content="Method names:" Grid.Row="43" VerticalAlignment="Center"
                    ToolTip="Your lab's names for built-in phases and treatments, as name = built-in separated by semicolons, e.g. LISS-IAT = AHG; Ficin panel = Ficin. Built-ins: IS, C37, AHG, CC, RT, PEG, Gel, Solid, Ficin, Papain, DTT, Prewarmed, AlloAdsorptionR1R1, AlloAdsorptionR2R2, AlloAdsorptionRr, AutoAdsorption. Shown as column headers and run choices; grades and runs are still stored, and analyzed, as the built-in."/>
             <TextBox x:Name="MethodNamesBox" Grid.Row="43" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <Label Content="Likelihood errors (%):" Grid.Row="44" VerticalAlignment="Center"
+                   ToolTip="Error model of the supporting likelihood ratio on the Analysis tab: false-positive (Ag− cell reacts, 1–20), false-negative (Ag+ cell does not react, 1–30) and heterozygous false-negative (1–50). Changes no verdict."/>
+            <StackPanel Grid.Row="44" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="FP" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBox x:Name="LikelihoodFpBox" Width="40" Margin="0,2"/>
+                <TextBlock Text="FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox x:Name="LikelihoodFnBox" Width="40" Margin="0,2"/>
+                <TextBlock Text="Het FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox x:Name="LikelihoodHetFnBox" Width="40" Margin="0,2"/>
+            </StackPanel>
         </Grid>
         </ScrollViewer>
     </DockPanel>

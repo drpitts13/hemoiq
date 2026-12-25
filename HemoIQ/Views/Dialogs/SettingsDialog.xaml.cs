@@ -44,6 +44,9 @@ namespace HemoIQ.Views.Dialogs
             DatingLookbackBox.Text = s.DatingTransfusionLookbackDays.ToString();
             RhigWindowBox.Text = s.RhigPassiveWindowDays.ToString();
             SessionLockBox.Text = s.SessionLockMinutes.ToString();
+            LikelihoodFpBox.Text = s.LikelihoodFalsePositivePercent.ToString();
+            LikelihoodFnBox.Text = s.LikelihoodFalseNegativePercent.ToString();
+            LikelihoodHetFnBox.Text = s.LikelihoodHeterozygousFalseNegativePercent.ToString();
             SessionLockWindowsCheck.IsChecked = s.SessionLockLocksWindows;
             CriticalTitersBox.Text = s.CriticalTiters;
             FollowUpBelowBox.Text = s.PrenatalFollowUpBelowCritical;
@@ -417,6 +420,16 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.MethodNames = MethodNames.Format(methodNames.ByKey);
             var entryAfter = EntrySettingsJson(AppSettings.Current);
 
+            if (!int.TryParse(LikelihoodFpBox.Text.Trim(), out var lrFp) || lrFp < 1 || lrFp > 20 ||
+                !int.TryParse(LikelihoodFnBox.Text.Trim(), out var lrFn) || lrFn < 1 || lrFn > 30 ||
+                !int.TryParse(LikelihoodHetFnBox.Text.Trim(), out var lrHet) || lrHet < 1 || lrHet > 50)
+            {
+                MessageBox.Show("Likelihood errors must be whole percentages: false-positive 1–20, false-negative 1–30, heterozygous false-negative 1–50.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                LikelihoodFpBox.Focus();
+                return;
+            }
+
             var before = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             var templateBefore = ReportTemplate.SnapshotJson(AppSettings.Current);
             var titerBefore = JsonSerializer.Serialize(new { AppSettings.Current.CriticalTiters,
@@ -484,6 +497,25 @@ namespace HemoIQ.Views.Dialogs
             // Where results are sent, and where the software looks for updates, are audited.
             if (_db != null && interfaceBefore != interfaceAfter)
                 _db.AppendAudit("update_interface_settings", "settings", "lab", null, interfaceBefore, interfaceAfter);
+            var lrBefore = JsonSerializer.Serialize(new
+            {
+                AppSettings.Current.LikelihoodFalsePositivePercent,
+                AppSettings.Current.LikelihoodFalseNegativePercent,
+                AppSettings.Current.LikelihoodHeterozygousFalseNegativePercent,
+            });
+            AppSettings.Current.LikelihoodFalsePositivePercent = lrFp;
+            AppSettings.Current.LikelihoodFalseNegativePercent = lrFn;
+            AppSettings.Current.LikelihoodHeterozygousFalseNegativePercent = lrHet;
+            var lrAfter = JsonSerializer.Serialize(new
+            {
+                LikelihoodFalsePositivePercent = lrFp,
+                LikelihoodFalseNegativePercent = lrFn,
+                LikelihoodHeterozygousFalseNegativePercent = lrHet,
+            });
+            SettingsService.Save();
+            // Supporting evidence only (verdicts unchanged), but the model behind a shown number is audited.
+            if (_db != null && lrBefore != lrAfter)
+                _db.AppendAudit("update_likelihood_model", "settings", "lab", null, lrBefore, lrAfter);
             // A security safeguard: changing it is audited even though it does not affect analysis.
             if (_db != null && lockChanged)
                 _db.AppendAudit("update_session_lock", "settings", "lab", null, lockBefore,

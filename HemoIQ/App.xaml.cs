@@ -29,6 +29,8 @@ namespace HemoIQ
                 args.Handled = true;
             };
             AppLog.Info("Application starting");
+            foreach (var problem in EmbeddedDataValidation.Problems())
+                AppLog.Error(problem);
             EventManager.RegisterClassHandler(
                 typeof(Window),
                 Keyboard.PreviewKeyDownEvent,

@@ -35,6 +35,7 @@ public static class AnalysisPipeline
         new SeparationStage(),
         new SelectedCellStage(),
         new TreatmentComparisonStage(),
+        new LikelihoodScoringStage(),
         new ExplanationStage(),
         new PersistStage(),
     };

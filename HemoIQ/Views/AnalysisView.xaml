@@ -175,6 +175,22 @@
                                     </Style>
                                 </DataGridTextColumn.CellStyle>
                             </DataGridTextColumn>
+                            <!-- Supporting evidence (likelihood model, item 20): changes no verdict. -->
+                            <DataGridTextColumn Header="LR (supporting)" Binding="{Binding LikelihoodRatio}" Width="105">
+                                <DataGridTextColumn.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="ToolTip" Value="{Binding LikelihoodDetail}"/>
+                                    </Style>
+                                </DataGridTextColumn.CellStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Posterior (model)" Binding="{Binding Posterior}" Width="110">
+                                <DataGridTextColumn.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="ToolTip" Value="{Binding LikelihoodDetail}"/>
+                                    </Style>
+                                </DataGridTextColumn.CellStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Rule status" Binding="{Binding RuleStatus}" Width="260"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
@@ -240,6 +256,10 @@
                             </Grid.RowDefinitions>
                             <TextBlock Grid.ColumnSpan="9" Text="{Binding FinalId.FinalCallStatus}"
                                        FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <!-- Antigen-negative unit estimate for the Final ID (item 26). -->
+                            <Button Grid.Column="6" Grid.ColumnSpan="3" HorizontalAlignment="Right" Margin="0,0,0,6"
+                                    Content="Antigen-negative units..." Click="AntigenNegativeUnits_Click"
+                                    ToolTip="Estimate how many donor units to screen for units negative for the Final ID antigens (population frequencies; planning estimate only)"/>
                             <Label Grid.Row="1" Content="Final ID:" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FinalId.FinalAntibodiesText, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"
@@ -393,6 +413,23 @@
                                    FontStyle="Italic" Foreground="#555" Margin="0,0,0,6" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding TreatmentComparisonText}"
                                    TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <!-- Cross-panel treatment pairing (item 21): own section. -->
+                        <TextBlock Text="Cross-panel treatment comparison" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
+                        <TextBlock Text="When the treated run has no untreated run on its own panel, cells of an untreated run on another panel (another lot or vendor) are matched by antigen profile. Match quality is the number of antigens typed on both cells that agree; matched cells are different donors. Evidence, not a diagnosis."
+                                   FontStyle="Italic" Foreground="#555" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding CrossPanelText}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <DataGrid ItemsSource="{Binding CrossPanelPairRows}" IsReadOnly="True"
+                                  AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column" MaxHeight="180" Margin="0,0,0,14">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Comparison" Binding="{Binding Comparison}" Width="150"/>
+                                <DataGridTextColumn Header="Untreated cell" Binding="{Binding UntreatedCell}" Width="140"/>
+                                <DataGridTextColumn Header="Treated cell" Binding="{Binding TreatedCell}" Width="140"/>
+                                <DataGridTextColumn Header="Match" Binding="{Binding MatchQuality}" Width="140"/>
+                                <DataGridTextColumn Header="Differ on" Binding="{Binding Disagreeing}" Width="90"/>
+                                <DataGridTextColumn Header="Change" Binding="{Binding Change}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
                         <TextBlock Text="Gated Rule-outs" FontWeight="Bold" FontSize="14"
                                    Margin="0,0,0,4"/>
                         <TextBlock Text="These rule-outs were suppressed because the antigen is destroyed by the cell treatment used."

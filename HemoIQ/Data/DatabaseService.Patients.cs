@@ -137,5 +137,103 @@ namespace HemoIQ.Data
                 before == null ? null : JsonSerializer.Serialize(Snap(before)),
                 JsonSerializer.Serialize(Snap(after)));
         }
+        /// <summary>The patient's structured molecular genotype, one entry per gene, in gene order.</summary>
+        public List<PatientGenotypeEntry> GetPatientGenotype(string? mrn)
+        {
+            var list = new List<PatientGenotypeEntry>();
+            var key = Services.PatientHistory.NormalizeMrn(mrn);
+            if (key == null) return list;
+            using var cmd = CreateCommand();
+            cmd.CommandText = "SELECT * FROM patient_genotype WHERE mrn = $mrn ORDER BY gene";
+            cmd.Parameters.AddWithValue("$mrn", key);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                list.Add(new PatientGenotypeEntry
+                {
+                    Mrn = r.GetString(r.GetOrdinal("mrn")),
+                    Gene = r.GetString(r.GetOrdinal("gene")),
+                    Allele1 = r.GetString(r.GetOrdinal("allele1")),
+                    Allele2 = SafeGetString(r, "allele2") ?? "",
+                    Predicted = SafeGetString(r, "predicted") ?? "",
+                    ReportedPhenotype = SafeGetString(r, "reported_phenotype") ?? "",
+                    SampleId = SafeGetString(r, "sample_id") ?? "",
+                    SourceFile = SafeGetString(r, "source_file") ?? "",
+                    ImportedAt = SafeGetString(r, "imported_at") ?? "",
+                    ImportedBy = SafeGetString(r, "imported_by") ?? "",
+                });
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// Stores the genes of one confirmed molecular genotyping report for a patient in one transaction,
+        /// replacing earlier entries for the same genes (genes not in the report are kept). The patient must
+        /// already have a record or a specimen with this MRN. Every gene must be in the ISBT allele catalog.
+        /// Requires RecordResults; one audit entry with the before and after genes.
+        /// </summary>
+        public void SavePatientGenotype(string mrn, string sampleId, string sourceFile, IReadOnlyList<PatientGenotypeEntry> entries)
+        {
+            EnsureCanRecord();
+            var key = Services.PatientHistory.NormalizeMrn(mrn)
+                      ?? throw new ArgumentException("MRN is required to store a genotype.");
+            if (entries.Count == 0) throw new ArgumentException("The report has no genes to store.");
+            if (GetPatient(key) == null && !GetSpecimensByMrn(key).Any())
+                throw new ArgumentException($"No patient or specimen has MRN {key}. Create the patient record first.");
+            var catalog = Services.IsbtAlleleCatalog.Default;
+            var genes = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var e in entries)
+            {
+                if (catalog.Gene(e.Gene) == null)
+                    throw new ArgumentException($"Gene {e.Gene} is not in the ISBT allele catalog.");
+                if (!genes.Add(e.Gene.Trim().ToUpperInvariant()))
+                    throw new ArgumentException($"Gene {e.Gene} is listed twice in the report.");
+                if (string.IsNullOrWhiteSpace(e.Allele1) || e.Allele1.Trim().Length > 40 || (e.Allele2 ?? "").Trim().Length > 40)
+                    throw new ArgumentException($"Gene {e.Gene}: each allele must be 1 to 40 characters.");
+            }
+            var before = GetPatientGenotype(key).Where(g => genes.Contains(g.Gene)).ToList();
+            var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            var by = Session.CurrentLogin;
+            static object Snap(IEnumerable<PatientGenotypeEntry> list) =>
+                list.Select(g => new { gene = g.Gene, allele1 = g.Allele1, allele2 = g.Allele2, predicted = g.Predicted }).ToList();
+            var after = entries.Select(e => new PatientGenotypeEntry
+            {
+                Mrn = key,
+                Gene = e.Gene.Trim().ToUpperInvariant(),
+                Allele1 = e.Allele1.Trim(),
+                Allele2 = (e.Allele2 ?? "").Trim(),
+                Predicted = e.Predicted ?? "",
+                ReportedPhenotype = e.ReportedPhenotype ?? "",
+            }).OrderBy(e => e.Gene, StringComparer.Ordinal).ToList();
+            RunInTransaction(() =>
+            {
+                foreach (var e in after)
+                {
+                    using var cmd = CreateCommand();
+                    cmd.CommandText = @"
+                        INSERT INTO patient_genotype (mrn, gene, allele1, allele2, predicted, reported_phenotype,
+                                                      sample_id, source_file, imported_at, imported_by)
+                        VALUES ($mrn, $gene, $a1, $a2, $pred, $rep, $sample, $file, $at, $by)
+                        ON CONFLICT(mrn, gene) DO UPDATE SET allele1 = $a1, allele2 = $a2, predicted = $pred,
+                            reported_phenotype = $rep, sample_id = $sample, source_file = $file,
+                            imported_at = $at, imported_by = $by";
+                    cmd.Parameters.AddWithValue("$mrn", key);
+                    cmd.Parameters.AddWithValue("$gene", e.Gene);
+                    cmd.Parameters.AddWithValue("$a1", e.Allele1);
+                    cmd.Parameters.AddWithValue("$a2", e.Allele2);
+                    cmd.Parameters.AddWithValue("$pred", e.Predicted);
+                    cmd.Parameters.AddWithValue("$rep", e.ReportedPhenotype);
+                    cmd.Parameters.AddWithValue("$sample", sampleId.Trim());
+                    cmd.Parameters.AddWithValue("$file", Path.GetFileName(sourceFile));
+                    cmd.Parameters.AddWithValue("$at", now);
+                    cmd.Parameters.AddWithValue("$by", by);
+                    cmd.ExecuteNonQuery();
+                }
+                AppendAudit("import_genotype", "patient", key,
+                    $"Molecular genotyping report {Path.GetFileName(sourceFile)}, sample {sampleId.Trim()}",
+                    before.Count == 0 ? null : JsonSerializer.Serialize(Snap(before)),
+                    JsonSerializer.Serialize(Snap(after)));
+            });
+        }
     }
 }
