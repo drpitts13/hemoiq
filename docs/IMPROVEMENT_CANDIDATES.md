@@ -16,7 +16,7 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | 4 | Dependency injection for services and view models; remove mutable statics such as `AccessControl.CurrentLogin` | Cleaner tests and no hidden global state | M |
 | 5 | Move database and analysis work off the UI thread (there is no `async` or `Task.Run` today), with busy indicators | Keeps the UI responsive on large databases | M |
 | 6 | Remove the unused MathNet.Numerics package (UA-01) and the Finder-style `* 2.cs` duplicates (UA-02) | Smaller SOUP list; less confusion | S · **Done** |
-| 7 | Break up `ReactionsViewModel` (1,427 lines) and `AnalysisViewModel` (1,254 lines) | Maintainability | M |
+| 7 | Break up `ReactionsViewModel` (1,427 lines) and `AnalysisViewModel` (1,254 lines) | Maintainability | M · **Done** |
 | 8 | Roslyn analyzers, `.editorconfig`, and nullable warnings treated as errors | Catches defects at build time | S · **Done** |
 
 ## B. Build, test and release
