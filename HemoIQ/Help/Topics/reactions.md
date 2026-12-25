@@ -17,11 +17,15 @@ The Reactions tab is where you record IS, 37°C, AHG, and CC grades for each cel
 - **Ctrl+V** on a phase cell (IS, 37°C, AHG, CC or an extra phase) pastes grades copied from a spreadsheet, starting at the selected cell.
   - One line fills one cell, going down.
   - A single column fills the selected phase. Several columns fill the selected phase and the phases to its right, in the order they appear on screen. For example, IS, 37°C and AHG copied together, with the IS cell selected.
-  - Values are read like keyed grades: 0, w or w+, 1–4 or 1+–4+, MF, H, NT. A blank value is NT, and a line with fewer columns is padded with NT.
+  - Values are read like keyed grades: 0, w or w+, 1–4 or 1+–4+, MF, H, NT, plus the lab's grade synonyms from Preferences (for example neg = 0). A grade the lab's scale leaves out is refused. A blank value is NT, and a line with fewer columns is padded with NT.
+  - A whole paste is one step for **Undo**.
   - Any other value cancels the whole paste and lists the line and column to fix, because an unrecognized grade would otherwise count as reactive.
   - The paste is also refused if it has more lines than there are cells below the selection, or more columns than phases to the right.
   - If any cell already has a different grade, HemoIQ lists the changes and asks before replacing them.
   - Pasted grades are unsaved until **Save**, and the unsaved-grade warnings apply to them.
+- **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z) step back and forward through unsaved grid edits: a typed grade, a whole paste, **Fill 0s**, or a clear. Undoing every edit returns the grid to the saved grades, so nothing is left unsaved. The history starts again on **Save**, **Load Reactions**, or when you change the specimen, panel or run. Undo works only on the grid, never on saved grades.
+- **Right-click** a cell for Undo, Redo, **Clear this cell's grades** (every phase on that row to NT) and **Clear all grades on the grid**. Both clears are unsaved, one undo step each, and change nothing stored until **Save**.
+- **Pop out antigram** opens the antigram and grades in a separate window you can move to a second monitor. It is read-only, follows the specimen, run and grades on the Reactions tab, remembers its size and position, and closes with HemoIQ.
 - **Save** writes grades without running analysis. Ctrl+S does the same.
 - **Save & Analyze** writes grades, runs analysis, and shows a green or red banner with the result.
 - **Unsaved grades** are protected in three places:
@@ -48,6 +52,8 @@ A blue banner names the cell or serum treatment when the run is not an ordinary 
 
 ## The grid
 
+Phase column headers use the lab's method names from Preferences (for example LISS-IAT for AHG); the grades are still stored under the built-in phase. The grade list on each cell is the lab's grade scale, in its order.
+
 Antigen columns come from the panel. A column that is NT on every cell is hidden. A typed minus stays. Red header text means that antibody is ruled out for this specimen. A strikethrough header means the antigen is destroyed by the cell treatment, so that column cannot support a rule-out on this run.
 
 Row colors: blue when no grades have been entered, green when the row contributed to a rule-out. Phase cells use yellow for w+ or 1+, orange for 2+, red for 3+, 4+, or hemolysis, and purple for mixed field. A pink CC cell is invalid when AHG is 0.
@@ -59,7 +65,9 @@ Mixed field on the autocontrol (AC) row is read against the specimen's transfusi
 Click a phase cell, then type:
 
 - **0–4** writes 0, 1+, 2+, 3+, or 4+.
-- **W** writes w+. **M** writes MF. **H** writes hemolysis. **N** writes NT.
+- **W** writes w+. **M** writes MF. **H** writes hemolysis. **N** or **Delete** writes NT.
+- A one-letter grade synonym from Preferences (for example P = 2+) also works as a key. A key for a grade the lab's scale leaves out does nothing.
+- **Ctrl+Z** undoes and **Ctrl+Y** redoes the last unsaved edit.
 - **Enter** moves to the next phase, then to the next cell.
 
 ## Limit the rows you see

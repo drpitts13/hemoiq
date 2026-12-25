@@ -83,6 +83,21 @@ namespace HemoIQ.Models
         /// </summary>
         public string ExtraPhases { get; set; } = "";
 
+        /// <summary>
+        /// Reaction grades offered on the Reactions grid, in order, comma-separated (blank = every built-in
+        /// grade). Each is a built-in grade; 0 and NT are always kept. See <see cref="Services.GradeScale"/>.
+        /// </summary>
+        public string ReactionGradeScale { get; set; } = "";
+        /// <summary>Extra words accepted when typing or pasting a grade, "word = grade; …" (e.g. "neg = 0; +/- = w+").</summary>
+        public string ReactionGradeSynonyms { get; set; } = "";
+        /// <summary>
+        /// The lab's names for built-in phases and treatments, "name = key; …" (e.g. "LISS-IAT = AHG").
+        /// Display only: grades and runs are stored under the built-in key. See <see cref="Services.MethodNames"/>.
+        /// </summary>
+        public string MethodNames { get; set; } = "";
+        /// <summary>Pop-out antigram window position and size on this workstation, "left,top,width,height" (blank = default).</summary>
+        public string AntigramWindowBounds { get; set; } = "";
+
         public string IdentificationRuleLabel =>
             $"{IdentificationCellCount} + {IdentificationCellCount}";
 
@@ -123,6 +138,10 @@ namespace HemoIQ.Models
                 DefaultSpecimenType = "serum";
             DefaultIdentifiedBy = NormalizeInitials(DefaultIdentifiedBy);
             ExtraPhases = ExtraPhaseParser.NormalizeList(ExtraPhases);
+            ReactionGradeScale = (ReactionGradeScale ?? "").Trim();
+            ReactionGradeSynonyms = (ReactionGradeSynonyms ?? "").Trim();
+            MethodNames = (MethodNames ?? "").Trim();
+            AntigramWindowBounds = (AntigramWindowBounds ?? "").Trim();
             // Keep the known antigens and drop unknown names from a hand-edited settings file.
             _ = AntigenConstants.TryParseAcsAdditions(AcsAdditionalAntigens, out var acsAdditions, out _);
             AcsAdditionalAntigens = acsAdditions;

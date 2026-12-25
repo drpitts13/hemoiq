@@ -263,6 +263,20 @@ namespace HemoIQ.Data
                     panelId: p.PanelId, lotNumber: p.LotNumber);
             }
 
+            // Selected-cell inventory: active vials with stock left that are expired or about to expire.
+            foreach (var v in GetSelectedCells(activeOnly: true).Where(v => v.VialCount > 0))
+            {
+                var before = items.Count;
+                AddExpirationWorklistItem(items, v.ExpirationDate, today, todayStr, horizon,
+                    isPanel: true, title: v.CellLabel, accession: null, panelId: null, lotNumber: v.LotNumber);
+                if (items.Count == before) continue;
+                var item = items[^1];
+                var expired = item.Kind == WorklistKind.ExpiredPanel;
+                item.KindLabel = expired ? "Expired selected cell" : "Expiring selected cell";
+                item.Detail = $"{v.VialCount} vial(s){(string.IsNullOrWhiteSpace(v.Location) ? "" : $" in {v.Location}")}; " +
+                              (expired ? $"expired {v.ExpirationDate}. Mark it expired in the selected-cell inventory." : $"expires {v.ExpirationDate}.");
+            }
+
             return items
                 .OrderBy(i => i.SortOrder)
                 .ThenBy(i => i.Title)

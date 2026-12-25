@@ -46,8 +46,15 @@ namespace HemoIQ.Views.Dialogs
             SessionLockBox.Text = s.SessionLockMinutes.ToString();
             SessionLockWindowsCheck.IsChecked = s.SessionLockLocksWindows;
             ExtraPhasesBox.Text = s.ExtraPhases;
+            GradeScaleBox.Text = s.ReactionGradeScale;
+            GradeSynonymsBox.Text = s.ReactionGradeSynonyms;
+            MethodNamesBox.Text = s.MethodNames;
             SyncSuggestedChecks();
         }
+
+        /// <summary>The reaction-entry settings (grade scale, synonyms, method names), as audited.</summary>
+        private static string EntrySettingsJson(LabSettings s) =>
+            JsonSerializer.Serialize(new { s.ReactionGradeScale, s.ReactionGradeSynonyms, s.MethodNames });
 
         private bool _syncingPhases;
 
@@ -106,6 +113,7 @@ namespace HemoIQ.Views.Dialogs
             try
             {
                 preview = PreferenceTransfer.Preview(System.IO.File.ReadAllText(dlg.FileName), AppSettings.Current);
+                PreferenceTransfer.CheckGradesInUse(preview, AppSettings.Current, _db.GetGradesInUse());
             }
             catch (Exception ex) when (ex is ArgumentException or System.IO.IOException)
             {
@@ -247,6 +255,29 @@ namespace HemoIQ.Views.Dialogs
                 return;
             }
 
+            var gradeScaleText = GradeScaleBox.Text.Trim();
+            var synonymsText = GradeSynonymsBox.Text.Trim();
+            if (!GradeScale.TryCreate(gradeScaleText, synonymsText, _db?.GetGradesInUse(), out var scale, out var scaleProblems))
+            {
+                MessageBox.Show("Grade scale and synonyms:\n\n" + string.Join("\n", scaleProblems),
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                GradeScaleBox.Focus();
+                return;
+            }
+            if (!MethodNames.TryCreate(MethodNamesBox.Text, out var methodNames, out var methodProblems))
+            {
+                MessageBox.Show("Method names:\n\n" + string.Join("\n", methodProblems),
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MethodNamesBox.Focus();
+                return;
+            }
+
+            var entryBefore = EntrySettingsJson(AppSettings.Current);
+            AppSettings.Current.ReactionGradeScale = string.IsNullOrWhiteSpace(gradeScaleText) ? "" : GradeScale.FormatGrades(scale.Grades);
+            AppSettings.Current.ReactionGradeSynonyms = GradeScale.FormatSynonyms(scale.Synonyms);
+            AppSettings.Current.MethodNames = MethodNames.Format(methodNames.ByKey);
+            var entryAfter = EntrySettingsJson(AppSettings.Current);
+
             var before = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             AppSettings.Current.LabName = LabNameBox.Text.Trim();
             AppSettings.Current.Department = DepartmentBox.Text.Trim();
@@ -285,6 +316,9 @@ namespace HemoIQ.Views.Dialogs
             var after = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             if (_db != null && before != after)
                 _db.AppendAudit("update_settings", "settings", "lab", null, before, after);
+            // Grades offered and their spellings change how results are entered: audited, though the analysis is unchanged.
+            if (_db != null && entryBefore != entryAfter)
+                _db.AppendAudit("update_reaction_entry", "settings", "lab", null, entryBefore, entryAfter);
             DialogResult = true;
         }
     }

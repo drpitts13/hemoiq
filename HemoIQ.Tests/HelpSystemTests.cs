@@ -27,7 +27,7 @@ public class HelpSystemTests
         var ids = HelpCatalog.All.Select(topic => topic.Id).ToHashSet(StringComparer.Ordinal);
 
         Assert.Equal(9, HelpCatalog.MainTabIds.Count);
-        Assert.Equal(10, HelpCatalog.AnalysisTabIds.Count);
+        Assert.Equal(11, HelpCatalog.AnalysisTabIds.Count);
         Assert.Equal(15, HelpCatalog.DialogIds.Count);
 
         foreach (var id in HelpCatalog.MainTabIds
@@ -41,7 +41,7 @@ public class HelpSystemTests
         Assert.Contains(HelpCatalog.ShortcutsId, ids);
 
         var analysis = HelpCatalog.Tree().Single(node => node.Id == "analysis");
-        Assert.Equal(10, analysis.Children.Count(child => child.Id.StartsWith("analysis-", StringComparison.Ordinal)));
+        Assert.Equal(11, analysis.Children.Count(child => child.Id.StartsWith("analysis-", StringComparison.Ordinal)));
         Assert.Contains(analysis.Children, child => child.Id == "reason-dialog");
 
         var readingOrder = HelpCatalog.InReadingOrder().Select(topic => topic.Id).ToList();

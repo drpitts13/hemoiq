@@ -102,7 +102,36 @@ namespace HemoIQ.Services
             Int("sessionLockMinutes", 0, InactivityLock.MaxMinutes, s => s.SessionLockMinutes, (s, v) => s.SessionLockMinutes = v),
             Bool("sessionLockLocksWindows", s => s.SessionLockLocksWindows, (s, v) => s.SessionLockLocksWindows = v),
             Text("extraPhases", 400, s => s.ExtraPhases, (s, v) => s.ExtraPhases = ExtraPhaseParser.NormalizeList(v)),
+            Text("reactionGradeScale", 200, s => s.ReactionGradeScale, (s, v) => s.ReactionGradeScale = v,
+                v => GradeScale.TryCreate(v, null, null, out _, out var p) ? null : string.Join(" ", p)),
+            new("reactionGradeSynonyms", s => s.ReactionGradeSynonyms, (node, s) =>
+            {
+                if (node is not JsonValue v || !v.TryGetValue<string>(out var t)) return "must be text";
+                t = t.Trim();
+                if (t.Length > 400) return "is longer than 400 characters";
+                // Synonyms are checked against the grade scale they will be used with.
+                if (!GradeScale.TryCreate(s.ReactionGradeScale, t, null, out _, out var p)) return string.Join(" ", p);
+                s.ReactionGradeSynonyms = t;
+                return null;
+            }),
+            Text("methodNames", 600, s => s.MethodNames, (s, v) => s.MethodNames = v,
+                v => Services.MethodNames.TryCreate(v, out _, out var p) ? null : string.Join(" ", p)),
         };
+
+        /// <summary>
+        /// Refuses a previewed grade-scale change that would drop a grade used in saved reactions
+        /// (<paramref name="gradesInUse"/>, from <see cref="DatabaseService.GetGradesInUse"/>).
+        /// </summary>
+        public static void CheckGradesInUse(PreferencePreview preview, LabSettings current, IEnumerable<string> gradesInUse)
+        {
+            var change = preview.Changes.FirstOrDefault(c => c.Name == "reactionGradeScale");
+            if (change == null) return;
+            var trial = Copy(current);
+            change.Set(trial);
+            if (GradeScale.TryCreate(trial.ReactionGradeScale, null, gradesInUse, out _, out var problems)) return;
+            preview.Changes.Remove(change);
+            preview.Refused.Add($"reactionGradeScale: {string.Join(" ", problems)}.");
+        }
 
         public static string Export(LabSettings settings, DateTime now)
         {

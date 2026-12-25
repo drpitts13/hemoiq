@@ -12,6 +12,7 @@ namespace HemoIQ.ViewModels
         private readonly IReadOnlyList<Rule> _rules;
         private readonly RunContext _ctx;
         private readonly Action? _onGradeChanged;
+        private readonly Action<ReactionRow, GradeEdit>? _onEdit;
 
         public string CellNumber { get; }
         public IReadOnlyDictionary<string, string> AntigenValues => _antigens;
@@ -26,28 +27,44 @@ namespace HemoIQ.ViewModels
         public string IS
         {
             get => _IS;
-            set { if (SetField(ref _IS, value)) NotifyRuleout(); }
+            set
+            {
+                var before = _IS;
+                if (SetField(ref _IS, value)) { ReportEdit("IS", before, value); NotifyRuleout(); }
+            }
         }
 
         private string _C37;
         public string C37
         {
             get => _C37;
-            set { if (SetField(ref _C37, value)) NotifyRuleout(); }
+            set
+            {
+                var before = _C37;
+                if (SetField(ref _C37, value)) { ReportEdit("C37", before, value); NotifyRuleout(); }
+            }
         }
 
         private string _AHG;
         public string AHG
         {
             get => _AHG;
-            set { if (SetField(ref _AHG, value)) NotifyRuleout(); }
+            set
+            {
+                var before = _AHG;
+                if (SetField(ref _AHG, value)) { ReportEdit("AHG", before, value); NotifyRuleout(); }
+            }
         }
 
         private string _CC;
         public string CC
         {
             get => _CC;
-            set { if (SetField(ref _CC, value)) NotifyRuleout(); }
+            set
+            {
+                var before = _CC;
+                if (SetField(ref _CC, value)) { ReportEdit("CC", before, value); NotifyRuleout(); }
+            }
         }
 
         /// <summary>
@@ -137,13 +154,14 @@ namespace HemoIQ.ViewModels
             ReactionGrade.IsNegative(AHG) && !ReactionGrade.IsPositive(CC);
 
         public ReactionRow(PanelCell cell, Reaction? existing, IReadOnlyList<Rule> rules, RunContext ctx,
-            Action? onGradeChanged = null)
+            Action? onGradeChanged = null, Action<ReactionRow, GradeEdit>? onEdit = null)
         {
             CellNumber = cell.CellNumber;
             _antigens = cell.Antigens;
             _rules = rules;
             _ctx = ctx;
             _onGradeChanged = onGradeChanged;
+            _onEdit = onEdit;
             _IS  = existing?.IS  ?? "NT";
             _C37 = existing?.C37 ?? "NT";
             _AHG = existing?.AHG ?? "NT";
@@ -152,16 +170,64 @@ namespace HemoIQ.ViewModels
             {
                 var stored = "NT";
                 existing?.ExtraPhases.TryGetValue(phase, out stored);
-                Extra[phase] = new BindableGrade(stored ?? "NT", NotifyRuleout);
+                var key = phase;
+                Extra[phase] = new BindableGrade(stored ?? "NT", NotifyRuleout, (b, a) => ReportEdit(key, b, a));
             }
             if (existing != null)
             {
                 foreach (var (phase, value) in existing.ExtraPhases)
                 {
                     if (Extra.ContainsKey(phase)) continue;
-                    Extra[phase] = new BindableGrade(value, NotifyRuleout);
+                    var key = phase;
+                    Extra[phase] = new BindableGrade(value, NotifyRuleout, (b, a) => ReportEdit(key, b, a));
                 }
             }
+        }
+
+        private void ReportEdit(string phase, string before, string after) =>
+            _onEdit?.Invoke(this, new GradeEdit(CellNumber, phase, before, after));
+
+        /// <summary>Phase keys on this row in grid order: IS, C37, AHG, the extra phases, then CC.</summary>
+        public IReadOnlyList<string> PhaseKeys =>
+            new[] { "IS", "C37", "AHG" }.Concat(Extra.Keys).Append("CC").ToList();
+
+        /// <summary>The grade in a phase (IS, C37, AHG, CC or an extra phase name); NT for a phase not on the row.</summary>
+        public string GetGrade(string phase) => phase switch
+        {
+            "IS" => IS,
+            "C37" => C37,
+            "AHG" => AHG,
+            "CC" => CC,
+            _ => Extra.TryGetValue(phase, out var g) ? g.Value : ReactionGrade.NotTested,
+        };
+
+        /// <summary>Sets a phase's grade. False when the phase is not on this row.</summary>
+        public bool SetGrade(string phase, string grade)
+        {
+            switch (phase)
+            {
+                case "IS": IS = grade; return true;
+                case "C37": C37 = grade; return true;
+                case "AHG": AHG = grade; return true;
+                case "CC": CC = grade; return true;
+                default:
+                    if (!Extra.TryGetValue(phase, out var g)) return false;
+                    g.Value = grade;
+                    return true;
+            }
+        }
+
+        /// <summary>Sets every phase to NT. True when anything changed.</summary>
+        public bool ClearGrades()
+        {
+            var changed = false;
+            foreach (var phase in PhaseKeys)
+            {
+                if (GetGrade(phase) == ReactionGrade.NotTested) continue;
+                SetGrade(phase, ReactionGrade.NotTested);
+                changed = true;
+            }
+            return changed;
         }
 
         private void NotifyRuleout()
@@ -193,11 +259,13 @@ namespace HemoIQ.ViewModels
     {
         private string _value;
         private readonly Action? _changed;
+        private readonly Action<string, string>? _edited;
 
-        public BindableGrade(string value, Action? changed = null)
+        public BindableGrade(string value, Action? changed = null, Action<string, string>? edited = null)
         {
             _value = value;
             _changed = changed;
+            _edited = edited;
         }
 
         public string Value
@@ -205,8 +273,12 @@ namespace HemoIQ.ViewModels
             get => _value;
             set
             {
+                var before = _value;
                 if (SetField(ref _value, value))
+                {
+                    _edited?.Invoke(before, value);
                     _changed?.Invoke();
+                }
             }
         }
     }

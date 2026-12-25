@@ -36,8 +36,17 @@ namespace HemoIQ.ViewModels
 
         private bool _gradesDirty;
         public bool HasUnsavedGrades => _gradesDirty;
-        /// <summary>Recovery file for unsaved grades; written on each edit, removed on save or discard.</summary>
-        public ReactionDraftStore Drafts { get; } = new();
+        /// <summary>Recovery file for unsaved grades; written on each edit, removed on save or discard.
+        /// Tests point it at a temporary folder so they never touch the workstation's own draft.</summary>
+        public ReactionDraftStore Drafts { get; set; } = new();
+        /// <summary>Undo and redo of unsaved grid edits since the last load or save.</summary>
+        public GridEditHistory History { get; } = new();
+        private bool _applyingHistory;
+
+        /// <summary>The lab's grade scale (grades offered, synonyms accepted), read from the current settings.</summary>
+        public static GradeScale CurrentScale => GradeScale.FromSettings(AppSettings.Current);
+        /// <summary>The lab's names for the built-in phases and treatments.</summary>
+        public static MethodNames CurrentMethodNames => Services.MethodNames.FromSettings(AppSettings.Current);
         /// <summary>Accession whose grades are entered but not saved, or null.</summary>
         public string? UnsavedAccession => _gradesDirty ? SelectedSpecimen?.AccessionNumber : null;
         /// <summary>"2026-002 (Panel A, Untreated)" while grades are unsaved, or null.</summary>
@@ -267,6 +276,66 @@ namespace HemoIQ.ViewModels
 
         private void RefreshEntryProgress() => OnPropertyChanged(nameof(EntryProgressText));
 
+        private void OnRowEdit(ReactionRow row, GradeEdit edit)
+        {
+            if (!_applyingHistory && !GradesReadOnly) History.Record(edit);
+        }
+
+        /// <summary>Groups the grid edits made until the scope is disposed (a paste, Fill 0s, a clear) into one undo step.</summary>
+        public IDisposable BeginEditBatch() => History.BeginBatch();
+
+        public void Undo() => ApplyHistory(History.Undo(), "Undid");
+
+        public void Redo() => ApplyHistory(History.Redo(), "Redid");
+
+        private void ApplyHistory(IReadOnlyList<GradeEdit> edits, string verb)
+        {
+            if (edits.Count == 0 || GradesReadOnly) return;
+            _applyingHistory = true;
+            try
+            {
+                foreach (var e in edits)
+                    Rows.FirstOrDefault(r => string.Equals(r.CellNumber, e.CellNumber, StringComparison.Ordinal))
+                        ?.SetGrade(e.Phase, e.After);
+            }
+            finally { _applyingHistory = false; }
+            Compare.Rebuild();
+            Filter.Apply();
+            RefreshEntryProgress();
+            if (History.IsAtSavePoint)
+            {
+                // Back to what is stored: nothing left to save or recover.
+                MarkGradesClean(resetHistory: false);
+                Drafts.Delete();
+            }
+            _main.SetStatus(ReactionMessages.UndoRedo(verb, edits));
+        }
+
+        /// <summary>Sets every grade on one row to NT (unsaved, one undo step).</summary>
+        public void ClearRowGrades(ReactionRow row)
+        {
+            if (GradesReadOnly) return;
+            using (BeginEditBatch())
+                if (!row.ClearGrades()) return;
+            _main.SetStatus($"Cleared the grades of cell {row.CellNumber}. Not saved; Ctrl+Z undoes it.");
+        }
+
+        /// <summary>Sets every grade on the grid to NT (unsaved, one undo step). Stored grades stay until Save.</summary>
+        public void ClearAllGrades()
+        {
+            if (GradesReadOnly || Rows.Count == 0) return;
+            int changed = 0;
+            using (BeginEditBatch())
+                foreach (var row in Rows)
+                    if (row.ClearGrades()) changed++;
+            Compare.Rebuild();
+            Filter.Apply();
+            RefreshEntryProgress();
+            _main.SetStatus(changed == 0
+                ? "No grades to clear."
+                : $"Cleared the grades of {changed} cell(s) on the grid. Not saved; Ctrl+Z undoes it.");
+        }
+
         private void OnGradeEdited()
         {
             RefreshEntryProgress();
@@ -307,6 +376,7 @@ namespace HemoIQ.ViewModels
             _restoringDraft = true;
             try
             {
+                using var batch = BeginEditBatch();
                 foreach (var d in changed)
                 {
                     var row = Rows.FirstOrDefault(r => string.Equals(r.CellNumber, d.Cell, StringComparison.OrdinalIgnoreCase));
@@ -329,8 +399,12 @@ namespace HemoIQ.ViewModels
         /// </summary>
         public void OfferDraftRecovery() => _recovery.Offer();
 
-        internal void MarkGradesClean()
+        internal void MarkGradesClean() => MarkGradesClean(resetHistory: true);
+
+        /// <summary>Marks the grid as matching what is stored. After a load, save or discard the undo history starts again.</summary>
+        private void MarkGradesClean(bool resetHistory)
         {
+            if (resetHistory) History.Reset();
             if (!_gradesDirty) return;
             _gradesDirty = false;
             OnPropertyChanged(nameof(HasUnsavedGrades));
@@ -364,8 +438,16 @@ namespace HemoIQ.ViewModels
         public ICommand FillNegativesCommand { get; }
         public ICommand AddRunCommand { get; }
         public ICommand DeleteRunCommand { get; }
+        public ICommand UndoCommand { get; }
+        public ICommand RedoCommand { get; }
+        public ICommand ClearAllGradesCommand { get; }
+        /// <summary>Opens the pop-out antigram; the view supplies the window (set by ReactionsView).</summary>
+        public ICommand PopOutAntigramCommand { get; }
+        /// <summary>Set by the view: shows the pop-out antigram window for this view model.</summary>
+        public Action? ShowPopOutAntigram { get; set; }
 
-        public static string[] ReactionValues => AntigenConstants.ReactionValues.ToArray();
+        /// <summary>The grades offered in the grid's drop-downs: the lab's grade scale, in its order.</summary>
+        public static string[] ReactionValues => CurrentScale.Grades.ToArray();
 
         /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
         private readonly ISessionContext _session;
@@ -396,6 +478,15 @@ namespace HemoIQ.ViewModels
                 () => _session.CanRecord && IsNotBusy && (SelectedSpecimen != null && SelectedPanel != null));
             DeleteRunCommand = new RelayCommand(_runActions.DeleteRun,
                 () => _session.CanRecord && IsNotBusy && (SelectedRun != null && !(SelectedRun?.IsUntreated ?? true)));
+            UndoCommand = new RelayCommand(Undo, () => _session.CanRecord && History.CanUndo);
+            RedoCommand = new RelayCommand(Redo, () => _session.CanRecord && History.CanRedo);
+            ClearAllGradesCommand = new RelayCommand(ClearAllGrades, () => _session.CanRecord && Rows.Count > 0);
+            PopOutAntigramCommand = new RelayCommand(() => ShowPopOutAntigram?.Invoke(), () => ShowPopOutAntigram != null);
+            History.Changed += (_, _) =>
+            {
+                (UndoCommand as RelayCommand)?.RaiseCanExecuteChanged();
+                (RedoCommand as RelayCommand)?.RaiseCanExecuteChanged();
+            };
 
             RefreshSpecimens();
         }
@@ -565,7 +656,7 @@ namespace HemoIQ.ViewModels
             foreach (var cell in cells)
             {
                 reactions.TryGetValue(cell.CellNumber, out var rxn);
-                Rows.Add(new ReactionRow(cell, rxn, rules, ctx, OnGradeEdited));
+                Rows.Add(new ReactionRow(cell, rxn, rules, ctx, OnGradeEdited, OnRowEdit));
             }
 
             UpdateTreatmentBanner();
@@ -601,11 +692,12 @@ namespace HemoIQ.ViewModels
         {
             if (Rows.Count == 0) return;
             int changed = 0;
-            foreach (var row in Rows)
-            {
-                if (row.FillRemainingNegatives())
-                    changed++;
-            }
+            using (BeginEditBatch())
+                foreach (var row in Rows)
+                {
+                    if (row.FillRemainingNegatives())
+                        changed++;
+                }
             Compare.Rebuild();
             Filter.Apply();
             RefreshEntryProgress();

@@ -21,6 +21,12 @@ namespace HemoIQ.Services
             return ReactionGrade.All.Contains(normalized) ? normalized : null;
         }
 
+        /// <summary>
+        /// The canonical grade for a pasted value under the lab's <paramref name="scale"/> (its synonyms
+        /// accepted, grades left off it refused), or null. Without a scale, the built-in grades.
+        /// </summary>
+        public static string? Strict(string? raw, GradeScale? scale) => scale == null ? Strict(raw) : scale.Parse(raw);
+
         /// <summary>Rows of pasted grades, one list per line, each <see cref="Columns"/> wide.</summary>
         public sealed record BlockResult(IReadOnlyList<IReadOnlyList<string>> Rows, int Columns, IReadOnlyList<string> Errors)
         {
@@ -33,7 +39,7 @@ namespace HemoIQ.Services
         /// spreadsheet may drop trailing blanks). Errors are reported by line (and column when
         /// more than one); nothing is returned unless the whole block is valid.
         /// </summary>
-        public static BlockResult ParseBlock(string? text, int availableCells, int availablePhases)
+        public static BlockResult ParseBlock(string? text, int availableCells, int availablePhases, GradeScale? scale = null)
         {
             var lines = (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').ToList();
             while (lines.Count > 0 && string.IsNullOrWhiteSpace(lines[^1])) lines.RemoveAt(lines.Count - 1);
@@ -50,7 +56,7 @@ namespace HemoIQ.Services
                 for (int c = 0; c < columns; c++)
                 {
                     var raw = c < fields[i].Length ? fields[i][c] : string.Empty;
-                    var g = Strict(raw);
+                    var g = Strict(raw, scale);
                     if (g == null)
                         errors.Add(columns == 1
                             ? $"Line {i + 1}: \"{raw.Trim()}\" is not a recognized grade."
@@ -80,9 +86,11 @@ namespace HemoIQ.Services
             return list;
         }
 
-        public static string ErrorMessage(BlockResult r) =>
+        public static string ErrorMessage(BlockResult r, GradeScale? scale = null) =>
             "Nothing was pasted.\n\n" + string.Join("\n", r.Errors.Take(8)) +
             (r.Errors.Count > 8 ? $"\n… and {r.Errors.Count - 8} more" : "") +
-            "\n\nRecognized grades: " + string.Join(", ", ReactionGrade.All) + " (blank = NT).";
+            "\n\nRecognized grades: " + (scale == null
+                ? string.Join(", ", ReactionGrade.All) + " (blank = NT)"
+                : scale.Describe()) + ".";
     }
 }

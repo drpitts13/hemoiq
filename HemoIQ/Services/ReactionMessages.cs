@@ -68,5 +68,17 @@ namespace HemoIQ.Services
 
         public static string DraftRestored(int changedCells) =>
             $"Restored unsaved grades for {changedCells} cell(s). Review them, then Save.";
+
+        /// <summary>"Undid: cell 3 AHG 2+ → 0." or "Redid 12 grade change(s) (cells 1–6)."</summary>
+        public static string UndoRedo(string verb, IReadOnlyList<GradeEdit> edits)
+        {
+            if (edits.Count == 1)
+            {
+                var e = edits[0];
+                return $"{verb}: cell {e.CellNumber} {(e.Phase == "C37" ? "37°C" : e.Phase)} {e.Before} → {e.After}. Not saved.";
+            }
+            var cells = edits.Select(e => e.CellNumber).Distinct(StringComparer.Ordinal).ToList();
+            return $"{verb} {edits.Count} grade change(s) on {cells.Count} cell(s). Not saved.";
+        }
     }
 }

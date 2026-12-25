@@ -19,7 +19,7 @@ public static class HelpCatalog
     [
         "analysis-explain", "analysis-suspected", "analysis-ruled-out",
         "analysis-patterns", "analysis-combinations", "analysis-dosage",
-        "analysis-special", "analysis-typing", "analysis-selected", "analysis-summary"
+        "analysis-special", "analysis-typing", "analysis-selected", "analysis-heatmap", "analysis-summary"
     ];
 
     public static readonly IReadOnlyList<string> DialogIds =
@@ -56,6 +56,7 @@ public static class HelpCatalog
         ("analysis-special", "Special Panels", "analysis"),
         ("analysis-typing", "Patient Typing", "analysis"),
         ("analysis-selected", "Selected Cells", "analysis"),
+        ("analysis-heatmap", "Heat map", "analysis"),
         ("analysis-summary", "Summary", "analysis"),
         ("reason-dialog", "Clear a confirmed ID", "analysis"),
         ("reports", "Reports", null),

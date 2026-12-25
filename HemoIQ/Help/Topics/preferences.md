@@ -38,6 +38,11 @@ On a small screen the settings scroll; **Save**, **Cancel** and the other button
 - **Extra phases** adds optional columns after the classic IS / 37°C / AHG / CC grid. Leave the box blank to keep the classic grid.
 - **RT**, **PEG**, **Gel**, and **Solid** are suggested columns. Gel, Solid, and PEG count as IAT-like evidence. You can also type custom names.
 - **Titer grid (Dil1–Dil128)** adds serial-dilution columns. The last reactive tube is the titer endpoint. Dilution grades are not IAT, and they do not rule out or identify an antibody.
+- **Grade scale** lists the grades offered on the Reactions grid, in order, separated by commas, for example `0, w+, 1+, 2+, 3+, 4+, NT`. Leave it blank for every built-in grade (0, w+, 1+ to 4+, MF, H, NT). Only built-in grades can be listed; 0 and NT must stay. A grade already used in saved reactions cannot be removed.
+- **Grade synonyms** are extra words accepted when a grade is typed or pasted, as `word = grade` pairs separated by semicolons, for example `neg = 0; +/- = w+; P = 2+`. A one-character synonym also works as a grid key. A word that already means another grade (such as W, which is w+) or a grid key (N is NT, M is MF) cannot be given a different grade, and a word cannot mean two grades.
+- **Method names** are the lab's names for the built-in phases and treatments, as `name = phase` pairs, for example `LISS-IAT = AHG; Enzyme panel = Ficin`. Phases are IS, C37 (37°C), AHG, CC, RT, PEG, Gel, Solid; treatments are Ficin, Papain, DTT, Prewarmed and the adsorptions. The names show on the Reactions grid and in **Add Run**. A name cannot be another phase's name, and each phase has at most one name.
+
+The grade scale, synonyms and method names change entry and labels only. Grades are stored as the built-in values, and the analysis reads them as before, so these settings never make an analysis stale. Saving a change to them is recorded in the audit log.
 
 Changes apply to the next analysis and to new specimens. They do not rewrite identifications you have already confirmed. Saving a new score threshold, ID cell rule, ACS rule-out count, default rule-out count, or extra-phase list marks each unconfirmed analysis stale until you run analysis again. The lab name, department, and specimen defaults do not.
 
@@ -67,7 +72,8 @@ When users are registered, the initials entered for a supervisor review must be 
 - default specimen type;
 - expiration warning, specimen dating, transfusion window, dating look-back and RhIG window;
 - supervisor review and turnaround threshold;
-- extra phases.
+- extra phases;
+- grade scale, grade synonyms and method names. An imported grade scale that would drop a grade used in this database's saved reactions is refused.
 
 Personal and workstation settings are not included: default initials, Worklist filters, display toggles and the database size limit.
 

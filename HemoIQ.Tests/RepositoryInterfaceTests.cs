@@ -17,7 +17,7 @@ public class RepositoryInterfaceTests
     {
         (typeof(ISpecimenRepository), new[] { "DatabaseService.Specimens.cs" }),
         (typeof(IPatientRepository), new[] { "DatabaseService.Patients.cs" }),
-        (typeof(IPanelRepository), new[] { "DatabaseService.Panels.cs", "DatabaseService.Search.cs" }),
+        (typeof(IPanelRepository), new[] { "DatabaseService.Panels.cs", "DatabaseService.Search.cs", "DatabaseService.SelectedCells.cs" }),
         (typeof(IReactionRepository), new[] { "DatabaseService.Reactions.cs" }),
         (typeof(IAnalysisRepository), new[] { "DatabaseService.Analysis.cs" }),
         (typeof(IRuleRepository), new[] { "DatabaseService.Rules.cs" }),

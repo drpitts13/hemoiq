@@ -104,5 +104,8 @@ namespace HemoIQ.Data.Repositories
         /// Compatibility overload: deletes reactions for the untreated default run.
         /// </summary>
         void DeleteReactions(string specimenId, int panelId, string? reason = null);
+
+        /// <summary>Every distinct grade stored in any reaction, normalized (for the grade-scale check).</summary>
+        HashSet<string> GetGradesInUse();
     }
 }

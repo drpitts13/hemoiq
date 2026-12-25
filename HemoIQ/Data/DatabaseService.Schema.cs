@@ -53,6 +53,8 @@ namespace HemoIQ.Data
             // that has been released.
             new Migration(1, "Baseline schema: create missing tables, add missing columns, rebuild old reactions and users tables",
                 db => db.MigrateToBaselineSchema()),
+            new Migration(2, "Selected-cell inventory: selected_cells table for single cells and rare-cell vials",
+                db => db.CreateSelectedCellsTable()),
         };
 
         /// <summary>

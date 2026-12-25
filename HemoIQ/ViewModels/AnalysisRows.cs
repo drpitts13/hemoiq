@@ -200,6 +200,29 @@ namespace HemoIQ.ViewModels
         public string Explanation { get; set; } = string.Empty;
     }
 
+    /// <summary>An in-stock selected-cell inventory vial suggested for this analysis.</summary>
+    public class InventoryMatchRow
+    {
+        public InventoryMatchRow(HemoIQ.Services.InventoryMatch m)
+        {
+            CellLabel = m.Vial.CellLabel;
+            Source = string.Join(" ", new[] { m.Vial.Source, m.Vial.LotNumber }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            Profile = m.Vial.ProfileDisplay;
+            Stock = $"{m.Vial.VialCount} vial(s)" + (string.IsNullOrWhiteSpace(m.Vial.Location) ? "" : $" · {m.Vial.Location}");
+            Expires = m.Vial.ExpirationDate ?? "";
+            Score = m.Score.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Explanation = m.Explanation;
+        }
+
+        public string CellLabel { get; }
+        public string Source { get; }
+        public string Profile { get; }
+        public string Stock { get; }
+        public string Expires { get; }
+        public string Score { get; }
+        public string Explanation { get; }
+    }
+
     public class RuleoutDetailRow
     {
         public string PanelName { get; set; } = string.Empty;

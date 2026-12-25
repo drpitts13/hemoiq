@@ -26,13 +26,20 @@ namespace HemoIQ.Views.Dialogs
             { "Autoadsorption",          SerumTreatment.AutoAdsorption       },
         };
 
+        // Choices as shown: the lab's method name (Preferences) first when it has one, e.g. "Ficin panel (Ficin-treated)".
+        private readonly Dictionary<string, CellTreatment> _cellChoices = new();
+        private readonly Dictionary<string, SerumTreatment> _serumChoices = new();
+
         public CellTreatment SelectedCellTreatment =>
-            CellTreatmentOptions.TryGetValue(CellTreatmentBox.SelectedItem?.ToString() ?? "", out var ct)
+            _cellChoices.TryGetValue(CellTreatmentBox.SelectedItem?.ToString() ?? "", out var ct)
                 ? ct : CellTreatment.None;
 
         public SerumTreatment SelectedSerumTreatment =>
-            SerumTreatmentOptions.TryGetValue(SerumTreatmentBox.SelectedItem?.ToString() ?? "", out var st)
+            _serumChoices.TryGetValue(SerumTreatmentBox.SelectedItem?.ToString() ?? "", out var st)
                 ? st : SerumTreatment.None;
+
+        private static string Shown(Services.MethodNames names, string key, string usual) =>
+            names.ByKey.TryGetValue(key, out var custom) ? $"{custom} ({usual})" : usual;
 
         public string RunLabel => LabelBox.Text.Trim();
         public bool CopyGradesFromCurrentRun => CopyGradesCheck.IsChecked == true;
@@ -41,9 +48,14 @@ namespace HemoIQ.Views.Dialogs
         {
             InitializeComponent();
 
-            CellTreatmentBox.ItemsSource = CellTreatmentOptions.Keys.ToList();
+            var names = Services.MethodNames.FromSettings(Services.AppSettings.Current);
+            foreach (var (usual, t) in CellTreatmentOptions)
+                _cellChoices[Shown(names, t.ToString(), usual)] = t;
+            foreach (var (usual, t) in SerumTreatmentOptions)
+                _serumChoices[Shown(names, t.ToString(), usual)] = t;
+            CellTreatmentBox.ItemsSource = _cellChoices.Keys.ToList();
             CellTreatmentBox.SelectedIndex = 0;
-            SerumTreatmentBox.ItemsSource = SerumTreatmentOptions.Keys.ToList();
+            SerumTreatmentBox.ItemsSource = _serumChoices.Keys.ToList();
             SerumTreatmentBox.SelectedIndex = 0;
 
             CellTreatmentBox.SelectionChanged += (_, _) => UpdateInfoText();
