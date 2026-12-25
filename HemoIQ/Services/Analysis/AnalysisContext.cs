@@ -1,0 +1,170 @@
+using HemoIQ.Data;
+using HemoIQ.Models;
+
+namespace HemoIQ.Services.Analysis;
+
+/// <summary>
+/// Everything one analysis run reads and produces, passed explicitly from stage to stage.
+/// Inputs (specimen, reactions, runs, panels and cells, rules, settings) are set by
+/// <see cref="InputAssemblyStage"/>; each later stage adds its outputs here. Tests can build a
+/// context by hand with <see cref="AddPanel"/> and run a single stage without a database.
+/// </summary>
+public sealed class AnalysisContext
+{
+    private readonly Dictionary<int, List<PanelCell>> _panelCells = new();
+    private readonly Dictionary<int, Dictionary<string, PanelCell>> _cellsByNumber = new();
+    private readonly Dictionary<int, string> _panelNames = new();
+
+    public AnalysisContext(string specimenId, DatabaseService? db = null, bool updateDb = false, LabSettings? settings = null)
+    {
+        SpecimenId = specimenId;
+        Db = db;
+        UpdateDb = updateDb;
+        Settings = settings ?? AppSettings.Current;
+    }
+
+    // ── Inputs ────────────────────────────────────────────────────────────
+
+    public string SpecimenId { get; }
+    /// <summary>The database, or null for a hand-built context (stages that need it say so).</summary>
+    public DatabaseService? Db { get; }
+    /// <summary>True when the run stores its result (rule-outs, suspected list, snapshot).</summary>
+    public bool UpdateDb { get; }
+    public LabSettings Settings { get; }
+
+    public List<Reaction> Reactions { get; set; } = new();
+    public List<PanelRun> Runs { get; set; } = new();
+    /// <summary>Treatment context for each run, keyed by run id.</summary>
+    public Dictionary<int, RunContext> Contexts { get; set; } = new();
+    /// <summary>Antigens analyzed: known antigens typed on the linked panels.</summary>
+    public IReadOnlyList<string> Antigens { get; set; } = Array.Empty<string>();
+    /// <summary>Reactions grouped by run id, in reaction order.</summary>
+    public Dictionary<int, List<Reaction>> ByRun { get; set; } = new();
+    public List<Rule> Rules { get; set; } = new();
+
+    /// <summary>Set by a stage that ends the run early (no reactions); later stages do not run.</summary>
+    public bool Halted { get; set; }
+
+    /// <summary>The database, for stages that read more than the assembled inputs.</summary>
+    public DatabaseService Database =>
+        Db ?? throw new InvalidOperationException("This analysis stage needs a database.");
+
+    // ── Panel data (read once per panel) ──────────────────────────────────
+
+    /// <summary>Supplies a panel's name and cells without a database (tests) or ahead of time.</summary>
+    public void AddPanel(int panelId, string name, List<PanelCell> cells)
+    {
+        _panelNames[panelId] = name;
+        _panelCells[panelId] = cells;
+        _cellsByNumber.Remove(panelId);
+    }
+
+    /// <summary>The panel's cells in stored order.</summary>
+    public List<PanelCell> PanelCells(int panelId)
+    {
+        if (!_panelCells.TryGetValue(panelId, out var cells))
+        {
+            cells = Database.GetPanelCells(panelId);
+            _panelCells[panelId] = cells;
+        }
+        return cells;
+    }
+
+    /// <summary>The panel's cells keyed by cell number.</summary>
+    public Dictionary<string, PanelCell> CellsByNumber(int panelId)
+    {
+        if (!_cellsByNumber.TryGetValue(panelId, out var dict))
+        {
+            dict = PanelCells(panelId).ToDictionary(c => c.CellNumber);
+            _cellsByNumber[panelId] = dict;
+        }
+        return dict;
+    }
+
+    /// <summary>The panel's name, or "Panel {id}" when the panel is missing.</summary>
+    public string PanelName(int panelId)
+    {
+        if (!_panelNames.TryGetValue(panelId, out var name))
+        {
+            name = Database.GetPanel(panelId)?.Name ?? $"Panel {panelId}";
+            _panelNames[panelId] = name;
+        }
+        return name;
+    }
+
+    /// <summary>Distinct panel ids of the runs, in run order.</summary>
+    public IEnumerable<int> PanelIds => Contexts.Values.Select(c => c.Run.PanelId).Distinct();
+
+    /// <summary>Cells of every linked panel keyed by cell number, for stages that walk all panels.</summary>
+    public Dictionary<int, Dictionary<string, PanelCell>> CellsByNumberByPanel() =>
+        PanelIds.ToDictionary(id => id, CellsByNumber);
+
+    /// <summary>Cell lists of every linked panel, for the treatment and separation comparisons.</summary>
+    public Dictionary<int, List<PanelCell>> CellListsByPanel() =>
+        PanelIds.ToDictionary(id => id, PanelCells);
+
+    /// <summary>Panel names of every linked panel.</summary>
+    public Dictionary<int, string> PanelNamesByPanel() =>
+        PanelIds.ToDictionary(id => id, PanelName);
+
+    // ── Shared evidence gates ─────────────────────────────────────────────
+
+    /// <summary>Untreated runs that are panreactive beside an adsorbed aliquot of the same panel.</summary>
+    public HashSet<int> PanreactiveUntreatedRunIds { get; } = new();
+
+    /// <summary>Sentences naming runs left out of ordinary scores (adsorption, prewarm, panreactive).</summary>
+    public HashSet<string> ScoreExclusions { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// True when the run is not ordinary probability and pattern evidence for the antibody:
+    /// a panreactive untreated run beside adsorption, a prewarmed run for a cold antibody, or an
+    /// adsorbed aliquot expected to remove the antibody. Records the reason in <see cref="ScoreExclusions"/>.
+    /// </summary>
+    public bool ExcludedFromOrdinaryScores(RunContext ctx, string antibody) =>
+        AnalysisRules.ExcludedFromOrdinaryScores(ctx, antibody, PanreactiveUntreatedRunIds, ScoreExclusions);
+
+    // ── Rule-out outputs ──────────────────────────────────────────────────
+
+    /// <summary>Qualifying nonreactive antigen-positive cells per antibody (dosage rule applied).</summary>
+    public Dictionary<string, int> ObservedRuleouts { get; set; } = new();
+    public List<GatedRuleout> GatedRuleouts { get; set; } = new();
+    public Dictionary<string, List<RuleoutDetail>> DetailedRuleouts { get; set; } = new();
+    /// <summary>Nonreactive antigen-positive cells left out only because of dosage.</summary>
+    public Dictionary<string, List<RuleoutDetail>> DosageExcluded { get; set; } = new();
+    public List<RuleoutEvaluation> RuleoutEvaluations { get; set; } = new();
+    /// <summary>Antibodies meeting the rule-out criteria, with their qualifying cell count.</summary>
+    public Dictionary<string, int> RuledOut { get; set; } = new();
+
+    // ── Scoring outputs ───────────────────────────────────────────────────
+
+    public Dictionary<string, double> Suspected { get; set; } = new();
+    public Dictionary<string, SuspectedStatistics> SuspectedStatistics { get; set; } = new();
+    /// <summary>Combined score of every scored antibody, suspected or not (used by ACS).</summary>
+    public Dictionary<string, double> AllScores { get; set; } = new();
+    public List<ResidualFinding> ResidualFindings { get; set; } = new();
+    public List<PatternMatch> PatternMatches { get; set; } = new();
+    public Dictionary<string, SuspectedEvidence> SuspectedEvidence { get; set; } = new();
+    public List<AntibodyCombination> Combinations { get; set; } = new();
+    public Dictionary<string, Dictionary<string, double>> PhaseProbabilities { get; set; } = new();
+    public List<DosageEffect> DosageEffects { get; set; } = new();
+    public List<TreatmentInference> TreatmentInferences { get; set; } = new();
+
+    // ── Coverage and result ───────────────────────────────────────────────
+
+    public List<string> UntypedClinicallySignificant { get; set; } = new();
+    public List<UntypeableSpecificity> UntypeableSpecificities { get; set; } = new();
+    public AcsEvaluation Acs { get; set; } = new();
+
+    /// <summary>The result, created by <see cref="ResultAssemblyStage"/> and completed by later stages.</summary>
+    public AnalysisResult? Result { get; set; }
+
+    /// <summary>The result, for stages that run after it is assembled.</summary>
+    public AnalysisResult RequireResult() =>
+        Result ?? throw new InvalidOperationException("The analysis result has not been assembled yet.");
+
+    /// <summary>Transfusion assessment from the patient-history stage (null without a specimen).</summary>
+    public TransfusionAssessment? Transfusion { get; set; }
+
+    /// <summary>The stages that ran, in order.</summary>
+    public List<AnalysisStageTrace> Trace { get; } = new();
+}

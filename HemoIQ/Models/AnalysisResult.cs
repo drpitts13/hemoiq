@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace HemoIQ.Models
 {
@@ -71,6 +72,13 @@ namespace HemoIQ.Models
         /// Whether the specimen can result as All Clinically Significant Antibodies Ruled Out.
         /// </summary>
         public AcsEvaluation Acs { get; set; } = new();
+
+        /// <summary>
+        /// The pipeline stages that produced this result, in order, with elapsed time and a short
+        /// summary for each. Diagnostic only: not serialized and not part of the stored snapshot.
+        /// </summary>
+        [JsonIgnore]
+        public List<AnalysisStageTrace> StageTrace { get; set; } = new();
     }
 
     /// <summary>

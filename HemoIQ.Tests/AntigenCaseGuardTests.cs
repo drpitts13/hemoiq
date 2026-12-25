@@ -23,7 +23,7 @@ public class AntigenCaseGuardTests
     {
         ("Models/DatProfile.cs", "DatResults.Any", "DAT result words, not antigen names"),
         ("Views/Dialogs/SpecimenDialog.xaml.cs", "DatResults[i]", "DAT result words, not antigen names"),
-        ("Services/AntibodyAnalyzer.cs", "Contains(\"anti-D\"", "there is no antigen d, so anti-D cannot be confused"),
+        ("Services/Analysis/PatientHistoryStage.cs", "Contains(\"anti-D\"", "there is no antigen d, so anti-D cannot be confused"),
         ("Services/AntigenNegativeRequirement.cs", "Regex.Replace", "expands Fy(a-) style text; the antigen is resolved with case afterwards"),
         ("Services/AntigramRowFilter.cs", "AllCells", "the 'all cells' filter word"),
         ("Services/AntigramRowFilter.cs", "Zygosity", "zygosity filter words"),
