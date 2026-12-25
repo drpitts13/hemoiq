@@ -187,7 +187,9 @@ public class SchemaMigrationTests
                 Assert.Equal("2+", reaction.AHG);
                 Assert.Equal("adm", Assert.Single(db.GetUsers()).Login);
                 Assert.Equal("2020-01-02", db.GetSpecimen("OLD-1")!.CreatedDate);
-                var audit = Assert.Single(db.GetAuditEventsByAction("schema_migration"));
+                var audits = db.GetAuditEventsByAction("schema_migration");
+                Assert.Equal(DatabaseService.LatestSchemaVersion, audits.Count); // one entry per migration applied
+                var audit = audits[0];
                 Assert.Equal("1", audit.EntityId);
             }
             AssertSameSchema(FreshSchema(), DescribeSchema(path));
@@ -214,7 +216,7 @@ public class SchemaMigrationTests
             using (var db = new DatabaseService(path))
             {
                 Assert.Equal(DatabaseService.LatestSchemaVersion, db.SchemaVersion);
-                Assert.Single(db.GetAuditEventsByAction("schema_migration"));
+                Assert.Equal(DatabaseService.LatestSchemaVersion, db.GetAuditEventsByAction("schema_migration").Count);
             }
             AssertSameSchema(FreshSchema(), DescribeSchema(path));
         }
@@ -234,7 +236,7 @@ public class SchemaMigrationTests
             using (var db = new DatabaseService(path))
                 Assert.Equal(DatabaseService.LatestSchemaVersion, db.SchemaVersion);
             using (var db = new DatabaseService(path))
-                Assert.Single(db.GetAuditEventsByAction("schema_migration"));
+                Assert.Equal(DatabaseService.LatestSchemaVersion, db.GetAuditEventsByAction("schema_migration").Count);
 
             AssertSameSchema(before, DescribeSchema(path));
         }

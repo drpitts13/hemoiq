@@ -46,6 +46,11 @@ namespace HemoIQ.Views.Dialogs
             SessionLockBox.Text = s.SessionLockMinutes.ToString();
             SessionLockWindowsCheck.IsChecked = s.SessionLockLocksWindows;
             ExtraPhasesBox.Text = s.ExtraPhases;
+            RequireReauthCheck.IsChecked = s.RequireReauthentication;
+            BackupIntervalBox.Text = s.BackupIntervalHours.ToString(CultureInfo.InvariantCulture);
+            BackupKeepBox.Text = s.BackupKeepCount.ToString(CultureInfo.InvariantCulture);
+            BackupFolderBox.Text = s.BackupFolder;
+            BackupStatusText.Text = db == null ? "" : BackupService.Status(db, s, DateTime.UtcNow).Text;
             SyncSuggestedChecks();
         }
 
@@ -246,6 +251,39 @@ namespace HemoIQ.Views.Dialogs
                 MaxDbSizeBox.Focus();
                 return;
             }
+            if (!int.TryParse(BackupIntervalBox.Text.Trim(), out var backupHours) || backupHours < 0 ||
+                backupHours > LabSettings.MaxBackupIntervalHours)
+            {
+                MessageBox.Show($"Back up every must be between 0 (off) and {LabSettings.MaxBackupIntervalHours} hours; 24 is daily.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                BackupIntervalBox.Focus();
+                return;
+            }
+            if (!int.TryParse(BackupKeepBox.Text.Trim(), out var backupKeep) || backupKeep < 1 ||
+                backupKeep > LabSettings.MaxBackupKeepCount)
+            {
+                MessageBox.Show($"Backups to keep must be between 1 and {LabSettings.MaxBackupKeepCount}.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                BackupKeepBox.Focus();
+                return;
+            }
+            var backupFolder = BackupFolderBox.Text.Trim();
+            if (backupFolder.Length > 0 && (!System.IO.Path.IsPathFullyQualified(backupFolder) ||
+                                            backupFolder.IndexOfAny(System.IO.Path.GetInvalidPathChars()) >= 0))
+            {
+                MessageBox.Show("Backup folder must be a full path, such as D:\\HemoIQ backups or \\\\server\\share\\HemoIQ, or blank for the default.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                BackupFolderBox.Focus();
+                return;
+            }
+            var requireReauth = RequireReauthCheck.IsChecked == true;
+            var reauthChanged = requireReauth != AppSettings.Current.RequireReauthentication;
+            if (reauthChanged && _db != null && !AccessControl.IsAdministrator(_db))
+            {
+                MessageBox.Show("Only an Administrator can change whether a Windows password is required to confirm and review identifications.",
+                    "Preferences", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
             var before = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             AppSettings.Current.LabName = LabNameBox.Text.Trim();
@@ -277,7 +315,20 @@ namespace HemoIQ.Views.Dialogs
             var lockBefore = JsonSerializer.Serialize(new { AppSettings.Current.SessionLockMinutes, AppSettings.Current.SessionLockLocksWindows });
             AppSettings.Current.SessionLockMinutes = lockMinutes;
             AppSettings.Current.SessionLockLocksWindows = lockWindows;
+            var backupBefore = JsonSerializer.Serialize(new { AppSettings.Current.BackupIntervalHours, AppSettings.Current.BackupKeepCount, AppSettings.Current.BackupFolder });
+            AppSettings.Current.RequireReauthentication = requireReauth;
+            AppSettings.Current.BackupIntervalHours = backupHours;
+            AppSettings.Current.BackupKeepCount = backupKeep;
+            AppSettings.Current.BackupFolder = backupFolder;
+            var backupAfter = JsonSerializer.Serialize(new { AppSettings.Current.BackupIntervalHours, AppSettings.Current.BackupKeepCount, AppSettings.Current.BackupFolder });
             SettingsService.Save();
+            // Security safeguards: changing them is audited even though they do not affect analysis.
+            if (_db != null && reauthChanged)
+                _db.AppendAudit("update_reauthentication", "settings", "lab", null,
+                    JsonSerializer.Serialize(new { RequireReauthentication = !requireReauth }),
+                    JsonSerializer.Serialize(new { RequireReauthentication = requireReauth }));
+            if (_db != null && backupBefore != backupAfter)
+                _db.AppendAudit("update_backup_settings", "settings", "lab", null, backupBefore, backupAfter);
             // A security safeguard: changing it is audited even though it does not affect analysis.
             if (_db != null && lockChanged)
                 _db.AppendAudit("update_session_lock", "settings", "lab", null, lockBefore,

@@ -94,3 +94,11 @@ Analysis rules are exported and imported separately, on the Rules tab, or togeth
 ## Inactivity lock
 
 **Lock after idle (minutes)** hides HemoIQ behind a lock screen after that many minutes without keyboard or mouse input (0 = never, the default; up to 240). The screens are hidden, not just covered, and change shortcuts are blocked until you choose **Unlock**. Unsaved reaction grades are kept. Tick **When the session locks, also lock Windows** so unlocking needs the Windows password. Changing either setting is recorded in the audit log (`update_session_lock`), and both transfer with the Preferences export.
+
+## Windows password and backups
+
+**Require Windows password to confirm and review identifications** makes Confirm ID and the supervisor review ask for the signed-in user's Windows password. Only an Administrator can change it; each change is audited (`update_reauthentication`).
+
+**Back up every (hours)** (0 = off, 24 = daily, the default), **Backups to keep** (default 14) and **Backup folder** (blank = the HemoIQ data folder's backups subfolder) control automatic backups. The line below them shows the last backup and whether it was verified. Changes are audited (`update_backup_settings`). The interval, the number to keep and the password setting transfer with the Preferences export; the folder does not. See **Security, backups and de-identified export**.
+
+**Users & roles…** also offers the Medical Director role. Which role may do what is set in **Tools > Roles and Permissions…**.

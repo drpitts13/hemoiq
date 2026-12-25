@@ -237,6 +237,15 @@ namespace HemoIQ.ViewModels
                 $"Supervisor review of {s.AccessionNumber}: confirmed {s.FinalAntibodies} by {s.IdentifiedBy ?? "—"}.\n" +
                 "Enter your initials. You must not be the person who confirmed the identification.");
             if (dlg.ShowDialog() != true) return;
+            // Electronic signature (#14): when the lab requires it, the reviewer's Windows password.
+            if (_main.Reauth.Confirm(_db, $"record the supervisor review of {s.AccessionNumber}",
+                    "specimen", s.AccessionNumber) is { Allowed: false } refused)
+            {
+                if (refused.Message != null)
+                    MessageBox.Show(refused.Message, "Supervisor review", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _main.SetStatus("Supervisor review not recorded: the Windows password was not verified.");
+                return;
+            }
             try
             {
                 _db.SetSpecimenSupervisorReview(s.AccessionNumber, dlg.Reason);

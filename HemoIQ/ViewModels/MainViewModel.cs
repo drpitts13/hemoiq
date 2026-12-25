@@ -47,6 +47,13 @@ namespace HemoIQ.ViewModels
         public ICommand? ImportConfigurationCommand { get; set; }
         public ICommand? ShowConsistencyReportCommand { get; set; }
         public ICommand? GoToCommand { get; set; }
+        public ICommand? VerifyAuditLogCommand { get; set; }
+        public ICommand? BackUpNowCommand { get; set; }
+        public ICommand? ShowRolePermissionsCommand { get; set; }
+        public ICommand? ExportDeidentifiedCommand { get; set; }
+
+        /// <summary>Asks for the Windows password at Confirm ID and supervisor review when the lab requires it (#14).</summary>
+        public ReauthenticationGate Reauth { get; }
 
         // ── Status-bar alert: expiring/expired lots, expired-reagent use, data issues ──
         private ExpiryAlert _alert = ExpiryAlerts.Summarize(Array.Empty<WorklistItem>(), 14);
@@ -90,8 +97,9 @@ namespace HemoIQ.ViewModels
             return result;
         }
 
-        private static ConsistencyReportResult? RunConsistencyCheckIfDue(DatabaseService db)
+        private ConsistencyReportResult? RunConsistencyCheckIfDue(DatabaseService db)
         {
+            RunBackupIfDue(db);
             try
             {
                 return ConsistencyReport.RunIfDue(db, DateTime.UtcNow);
@@ -103,10 +111,58 @@ namespace HemoIQ.ViewModels
             }
         }
 
+        // ── Scheduled backups (#18) ─────────────────────────────────────────
+
+        /// <summary>Runs an automatic backup when one is due (on the housekeeping thread); records the outcome.</summary>
+        private void RunBackupIfDue(DatabaseService db)
+        {
+            try
+            {
+                if (BackupService.RunIfDue(db, Settings.Current, DateTime.UtcNow) is BackupResult { Success: false } failed)
+                    _pendingBackupMessage = failed.Message;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Scheduled backup failed", ex);
+            }
+        }
+
+        private volatile string? _pendingBackupMessage;
+
+        private string _backupStatusText = "Back up the database now and verify the copy.";
+        /// <summary>The last backup's time and outcome, for the Tools menu and Preferences.</summary>
+        public string BackupStatusText
+        {
+            get => _backupStatusText;
+            private set => SetField(ref _backupStatusText, value);
+        }
+
+        /// <summary>Re-reads the last backup outcome from the audit log.</summary>
+        public void RefreshBackupStatus() =>
+            BackupStatusText = BackupService.Status(Database, Settings.Current, DateTime.UtcNow).Text;
+
+        /// <summary>Tools > Back Up Now: backup and test restore off the UI thread.</summary>
+        public async Task<BackupResult> BackUpNowAsync()
+        {
+            BackupResult result;
+            using (BeginBusy("Backing up the database and verifying the copy..."))
+                result = await Task.Run(() => BackupService.RunBackup(Database, Settings.Current, DateTime.Now, scheduled: false));
+            RefreshBackupStatus();
+            await WorklistVM.RefreshAsync();
+            SetStatus(result.Message);
+            return result;
+        }
+
         private void ReportScheduledCheck(ConsistencyReportResult? result)
         {
             if (result is { Findings.Count: > 0 })
                 SetStatus($"Scheduled data consistency check: {result.Findings.Count} finding(s). See the Worklist or Tools > Data Consistency Report.");
+            RefreshBackupStatus();
+            if (_pendingBackupMessage is string backup)
+            {
+                _pendingBackupMessage = null;
+                SetStatus(backup + " See the Worklist.");
+            }
         }
 
         private string _goToText = string.Empty;
@@ -168,13 +224,14 @@ namespace HemoIQ.ViewModels
         /// owner (navigation and the status bar); they receive the same injected services.
         /// </summary>
         public MainViewModel(DatabaseService database, AntibodyAnalyzer analyzer, ReportService reports,
-            ISettingsProvider settings, ISessionContext session)
+            ISettingsProvider settings, ISessionContext session, ReauthenticationGate? reauth = null)
         {
             Database = database ?? throw new ArgumentNullException(nameof(database));
             Analyzer = analyzer ?? throw new ArgumentNullException(nameof(analyzer));
             Reports = reports ?? throw new ArgumentNullException(nameof(reports));
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Session = session ?? throw new ArgumentNullException(nameof(session));
+            Reauth = reauth ?? new ReauthenticationGate(new WindowsReauthenticator(), Settings);
             _session = session.Info;
 
             WorklistVM = new WorklistViewModel(Database, this, Session);

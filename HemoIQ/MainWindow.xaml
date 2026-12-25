@@ -46,6 +46,14 @@
                           ToolTip="View the append-only clinical audit trail"/>
                 <MenuItem Header="Data _Consistency Report..." Command="{Binding ShowConsistencyReportCommand}"
                           ToolTip="Check stored reactions against their specimens and panels now, and view or save the report. The check also runs automatically once a day."/>
+                <MenuItem Header="_Verify Audit Log..." Command="{Binding VerifyAuditLogCommand}"
+                          ToolTip="Check the audit log's hash chain: shows whether any entry was edited, deleted or inserted outside HemoIQ. The check is recorded in the audit log."/>
+                <MenuItem Header="_Back Up Now" Command="{Binding BackUpNowCommand}"
+                          ToolTip="{Binding BackupStatusText}"/>
+                <MenuItem Header="_Roles and Permissions..." Command="{Binding ShowRolePermissionsCommand}"
+                          ToolTip="Choose which role may do what (Administrators only). Changes need a reason and are audited."/>
+                <MenuItem Header="Export De-identified Ca_ses..." Command="{Binding ExportDeidentifiedCommand}"
+                          ToolTip="Export one specimen or a date range of confirmed investigations with patient and operator identifiers removed, for teaching or external review"/>
                 <Separator/>
                 <MenuItem Header="E_xport Lab Configuration..." Command="{Binding ExportConfigurationCommand}"
                           ToolTip="Save the rules and laboratory-wide Preferences together, so another workstation reaches the same rule-outs"/>

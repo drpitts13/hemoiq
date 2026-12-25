@@ -23,6 +23,7 @@ public class RepositoryInterfaceTests
         (typeof(IRuleRepository), new[] { "DatabaseService.Rules.cs" }),
         (typeof(IAuditLog), new[] { "DatabaseService.Audit.cs" }),
         (typeof(IUserRepository), new[] { "DatabaseService.Users.cs" }),
+        (typeof(IDatabaseMaintenance), new[] { "DatabaseService.Maintenance.cs" }),
     };
 
     [Fact]
@@ -73,5 +74,7 @@ public class RepositoryInterfaceTests
             Events.Where(e => e.EntityType == entityType && e.EntityId == entityId).ToList();
         public List<AuditEvent> GetAuditEventsByAction(params string[] actions) => Events.Where(e => actions.Contains(e.Action)).ToList();
         public List<AuditEvent> GetAuditEvents(int limit = 500) => Events.Take(limit).ToList();
+        public List<AuditChainEntry> GetAuditChain() => new();
+        public long GetAuditSequence() => Events.Count;
     }
 }

@@ -83,6 +83,24 @@ namespace HemoIQ.Models
         /// </summary>
         public string ExtraPhases { get; set; } = "";
 
+        /// <summary>
+        /// When true, Confirm ID and the supervisor review ask for the signed-in user's Windows
+        /// password first (#14). Only an Administrator may change it; changes are audited.
+        /// </summary>
+        public bool RequireReauthentication { get; set; }
+
+        /// <summary>Folder for automatic and manual backups; blank = AppData\HemoIQ\backups (#18).</summary>
+        public string BackupFolder { get; set; } = "";
+
+        /// <summary>Hours between automatic backups: 0 = off, 24 = daily (1–168).</summary>
+        public int BackupIntervalHours { get; set; } = 24;
+
+        /// <summary>Backups to keep in the backup folder; older ones are deleted after a verified backup (1–365).</summary>
+        public int BackupKeepCount { get; set; } = 14;
+
+        public const int MaxBackupIntervalHours = 168;
+        public const int MaxBackupKeepCount = 365;
+
         public string IdentificationRuleLabel =>
             $"{IdentificationCellCount} + {IdentificationCellCount}";
 
@@ -116,6 +134,11 @@ namespace HemoIQ.Models
             if (SessionLockMinutes > Services.InactivityLock.MaxMinutes) SessionLockMinutes = Services.InactivityLock.MaxMinutes;
             if (MaxDatabaseSizeMb < 50) MaxDatabaseSizeMb = 50;
             if (MaxDatabaseSizeMb > 10240) MaxDatabaseSizeMb = 10240;
+            if (BackupIntervalHours < 0) BackupIntervalHours = 0;
+            if (BackupIntervalHours > MaxBackupIntervalHours) BackupIntervalHours = MaxBackupIntervalHours;
+            if (BackupKeepCount < 1) BackupKeepCount = 1;
+            if (BackupKeepCount > MaxBackupKeepCount) BackupKeepCount = MaxBackupKeepCount;
+            BackupFolder = (BackupFolder ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(LabName))
                 LabName = "Immunohematology Laboratory";
             if (string.IsNullOrWhiteSpace(DefaultSpecimenType) ||

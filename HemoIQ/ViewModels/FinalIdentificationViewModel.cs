@@ -207,6 +207,16 @@ namespace HemoIQ.ViewModels
                     separation.Where(e => !e.MeetsCriterion).Select(e => e.Antibody)));
             }
 
+            // Electronic signature (#14): when the lab requires it, the Windows password last.
+            if (_main.Reauth.Confirm(_db, $"confirm the identification for {specimen.AccessionNumber}",
+                    "specimen", specimen.AccessionNumber) is { Allowed: false } refused)
+            {
+                if (refused.Message != null)
+                    MessageBox.Show(refused.Message, "Confirm identification", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _main.SetStatus("Not confirmed: the Windows password was not verified.");
+                return;
+            }
+
             try
             {
                 _db.SetSpecimenFinalCall(specimen.AccessionNumber, antibodies,

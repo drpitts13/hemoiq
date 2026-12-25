@@ -53,6 +53,10 @@ namespace HemoIQ.Data
             // that has been released.
             new Migration(1, "Baseline schema: create missing tables, add missing columns, rebuild old reactions and users tables",
                 db => db.MigrateToBaselineSchema()),
+            new Migration(2, "Tamper-evident audit log: add prev_hash and row_hash to audit_events and chain the existing entries",
+                db => db.MigrateAuditHashChain()),
+            new Migration(3, "Medical Director role and configurable role permissions: rebuild users for the new role, add role_permissions with the default grants",
+                db => db.MigrateRolePermissions()),
         };
 
         /// <summary>

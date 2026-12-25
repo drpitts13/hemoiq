@@ -47,6 +47,10 @@ namespace HemoIQ
             vm.ImportConfigurationCommand = new RelayCommand(ImportConfiguration);
             vm.ShowConsistencyReportCommand = new AsyncRelayCommand(ShowConsistencyReportAsync);
             vm.GoToCommand = new RelayCommand(() => { GoToBox.Focus(); GoToBox.SelectAll(); });
+            vm.VerifyAuditLogCommand = new AsyncRelayCommand(VerifyAuditLogAsync);
+            vm.BackUpNowCommand = new AsyncRelayCommand(BackUpNowAsync);
+            vm.ShowRolePermissionsCommand = new RelayCommand(ShowRolePermissions);
+            vm.ExportDeidentifiedCommand = new RelayCommand(ExportDeidentified);
 
             // Inactivity lock and the barcode-scan listener see all input to this window.
             InputManager.Current.PreProcessInput += OnPreProcessInput;
@@ -432,6 +436,59 @@ namespace HemoIQ
                 if (dlg.ShowDialog(window) == true) System.IO.File.WriteAllText(dlg.FileName, result.Text);
             };
             window.ShowDialog();
+        }
+
+        // ── Security and records (#15, #17, #18, #19) ───────────────────────
+
+        private async System.Threading.Tasks.Task VerifyAuditLogAsync()
+        {
+            var db = ViewModel.Database;
+            AuditVerification result;
+            using (ViewModel.BeginBusy("Verifying the audit log..."))
+            {
+                result = await System.Threading.Tasks.Task.Run(() =>
+                {
+                    var r = AuditChain.Verify(db);
+                    AuditChain.Record(db, r);
+                    return r;
+                });
+            }
+            ViewModel.SetStatus(result.Intact ? $"Audit log verified ({result.Entries} entries)." : "Audit log check FAILED. See the details.");
+            MessageBox.Show(result.Summary + (result.Intact
+                    ? "\n\nThis check was recorded in the audit log."
+                    : "\n\nThe audit log was changed outside HemoIQ. Do not rely on entries from this point until it is explained; " +
+                      "compare with a backup and record what you find. This check was recorded in the audit log."),
+                "Verify Audit Log", MessageBoxButton.OK, result.Intact ? MessageBoxImage.Information : MessageBoxImage.Error);
+        }
+
+        private async System.Threading.Tasks.Task BackUpNowAsync()
+        {
+            BackupResult result;
+            try
+            {
+                result = await ViewModel.BackUpNowAsync();
+            }
+            catch (System.UnauthorizedAccessException ex)
+            {
+                MessageBox.Show(ex.Message, "Back Up Now", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            MessageBox.Show(result.Message + (result.FilePath == null ? "" : $"\n\n{result.FilePath}"), "Back Up Now",
+                MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Error);
+        }
+
+        private void ShowRolePermissions()
+        {
+            new Views.Dialogs.RolePermissionsDialog(ViewModel.Database) { Owner = this }.ShowDialog();
+            ViewModel.RefreshSession(); // a changed matrix can change what this user may do
+        }
+
+        private void ExportDeidentified()
+        {
+            var dlg = new Views.Dialogs.DeidentifiedExportDialog(ViewModel.Database,
+                ViewModel.SpecimensVM.SelectedSpecimen?.AccessionNumber) { Owner = this };
+            if (dlg.ShowDialog() == true && dlg.Result is DeidExportResult r)
+                ViewModel.SetStatus($"Exported {r.Cases} de-identified case(s) to {System.IO.Path.GetFileName(r.Path)}. Review free text before sharing.");
         }
 
         // ── Inactivity lock (#16) ────────────────────────────────────────────

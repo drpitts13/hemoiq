@@ -17,7 +17,9 @@ namespace HemoIQ.Models
         OverdueAdditionalTesting,
         RuleConflict,
         /// <summary>Stored reactions that disagree with the specimen or panel (see DataConsistencyCheck).</summary>
-        DataInconsistency
+        DataInconsistency,
+        /// <summary>The last database backup failed, or none was verified within the interval (see BackupService).</summary>
+        BackupProblem
     }
 
     public class WorklistItem

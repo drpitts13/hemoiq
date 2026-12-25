@@ -18,7 +18,8 @@ namespace HemoIQ.Views.Dialogs
             _db = db;
             InitializeComponent();
             RoleBox.ItemsSource = UserRole.Options.Select(o => new RoleOption(o.Code, o.Label)).ToList();
-            RoleBox.SelectedIndex = AccessControl.RegistryEnabled(db) ? 0 : 2; // first user: Administrator
+            var firstRole = AccessControl.RegistryEnabled(db) ? UserRole.Technologist : UserRole.Administrator; // first user: Administrator
+            RoleBox.SelectedItem = ((System.Collections.Generic.List<RoleOption>)RoleBox.ItemsSource).First(r => r.Code == firstRole);
             Reload();
         }
 

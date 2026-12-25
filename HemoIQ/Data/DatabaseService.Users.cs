@@ -72,5 +72,107 @@ namespace HemoIQ.Data
                 before == null ? null : JsonSerializer.Serialize(new { before.Initials, before.Name, before.Role, before.Active }),
                 JsonSerializer.Serialize(new { Initials = initials, user.Name, user.Role, user.Active }));
         }
+
+        // ── Configurable role permissions (#17) ─────────────────────────────
+
+        /// <summary>The role-permission matrix last read from <c>role_permissions</c>; null until read or after a change.</summary>
+        private volatile RolePermissionMatrix? _rolePermissions;
+
+        /// <summary>
+        /// The configured role-permission matrix (<c>role_permissions</c>). Cached; the cache is
+        /// refreshed when <see cref="SaveRolePermissions"/> changes it.
+        /// </summary>
+        public RolePermissionMatrix GetRolePermissions()
+        {
+            var cached = _rolePermissions;
+            if (cached != null) return cached;
+            var grants = new List<(string, Permission)>();
+            using (var cmd = CreateCommand())
+            {
+                cmd.CommandText = "SELECT role, permission FROM role_permissions";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                    if (Enum.TryParse<Permission>(r.GetString(1), ignoreCase: false, out var p) && Enum.IsDefined(p))
+                        grants.Add((r.GetString(0), p));
+            }
+            return _rolePermissions = new RolePermissionMatrix(grants);
+        }
+
+        /// <summary>
+        /// Replaces the role-permission matrix. Requires Manage users and a reason. Refused when the
+        /// Administrator would lose user and role administration or the Read-only role would gain a
+        /// permission that changes data (<see cref="AccessControl.Problem"/>). Audited with the
+        /// matrix before and after; a save that changes nothing writes nothing.
+        /// </summary>
+        public void SaveRolePermissions(RolePermissionMatrix matrix, string reason)
+        {
+            ArgumentNullException.ThrowIfNull(matrix);
+            Services.AccessControl.Demand(this, Services.Permission.ManageUsers);
+            if (string.IsNullOrWhiteSpace(reason))
+                throw new ReasonRequiredException("Enter the reason for changing role permissions.", new[] { "role permissions" });
+            if (Services.AccessControl.Problem(matrix) is string problem)
+                throw new InvalidOperationException(problem);
+            var before = GetRolePermissions();
+            if (before.SameAs(matrix)) return;
+            try
+            {
+                RunInTransaction(() =>
+                {
+                    ExecNonQuery("DELETE FROM role_permissions");
+                    InsertRolePermissions(matrix);
+                    AppendAudit("update_role_permissions", "role_permissions", "matrix", reason.Trim(),
+                        before.ToJson(), matrix.ToJson());
+                });
+            }
+            finally
+            {
+                _rolePermissions = null;
+            }
+        }
+
+        private void InsertRolePermissions(RolePermissionMatrix matrix)
+        {
+            foreach (var (role, permission) in matrix.AllGrants())
+            {
+                using var cmd = CreateCommand();
+                cmd.CommandText = "INSERT INTO role_permissions (role, permission) VALUES ($r, $p)";
+                cmd.Parameters.AddWithValue("$r", role);
+                cmd.Parameters.AddWithValue("$p", permission.ToString());
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>
+        /// Migration: the users table accepts the Medical Director role, and role_permissions holds
+        /// the role-permission matrix, seeded with the grants that were fixed in code before.
+        /// </summary>
+        private void MigrateRolePermissions()
+        {
+            ExecNonQuery(@"
+                CREATE TABLE users_v3 (
+                    login TEXT PRIMARY KEY COLLATE NOCASE CHECK (length(login) BETWEEN 1 AND 128),
+                    initials TEXT NOT NULL CHECK (length(initials) BETWEEN 1 AND 12),
+                    name TEXT,
+                    role TEXT NOT NULL CHECK (role IN ('technologist','supervisor','medical_director','administrator','readonly')),
+                    active INTEGER NOT NULL DEFAULT 1
+                )");
+            ExecNonQuery("INSERT INTO users_v3 (login, initials, name, role, active) SELECT login, initials, name, role, active FROM users");
+            ExecNonQuery("DROP TABLE users");
+            ExecNonQuery("ALTER TABLE users_v3 RENAME TO users");
+            ExecNonQuery(@"
+                CREATE TABLE IF NOT EXISTS role_permissions (
+                    role TEXT NOT NULL CHECK (role IN ('technologist','supervisor','medical_director','administrator','readonly')),
+                    permission TEXT NOT NULL CHECK (length(permission) BETWEEN 1 AND 64),
+                    PRIMARY KEY (role, permission)
+                )");
+            _rolePermissions = null;
+            using (var cmd = CreateCommand())
+            {
+                cmd.CommandText = "SELECT COUNT(*) FROM role_permissions";
+                if (Convert.ToInt64(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0)
+                    return; // a re-run keeps the matrix the laboratory configured
+            }
+            InsertRolePermissions(RolePermissionMatrix.Defaults);
+        }
     }
 }

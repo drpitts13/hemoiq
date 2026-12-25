@@ -1,0 +1,49 @@
+<Window x:Class="HemoIQ.Views.Dialogs.DeidentifiedExportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:help="clr-namespace:HemoIQ.Help"
+        help:Help.Topic="security-records"
+        Title="Export De-identified Cases" Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <StackPanel Margin="14,12">
+        <TextBlock TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,10"
+                   Text="Exports panels, runs and reactions, analysis results, the final identification and comments as a ZIP (JSON and CSV) for teaching or external review. Patient name, MRN, date of birth, encounter, accession numbers and operator names are removed or replaced with random codes that are not saved. The export is recorded in the audit log (who, scope and number of cases, not the content)."/>
+
+        <GroupBox Header="Cases" Padding="8,6">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2">
+                    <RadioButton x:Name="OneSpecimenRadio" Content="One specimen:" Width="170" VerticalAlignment="Center" IsChecked="True"/>
+                    <TextBox x:Name="AccessionBox" Width="220" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Accession number to export"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,2">
+                    <RadioButton x:Name="RangeRadio" Content="Confirmed between:" Width="170" VerticalAlignment="Center"/>
+                    <DatePicker x:Name="FromPicker" Width="120" AutomationProperties.Name="Identified from"/>
+                    <TextBlock Text=" and " VerticalAlignment="Center"/>
+                    <DatePicker x:Name="ToPicker" Width="120" AutomationProperties.Name="Identified to"/>
+                </StackPanel>
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox Header="Dates" Padding="8,6" Margin="0,8,0,0">
+            <StackPanel>
+                <RadioButton x:Name="ShiftRadio" IsChecked="True" Margin="0,2"
+                             Content="Shift every date by one random offset (keeps the intervals between dates)"/>
+                <RadioButton x:Name="YearRadio" Margin="0,2" Content="Reduce dates to the year"/>
+            </StackPanel>
+        </GroupBox>
+
+        <Border Background="#FFF3CD" BorderBrush="#E0C36A" BorderThickness="1" Padding="8,6" Margin="0,10,0,0">
+            <TextBlock TextWrapping="Wrap"
+                       Text="Review free text before sharing. Comments are scrubbed of the identifiers HemoIQ knows (MRN, accession, the patient's names, operators) and of MRN-like and long number patterns, but they can still hold other identifying details."/>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Help" Width="84" Margin="0,0,8,0"
+                    Command="{x:Static help:HelpCommands.ShowContext}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource Self}}"/>
+            <Button x:Name="ExportButton" Content="Export…" Width="84" Margin="0,0,8,0" Click="Export_Click" IsDefault="True"/>
+            <Button Content="Cancel" Width="84" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

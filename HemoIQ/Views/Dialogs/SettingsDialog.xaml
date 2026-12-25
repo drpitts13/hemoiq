@@ -53,6 +53,11 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -169,6 +174,27 @@
                       Content="When the session locks, also lock Windows"
                       VerticalAlignment="Center" Margin="4,0,0,0"
                       ToolTip="Unlocking then needs the Windows password, so the lock screen cannot simply be dismissed by someone else."/>
+
+            <CheckBox x:Name="RequireReauthCheck"
+                      Grid.Row="25" Grid.Column="0" Grid.ColumnSpan="2"
+                      Content="Require Windows password to confirm and review identifications"
+                      VerticalAlignment="Center" Margin="4,0,0,0"
+                      ToolTip="Confirm ID and the supervisor review then ask for the signed-in user's Windows password. A cancel changes nothing; failed attempts are recorded in the audit log. Only an Administrator can change this."/>
+
+            <Label Content="Back up every (hours):" Grid.Row="26" VerticalAlignment="Center"
+                   ToolTip="Automatic backup with a test restore: 0 = off, 24 = daily, up to 168 (weekly)."/>
+            <TextBox x:Name="BackupIntervalBox" Grid.Row="26" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <Label Content="Backups to keep:" Grid.Row="27" VerticalAlignment="Center"
+                   ToolTip="After a verified backup, older backups of this database in the backup folder are deleted beyond this number (1–365, default 14)."/>
+            <TextBox x:Name="BackupKeepBox" Grid.Row="27" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <Label Content="Backup folder:" Grid.Row="28" VerticalAlignment="Center"
+                   ToolTip="Where backups are written. Blank = the HemoIQ data folder's backups subfolder. A folder on another disk or a network share protects against disk failure."/>
+            <TextBox x:Name="BackupFolderBox" Grid.Row="28" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <TextBlock x:Name="BackupStatusText" Grid.Row="29" Grid.Column="0" Grid.ColumnSpan="2"
+                       TextWrapping="Wrap" Foreground="DimGray" Margin="4,2,0,4"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

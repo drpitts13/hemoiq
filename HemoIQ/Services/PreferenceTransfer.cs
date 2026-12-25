@@ -39,6 +39,9 @@ namespace HemoIQ.Services
         public const string Format = "hemoiq-preferences";
         public const int Version = 1;
 
+        /// <summary>The re-authentication setting: only an Administrator may change it, also by import.</summary>
+        public const string ReauthenticationSetting = "requireReauthentication";
+
         private sealed record Spec(string Name, Func<LabSettings, object> Get, Func<JsonNode, LabSettings, string?> TrySet);
 
         private static Spec Int(string name, int min, int max, Func<LabSettings, int> get, Action<LabSettings, int> set) =>
@@ -102,6 +105,9 @@ namespace HemoIQ.Services
             Int("sessionLockMinutes", 0, InactivityLock.MaxMinutes, s => s.SessionLockMinutes, (s, v) => s.SessionLockMinutes = v),
             Bool("sessionLockLocksWindows", s => s.SessionLockLocksWindows, (s, v) => s.SessionLockLocksWindows = v),
             Text("extraPhases", 400, s => s.ExtraPhases, (s, v) => s.ExtraPhases = ExtraPhaseParser.NormalizeList(v)),
+            Bool(ReauthenticationSetting, s => s.RequireReauthentication, (s, v) => s.RequireReauthentication = v),
+            Int("backupIntervalHours", 0, LabSettings.MaxBackupIntervalHours, s => s.BackupIntervalHours, (s, v) => s.BackupIntervalHours = v),
+            Int("backupKeepCount", 1, LabSettings.MaxBackupKeepCount, s => s.BackupKeepCount, (s, v) => s.BackupKeepCount = v),
         };
 
         public static string Export(LabSettings settings, DateTime now)
@@ -173,6 +179,8 @@ namespace HemoIQ.Services
         {
             AccessControl.Demand(db, Permission.ConfigurePreferences);
             if (preview.Changes.Count == 0) return;
+            if (preview.Changes.Any(c => c.Name == ReauthenticationSetting))
+                AccessControl.DemandAdministrator(db, "change whether a Windows password is required to confirm and review identifications");
             var clinicalBefore = JsonSerializer.Serialize(settings.ClinicalSnapshot());
             var before = preview.Changes.ToDictionary(c => c.Name, c => c.Before);
             foreach (var change in preview.Changes) change.Set(settings);

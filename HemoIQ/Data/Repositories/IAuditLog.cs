@@ -27,5 +27,11 @@ namespace HemoIQ.Data.Repositories
         List<AuditEvent> GetAuditEventsByAction(params string[] actions);
 
         List<AuditEvent> GetAuditEvents(int limit = 500);
+
+        /// <summary>Every audit row with its hash-chain columns, oldest first.</summary>
+        List<AuditChainEntry> GetAuditChain();
+
+        /// <summary>The highest audit id ever issued (SQLite's AUTOINCREMENT counter), 0 when none.</summary>
+        long GetAuditSequence();
     }
 }

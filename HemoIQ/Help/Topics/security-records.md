@@ -1,0 +1,44 @@
+# Security, backups and de-identified export
+
+These tools protect the record of who did what, keep a verified copy of the database, and let you share cases without patient identifiers.
+
+## Windows password at Confirm ID and review
+
+When **Preferences → Require Windows password to confirm and review identifications** is on, **Confirm ID** on the Analysis tab and **Supervisor review** on the Specimens tab ask for your Windows password after the other checks, just before the change is saved. The standard Windows prompt shows only the account signed in to Windows. Use your password; a PIN or smart card may not be accepted.
+
+- **Cancel** stops the action and changes nothing.
+- A wrong password, or a password for another account, changes nothing and is recorded in the audit log as **reauth_failed** (the outcome only; the password is never stored, logged or audited).
+- After three failures in a row HemoIQ says so plainly. Check Caps Lock and the keyboard layout, and ask your system administrator if you have forgotten the password.
+
+Only an Administrator can turn this setting on or off, and each change is audited.
+
+## Verify Audit Log
+
+Every audit entry carries a SHA-256 hash of its own content and of the entry before it, so the entries form a chain. **Tools → Verify Audit Log…** walks the chain and shows either that every entry is unchanged and in order, or the first entry that fails and why: its content was edited, an entry before it was deleted or one was inserted, or it was added outside HemoIQ. Deleting the newest entries is detected too. Each verification is itself recorded in the audit log. The scheduled data consistency check also verifies the chain and lists a broken chain as one finding.
+
+The chain proves that the log was not changed by someone editing the database file. It does not replace backups and file permissions: someone who rewrites the entire log and recomputes every hash could still forge it.
+
+## Backups
+
+HemoIQ backs up the database automatically (by default daily) during its hourly housekeeping, and on request with **Tools → Back Up Now**. Each backup is a consistent copy named after the database and the time, for example `hemoiq_2026-12-24_093000.db`, followed by a test restore: the copy is opened read-only, SQLite's integrity check must pass, and the row counts of the main tables must equal the live database's. The outcome is audited as **backup_completed** (with sizes and counts) or **backup_failed** (with the reason).
+
+Set the interval (0 = off, 24 = daily), the number of backups to keep (default 14) and the folder (blank = the HemoIQ data folder's **backups** subfolder) in Preferences. After a verified backup, older backups of the same database in that folder are deleted beyond the number to keep; no other file is touched. A folder on another disk or a network share protects against disk failure.
+
+The last backup's time and outcome show in Preferences and as the tooltip of **Back Up Now**. A failed backup, or no verified backup within the interval plus two hours, is listed on the Worklist and in the status-bar alert until a verified backup is made.
+
+## Roles and Permissions
+
+**Tools → Roles and Permissions…** shows which role may do what. Roles are Technologist, Supervisor, Medical Director, Administrator and Read-only. By default the Medical Director has the Supervisor's permissions (supervisor review, clearing and reinstating identifications, rules, recording results and de-identified export); user administration, Preferences and purging stay with the Administrator.
+
+Only Administrators can change the matrix. Two cells are fixed: the Administrator always keeps **Manage users and roles**, so the laboratory cannot lock itself out, and the Read-only role can never be given a permission that changes data. **Restore defaults** ticks the boxes as HemoIQ ships them. Saving needs a reason and is audited with the matrix before and after; the change takes effect at once.
+
+## Export De-identified Cases
+
+**Tools → Export De-identified Cases…** (Supervisor or above by default) writes one specimen, or the confirmed investigations identified between two dates, to a ZIP with `cases.json`, `cases.csv`, `reactions.csv`, `panel_cells.csv` and a README. It holds the panels (lot, cells, antigen typing), runs and reactions, the analysis results and the final identification, and the comments.
+
+- Patient name, MRN, date of birth, encounter, accession numbers, collector, locations, ordering provider, operator names, logins and initials, and panel donor ids are removed.
+- Cases, patients, panels and operators get random codes that are consistent within one export. The key is kept only while the export runs and is never saved.
+- Dates either move back by one random number of days for the whole export, so intervals are kept, or are reduced to the year.
+- Free-text comments are scrubbed of the identifiers HemoIQ knows and of MRN-like and long number patterns. **Review free text before sharing**: it can still hold details HemoIQ cannot recognize.
+
+The export is recorded in the audit log with who exported, the scope and the number of cases, never the content. Exported results are evidence for trained staff, not a diagnosis.

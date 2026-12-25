@@ -33,6 +33,7 @@ public class AuditCoverageGuardTests
         ("FillRestoreSkipTable", "temporary table used during restore"),
         ("FillRestoreSkipPanels", "temporary table used during restore"),
         ("BumpSequence", "SQLite sequence plumbing during restore"),
+        ("InsertRolePermissions", "helper: SaveRolePermissions audits the change, and migration 3 seeds the defaults"),
     };
 
     /// <summary>Every part of the partial class: HemoIQ/Data/DatabaseService*.cs.</summary>

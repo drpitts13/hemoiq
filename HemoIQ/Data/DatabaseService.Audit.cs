@@ -22,23 +22,140 @@ namespace HemoIQ.Data
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
+        /// <summary>
+        /// Appends an audit entry. Once the audit hash chain exists (migration 2), the entry's
+        /// <c>prev_hash</c> and <c>row_hash</c> are computed in the same transaction as the insert
+        /// (<see cref="AuditChain"/>), so the chain never has a gap.
+        /// </summary>
         public void AppendAudit(string action, string? entityType, string? entityId, string? reason,
             string? beforeJson = null, string? afterJson = null)
         {
+            RunInTransaction(() =>
+            {
+                var at = DateTime.UtcNow.ToString("o");
+                var op = Session.CurrentLogin;
+                using (var cmd = CreateCommand())
+                {
+                    cmd.CommandText = @"
+                        INSERT INTO audit_events
+                            (occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json)
+                        VALUES ($at, $op, $action, $type, $id, $reason, $before, $after)";
+                    cmd.Parameters.AddWithValue("$at", at);
+                    cmd.Parameters.AddWithValue("$op", op);
+                    cmd.Parameters.AddWithValue("$action", action);
+                    cmd.Parameters.AddWithValue("$type", (object?)entityType ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$id", (object?)entityId ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$reason", (object?)reason ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$before", (object?)beforeJson ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("$after", (object?)afterJson ?? DBNull.Value);
+                    cmd.ExecuteNonQuery();
+                }
+                if (!AuditChainEnabled()) return;
+
+                long rowId;
+                using (var cmd = CreateCommand())
+                {
+                    cmd.CommandText = "SELECT last_insert_rowid()";
+                    rowId = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+                }
+                string prev;
+                using (var cmd = CreateCommand())
+                {
+                    cmd.CommandText = "SELECT row_hash FROM audit_events WHERE id < $id ORDER BY id DESC LIMIT 1";
+                    cmd.Parameters.AddWithValue("$id", rowId);
+                    prev = cmd.ExecuteScalar() as string ?? "";
+                }
+                var entry = new AuditChainEntry
+                {
+                    Id = rowId, OccurredAtUtc = at, Operator = op, Action = action, EntityType = entityType,
+                    EntityId = entityId, Reason = reason, BeforeJson = beforeJson, AfterJson = afterJson,
+                };
+                using (var cmd = CreateCommand())
+                {
+                    cmd.CommandText = "UPDATE audit_events SET prev_hash = $p, row_hash = $h WHERE id = $id";
+                    cmd.Parameters.AddWithValue("$p", prev);
+                    cmd.Parameters.AddWithValue("$h", AuditChain.Hash(entry, prev));
+                    cmd.Parameters.AddWithValue("$id", rowId);
+                    cmd.ExecuteNonQuery();
+                }
+            });
+        }
+
+        /// <summary>Whether audit_events has the hash-chain columns (false only while older migrations run).</summary>
+        private bool? _auditChainEnabled;
+
+        private bool AuditChainEnabled() =>
+            _auditChainEnabled ??= GetColumnNames("audit_events").Contains("row_hash");
+
+        /// <summary>Every audit row with its hash-chain columns, oldest first, for <see cref="AuditChain.Verify(DatabaseService)"/>.</summary>
+        public List<AuditChainEntry> GetAuditChain()
+        {
+            var list = new List<AuditChainEntry>();
             using var cmd = CreateCommand();
             cmd.CommandText = @"
-                INSERT INTO audit_events
-                    (occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json)
-                VALUES ($at, $op, $action, $type, $id, $reason, $before, $after)";
-            cmd.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("o"));
-            cmd.Parameters.AddWithValue("$op", Session.CurrentLogin);
-            cmd.Parameters.AddWithValue("$action", action);
-            cmd.Parameters.AddWithValue("$type", (object?)entityType ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$id", (object?)entityId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$reason", (object?)reason ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$before", (object?)beforeJson ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$after", (object?)afterJson ?? DBNull.Value);
-            cmd.ExecuteNonQuery();
+                SELECT id, occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json,
+                       prev_hash, row_hash
+                FROM audit_events ORDER BY id";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                list.Add(new AuditChainEntry
+                {
+                    Id = r.GetInt64(0),
+                    OccurredAtUtc = r.IsDBNull(1) ? "" : r.GetString(1),
+                    Operator = r.IsDBNull(2) ? "" : r.GetString(2),
+                    Action = r.IsDBNull(3) ? "" : r.GetString(3),
+                    EntityType = r.IsDBNull(4) ? null : r.GetString(4),
+                    EntityId = r.IsDBNull(5) ? null : r.GetString(5),
+                    Reason = r.IsDBNull(6) ? null : r.GetString(6),
+                    BeforeJson = r.IsDBNull(7) ? null : r.GetString(7),
+                    AfterJson = r.IsDBNull(8) ? null : r.GetString(8),
+                    PrevHash = r.IsDBNull(9) ? null : r.GetString(9),
+                    RowHash = r.IsDBNull(10) ? null : r.GetString(10),
+                });
+            return list;
+        }
+
+        /// <summary>The highest audit id ever issued (SQLite's AUTOINCREMENT counter), 0 when none.</summary>
+        public long GetAuditSequence()
+        {
+            using var cmd = CreateCommand();
+            cmd.CommandText = "SELECT seq FROM sqlite_sequence WHERE name = 'audit_events'";
+            var value = cmd.ExecuteScalar();
+            return value == null || value is DBNull ? 0 : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Migration 2: adds the hash-chain columns and chains every existing entry once, oldest first.
+        /// </summary>
+        private void MigrateAuditHashChain()
+        {
+            var cols = GetColumnNames("audit_events");
+            if (!cols.Contains("prev_hash"))
+                ExecNonQuery("ALTER TABLE audit_events ADD COLUMN prev_hash TEXT");
+            if (!cols.Contains("row_hash"))
+                ExecNonQuery("ALTER TABLE audit_events ADD COLUMN row_hash TEXT");
+            _auditChainEnabled = true;
+            var prev = "";
+            foreach (var e in GetAuditChain())
+            {
+                // Rows that already carry a hash keep it, so re-running this migration never rewrites
+                // (and so never launders) an existing chain.
+                if (!string.IsNullOrEmpty(e.RowHash))
+                {
+                    prev = e.RowHash;
+                    continue;
+                }
+                var hash = AuditChain.Hash(e, prev);
+                using (var cmd = CreateCommand())
+                {
+                    cmd.CommandText = "UPDATE audit_events SET prev_hash = $p, row_hash = $h WHERE id = $id";
+                    cmd.Parameters.AddWithValue("$p", prev);
+                    cmd.Parameters.AddWithValue("$h", hash);
+                    cmd.Parameters.AddWithValue("$id", e.Id);
+                    cmd.ExecuteNonQuery();
+                }
+                prev = hash;
+            }
         }
 
         /// <summary>Rule and clinical Preferences changes, oldest first.</summary>

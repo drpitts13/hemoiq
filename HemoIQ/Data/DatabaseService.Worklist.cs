@@ -256,6 +256,20 @@ namespace HemoIQ.Data
                     TargetTab = "Rules",
                 });
 
+            // Scheduled backups (#18): a failed or overdue backup is listed until a verified one is made.
+            var backupStatus = Services.BackupService.Status(this, Settings.Current, DateTime.UtcNow);
+            if (backupStatus.IsProblem)
+                items.Add(new WorklistItem
+                {
+                    Kind = WorklistKind.BackupProblem,
+                    KindLabel = "Backup",
+                    Title = "Database backup failed or overdue",
+                    Detail = backupStatus.Text + " Use Tools > Back Up Now, and check the backup folder in Preferences.",
+                    UrgencyLabel = "Resolve",
+                    SortOrder = 1,
+                    TargetTab = "Worklist",
+                });
+
             foreach (var p in allPanels.Where(p => p.IsActive))
             {
                 AddExpirationWorklistItem(items, p.ExpirationDate, today, todayStr, horizon,

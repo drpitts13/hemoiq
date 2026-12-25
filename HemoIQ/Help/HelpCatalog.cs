@@ -67,6 +67,7 @@ public static class HelpCatalog
         ("purge", "Purge database", null),
         ("archive", "Open archive", null),
         ("audit-log", "Audit log", null),
+        ("security-records", "Security, backups and de-identified export", null),
         ("demo-data", "Demo data", null),
         ("shortcuts", "Keyboard shortcuts", null)
     ];

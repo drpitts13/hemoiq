@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using HemoIQ.Data;
+using HemoIQ.Models;
+using HemoIQ.Services;
+
+namespace HemoIQ.Views.Dialogs
+{
+    /// <summary>
+    /// Tools > Roles and Permissions (#17): a grid of permissions (rows) by roles (columns). Fixed
+    /// cells (<see cref="AccessControl.FixedGrant"/>) are disabled. Save needs Manage users and a
+    /// reason; the database refuses a matrix that would lock the laboratory out.
+    /// </summary>
+    public partial class RolePermissionsDialog : Window
+    {
+        private readonly DatabaseService _db;
+        private readonly Dictionary<(string Role, Permission Permission), CheckBox> _boxes = new();
+
+        public RolePermissionsDialog(DatabaseService db)
+        {
+            _db = db ?? throw new ArgumentNullException(nameof(db));
+            InitializeComponent();
+            BuildGrid();
+            ShowMatrix(db.GetRolePermissions());
+            var canEdit = AccessControl.Can(db, Permission.ManageUsers);
+            AccessText.Text = canEdit
+                ? "You can change these permissions."
+                : "View only: you need Manage users and roles (Administrator) to change these permissions.";
+            SaveButton.IsEnabled = canEdit;
+        }
+
+        /// <summary>The matrix the boxes show now.</summary>
+        public RolePermissionMatrix Current() =>
+            new(_boxes.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key));
+
+        private void BuildGrid()
+        {
+            var roles = UserRole.Options;
+            var permissions = Enum.GetValues<Permission>();
+            MatrixGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+            foreach (var _ in roles) MatrixGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            MatrixGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(30) });
+            for (var c = 0; c < roles.Count; c++)
+            {
+                var header = new TextBlock
+                {
+                    Text = roles[c].Label, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
+                };
+                Grid.SetColumn(header, c + 1);
+                MatrixGrid.Children.Add(header);
+            }
+            for (var r = 0; r < permissions.Length; r++)
+            {
+                var p = permissions[r];
+                MatrixGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(28) });
+                var label = new TextBlock
+                {
+                    Text = AccessControl.Label(p), VerticalAlignment = VerticalAlignment.Center,
+                    ToolTip = "May " + AccessControl.Describe(p) + ".",
+                };
+                Grid.SetRow(label, r + 1);
+                MatrixGrid.Children.Add(label);
+                for (var c = 0; c < roles.Count; c++)
+                {
+                    var role = roles[c].Code;
+                    var fixedGrant = AccessControl.FixedGrant(role, p);
+                    var box = new CheckBox
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                        IsEnabled = fixedGrant == null,
+                        ToolTip = fixedGrant == null
+                            ? $"{roles[c].Label}: {AccessControl.Label(p)}"
+                            : fixedGrant == true
+                                ? "Fixed: the Administrator always keeps user and role administration."
+                                : "Fixed: the Read-only role can never change data.",
+                    };
+                    System.Windows.Automation.AutomationProperties.SetName(box, $"{roles[c].Label} may {AccessControl.Describe(p)}");
+                    Grid.SetRow(box, r + 1);
+                    Grid.SetColumn(box, c + 1);
+                    MatrixGrid.Children.Add(box);
+                    _boxes[(role, p)] = box;
+                }
+            }
+        }
+
+        private void ShowMatrix(RolePermissionMatrix matrix)
+        {
+            foreach (var ((role, permission), box) in _boxes)
+                box.IsChecked = AccessControl.FixedGrant(role, permission) ?? matrix.Grants(role, permission);
+        }
+
+        private void RestoreDefaults_Click(object sender, RoutedEventArgs e) => ShowMatrix(RolePermissionMatrix.Defaults);
+
+        private void Save_Click(object sender, RoutedEventArgs e)
+        {
+            var matrix = Current();
+            if (matrix.SameAs(_db.GetRolePermissions()))
+            {
+                DialogResult = false;
+                return;
+            }
+            try
+            {
+                _db.SaveRolePermissions(matrix, ReasonBox.Text);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or ArgumentException)
+            {
+                MessageBox.Show(ex.Message, "Roles and Permissions", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ReasonBox.Focus();
+                return;
+            }
+            DialogResult = true;
+        }
+    }
+}

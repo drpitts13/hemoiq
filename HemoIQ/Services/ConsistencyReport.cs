@@ -24,6 +24,9 @@ namespace HemoIQ.Services
         public static ConsistencyReportResult Run(DatabaseService db, DateTime now)
         {
             var findings = DataConsistencyCheck.Find(db.GetReactionRecords());
+            // The tamper-evident audit log (#15): one finding when the hash chain is broken.
+            if (AuditChain.Finding(AuditChain.Verify(db)) is ConsistencyFinding auditFinding)
+                findings.Add(auditFinding);
             return new ConsistencyReportResult(now, findings, Format(findings, now));
         }
 
@@ -33,7 +36,7 @@ namespace HemoIQ.Services
             sb.AppendLine("HemoIQ data consistency report");
             sb.AppendLine($"Run: {now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}  ·  Software {SoftwareIdentity.Version}");
             sb.AppendLine("Checks stored reactions against their specimen and panel: grades on detached panels, " +
-                          "grades for cells the panel lacks, and unrecognized grade values.");
+                          "grades for cells the panel lacks, and unrecognized grade values; and verifies the audit log's hash chain.");
             sb.AppendLine();
             if (findings.Count == 0)
             {

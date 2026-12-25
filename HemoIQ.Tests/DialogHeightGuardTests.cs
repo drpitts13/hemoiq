@@ -62,6 +62,8 @@ public class DialogHeightGuardTests
             ("Reason", () => new ReasonDialog("Enter the reason for this change."), false),
             ("Purge database", () => new PurgeDatabaseDialog(iso.Db), false),
             ("Preferences", () => new SettingsDialog(), true),
+            ("Roles and permissions", () => new RolePermissionsDialog(iso.Db), false),
+            ("De-identified export", () => new DeidentifiedExportDialog(iso.Db, "S-1"), false),
         };
         var tooTall = new List<string>();
         foreach (var (name, make, caps) in dialogs)

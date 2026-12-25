@@ -33,12 +33,12 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | # | Improvement | Why | Effort |
 |---|---|---|---|
 | 13 | Encrypt the SQLite database at rest (SQLCipher, key protected by DPAPI) | PHI protection if the disk or a backup leaks | M |
-| 14 | Re-authenticate at confirmation and review (Windows credential prompt or PIN) | Moves the initials sign-off toward an electronic signature (UA-03) | M |
-| 15 | Tamper-evident audit log: a hash chain over `audit_events` plus a Verify Audit Log command | Proves the trail is unaltered | M |
+| 14 | Re-authenticate at confirmation and review (Windows credential prompt or PIN) | Moves the initials sign-off toward an electronic signature (UA-03) | M · **Done** |
+| 15 | Tamper-evident audit log: a hash chain over `audit_events` plus a Verify Audit Log command | Proves the trail is unaltered | M · **Done** |
 | 16 | Lock the session after a configurable period of inactivity | HIPAA workstation safeguard | S · **Done** |
-| 17 | Configurable role/permission matrix, and a Medical Director role | The gap matrix notes roles are fixed | M |
-| 18 | Scheduled automatic backups with retention and a test restore | Disaster recovery | M |
-| 19 | De-identified case export for teaching and proficiency sharing | Share cases without PHI | M |
+| 17 | Configurable role/permission matrix, and a Medical Director role | The gap matrix notes roles are fixed | M · **Done** |
+| 18 | Scheduled automatic backups with retention and a test restore | Disaster recovery | M · **Done** |
+| 19 | De-identified case export for teaching and proficiency sharing | Share cases without PHI | M · **Done** |
 
 ## D. Clinical analysis
 

@@ -38,7 +38,7 @@ public class RecordResultsPermissionTests
             Assert.NotNull(analysis);
 
             var ex = Assert.Throws<UnauthorizedAccessException>(() => iso.Db.SaveReaction("RR-1", panel, "1", "0", "0", "2+", "NT"));
-            Assert.Contains("(Read-only) cannot record or change laboratory data. This requires the Technologist or Supervisor or Administrator role.", ex.Message);
+            Assert.Contains("(Read-only) cannot record or change laboratory data. This requires the Technologist or Supervisor or Medical Director or Administrator role.", ex.Message);
             Assert.Throws<UnauthorizedAccessException>(() => iso.Db.AddSpecimen("RR-2", "serum", null));
             Assert.Throws<UnauthorizedAccessException>(() => iso.Db.SetSpecimenFinalCall("RR-1", "anti-E", null, "VW"));
             Assert.Throws<UnauthorizedAccessException>(() => iso.Db.AddPanel("X", "X-L", "V", 3, null, false));

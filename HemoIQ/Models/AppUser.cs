@@ -9,17 +9,23 @@ namespace HemoIQ.Models
         public const string Administrator = "administrator";
         /// <summary>Views investigations, reports and analytics; cannot change laboratory data.</summary>
         public const string ReadOnly = "readonly";
+        /// <summary>
+        /// Laboratory medical director: by default everything a Supervisor may do (review, clear and
+        /// reinstate identifications, rules). User administration stays with Administrators.
+        /// </summary>
+        public const string MedicalDirector = "medical_director";
 
         public static readonly IReadOnlyList<(string Code, string Label)> Options = new[]
         {
             (Technologist, "Technologist"),
             (Supervisor, "Supervisor"),
+            (MedicalDirector, "Medical Director"),
             (Administrator, "Administrator"),
             (ReadOnly, "Read-only"),
         };
 
         public static bool IsValid(string? code) =>
-            code is Technologist or Supervisor or Administrator or ReadOnly;
+            code is Technologist or Supervisor or MedicalDirector or Administrator or ReadOnly;
 
         public static string Label(string? code)
         {
