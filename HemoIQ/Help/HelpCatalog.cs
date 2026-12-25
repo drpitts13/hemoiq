@@ -37,6 +37,8 @@ public static class HelpCatalog
         ("specimens", "Specimens", null),
         ("specimen-dialog", "Specimen record", "specimens"),
         ("select-panel", "Attach a panel", "specimens"),
+        ("titers-prenatal", "Titers and prenatal assessment", "specimens"),
+        ("compare-investigations", "Compare investigations", "specimens"),
         ("panels", "Panels", null),
         ("panel-dialog", "Panel details", "panels"),
         ("download-vendor", "Download from vendor", "panels"),
@@ -68,6 +70,7 @@ public static class HelpCatalog
         ("archive", "Open archive", null),
         ("audit-log", "Audit log", null),
         ("demo-data", "Demo data", null),
+        ("training", "Training mode", null),
         ("shortcuts", "Keyboard shortcuts", null)
     ];
 

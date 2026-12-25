@@ -22,6 +22,9 @@ The right pane follows the selected specimen. Selecting a specimen updates the s
 - **Enter Reactions** opens Reactions for this accession.
 - **Analyze** opens Analysis.
 - **Clinical Report** opens Reports on the clinical identification report.
+- **Compare…** opens a read-only side-by-side comparison of two to four of the patient's investigations (see Compare investigations).
+
+**Titer history** lists the patient's antibody titers from every specimen with a chart, flags a fourfold rise and titers at or above the lab's critical titer, and shows a red **TITER ALERT** banner when this specimen's titer is flagged. **Prenatal / HDFN assessment** records gestational age, RhIG and the partner's typing for a pregnant patient and shows the decision-support assessment. See Titers and prenatal assessment.
 
 **Clinical Context** shows phenotype, genotype, previous antibodies, DAT, notes, and the confirmed final ID. These fields are edited from the specimen record.
 

@@ -53,6 +53,9 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -169,6 +172,21 @@
                       Content="When the session locks, also lock Windows"
                       VerticalAlignment="Center" Margin="4,0,0,0"
                       ToolTip="Unlocking then needs the Windows password, so the lock screen cannot simply be dismissed by someone else."/>
+
+            <Label Content="Critical titers:" Grid.Row="25" VerticalAlignment="Center"
+                   ToolTip="Antibody=titer pairs separated by semicolons, for example anti-D=16; anti-K=8. A titer at or above it raises a Worklist alert and a specimen banner. Antibodies not listed have no critical titer. Leave blank for none."/>
+            <TextBox x:Name="CriticalTitersBox" Grid.Row="25" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="Critical titers"/>
+
+            <Label Content="Prenatal note below critical:" Grid.Row="26" VerticalAlignment="Top" Margin="0,2,0,0"
+                   ToolTip="Laboratory follow-up note shown in the prenatal assessment while the titer is below the critical titer."/>
+            <TextBox x:Name="FollowUpBelowBox" Grid.Row="26" Grid.Column="1" Margin="0,2" MinHeight="40"
+                     TextWrapping="Wrap" AcceptsReturn="False" AutomationProperties.Name="Prenatal follow-up below critical"/>
+
+            <Label Content="Prenatal note at critical:" Grid.Row="27" VerticalAlignment="Top" Margin="0,2,0,0"
+                   ToolTip="Laboratory follow-up note shown in the prenatal assessment when the titer is at or above the critical titer."/>
+            <TextBox x:Name="FollowUpAtBox" Grid.Row="27" Grid.Column="1" Margin="0,2" MinHeight="40"
+                     TextWrapping="Wrap" AcceptsReturn="False" AutomationProperties.Name="Prenatal follow-up at critical"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

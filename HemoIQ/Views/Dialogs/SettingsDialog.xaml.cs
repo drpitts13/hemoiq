@@ -45,6 +45,9 @@ namespace HemoIQ.Views.Dialogs
             RhigWindowBox.Text = s.RhigPassiveWindowDays.ToString();
             SessionLockBox.Text = s.SessionLockMinutes.ToString();
             SessionLockWindowsCheck.IsChecked = s.SessionLockLocksWindows;
+            CriticalTitersBox.Text = s.CriticalTiters;
+            FollowUpBelowBox.Text = s.PrenatalFollowUpBelowCritical;
+            FollowUpAtBox.Text = s.PrenatalFollowUpAtCritical;
             ExtraPhasesBox.Text = s.ExtraPhases;
             SyncSuggestedChecks();
         }
@@ -247,7 +250,29 @@ namespace HemoIQ.Views.Dialogs
                 return;
             }
 
+            if (!Services.CriticalTiterTable.TryParse(CriticalTitersBox.Text, out var criticalTiters, out var titerProblem))
+            {
+                MessageBox.Show($"Critical titers: {titerProblem}", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                CriticalTitersBox.Focus();
+                return;
+            }
+            var followBelow = FollowUpBelowBox.Text.Trim();
+            var followAt = FollowUpAtBox.Text.Trim();
+            if (followBelow.Length > LabSettings.MaxFollowUpLength || followAt.Length > LabSettings.MaxFollowUpLength)
+            {
+                MessageBox.Show($"Each prenatal follow-up note can be at most {LabSettings.MaxFollowUpLength} characters.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             var before = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
+            var titerBefore = JsonSerializer.Serialize(new { AppSettings.Current.CriticalTiters,
+                AppSettings.Current.PrenatalFollowUpBelowCritical, AppSettings.Current.PrenatalFollowUpAtCritical });
+            AppSettings.Current.CriticalTiters = criticalTiters.Format();
+            AppSettings.Current.PrenatalFollowUpBelowCritical = followBelow.Length == 0 ? LabSettings.DefaultPrenatalFollowUpBelowCritical : followBelow;
+            AppSettings.Current.PrenatalFollowUpAtCritical = followAt.Length == 0 ? LabSettings.DefaultPrenatalFollowUpAtCritical : followAt;
+            var titerAfter = JsonSerializer.Serialize(new { AppSettings.Current.CriticalTiters,
+                AppSettings.Current.PrenatalFollowUpBelowCritical, AppSettings.Current.PrenatalFollowUpAtCritical });
             AppSettings.Current.LabName = LabNameBox.Text.Trim();
             AppSettings.Current.Department = DepartmentBox.Text.Trim();
             AppSettings.Current.ProbabilityThreshold = threshold;
@@ -282,6 +307,8 @@ namespace HemoIQ.Views.Dialogs
             if (_db != null && lockChanged)
                 _db.AppendAudit("update_session_lock", "settings", "lab", null, lockBefore,
                     JsonSerializer.Serialize(new { SessionLockMinutes = lockMinutes, SessionLockLocksWindows = lockWindows }));
+            if (_db != null && titerBefore != titerAfter)
+                _db.AppendAudit("update_titer_settings", "settings", "lab", null, titerBefore, titerAfter);
             var after = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             if (_db != null && before != after)
                 _db.AppendAudit("update_settings", "settings", "lab", null, before, after);

@@ -62,6 +62,11 @@ public class DialogHeightGuardTests
             ("Reason", () => new ReasonDialog("Enter the reason for this change."), false),
             ("Purge database", () => new PurgeDatabaseDialog(iso.Db), false),
             ("Preferences", () => new SettingsDialog(), true),
+            ("Record titer", () => new TiterDialog("ACC-1", new[] { "anti-D" }), false),
+            ("Prenatal details", () => new PrenatalDialog("ACC-1", null), false),
+            ("Start training", () => new TrainingStartDialog(HemoIQ.Services.TrainingCaseLibrary.LoadEmbedded(), "trainee"), false),
+            ("Competency results", () => new CompetencyResultsDialog(Array.Empty<CompetencyRecord>()), false),
+            ("Compare investigations", () => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" }), false),
         };
         var tooTall = new List<string>();
         foreach (var (name, make, caps) in dialogs)

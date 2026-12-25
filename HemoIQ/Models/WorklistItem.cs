@@ -17,7 +17,9 @@ namespace HemoIQ.Models
         OverdueAdditionalTesting,
         RuleConflict,
         /// <summary>Stored reactions that disagree with the specimen or panel (see DataConsistencyCheck).</summary>
-        DataInconsistency
+        DataInconsistency,
+        /// <summary>A titer at or above the lab's critical titer for that antibody (see TiterHistory).</summary>
+        CriticalTiter
     }
 
     public class WorklistItem

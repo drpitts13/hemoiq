@@ -4,13 +4,14 @@ The Worklist is the operational list for specimens that still need work and for 
 
 ## Count cards
 
-Five cards sit across the top:
+Six cards sit across the top:
 
 - **Incomplete** — reaction grids that are not finished, for specimens that do not yet have a confirmed antibody ID.
 - **Stale analysis** — grades were saved after the last analysis, or analysis rules or clinical Preferences changed after it, so the evidence on the Analysis tab is out of date. The detail says which. A specimen that has a panel and has never been analyzed is listed here with the detail "Never analyzed." Only investigations without a confirmed identification are listed.
 - **Expiring** — specimens or panel lots inside the expiration warning window from Preferences.
 - **Expired** — specimens or panel lots past their expiration date.
 - **Review** — every other item: overdue testing, supervisor review, expired reagent use, untyped cells, check typing, duplicate lots, rule problems, data inconsistencies, and inconsistent status. These are described below.
+- **Critical titer** — open specimens with an antibody titer at or above the lab's critical titer (Preferences, for example anti-D 16 and anti-K 8), from a recorded titer or the titer grid. The urgency is *Notify*: follow the laboratory's protocol. Opening the row shows the specimen's titer history.
 
 Click a card to show only that category. Click the same card again to show every category that is still checked. A thicker border means that card is the active filter.
 

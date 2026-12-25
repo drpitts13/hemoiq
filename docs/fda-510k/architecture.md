@@ -137,6 +137,9 @@ SQLite file with foreign keys enabled. Audit table is append-only (no delete API
 | `DatabaseService.Rules.cs` | Rule-out rules | `IRuleRepository` |
 | `DatabaseService.Audit.cs` | Audit log | `IAuditLog` |
 | `DatabaseService.Users.cs` | Registered users | `IUserRepository` |
+| `DatabaseService.Titers.cs` | Recorded antibody titers (`specimen_titers`) | `ITiterRepository` |
+| `DatabaseService.Prenatal.cs` | Prenatal records (`prenatal_records`) | `IPrenatalRepository` |
+| `DatabaseService.Competency.cs` | Competency records (`competency_records`), training-database marker | `ICompetencyRepository` |
 | `DatabaseService.Worklist.cs` | Worklist items | — |
 | `DatabaseService.Archive.cs` | Capacity, purge, archive, restore | — |
 

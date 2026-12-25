@@ -47,6 +47,7 @@ namespace HemoIQ
             vm.ImportConfigurationCommand = new RelayCommand(ImportConfiguration);
             vm.ShowConsistencyReportCommand = new AsyncRelayCommand(ShowConsistencyReportAsync);
             vm.GoToCommand = new RelayCommand(() => { GoToBox.Focus(); GoToBox.SelectAll(); });
+            WireTrainingCommands(vm);
 
             // Inactivity lock and the barcode-scan listener see all input to this window.
             InputManager.Current.PreProcessInput += OnPreProcessInput;
@@ -58,6 +59,11 @@ namespace HemoIQ
 
             Closing += (s, e) =>
             {
+                if (vm.IsTrainingMode)
+                {
+                    ConfirmLeaveTraining(vm, e);
+                    return;
+                }
                 var unsaved = UnsavedWorkGuard.QuitWarning(
                     vm.ReactionsVM.UnsavedGradesDescription,
                     vm.PanelsVM.IsEditingAntigens ? vm.PanelsVM.SelectedPanel?.Name ?? "(selected panel)" : null);
@@ -82,6 +88,11 @@ namespace HemoIQ
         // async void: a WPF event handler. An exception reaches the dispatcher's unhandled-exception handler.
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            if (ViewModel.IsTrainingMode)
+            {
+                await TrainingWindowLoadedAsync();
+                return;
+            }
             E2EWorkflowSeeder.RepairBlanketNegatives(ViewModel.Database);
             DemoDataSeeder.AnalyzeIfNeverAnalyzed(ViewModel.Database, ViewModel.Analyzer);
             ViewModel.PanelsVM.Refresh();

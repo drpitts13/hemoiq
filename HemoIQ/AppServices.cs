@@ -21,9 +21,11 @@ namespace HemoIQ
         /// </summary>
         /// <param name="dbPath">The database file; the default location when null.</param>
         /// <param name="loadSettings">Read settings.json when the settings are first resolved.</param>
-        public static ServiceCollection Register(string? dbPath = null, bool loadSettings = true)
+        /// <param name="training">A competency session: builds the training window's services on its training database.</param>
+        public static ServiceCollection Register(string? dbPath = null, bool loadSettings = true, TrainingSession? training = null)
         {
             var services = new ServiceCollection();
+            if (training != null) services.AddSingleton(training);
 
             // Settings are per workstation: the facade's instance is the registered one.
             services.AddSingleton<ISettingsProvider>(_ =>
@@ -34,9 +36,22 @@ namespace HemoIQ
             });
             services.AddSingleton<ISessionContext>(_ => new SessionContext());
 
-            services.AddSingleton(sp => new DatabaseService(dbPath,
-                sp.GetRequiredService<ISessionContext>(),
-                sp.GetRequiredService<ISettingsProvider>()));
+            services.AddSingleton(sp =>
+            {
+                var db = new DatabaseService(dbPath,
+                    sp.GetRequiredService<ISessionContext>(),
+                    sp.GetRequiredService<ISettingsProvider>());
+                // Training data is never opened as the laboratory database, and the reverse.
+                if (training == null && (db.IsTrainingDatabase || TrainingWorkspace.IsTrainingPath(db.DbPath)) ||
+                    training != null && !db.IsTrainingDatabase)
+                {
+                    db.Dispose();
+                    throw new InvalidOperationException(training == null
+                        ? $"{db.DbPath} is a training workspace, not the laboratory database."
+                        : $"{db.DbPath} is not a training workspace.");
+                }
+                return db;
+            });
             // The repository interfaces are views of the same database object.
             services.AddSingleton<ISpecimenRepository>(sp => sp.GetRequiredService<DatabaseService>());
             services.AddSingleton<IPatientRepository>(sp => sp.GetRequiredService<DatabaseService>());
@@ -46,6 +61,9 @@ namespace HemoIQ
             services.AddSingleton<IRuleRepository>(sp => sp.GetRequiredService<DatabaseService>());
             services.AddSingleton<IAuditLog>(sp => sp.GetRequiredService<DatabaseService>());
             services.AddSingleton<IUserRepository>(sp => sp.GetRequiredService<DatabaseService>());
+            services.AddSingleton<ITiterRepository>(sp => sp.GetRequiredService<DatabaseService>());
+            services.AddSingleton<IPrenatalRepository>(sp => sp.GetRequiredService<DatabaseService>());
+            services.AddSingleton<ICompetencyRepository>(sp => sp.GetRequiredService<DatabaseService>());
 
             services.AddSingleton(sp => new AntibodyAnalyzer(sp.GetRequiredService<DatabaseService>()));
             services.AddSingleton(sp => new ReportService(
@@ -57,8 +75,8 @@ namespace HemoIQ
         }
 
         /// <summary>Builds the provider. Disposing it disposes the database.</summary>
-        public static ServiceProvider Build(string? dbPath = null, bool loadSettings = true) =>
-            Register(dbPath, loadSettings).BuildServiceProvider(new ServiceProviderOptions
+        public static ServiceProvider Build(string? dbPath = null, bool loadSettings = true, TrainingSession? training = null) =>
+            Register(dbPath, loadSettings, training).BuildServiceProvider(new ServiceProviderOptions
             {
                 ValidateOnBuild = true,
                 ValidateScopes = true,

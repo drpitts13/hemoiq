@@ -22,6 +22,8 @@
                         <Button Content="Search" Command="{Binding InvestigationSearchCommand}" Width="80" Margin="12,0,6,0" FontWeight="Bold"/>
                         <Button Content="Open" Command="{Binding OpenInvestigationCommand}" Width="70"
                                 ToolTip="Open the selected investigation on the Specimens tab."/>
+                        <Button Content="Compare…" Command="{Binding CompareInvestigationCommand}" Width="80" Margin="6,0,0,0"
+                                ToolTip="Compare two to four of this patient's investigations side by side (read-only)."/>
                         <TextBlock Text="Saved:" VerticalAlignment="Center" Margin="16,0,4,0"/>
                         <ComboBox Width="160" ItemsSource="{Binding SavedSearches}" SelectedItem="{Binding SelectedSavedSearch}"
                                   AutomationProperties.Name="Saved searches"

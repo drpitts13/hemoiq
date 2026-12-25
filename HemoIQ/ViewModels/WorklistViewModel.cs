@@ -59,6 +59,26 @@ namespace HemoIQ.ViewModels
             private set => SetField(ref _reviewCount, value);
         }
 
+        private int _titerCount;
+        /// <summary>Open specimens with a titer at or above the lab's critical titer.</summary>
+        public int TiterCount
+        {
+            get => _titerCount;
+            private set => SetField(ref _titerCount, value);
+        }
+
+        public bool ShowTiter
+        {
+            get => AppSettings.Current.WorklistShowTiter;
+            set
+            {
+                if (AppSettings.Current.WorklistShowTiter == value) return;
+                AppSettings.Current.WorklistShowTiter = value;
+                OnPropertyChanged();
+                PersistFilters();
+            }
+        }
+
         public int TotalCount => _allItems.Count;
 
         /// <summary>Every item before category and Find filtering (the status-bar alert reads these).</summary>
@@ -136,6 +156,7 @@ namespace HemoIQ.ViewModels
         public bool ExpiringIsolated => AppSettings.Current.IsWorklistCategoryIsolated("Expiring");
         public bool ExpiredIsolated => AppSettings.Current.IsWorklistCategoryIsolated("Expired");
         public bool ReviewIsolated => AppSettings.Current.IsWorklistCategoryIsolated("Review");
+        public bool TiterIsolated => AppSettings.Current.IsWorklistCategoryIsolated("Titer");
         public string IsolatedKindLabel => AppSettings.Current.IsolatedWorklistLabel;
         public bool HasIsolatedKind => !string.IsNullOrEmpty(IsolatedKindLabel);
 
@@ -276,6 +297,7 @@ namespace HemoIQ.ViewModels
             ExpiredCount = _allItems.Count(i =>
                 i.Kind is WorklistKind.ExpiredSpecimen or WorklistKind.ExpiredPanel);
             ReviewCount = _allItems.Count(i => LabSettings.WorklistCategory(i.Kind) == "Review");
+            TiterCount = _allItems.Count(i => i.Kind == WorklistKind.CriticalTiter);
             OnPropertyChanged(nameof(TotalCount));
             NotifyFilterProperties();
             ApplyFilter(title, kind);
@@ -361,6 +383,8 @@ namespace HemoIQ.ViewModels
             OnPropertyChanged(nameof(ShowExpired));
             OnPropertyChanged(nameof(ShowReview));
             OnPropertyChanged(nameof(ReviewIsolated));
+            OnPropertyChanged(nameof(ShowTiter));
+            OnPropertyChanged(nameof(TiterIsolated));
             OnPropertyChanged(nameof(IncompleteIsolated));
             OnPropertyChanged(nameof(StaleIsolated));
             OnPropertyChanged(nameof(ExpiringIsolated));

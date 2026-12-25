@@ -53,6 +53,12 @@ namespace HemoIQ.Data
             // that has been released.
             new Migration(1, "Baseline schema: create missing tables, add missing columns, rebuild old reactions and users tables",
                 db => db.MigrateToBaselineSchema()),
+            new Migration(2, "Titer results per specimen and antibody (specimen_titers)",
+                db => db.MigrateTiterResults()),
+            new Migration(3, "Prenatal records for the HDFN assessment (prenatal_records)",
+                db => db.MigratePrenatalRecords()),
+            new Migration(4, "Competency results from training mode (competency_records)",
+                db => db.MigrateCompetencyRecords()),
         };
 
         /// <summary>

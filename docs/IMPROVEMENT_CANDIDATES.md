@@ -48,8 +48,8 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | 21 | Cross-panel enzyme and DTT pairing (currently out of scope) | Real labs treat cells from a second panel | L |
 | 22 | Move the ISBT allele catalog to a data file and expand it (more RHD/RHCE/FY/JK/KEL variants) | Gap matrix repeats "more ISBT alleles later" | M |
 | 23 | Import molecular genotype reports (CSV) into structured patient genotype | Removes free-text typing for genotyped patients | M |
-| 24 | Antibody titer trending across a patient's specimens, with critical-titer alerts | Prenatal anti-D/anti-K monitoring | M |
-| 25 | Prenatal / HDFN workflow: gestational age, partner phenotype, critical titer thresholds | A common blood-bank workflow | L |
+| 24 | Antibody titer trending across a patient's specimens, with critical-titer alerts | Prenatal anti-D/anti-K monitoring | M · **Done** |
+| 25 | Prenatal / HDFN workflow: gestational age, partner phenotype, critical titer thresholds | A common blood-bank workflow | L · **Done** |
 | 26 | Antigen-negative unit calculator: expected compatible-donor frequency for the identified antibodies | Tells the transfusion service how many units to screen | M |
 | 27 | Visual exclusion matrix (candidates x cells heat map) on the Analysis tab | Faster review | M |
 | 28 | Selected-cell inventory across all active panels plus rare-cell vial tracking (count, expiry) | Recommendations use what is actually on the shelf | M |
@@ -65,7 +65,7 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | 33 | Command palette (Ctrl+K) to jump to any specimen, panel, tab or command | Speed | M |
 | 34 | Home dashboard: open investigations, overdue work, expiring lots, pending reviews | One-glance status | M |
 | 35 | Expiry notifications for panel lots and reagents (N days ahead) | Prevents using expired reagents | S · **Done** |
-| 36 | Compare a patient's investigations side by side over time | Spot new antibodies | M |
+| 36 | Compare a patient's investigations side by side over time | Spot new antibodies | M · **Done** |
 | 37 | Customizable report templates (lab header, logo, sections) | Labs need their own letterhead | M |
 | 38 | Pop-out antigram window for a second monitor | Bench ergonomics | M |
 | 39 | Undo/redo for unsaved reaction-grid edits | Fewer entry mistakes | M |
@@ -84,4 +84,4 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | 47 | Analytics: monthly antibody-prevalence trend charts and an Excel export | Quality management reporting | M |
 | 48 | Scheduled data-consistency report (today it runs only on Worklist refresh) | Finds problems without anyone opening the Worklist | S · **Done** |
 | 49 | Record who received each issued report (gap item) | Amended-report notification trail | S · **Done** |
-| 50 | Training / competency mode: known-answer cases, technologist accuracy scoring | CAP competency assessment | L |
+| 50 | Training / competency mode: known-answer cases, technologist accuracy scoring | CAP competency assessment | L · **Done** |

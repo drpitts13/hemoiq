@@ -56,7 +56,37 @@ namespace HemoIQ.Services
                 ReportType.PendingWork => PendingWorkText(),
                 _ => string.Empty
             };
-            return SoftwareIdentity.ReportPreamble() + body;
+            var training = _db.IsTrainingDatabase
+                ? "*** TRAINING MODE: not patient data. Known-answer training case; not for clinical use. ***" + Environment.NewLine + Environment.NewLine
+                : string.Empty;
+            return training + SoftwareIdentity.ReportPreamble() + body;
+        }
+
+        /// <summary>The patient's titer history and, for a prenatal specimen, the HDFN assessment.</summary>
+        private void AppendTitersAndPrenatal(StringBuilder sb, Specimen s)
+        {
+            var settings = _settings.Current;
+            var history = TiterHistory.ForPatient(_db, s, CriticalTiterTable.From(settings.CriticalTiters));
+            if (history.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("TITER HISTORY (all of the patient's specimens; decision support)");
+                sb.AppendLine(new string('-', 40));
+                foreach (var t in history)
+                {
+                    var flag = t.IsFlagged ? "  " + t.Flag : string.Empty;
+                    var score = t.Score is int sc ? $" score {sc}" : string.Empty;
+                    sb.AppendLine($"  {t.CollectionDate}  {t.Accession,-12} {t.Antibody,-8} {t.Method,-14} {t.TiterDisplay}{score}{flag}");
+                }
+                if (TiterHistory.Banner(history, s.AccessionNumber) is string banner)
+                    sb.AppendLine("  " + banner);
+            }
+            var prenatal = PrenatalAssessment.ReportSection(_db, s, settings);
+            if (prenatal.Length > 0)
+            {
+                sb.AppendLine();
+                sb.Append(prenatal);
+            }
         }
 
         private void AppendPatientRecord(StringBuilder sb, Specimen s)
@@ -119,6 +149,7 @@ namespace HemoIQ.Services
             sb.AppendLine();
 
             AppendCurrentSuspectedAndRuleouts(sb, specimenId);
+            AppendTitersAndPrenatal(sb, s);
             return sb.ToString();
         }
 
@@ -452,6 +483,8 @@ namespace HemoIQ.Services
                 foreach (var sug in suggestions)
                     sb.AppendLine($"  • {sug}");
             }
+
+            AppendTitersAndPrenatal(sb, s);
 
             sb.AppendLine();
             sb.AppendLine("INVESTIGATION TIMELINE");

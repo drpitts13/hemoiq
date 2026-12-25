@@ -102,6 +102,13 @@ namespace HemoIQ.Services
             Int("sessionLockMinutes", 0, InactivityLock.MaxMinutes, s => s.SessionLockMinutes, (s, v) => s.SessionLockMinutes = v),
             Bool("sessionLockLocksWindows", s => s.SessionLockLocksWindows, (s, v) => s.SessionLockLocksWindows = v),
             Text("extraPhases", 400, s => s.ExtraPhases, (s, v) => s.ExtraPhases = ExtraPhaseParser.NormalizeList(v)),
+            Text("criticalTiters", 400, s => s.CriticalTiters,
+                (s, v) => s.CriticalTiters = CriticalTiterTable.From(v).Format(),
+                v => CriticalTiterTable.TryParse(v, out _, out var problem) ? null : problem),
+            Text("prenatalFollowUpBelowCritical", LabSettings.MaxFollowUpLength, s => s.PrenatalFollowUpBelowCritical,
+                (s, v) => s.PrenatalFollowUpBelowCritical = v, v => v.Length == 0 ? "cannot be blank" : null),
+            Text("prenatalFollowUpAtCritical", LabSettings.MaxFollowUpLength, s => s.PrenatalFollowUpAtCritical,
+                (s, v) => s.PrenatalFollowUpAtCritical = v, v => v.Length == 0 ? "cannot be blank" : null),
         };
 
         public static string Export(LabSettings settings, DateTime now)

@@ -8,7 +8,7 @@ using HemoIQ.Models;
 
 namespace HemoIQ.ViewModels
 {
-    public class SpecimensViewModel : BaseViewModel
+    public partial class SpecimensViewModel : BaseViewModel
     {
         private readonly DatabaseService _db;
         private readonly MainViewModel _main;
@@ -118,6 +118,10 @@ namespace HemoIQ.ViewModels
             OpenReactionsCommand = new RelayCommand(OpenReactions, () => SelectedSpecimen != null);
             OpenAnalysisCommand = new RelayCommand(OpenAnalysis, () => SelectedSpecimen != null);
             OpenReportCommand = new RelayCommand(OpenReport, () => SelectedSpecimen != null);
+            RecordTiterCommand = new RelayCommand(RecordTiter, () => _session.CanRecord && SelectedSpecimen is { IsCancelled: false });
+            DeleteTiterCommand = new RelayCommand(DeleteTiter, () => _session.CanRecord && SelectedTiter?.TiterId != null);
+            EditPrenatalCommand = new RelayCommand(EditPrenatal, () => _session.CanRecord && SelectedSpecimen is { IsCancelled: false });
+            CompareInvestigationsCommand = new RelayCommand(CompareInvestigations, () => SelectedSpecimen != null);
 
             Refresh();
         }
@@ -339,6 +343,7 @@ namespace HemoIQ.ViewModels
             Ruleouts.Clear();
             PatternEvidence = string.Empty;
             RuleoutNote = "";
+            ClearPatientWorkflows();
 
             if (_selectedSpecimen == null) return false;
             var sid = _selectedSpecimen.AccessionNumber;
@@ -373,6 +378,7 @@ namespace HemoIQ.ViewModels
                     ? $"No other specimens for MRN {_selectedSpecimen.Mrn}."
                     : string.Join(System.Environment.NewLine, lines);
             }
+            LoadPatientWorkflows(_selectedSpecimen);
             return failed;
         }
 
