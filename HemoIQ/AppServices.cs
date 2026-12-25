@@ -51,6 +51,10 @@ namespace HemoIQ
             services.AddSingleton(sp => new ReportService(
                 sp.GetRequiredService<DatabaseService>(), sp.GetRequiredService<ISettingsProvider>()));
 
+            services.AddSingleton(sp => new Services.Lis.LisExportService(
+                sp.GetRequiredService<DatabaseService>(), sp.GetRequiredService<ISettingsProvider>()));
+            services.AddSingleton(sp => new Services.Updates.UpdateCheckService(sp.GetRequiredService<ISettingsProvider>()));
+
             services.AddSingleton<MainViewModel>();
             services.AddTransient<MainWindow>();
             return services;

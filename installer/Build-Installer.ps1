@@ -1,6 +1,9 @@
 #Requires -Version 5.1
 [CmdletBinding()]
-param()
+param(
+    # The release version (the CI release workflow passes the tag's version).
+    [string] $Version = "2.0.0"
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -40,9 +43,14 @@ Expected location: C:\Program Files (x86)\Inno Setup 6\ISCC.exe
 }
 
 Write-Host "Publishing HemoIQ (win-x64, self-contained)..."
+if ($Version -notmatch '^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$') { throw "'$Version' is not a version such as 2.1.0." }
+$fileVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
 dotnet publish $projectPath `
     -c Release `
     -p:PublishProfile=Win64Installer `
+    -p:Version=$Version `
+    -p:FileVersion=$fileVersion `
+    -p:AssemblyVersion=$fileVersion `
     --nologo
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed with exit code $LASTEXITCODE."
@@ -69,12 +77,12 @@ if (-not (Test-Path $outputDir)) {
 }
 
 Write-Host "Compiling installer with Inno Setup..."
-& $iscc $issPath
+& $iscc "/DMyAppVersion=$Version" "/DMyFileVersion=$fileVersion" $issPath
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup compilation failed with exit code $LASTEXITCODE."
 }
 
-$setupExe = Join-Path $outputDir "HemoIQ-Setup-2.0.exe"
+$setupExe = Join-Path $outputDir "HemoIQ-Setup-$Version.exe"
 if (-not (Test-Path $setupExe)) {
     throw "Installer was not created at $setupExe."
 }

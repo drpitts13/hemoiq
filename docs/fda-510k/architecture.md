@@ -32,6 +32,8 @@ flowchart LR
 | `ISessionContext` | `SessionContext` | Windows login used by permission checks and audit entries; cached `CanRecord` for the screens |
 | `DatabaseService` and its eight repository interfaces | one object | Takes the session and settings |
 | `AntibodyAnalyzer`, `ReportService` | | |
+| `LisExportService` | | Subscribes to `DatabaseService.FinalIdentificationChanged` and writes HL7 ORU^R01 files when an outbound folder is set |
+| `UpdateCheckService` | | Opt-in signed-manifest update check; owns its `HttpClient` |
 | `MainViewModel` | | Creates the tab view models, passing the same services |
 
 Each `DatabaseService` carries its own session (`DatabaseService.Session`), so `AccessControl` and
@@ -160,3 +162,14 @@ that old databases upgrade to the same schema as a new one.
 ## External interfaces
 
 Optional vendor HTTPS clients under `HemoIQ/Services/Vendors`.
+
+- **LIS (outbound, optional):** `Services/Lis/LisExportService` writes HL7 v2.5 ORU^R01 files to the
+  Preferences outbound folder when an identification is confirmed or cleared (raised by
+  `DatabaseService.FinalIdentificationChanged` after the change commits) and on demand from Reports.
+  Files are written under a temporary name and renamed. Each message is audited by control id and
+  file name, never content. A failed write never undoes the confirmation.
+- **Update check (outbound, opt-in):** `Services/Updates/UpdateCheckService` GETs
+  `release-manifest.json` and `.sig` over HTTPS, verifies the ECDSA P-256 signature with the public key
+  in `ReleaseSigningKey`, and only shows a notice. It never downloads or installs anything.
+- **Barcode images (local input):** `Services/Barcodes` decodes barcodes in antigram images and scanned
+  PDFs (ZXing.Net) to prefill or cross-check a panel's lot and expiry.

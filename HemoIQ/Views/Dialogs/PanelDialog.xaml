@@ -68,8 +68,13 @@
         </Grid>
         <TextBlock x:Name="ArtifactHint" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#546E7A"
                    Visibility="Collapsed"/>
+        <TextBlock x:Name="BarcodeText" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="380"
+                   HorizontalAlignment="Left" Visibility="Collapsed"
+                   AutomationProperties.Name="Barcode check"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button x:Name="BarcodeButton" Content="Read barcode…" Width="100" Margin="0,0,8,0" Click="ReadBarcodeClick"
+                    ToolTip="Read the barcodes or QR/DataMatrix codes on a scanned antigram sheet or panel box (PNG, JPEG, TIFF or a scanned PDF). A blank lot or expiry is filled in; a different one is flagged, never replaced."/>
             <Button Content="Help" Width="84" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"

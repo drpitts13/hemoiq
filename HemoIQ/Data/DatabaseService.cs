@@ -354,13 +354,25 @@ namespace HemoIQ.Data
         /// </summary>
         public void RunInTransaction(Action body)
         {
+            List<FinalIdentificationChangedEventArgs>? committed = null;
             lock (_gate)
+            {
                 RunInTransactionCore(body);
+                if (_savepointDepth == 0 && _pendingIdentificationEvents.Count > 0)
+                {
+                    committed = new List<FinalIdentificationChangedEventArgs>(_pendingIdentificationEvents);
+                    _pendingIdentificationEvents.Clear();
+                }
+            }
+            // Raised only once the outermost transaction has committed, and outside the gate.
+            if (committed != null)
+                foreach (var e in committed) FinalIdentificationChanged?.Invoke(this, e);
         }
 
         private void RunInTransactionCore(Action body)
         {
             var name = $"sp_{++_savepointDepth}";
+            var pendingAtStart = _pendingIdentificationEvents.Count;
             try
             {
                 ExecNonQuery($"SAVEPOINT {name}");
@@ -370,6 +382,8 @@ namespace HemoIQ.Data
                 }
                 catch
                 {
+                    // Changes rolled back here never happened: drop their notifications.
+                    _pendingIdentificationEvents.RemoveRange(pendingAtStart, _pendingIdentificationEvents.Count - pendingAtStart);
                     ExecNonQuery($"ROLLBACK TO {name}");
                     ExecNonQuery($"RELEASE {name}");
                     throw;
@@ -390,10 +404,55 @@ namespace HemoIQ.Data
             return result;
         }
 
+        /// <summary>
+        /// Raised after an identification is confirmed or cleared (for example to send the result to the
+        /// LIS). Inside <see cref="RunInTransaction(Action)"/> it is raised only after the outermost
+        /// transaction commits. Handlers run on the thread that made the change and must not throw.
+        /// </summary>
+        public event EventHandler<FinalIdentificationChangedEventArgs>? FinalIdentificationChanged;
+
+        private readonly List<FinalIdentificationChangedEventArgs> _pendingIdentificationEvents = new();
+
+        private void OnFinalIdentificationChanged(FinalIdentificationChangedEventArgs e)
+        {
+            lock (_gate)
+            {
+                if (_savepointDepth > 0)
+                {
+                    _pendingIdentificationEvents.Add(e);
+                    return;
+                }
+            }
+            FinalIdentificationChanged?.Invoke(this, e);
+        }
+
         public void Dispose()
         {
             lock (_gate)
                 _conn?.Dispose();
         }
+    }
+
+    /// <summary>A confirmed identification was recorded or cleared.</summary>
+    public sealed class FinalIdentificationChangedEventArgs : EventArgs
+    {
+        public FinalIdentificationChangedEventArgs(string accession, bool cleared, string? reason = null,
+            string? previousAntibodies = null, string? previousIdentifiedBy = null)
+        {
+            Accession = accession;
+            Cleared = cleared;
+            Reason = reason;
+            PreviousAntibodies = previousAntibodies;
+            PreviousIdentifiedBy = previousIdentifiedBy;
+        }
+
+        public string Accession { get; }
+        /// <summary>True when the identification was cleared (withdrawn); false when it was confirmed.</summary>
+        public bool Cleared { get; }
+        /// <summary>The reason given for a clear.</summary>
+        public string? Reason { get; }
+        /// <summary>For a clear: the identification that was withdrawn and who had confirmed it.</summary>
+        public string? PreviousAntibodies { get; }
+        public string? PreviousIdentifiedBy { get; }
     }
 }

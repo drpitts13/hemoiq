@@ -19,3 +19,11 @@ Editing the details keeps every cell's typing. Changing **Number of Cells**, **S
 Imported lots may show a short note about the retained source file. Open **Artifact** on the Panels tab to see the hash and preview.
 
 **Save** stores the details. **Cancel** closes without saving. **Help** opens this chapter.
+
+## Read barcode
+
+**Read barcode…** reads the barcodes, QR codes and DataMatrix codes on a scanned antigram sheet or panel box. It accepts a PNG, JPEG, TIFF, BMP or GIF image, or a scanned PDF. It understands GS1 data (GTIN, lot, expiry and serial) and plain text such as "LOT 12345 EXP 2027-03-31".
+
+- A blank **Lot Number** or **Expiration Date** is filled in from the barcode. Check it against the box.
+- A lot or expiry that differs from what is already in the dialog is flagged in red as a **BARCODE MISMATCH**. Your entry is kept. Decide which is right before saving.
+- A PDF whose pages have no embedded image (for example a vendor PDF drawn as text) has nothing to decode, and the dialog says so.

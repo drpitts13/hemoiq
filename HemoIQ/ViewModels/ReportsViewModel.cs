@@ -18,6 +18,7 @@ namespace HemoIQ.ViewModels
         private readonly DatabaseService _db;
         private readonly ReportService _reportService;
         private readonly MainViewModel? _main;
+        private readonly Services.Lis.LisExportService? _lis;
 
         public ObservableCollection<Specimen> Specimens { get; } = new();
         public ObservableCollection<Panel> Panels { get; } = new();
@@ -104,21 +105,31 @@ namespace HemoIQ.ViewModels
         public ICommand ExportPdfCommand { get; }
         public ICommand CopyCommand { get; }
         public ICommand PrintCommand { get; }
+        /// <summary>Writes the selected specimen's final identification to the LIS outbound folder (HL7 ORU^R01).</summary>
+        public ICommand SendToLisCommand { get; }
+
+        /// <summary>Send to LIS is shown for specimen reports when LIS export is configured.</summary>
+        public bool ShowSendToLis => NeedsSpecimen && _lis?.IsEnabled == true;
 
         private List<Specimen> _allSpecimens = new();
         private List<Panel> _allPanels = new();
 
         /// <param name="reports">The report service; a new one over <paramref name="db"/> when null.</param>
-        public ReportsViewModel(DatabaseService db, MainViewModel? main = null, ReportService? reports = null)
+        /// <param name="lis">The LIS export; Send to LIS is hidden when null.</param>
+        public ReportsViewModel(DatabaseService db, MainViewModel? main = null, ReportService? reports = null,
+            Services.Lis.LisExportService? lis = null)
         {
             _db = db;
             _main = main;
+            _lis = lis;
             _reportService = reports ?? new ReportService(db);
 
             ExportCsvCommand = new AsyncRelayCommand(ExportCsvAsync, () => IsNotBusy);
             ExportPdfCommand = new AsyncRelayCommand(ExportPdfAsync, () => IsNotBusy);
             CopyCommand = new RelayCommand(CopyPreview, () => IsNotBusy && CanSharePreview(PreviewText));
             PrintCommand = new RelayCommand(PrintPreview, () => IsNotBusy && CanSharePreview(PreviewText));
+            SendToLisCommand = new AsyncRelayCommand(SendToLisAsync,
+                () => IsNotBusy && _lis != null && _lis.HasSomethingToSend(SelectedSpecimen));
 
             _allSpecimens = _db.GetAllSpecimens();
             _allPanels = _db.GetAllPanels();
@@ -201,6 +212,8 @@ namespace HemoIQ.ViewModels
         {
             OnPropertyChanged(nameof(NeedsSpecimen));
             OnPropertyChanged(nameof(NeedsPanel));
+            OnPropertyChanged(nameof(ShowSendToLis));
+            (SendToLisCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
             var type = GetReportType();
             var accession = SelectedSpecimen?.AccessionNumber;
             var panelId = SelectedPanel?.PanelId;
@@ -302,6 +315,33 @@ namespace HemoIQ.ViewModels
             foreach (var line in PrintLines(title, body).Skip(1))
                 doc.Blocks.Add(new Paragraph(new Run(line)) { Margin = new Thickness(0) });
             return doc;
+        }
+
+        /// <summary>Sends the selected specimen's result to the LIS now. Returns null when nothing is selected.</summary>
+        public Services.Lis.LisSendResult? SendSelectedToLis()
+        {
+            if (_lis == null || SelectedSpecimen is not { } specimen) return null;
+            return _lis.SendNow(specimen.AccessionNumber);
+        }
+
+        private async Task SendToLisAsync()
+        {
+            if (_lis == null || SelectedSpecimen is not { } specimen) return;
+            var accession = specimen.AccessionNumber;
+            Services.Lis.LisSendResult result;
+            try
+            {
+                result = await RunBusyAsync("Writing the HL7 message...", () => _lis.SendNow(accession), _main);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or ArgumentException)
+            {
+                MessageBox.Show(ex.Message, "Send to LIS", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            _main?.SetStatus(result.Describe());
+            if (!result.Sent)
+                MessageBox.Show(result.Describe() + "\n\nTools > LIS Message Log lists recent messages.", "Send to LIS",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         private async Task ExportCsvAsync()

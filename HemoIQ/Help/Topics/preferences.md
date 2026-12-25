@@ -94,3 +94,17 @@ Analysis rules are exported and imported separately, on the Rules tab, or togeth
 ## Inactivity lock
 
 **Lock after idle (minutes)** hides HemoIQ behind a lock screen after that many minutes without keyboard or mouse input (0 = never, the default; up to 240). The screens are hidden, not just covered, and change shortcuts are blocked until you choose **Unlock**. Unsaved reaction grades are kept. Tick **When the session locks, also lock Windows** so unlocking needs the Windows password. Changing either setting is recorded in the audit log (`update_session_lock`), and both transfer with the Preferences export.
+
+## LIS interface (HL7)
+
+- **HL7 outbound folder:** the folder your interface engine watches. When it is set, HemoIQ writes an HL7 v2.5 ORU^R01 message there each time an identification is confirmed or cleared, and when you use **Send to LIS** on the Reports tab. Leave it blank to turn LIS export off. The folder must exist when you save.
+- **HL7 sender (app / facility)** and **HL7 receiver (app / facility):** the MSH-3 to MSH-6 names agreed with your LIS interface team. The sending application defaults to HemoIQ. The characters | ^ ~ \ and & are not allowed.
+- **HL7 processing / charset:** P (production) or T (training/test), and UTF-8, or ASCII for engines that need plain ASCII (accents are removed).
+
+Changing these settings is recorded in the audit log (`update_interface_settings`), and they transfer with the Preferences export. **Tools → LIS Message Log** lists the messages sent.
+
+## Updates
+
+**Check for updates at startup** is off by default. When it is on, HemoIQ reads the signed release manifest at most once a day when it starts. If a newer version exists, the status line says so. **Help → Check for Updates…** runs the same check at any time and shows the version, the release notes link and the installer's SHA-256.
+
+HemoIQ checks the manifest's signature with a key built into the program, and ignores a manifest that fails the check. It never downloads or installs anything, and it sends no patient data or identifiers. A failed check is only logged and never delays startup. **Update manifest URL** is the https address of `release-manifest.json`. The default is the project's latest GitHub release. Install a new version only after your laboratory has validated it.

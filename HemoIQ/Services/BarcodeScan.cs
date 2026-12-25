@@ -15,7 +15,7 @@ namespace HemoIQ.Services
     public sealed class BarcodeScanBuffer
     {
         public const int MinLength = 4;
-        public const int MaxLength = 64;
+        public const int MaxLength = 128;
         /// <summary>Longest gap between two scanned characters.</summary>
         public static readonly TimeSpan MaxGap = TimeSpan.FromMilliseconds(50);
 
@@ -31,7 +31,8 @@ namespace HemoIQ.Services
         public void Feed(char c, DateTime at)
         {
             if (_chars.Length > 0 && at - _last > MaxGap) _chars.Clear();
-            if (char.IsControl(c)) { _chars.Clear(); return; }
+            // The GS1 group separator (FNC1) is part of a GS1 payload; other control characters end the burst.
+            if (char.IsControl(c) && c != Barcodes.Gs1Parser.GroupSeparator) { _chars.Clear(); return; }
             if (_chars.Length >= MaxLength) _chars.Clear();
             _chars.Append(c);
             _last = at;
@@ -53,7 +54,8 @@ namespace HemoIQ.Services
 
     /// <summary>
     /// Finds what a scanned label refers to: a specimen accession, a panel lot, or a patient MRN,
-    /// in that order. Symbology wrappers some scanners pass through (an AIM "]C1" identifier, or
+    /// in that order. A GS1 payload (for example "(01)…(17)…(10)LOT", or the same with FNC1 group
+    /// separators) is also tried as its lot number. Symbology wrappers some scanners pass through (an AIM "]C1" identifier, or
     /// Codabar A–D start/stop characters) are tried with and without, and only a value that matches
     /// a stored record is used, so an accession that really starts with "A" still matches.
     /// </summary>
@@ -72,6 +74,9 @@ namespace HemoIQ.Services
             }
             if (v.Length > 2 && IsCodabarGuard(v[0]) && IsCodabarGuard(v[^1]))
                 yield return v[1..^1];
+            // A GS1 label on a panel box (GTIN, lot, expiry): the lot (AI 10) finds the panel.
+            if (Barcodes.Gs1Parser.Parse(raw) is { IsGs1: true, LotNumber: string lot })
+                yield return lot;
         }
 
         private static bool IsCodabarGuard(char c) => c is 'A' or 'B' or 'C' or 'D' or 'a' or 'b' or 'c' or 'd';

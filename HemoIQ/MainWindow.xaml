@@ -46,6 +46,8 @@
                           ToolTip="View the append-only clinical audit trail"/>
                 <MenuItem Header="Data _Consistency Report..." Command="{Binding ShowConsistencyReportCommand}"
                           ToolTip="Check stored reactions against their specimens and panels now, and view or save the report. The check also runs automatically once a day."/>
+                <MenuItem Header="_LIS Message Log..." Command="{Binding ShowLisMessageLogCommand}"
+                          ToolTip="Recent HL7 result messages written to the LIS outbound folder, and any that failed"/>
                 <Separator/>
                 <MenuItem Header="E_xport Lab Configuration..." Command="{Binding ExportConfigurationCommand}"
                           ToolTip="Save the rules and laboratory-wide Preferences together, so another workstation reaches the same rule-outs"/>
@@ -61,6 +63,8 @@
                 <Separator/>
                 <MenuItem Header="Keyboard _Shortcuts" Command="{Binding ShowShortcutsCommand}"/>
                 <Separator/>
+                <MenuItem Header="Check for _Updates..." Command="{Binding CheckForUpdatesCommand}"
+                          ToolTip="Look for a newer signed HemoIQ release. Nothing is downloaded or installed."/>
                 <MenuItem Header="_About" Command="{Binding ShowAboutCommand}"/>
             </MenuItem>
         </Menu>

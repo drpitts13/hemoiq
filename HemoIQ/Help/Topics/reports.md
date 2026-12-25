@@ -48,3 +48,14 @@ The history comes from the audit log, so the report and the log always agree.
 ## Recording who received a report
 
 **Sent to** next to the Print and Export buttons is optional. Type who receives this copy, for example "Dr. Lee, 4 West, fax". It is recorded with the print or export in the audit log (up to 200 characters), shown on the investigation timeline, and listed with each superseded report, so everyone who received an identification that was later cleared can be notified. Leave it blank when the report is not being sent anywhere; the superseded list then says "recipient not recorded".
+
+## Send to LIS
+
+When an HL7 outbound folder is set in **Tools → Preferences**, HemoIQ sends the final identification to the laboratory information system (LIS) as an HL7 v2.5 ORU^R01 message. It writes one file per message to that folder, and the interface engine picks it up from there. Each file is named by its message control id, for example `HIQ26122409301512301.hl7`. HemoIQ writes it under a temporary name and renames it when it is complete, so the engine never reads a half-written file.
+
+- **Automatically:** a message is sent when you confirm an identification on the Analysis tab, and again when a confirmed identification is cleared. A first confirmation has result status **F** (final). A confirmation that replaces a cleared one has status **C** (corrected). A clear also sends status **C**: the earlier antibody results are marked deleted, with the reason, and the message says that no identification is currently confirmed.
+- **On demand:** **Send to LIS** appears next to **Copy** for the specimen reports. It sends the specimen's current result again, or its withdrawal if the identification was cleared. It needs the Record results permission.
+
+The message carries the MRN, the patient's name, date of birth and sex as recorded, and the accession as the filler order number. It also carries the collection and received times, one antibody result for each identified antibody (local codes that keep the antigen's case, such as `ANTI-K` and `ANTI-k`), the interpretation comment, and the antigen-negative blood requirement from the patient record. It names who confirmed the identification. A message sent after the supervisor review (with **Send to LIS**) also names the reviewer; recording the review does not send a message by itself. A note states that HemoIQ is decision support and that its analysis is evidence, not a diagnosis.
+
+A failed send (for example, an unreachable network folder) never undoes the confirmation. The status line says what happened, and the failure is listed in **Tools → LIS Message Log**. Fix the folder, then use **Send to LIS** to send the result again. Each message written or failed is recorded in the audit log (`lis_message_sent`, `lis_message_failed`) by control id and file name. The message content itself is not stored in HemoIQ.

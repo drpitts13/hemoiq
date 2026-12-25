@@ -533,6 +533,7 @@ namespace HemoIQ.Data
                     afterJson: overridden is { Count: > 0 }
                         ? JsonSerializer.Serialize(new { antibodies, comment, identifiedBy, overrides = overridden })
                         : JsonSerializer.Serialize(new { antibodies, comment, identifiedBy }));
+                OnFinalIdentificationChanged(new FinalIdentificationChangedEventArgs(accessionNumber, cleared: false));
             }
         }
 
@@ -642,6 +643,9 @@ namespace HemoIQ.Data
                     before.IdentifiedBy,
                     before.IdentifiedAt
                 }));
+            if (before?.HasFinalCall == true)
+                OnFinalIdentificationChanged(new FinalIdentificationChangedEventArgs(accessionNumber, cleared: true,
+                    reason.Trim(), before.FinalAntibodies, before.IdentifiedBy));
         }
 
         /// <summary>

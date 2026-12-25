@@ -123,7 +123,29 @@ namespace HemoIQ.Views.Dialogs
                 var (vendorId, file) = (source.VendorId, open.FileName);
                 var parsed = await _busy.RunAsync("reading the file...", () => _catalog.ImportFile(vendorId, file));
                 parsed.SourceUrl ??= open.FileName;
-                await PersistParsedAsync(parsed);
+                Services.Barcodes.PanelBarcodeFindings? barcodes = null;
+                if (Services.Barcodes.BarcodeImageReader.CanRead(file))
+                {
+                    var read = await _busy.RunAsync("reading barcodes...", () => Services.Barcodes.BarcodeImageReader.ReadFile(file));
+                    barcodes = Services.Barcodes.PanelBarcodeCheck.Compare(read, parsed.LotNumber, parsed.ExpirationDate);
+                    if (!parsed.Success)
+                    {
+                        // A barcode-only sheet (no antigen table): say what the barcodes carry, for manual entry.
+                        MessageBox.Show("Could not parse the vendor file:\n" + string.Join("\n", parsed.Errors.Take(12)) +
+                            (read.Barcodes.Count == 0 ? "" : "\n\nThe sheet's barcodes say:\n" + barcodes.Summary() +
+                             "\n\nEnter the antigram on the Panels tab and use Read barcode… in the panel details to fill in the lot and expiry."),
+                            "Import", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+                    // Fill only what the sheet text left blank; a disagreement is shown, never resolved here.
+                    parsed.LotNumber ??= barcodes.PrefillLot;
+                    parsed.ExpirationDate ??= barcodes.PrefillExpiry;
+                    if (barcodes.HasMismatch &&
+                        MessageBox.Show(barcodes.Summary() + "\n\nImport this lot anyway? It is stored inactive for review.",
+                            "Barcode mismatch", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                        return;
+                }
+                await PersistParsedAsync(parsed, barcodes);
             }
             catch (Exception ex)
             {
@@ -131,7 +153,7 @@ namespace HemoIQ.Views.Dialogs
             }
         }
 
-        private async Task PersistParsedAsync(VendorParseResult parsed)
+        private async Task PersistParsedAsync(VendorParseResult parsed, Services.Barcodes.PanelBarcodeFindings? barcodes = null)
         {
             if (!parsed.Success)
             {
@@ -155,6 +177,8 @@ namespace HemoIQ.Views.Dialogs
             var outcome = await _busy.RunAsync("saving the panel...", () => _importer.Import(parsed, replace));
             ImportedPanelId = outcome.PanelId;
             ImportedPanelName = parsed.Name;
+            if (barcodes?.Summary() is { Length: > 0 } barcodeText)
+                outcome.Review.Explanation = barcodeText + Environment.NewLine + Environment.NewLine + outcome.Review.Explanation;
             var reviewDlg = new ImportReviewDialog(outcome.Review) { Owner = this };
             if (reviewDlg.ShowDialog() == true && reviewDlg.ActivateRequested)
                 _db.SetPanelActive(outcome.PanelId, true, Services.PanelActivationCoverage.Check(_db, _db.GetPanel(outcome.PanelId)!));

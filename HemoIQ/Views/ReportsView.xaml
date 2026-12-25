@@ -65,6 +65,10 @@
                          Margin="0,0,8,0" MaxLength="200" VerticalContentAlignment="Center"
                          AutomationProperties.Name="Report recipient"
                          ToolTip="Optional: who receives this copy (person, location, method). Recorded with the print or export so an amended report lists whom to notify."/>
+                <Button Content="Send to LIS" Command="{Binding SendToLisCommand}"
+                        Visibility="{Binding ShowSendToLis, Converter={StaticResource BoolToVis}}"
+                        Margin="0,0,6,0" Padding="8,2"
+                        ToolTip="Write this specimen's confirmed identification (or its withdrawal) as an HL7 v2.5 ORU^R01 message to the LIS outbound folder set in Preferences. Tools > LIS Message Log lists what was sent."/>
                 <Button Content="Copy" Command="{Binding CopyCommand}"
                         Margin="0,0,6,0" Padding="8,2"
                         ToolTip="Copy the full report preview to the clipboard"/>

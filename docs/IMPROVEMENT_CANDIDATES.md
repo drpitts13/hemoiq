@@ -24,9 +24,9 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | # | Improvement | Why | Effort |
 |---|---|---|---|
 | 9 | GitHub Actions CI that builds and runs the full test suite on every PR (Windows runner) | There is no CI today | S · **Done** |
-| 10 | Installer built in CI, with a signed executable and a SHA-256 release manifest | Reproducible, verifiable releases (510(k) DHF evidence) | M |
+| 10 | Installer built in CI, with a signed executable and a SHA-256 release manifest | Reproducible, verifiable releases (510(k) DHF evidence) | M · **Done** |
 | 11 | Code coverage (coverlet) with a minimum for `Services/` analysis code | Objective V&V evidence | S · **Done** |
-| 12 | Opt-in update check against a signed release manifest | Labs stay on validated versions knowingly | M |
+| 12 | Opt-in update check against a signed release manifest | Labs stay on validated versions knowingly | M · **Done** |
 
 ## C. Security and compliance
 
@@ -77,9 +77,9 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 43 | HL7 v2 / FHIR export of the final identification to the LIS | Removes re-keying into the LIS | L |
+| 43 | HL7 v2 / FHIR export of the final identification to the LIS | Removes re-keying into the LIS | L · **Done** |
 | 44 | Shared multi-workstation database (server backend or locked network database) | Today it is single-workstation | L |
-| 45 | Decode Ortho Quick Antigram barcode/QR sheets to import panels | The data is in the barcodes; currently manual | M |
+| 45 | Decode Ortho Quick Antigram barcode/QR sheets to import panels | The data is in the barcodes; currently manual | M · **Partial** |
 | 46 | Multi-sheet XLSX import (gap item) | Some vendors ship one lot per sheet | S · **Done** |
 | 47 | Analytics: monthly antibody-prevalence trend charts and an Excel export | Quality management reporting | M |
 | 48 | Scheduled data-consistency report (today it runs only on Worklist refresh) | Finds problems without anyone opening the Worklist | S · **Done** |

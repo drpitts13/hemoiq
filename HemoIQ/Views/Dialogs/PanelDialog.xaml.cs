@@ -52,6 +52,60 @@ namespace HemoIQ.Views.Dialogs
             }
         }
 
+        /// <summary>The last barcode cross-check shown in this dialog, or null.</summary>
+        public HemoIQ.Services.Barcodes.PanelBarcodeFindings? BarcodeFindings { get; private set; }
+
+        // async void: a WPF event handler. Decoding a large scan takes a moment, so it runs in the background.
+        private async void ReadBarcodeClick(object sender, RoutedEventArgs e)
+        {
+            var open = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Read barcodes from an antigram sheet or panel box",
+                Filter = "Images and PDF|*.png;*.jpg;*.jpeg;*.tif;*.tiff;*.bmp;*.gif;*.pdf|All files|*.*",
+            };
+            if (open.ShowDialog(this) != true) return;
+            BarcodeButton.IsEnabled = false;
+            BarcodeText.Visibility = Visibility.Visible;
+            BarcodeText.Foreground = System.Windows.Media.Brushes.DimGray;
+            BarcodeText.Text = "Reading barcodes…";
+            try
+            {
+                var file = open.FileName;
+                var read = await System.Threading.Tasks.Task.Run(() => HemoIQ.Services.Barcodes.BarcodeImageReader.ReadFile(file));
+                ApplyBarcodes(read);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                BarcodeText.Text = "The file could not be read: " + ex.Message;
+            }
+            finally
+            {
+                BarcodeButton.IsEnabled = true;
+            }
+        }
+
+        /// <summary>
+        /// Cross-checks decoded barcodes with the lot and expiry in the dialog: fills a blank field,
+        /// flags a different value in red and keeps what was typed.
+        /// </summary>
+        public void ApplyBarcodes(HemoIQ.Services.Barcodes.BarcodeReadResult read)
+        {
+            var findings = HemoIQ.Services.Barcodes.PanelBarcodeCheck.Compare(read, LotNumber, ExpirationDate);
+            if (findings.PrefillLot != null) LotBox.Text = findings.PrefillLot;
+            if (findings.PrefillExpiry != null &&
+                DateTime.TryParseExact(findings.PrefillExpiry, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var expiry))
+                ExpirationPicker.SelectedDate = expiry;
+            BarcodeFindings = findings;
+            BarcodeText.Visibility = Visibility.Visible;
+            BarcodeText.Foreground = findings.HasMismatch
+                ? System.Windows.Media.Brushes.Firebrick
+                : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x54, 0x6E, 0x7A));
+            BarcodeText.FontWeight = findings.HasMismatch ? FontWeights.SemiBold : FontWeights.Normal;
+            var summary = findings.Summary();
+            BarcodeText.Text = summary.Length == 0 ? "No barcode was found." : summary;
+        }
+
         private void ExpirationPicker_SelectedDateChanged(object sender, SelectionChangedEventArgs e)
         {
             if (ExpirationPicker.SelectedDate.HasValue &&
