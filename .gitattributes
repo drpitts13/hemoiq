@@ -1,2 +1,2 @@
 # Signed release fixtures: their bytes must not change (no line-ending conversion).
-HemoIQ.Tests/TestData/release/** -text
+HemoIQ.Tests/TestData/SignedManifest/** -text

@@ -171,7 +171,7 @@ comparisons, the import schema check, and Final ID entries.
   `UpdateCheckTests.ShippedBuild_EmbedsNoPrivateKeyMaterial` checks `HemoIQ/` and `build/`.
 - The update check trusts only manifests signed by the key whose public half is in
   `HemoIQ/Services/Updates/ReleaseSigningKey.cs`. Tests make their own key pair at run time. The
-  release fixtures in `HemoIQ.Tests/TestData/release` hold only a throwaway public key, and
+  release fixtures in `HemoIQ.Tests/TestData/SignedManifest` hold only a throwaway public key, and
   `.gitattributes` keeps their bytes unchanged.
 - Step by step, including the secrets the owner must add: [RELEASING.md](RELEASING.md).
 

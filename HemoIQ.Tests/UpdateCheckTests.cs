@@ -224,7 +224,7 @@ public class UpdateCheckTests
     [Fact]
     public void ManifestFromTheReleaseScripts_VerifiesAndParses()
     {
-        var dir = Path.Combine(AppContext.BaseDirectory, "TestData", "release");
+        var dir = Path.Combine(AppContext.BaseDirectory, "TestData", "SignedManifest");
         var manifest = File.ReadAllBytes(Path.Combine(dir, "release-manifest.json"));
         var signature = File.ReadAllBytes(Path.Combine(dir, "release-manifest.json.sig"));
         var key = File.ReadAllText(Path.Combine(dir, "test-public-key.txt"));
