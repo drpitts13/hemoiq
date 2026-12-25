@@ -142,9 +142,8 @@ public class RecordResultsPermissionTests
     [Fact]
     public void EveryPublicDatabaseWriter_ChecksAPermission_OrIsListed()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "HemoIQ", "HemoIQ.csproj"))) dir = dir.Parent;
-        var src = File.ReadAllText(Path.Combine(dir!.FullName, "HemoIQ", "Data", "DatabaseService.cs")).Replace("\r\n", "\n");
+        // Every part of the partial class: HemoIQ/Data/DatabaseService*.cs.
+        var src = DatabaseServiceSource.ReadAll().Replace("\r\n", "\n");
         var methods = new Dictionary<string, (bool Public, string Body)>();
         foreach (var body in Regex.Split(src, @"\n(?=        (?:public|private|internal)[^\n]*\()"))
         {

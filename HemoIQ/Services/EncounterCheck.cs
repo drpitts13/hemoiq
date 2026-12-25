@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using HemoIQ.Data;
+using HemoIQ.Data.Repositories;
 
 namespace HemoIQ.Services
 {
@@ -12,7 +13,7 @@ namespace HemoIQ.Services
     /// </summary>
     public static class EncounterCheck
     {
-        public static string? Describe(DatabaseService db, string accession, string? encounter, string? mrn)
+        public static string? Describe(ISpecimenRepository db, string accession, string? encounter, string? mrn)
         {
             var value = DatabaseService.NormalizeEncounter(encounter);
             var ownMrn = PatientHistory.NormalizeMrn(mrn);

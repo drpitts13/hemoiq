@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using HemoIQ.Tests.Infrastructure;
 
 namespace HemoIQ.Tests;
 
@@ -34,18 +35,13 @@ public class AuditCoverageGuardTests
         ("BumpSequence", "SQLite sequence plumbing during restore"),
     };
 
-    private static string DatabaseSource()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "HemoIQ", "HemoIQ.csproj")))
-            dir = dir.Parent;
-        Assert.NotNull(dir);
-        return File.ReadAllText(Path.Combine(dir!.FullName, "HemoIQ", "Data", "DatabaseService.cs"));
-    }
+    /// <summary>Every part of the partial class: HemoIQ/Data/DatabaseService*.cs.</summary>
+    private static string DatabaseSource() => DatabaseServiceSource.ReadAll();
 
-    private static List<string> UnauditedWriters()
+    private static List<string> UnauditedWriters() => UnauditedWriters(DatabaseSource());
+
+    private static List<string> UnauditedWriters(string src)
     {
-        var src = DatabaseSource();
         var methods = Regex.Split(src, @"\n(?=        (?:public|private|internal)[^\n]*\()");
         var result = new List<string>();
         foreach (var body in methods)
@@ -68,6 +64,35 @@ public class AuditCoverageGuardTests
         Assert.True(unreviewed.Count == 0,
             "DatabaseService methods that change data without AppendAudit. Audit the change, or if it is truly derived or " +
             "plumbing, add it to AuditCoverageGuardTests.Reviewed with the reason: " + string.Join(", ", unreviewed));
+    }
+
+    [Fact]
+    public void Guard_ScansEveryPartFile()
+    {
+        var files = DatabaseServiceSource.Files();
+        Assert.True(files.Count > 1, "DatabaseService is a partial class; the guard must read every DatabaseService*.cs part.");
+        var src = DatabaseSource();
+        foreach (var file in files)
+            Assert.Contains(File.ReadAllText(file), src);
+        // Writers that live in different part files are all seen as audited writers.
+        foreach (var name in new[] { "DeleteSpecimen", "SavePatient", "SaveUser", "AddRule", "DeletePanel", "SaveReactions" })
+            Assert.Matches(@"\n        public[^\n]*\b" + name + @"\(", src);
+    }
+
+    [Fact]
+    public void Guard_DetectsAnUnauditedWriter_InAnyPartFile()
+    {
+        const string audited = "    public partial class DatabaseService\n    {\n" +
+            "        public void RenameThing(string id)\n        {\n" +
+            "            ExecNonQuery(\"UPDATE things SET name = 'x'\");\n            AppendAudit(\"rename\", \"thing\", id, null);\n        }\n    }\n";
+        const string unaudited = "    public partial class DatabaseService\n    {\n" +
+            "        public void SilentlyChangeThing(string id)\n        {\n" +
+            "            ExecNonQuery(\"DELETE FROM things WHERE id = 1\");\n        }\n    }\n";
+        var found = UnauditedWriters(DatabaseServiceSource.Join(new[] { audited, unaudited }));
+        Assert.Equal(new[] { "SilentlyChangeThing" }, found);
+        // And on the real source plus one more part file with an unaudited writer.
+        var real = UnauditedWriters(DatabaseServiceSource.Join(new[] { DatabaseSource(), unaudited }));
+        Assert.Contains("SilentlyChangeThing", real);
     }
 
     [Fact]

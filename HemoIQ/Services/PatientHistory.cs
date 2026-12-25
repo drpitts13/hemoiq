@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using HemoIQ.Data;
+using HemoIQ.Data.Repositories;
 using HemoIQ.Models;
 
 namespace HemoIQ.Services
@@ -30,7 +30,7 @@ namespace HemoIQ.Services
             return t.Length == 0 ? null : t.ToUpperInvariant();
         }
 
-        public static List<Specimen> OtherSpecimens(DatabaseService db, Specimen current)
+        public static List<Specimen> OtherSpecimens(ISpecimenRepository db, Specimen current)
         {
             var mrn = NormalizeMrn(current.Mrn);
             if (mrn == null) return new List<Specimen>();

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
-using HemoIQ.Data;
+using HemoIQ.Data.Repositories;
 
 namespace HemoIQ.Services
 {
@@ -37,7 +37,7 @@ namespace HemoIQ.Services
         public const string AmendedBanner = "*** AMENDED REPORT: this identification replaces an earlier one (see Amendment history) ***";
         public const string WithdrawnBanner = "*** PREVIOUS IDENTIFICATION WITHDRAWN: no identification is currently confirmed (see Amendment history) ***";
 
-        public static List<AmendmentEntry> For(DatabaseService db, string accession) =>
+        public static List<AmendmentEntry> For(IAuditLog db, string accession) =>
             db.GetAuditEventsForEntity("specimen", accession)
                 .Where(e => e.Action == "clear_final_call")
                 .OrderBy(e => e.Id)
@@ -49,7 +49,7 @@ namespace HemoIQ.Services
         /// oldest first. These copies carry an identification that has since been withdrawn; the amended
         /// report lists them so they can be recalled or marked superseded. Empty when never cleared.
         /// </summary>
-        public static List<IssuedReport> SupersededReports(DatabaseService db, string accession)
+        public static List<IssuedReport> SupersededReports(IAuditLog db, string accession)
         {
             var events = db.GetAuditEventsForEntity("specimen", accession);
             var lastClear = events.Where(e => e.Action == "clear_final_call").Select(e => (long?)e.Id).Max();

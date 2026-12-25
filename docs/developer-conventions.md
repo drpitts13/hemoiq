@@ -42,7 +42,7 @@ comparisons, the import schema check, and Final ID entries.
   method validates the value and calls `AppendAudit(action, entity, id, reason, beforeJson,
   afterJson)`.
 - A save that changes nothing writes no audit entry.
-- **Guard:** `AuditCoverageGuardTests` scans `DatabaseService`. A method that runs UPDATE, DELETE
+- **Guard:** `AuditCoverageGuardTests` scans every `DatabaseService*.cs` part file. A method that runs UPDATE, DELETE
   or INSERT must call `AppendAudit` or be on the test's reviewed list with a reason, such as
   derived analysis output, a timestamp, or a helper whose callers audit.
 - Specimen fields lock after a confirmed identification (`EnsureSpecimenUnlocked`).
@@ -62,7 +62,21 @@ comparisons, the import schema check, and Final ID entries.
 
 ## Schema changes
 
-- Add columns with `GetColumnNames` plus `ALTER TABLE ... ADD COLUMN` in the `Migrate*` methods.
+- The schema is versioned with `PRAGMA user_version`. `DatabaseService.Migrations`
+  (`DatabaseService.Schema.cs`) is a numbered list; on open, every migration above the
+  database's version runs in order, each in its own transaction with the version update, and
+  is written to the app log (and audited as `schema_migration` on a database that already had
+  tables). `SchemaVersion` reports the database's version.
+- **Add a new numbered migration for every schema change; never edit a migration that has been
+  released.** A database that already ran it will not run it again, so an edit reaches only new
+  databases and the two drift apart.
+- Migration 1 is the baseline: the idempotent `CREATE TABLE IF NOT EXISTS`, `GetColumnNames`
+  plus `ALTER TABLE ... ADD COLUMN`, and table-rebuild steps that ran on every start before
+  versioning. It brings a database from any earlier release (version 0) to the current schema.
+- **Guard:** `SchemaMigrationTests` checks that migrations are numbered 1..N, that a new database
+  is at the highest number, and that hand-built old databases upgrade to exactly the schema of a
+  new one. When you add a migration, add an old-shape case there if the change is not a plain
+  added column.
 - Add a `CHECK` constraint where the value set or length is fixed.
 - New columns go at the end of the table, because the archive copies tables with `SELECT *`.
 
