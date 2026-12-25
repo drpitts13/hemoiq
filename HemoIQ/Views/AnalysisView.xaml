@@ -48,12 +48,12 @@
 
         <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,6" Background="#FFF8E1" BorderBrush="#F9A825"
                 BorderThickness="1" CornerRadius="3"
-                Visibility="{Binding HasSuggestions, Converter={x:Static local:BoolToVisibilityConverter.Instance}}">
+                Visibility="{Binding Suggestions.HasSuggestions, Converter={x:Static local:BoolToVisibilityConverter.Instance}}">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                    <Button DockPanel.Dock="Right" Command="{Binding ToggleSuggestionsCommand}"
-                            Content="{Binding SuggestionToggleText}"
-                            Visibility="{Binding CanToggleSuggestions, Converter={x:Static local:BoolToVisibilityConverter.Instance}}"
+                    <Button DockPanel.Dock="Right" Command="{Binding Suggestions.ToggleSuggestionsCommand}"
+                            Content="{Binding Suggestions.SuggestionToggleText}"
+                            Visibility="{Binding Suggestions.CanToggleSuggestions, Converter={x:Static local:BoolToVisibilityConverter.Instance}}"
                             Background="Transparent" BorderThickness="0" Padding="4,0" Cursor="Hand"
                             Foreground="#1565C0"
                             ToolTip="Warnings and review items are listed first. Show every suggestion, or collapse back to the first few."/>
@@ -64,13 +64,13 @@
                         <Style TargetType="ScrollViewer">
                             <Setter Property="MaxHeight" Value="96"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding SuggestionsExpanded}" Value="True">
+                                <DataTrigger Binding="{Binding Suggestions.SuggestionsExpanded}" Value="True">
                                     <Setter Property="MaxHeight" Value="260"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </ScrollViewer.Style>
-                    <ItemsControl ItemsSource="{Binding VisibleSuggestionItems}">
+                    <ItemsControl ItemsSource="{Binding Suggestions.VisibleSuggestionItems}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,0,0,2"/>
@@ -237,24 +237,24 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.ColumnSpan="9" Text="{Binding FinalCallStatus}"
+                            <TextBlock Grid.ColumnSpan="9" Text="{Binding FinalId.FinalCallStatus}"
                                        FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <Label Grid.Row="1" Content="Final ID:" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FinalAntibodiesText, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FinalId.FinalAntibodiesText, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"
                                      ToolTip="Confirmed antibody identification, e.g. anti-E; anti-K. Green suspected rows are pre-filled when they meet the ID rule."/>
                             <Label Grid.Row="1" Grid.Column="2" Content="Comment:" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding FinalComment, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding FinalId.FinalComment, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"/>
                             <Label Grid.Row="1" Grid.Column="4" Content="Initials:" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="5" Text="{Binding IdentifiedBy, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Grid.Row="1" Grid.Column="5" Text="{Binding FinalId.IdentifiedBy, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"/>
                             <Button Grid.Row="1" Grid.Column="6" Content="Add selected" Command="{Binding AddSelectedToFinalIdCommand}"
                                     Margin="0,0,6,0"
                                     ToolTip="Add the highlighted suspected antibody to Final ID"/>
-                            <Button Grid.Row="1" Grid.Column="7" Content="Confirm ID" Command="{Binding ConfirmIdCommand}"
+                            <Button Grid.Row="1" Grid.Column="7" Content="Confirm ID" Command="{Binding FinalId.ConfirmIdCommand}"
                                     Margin="0,0,6,0" FontWeight="Bold"/>
-                            <Button Grid.Row="1" Grid.Column="8" Content="Clear" Command="{Binding ClearConfirmationCommand}"/>
+                            <Button Grid.Row="1" Grid.Column="8" Content="Clear" Command="{Binding FinalId.ClearConfirmationCommand}"/>
                         </Grid>
                     </Border>
                 </Grid>

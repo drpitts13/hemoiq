@@ -141,7 +141,7 @@ public class DashboardAccuracyTests
         Assert.True(iso.Db.IsSpecimenAnalysisStale("DASH-STALE"));
     }
 
-    // Mirrors AnalysisViewModel.PopulateFromResult / BuildSummary logic
+    // Mirrors AnalysisRowMapper / AnalysisSummaryBuilder logic
     private static DashboardSnapshot BuildDashboardSnapshot(AnalysisResult result)
     {
         var snapshot = new DashboardSnapshot();

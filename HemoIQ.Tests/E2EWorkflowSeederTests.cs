@@ -93,9 +93,9 @@ public class E2EWorkflowSeederTests
         Assert.DoesNotContain("never imported", explainD.Narrative);
         Assert.Contains(warmAuto.Suggestions, s => s.Contains("D") && s.Contains("NT on every cell"));
         Assert.DoesNotContain(warmAuto.Suggestions, s => s.Contains("never imported"));
-        Assert.False(AnalysisViewModel.IncludeNoSuspectedSummary(warmAuto));
-        Assert.False(AnalysisViewModel.IncludeNoSuspectedSummary(warm));
-        Assert.True(AnalysisViewModel.IncludeNoSuspectedSummary(neg));
+        Assert.False(AnalysisSummaryBuilder.IncludeNoSuspectedSummary(warmAuto));
+        Assert.False(AnalysisSummaryBuilder.IncludeNoSuspectedSummary(warm));
+        Assert.True(AnalysisSummaryBuilder.IncludeNoSuspectedSummary(neg));
 
         var analysisReport = iso.Reports.GeneratePreviewText(
             ReportType.AnalysisResults, E2EWorkflowSeeder.WarmAuto);

@@ -32,9 +32,9 @@ public class AnalysisCurrencyTests
     [Fact]
     public void ConfirmPrompt_OnlyWhenNeverAnalyzedOrStale()
     {
-        Assert.Null(AnalysisViewModel.ConfirmStalePrompt(null, neverAnalyzed: false));
-        Assert.Contains("has not been analyzed", AnalysisViewModel.ConfirmStalePrompt(null, neverAnalyzed: true));
-        var stale = AnalysisViewModel.ConfirmStalePrompt("Reactions changed since last analysis.", neverAnalyzed: false)!;
+        Assert.Null(FinalIdentificationPrompts.ConfirmStalePrompt(null, neverAnalyzed: false));
+        Assert.Contains("has not been analyzed", FinalIdentificationPrompts.ConfirmStalePrompt(null, neverAnalyzed: true));
+        var stale = FinalIdentificationPrompts.ConfirmStalePrompt("Reactions changed since last analysis.", neverAnalyzed: false)!;
         Assert.Contains("The analysis is out of date: Reactions changed since last analysis.", stale);
     }
 

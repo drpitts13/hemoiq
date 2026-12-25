@@ -1,0 +1,234 @@
+using HemoIQ.Models;
+using HemoIQ.Services;
+
+namespace HemoIQ.ViewModels
+{
+    // Display rows for the Analysis tab grids, built from an AnalysisResult by AnalysisRowMapper.
+
+    public class SuspectedRow
+    {
+        public string Antibody { get; set; } = string.Empty;
+        public string Score { get; set; } = string.Empty;
+        public string FisherPValue { get; set; } = string.Empty;
+        public string PatternScore { get; set; } = string.Empty;
+        public string AgPositiveReactive { get; set; } = string.Empty;
+        public string AgNegativeNonreactive { get; set; } = string.Empty;
+        public string IdentificationRule { get; set; } = string.Empty;
+        public bool MeetsIdentificationRule { get; set; }
+        /// <summary>Multiple-antibody separation: "2 / 1", "Exempt (history)", or "-" when not evaluated.</summary>
+        public string Separation { get; set; } = "-";
+        public bool SeparationShort { get; set; }
+    }
+
+    public class RuleoutRow
+    {
+        public string Antibody { get; set; } = string.Empty;
+        public int Count { get; set; }
+        public int Required { get; set; }
+        public bool MeetsRequired { get; set; }
+        public bool IsClinicallySignificant { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public string Explanation { get; set; } = string.Empty;
+
+        public const string BlockedByDosage = "Blocked by dosage";
+
+        public static RuleoutRow From(RuleoutEvaluation evaluation)
+        {
+            var cs = IsClinicallySignificantAntibody(evaluation.Antibody);
+            return new RuleoutRow
+            {
+                Antibody = evaluation.Antibody,
+                Count = evaluation.ObservedCount,
+                Required = evaluation.RequiredCount,
+                MeetsRequired = evaluation.MeetsCriteria,
+                IsClinicallySignificant = cs,
+                Status = evaluation.MeetsCriteria ? "Ruled out"
+                    : evaluation.ObservedCount == 0 && evaluation.DosageExcludedCells.Count > 0 ? BlockedByDosage
+                    : "In progress",
+                Explanation = evaluation.Explanation,
+            };
+        }
+
+        public static RuleoutRow From(string antibody, int count, int required)
+        {
+            var cs = IsClinicallySignificantAntibody(antibody);
+            return new RuleoutRow
+            {
+                Antibody = antibody,
+                Count = count,
+                Required = required,
+                MeetsRequired = count >= required,
+                IsClinicallySignificant = cs,
+                Status = FormatStatus(count, required, cs)
+            };
+        }
+
+        public static bool IsClinicallySignificantAntibody(string? antibody)
+        {
+            if (string.IsNullOrWhiteSpace(antibody)) return false;
+            foreach (var ag in AppSettings.Current.AcsAntigenList())
+            {
+                if (RuleoutPolicy.SameAntibody(antibody, $"anti-{ag}"))
+                    return true;
+            }
+            return false;
+        }
+
+        public static string AbsorptionFinding(string kind) => kind switch
+        {
+            AbsorptionPatternClassifier.RemovedKind => "Reactivity lost",
+            AbsorptionPatternClassifier.SurvivedKind => "Reactivity remained",
+            AbsorptionPatternClassifier.MixedKind => "Conflicting",
+            AbsorptionPatternClassifier.AutoRemovedKind => "Panreactivity lost",
+            AbsorptionPatternClassifier.AutoResidualKind => "Residual reactivity",
+            AbsorptionPatternClassifier.AutoSurvivedKind => "Reactivity remained",
+            AbsorptionPatternClassifier.ResidualKind => "Not explained by adsorbed specificities",
+            _ => kind
+        };
+
+        public static string FormatStatus(int count, int required, bool clinicallySignificant)
+        {
+            if (required <= 0) return count.ToString();
+            if (count >= required)
+                return clinicallySignificant ? $"Meets ACS ({required})" : $"Meets {required}";
+            return clinicallySignificant
+                ? $"{count} of {required} (ACS)"
+                : $"{count} of {required}";
+        }
+    }
+
+    public class PatternRow
+    {
+        public string Antibody { get; set; } = string.Empty;
+        public int Matches { get; set; }
+        public int Mismatches { get; set; }
+        public string Confidence { get; set; } = string.Empty;
+    }
+
+    public class CombinationRow
+    {
+        public string Antibodies { get; set; } = string.Empty;
+        public string IndividualScores { get; set; } = string.Empty;
+        public string CombinationScore { get; set; } = string.Empty;
+        public int BothSupport { get; set; }
+        public int Ab1Only { get; set; }
+        public int Ab2Only { get; set; }
+        public int Neither { get; set; }
+    }
+
+    public class GatedRuleoutRow
+    {
+        public string Antibody { get; set; } = string.Empty;
+        public string TreatmentLabel { get; set; } = string.Empty;
+        public string Reason { get; set; } = string.Empty;
+    }
+
+    public class TreatmentInferenceRow
+    {
+        public string RunLabel { get; set; } = string.Empty;
+        public string Antibody { get; set; } = string.Empty;
+        public string Observation { get; set; } = string.Empty;
+    }
+
+    public class AbsorptionConclusionRow
+    {
+        public string AbsorptionLabel { get; set; } = string.Empty;
+        public string Antibody { get; set; } = string.Empty;
+        public string Finding { get; set; } = string.Empty;
+        public string SupportingCells { get; set; } = string.Empty;
+        public string ConflictingCells { get; set; } = string.Empty;
+        public string EvidenceScore { get; set; } = string.Empty;
+        public string Explanation { get; set; } = string.Empty;
+        public string AbsorbedOut { get; set; } = string.Empty;
+        public string Surviving { get; set; } = string.Empty;
+    }
+
+    public class EvidenceCellRow
+    {
+        public string Kind { get; set; } = string.Empty;
+        public string PanelName { get; set; } = string.Empty;
+        public string RunLabel { get; set; } = string.Empty;
+        public string CellNumber { get; set; } = string.Empty;
+        public string IS { get; set; } = string.Empty;
+        public string C37 { get; set; } = string.Empty;
+        public string AHG { get; set; } = string.Empty;
+        public string CC { get; set; } = string.Empty;
+        public string Strongest { get; set; } = string.Empty;
+
+        public static EvidenceCellRow From(EvidenceCell c, string kind) => new()
+        {
+            Kind = kind,
+            PanelName = c.PanelName,
+            RunLabel = c.RunLabel,
+            CellNumber = c.CellNumber,
+            IS = c.IS,
+            C37 = c.C37,
+            AHG = c.AHG,
+            CC = c.CC,
+            Strongest = $"{c.StrongestPhase} {c.StrongestValue}".Trim(),
+        };
+    }
+
+    public class CandidateExplanationRow
+    {
+        public string Antibody { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public string Supporting { get; set; } = string.Empty;
+        /// <summary>
+        /// Count of cells that block rule-out (typically antigen-positive and reactive),
+        /// not Ag−-but-reactive pattern conflicts from the Suspected Antibodies tab.
+        /// </summary>
+        public string Conflicting { get; set; } = string.Empty;
+        public string Narrative { get; set; } = string.Empty;
+    }
+
+    public class PatientTypingRow
+    {
+        public string Antibody { get; set; } = string.Empty;
+        public string Kind { get; set; } = string.Empty;
+        public string PatientValue { get; set; } = string.Empty;
+        public string Explanation { get; set; } = string.Empty;
+    }
+
+    public class SelectedCellRow
+    {
+        public string PanelName { get; set; } = string.Empty;
+        public string LotNumber { get; set; } = string.Empty;
+        public string CellNumber { get; set; } = string.Empty;
+        public string Profile { get; set; } = string.Empty;
+        public string Score { get; set; } = string.Empty;
+        public string Explanation { get; set; } = string.Empty;
+    }
+
+    public class RuleoutDetailRow
+    {
+        public string PanelName { get; set; } = string.Empty;
+        public string RunLabel { get; set; } = string.Empty;
+        public string CellNumber { get; set; } = string.Empty;
+        public string Zygosity { get; set; } = string.Empty;
+        /// <summary>"Yes" when the cell counted toward the rule-out; "No (dosage)" when left out for zygosity.</summary>
+        public string Counted { get; set; } = string.Empty;
+        public string IS { get; set; } = string.Empty;
+        public string C37 { get; set; } = string.Empty;
+        public string AHG { get; set; } = string.Empty;
+        public string CC { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Same check-cell warning as the reactions grid: AHG is negative and
+        /// the check cell did not react.
+        /// </summary>
+        public bool IsCcInvalid =>
+            ReactionGrade.IsNegative(AHG) && !ReactionGrade.IsPositive(CC);
+    }
+
+    public class DosageRow
+    {
+        public string Antibody { get; set; } = string.Empty;
+        public string Antigen { get; set; } = string.Empty;
+        public string AvgHomozygous { get; set; } = string.Empty;
+        public string AvgHeterozygous { get; set; } = string.Empty;
+        public int HomozygousCount { get; set; }
+        public int HeterozygousCount { get; set; }
+        public string Severity { get; set; } = string.Empty;
+    }
+}

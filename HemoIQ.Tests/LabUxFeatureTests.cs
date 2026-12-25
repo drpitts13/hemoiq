@@ -384,8 +384,8 @@ public class LabUxFeatureTests
     [Fact]
     public void Analysis_InitialsForUnconfirmed_UsesDefault()
     {
-        Assert.Equal("DP", AnalysisViewModel.InitialsForUnconfirmed("  DP  "));
-        Assert.Equal("", AnalysisViewModel.InitialsForUnconfirmed(null));
+        Assert.Equal("DP", FinalIdentificationViewModel.InitialsForUnconfirmed("  DP  "));
+        Assert.Equal("", FinalIdentificationViewModel.InitialsForUnconfirmed(null));
     }
 
     [Fact]
@@ -497,7 +497,7 @@ public class LabUxFeatureTests
     [InlineData("anti-E", "", "anti-E")]
     public void AppendAntibodyToFinalId_MergesWithoutDuplicates(string? current, string add, string expected)
     {
-        Assert.Equal(expected, AnalysisViewModel.AppendAntibodyToFinalId(current, add));
+        Assert.Equal(expected, FinalIdentificationViewModel.AppendAntibodyToFinalId(current, add));
     }
 
     [Theory]
@@ -532,7 +532,7 @@ public class LabUxFeatureTests
             new SuspectedRow { Antibody = "anti-K", MeetsIdentificationRule = false },
             new SuspectedRow { Antibody = "anti-c", MeetsIdentificationRule = true }
         };
-        Assert.Equal("anti-E; anti-c", AnalysisViewModel.SuggestedFinalId(rows));
+        Assert.Equal("anti-E; anti-c", FinalIdentificationViewModel.SuggestedFinalId(rows));
     }
 
     [Fact]
@@ -542,7 +542,7 @@ public class LabUxFeatureTests
         {
             new SuspectedRow { Antibody = "anti-E", MeetsIdentificationRule = false }
         };
-        Assert.Equal("", AnalysisViewModel.SuggestedFinalId(rows));
+        Assert.Equal("", FinalIdentificationViewModel.SuggestedFinalId(rows));
     }
 
     [Fact]
@@ -553,7 +553,7 @@ public class LabUxFeatureTests
             new SuspectedRow { Antibody = "anti-E", MeetsIdentificationRule = true }
         };
         var acs = new AcsEvaluation { IsEligible = true };
-        Assert.Equal(AntigenConstants.AcsResultText, AnalysisViewModel.SuggestedFinalId(rows, acs));
+        Assert.Equal(AntigenConstants.AcsResultText, FinalIdentificationViewModel.SuggestedFinalId(rows, acs));
     }
 
     [Fact]
@@ -569,7 +569,7 @@ public class LabUxFeatureTests
             IsEligibleWithException = true,
             Exceptions = { new AcsExceptionAntibody { Antibody = "anti-E", CombinedScore = 0.97, RuleoutCount = 3 } }
         };
-        Assert.Equal("anti-E", AnalysisViewModel.SuggestedFinalId(rows, acs));
+        Assert.Equal("anti-E", FinalIdentificationViewModel.SuggestedFinalId(rows, acs));
     }
 
     [Theory]

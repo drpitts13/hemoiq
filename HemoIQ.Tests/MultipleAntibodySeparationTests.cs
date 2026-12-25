@@ -283,13 +283,13 @@ public class MultipleAntibodySeparationTests
         var evaluations = WithCount(1, () => iso.Analyzer.EvaluateFinalCall("SEP-10", "anti-E; Anti-K"));
 
         Assert.Equal(2, evaluations.Count);
-        var message = AnalysisViewModel.SeparationShortfallMessage(evaluations);
+        var message = FinalIdentificationPrompts.SeparationShortfallMessage(evaluations);
         Assert.NotNull(message);
         Assert.Contains("Anti-K has 0 of 1", message);
         Assert.DoesNotContain("Anti-E has", message);
 
         Assert.Empty(WithCount(1, () => iso.Analyzer.EvaluateFinalCall("SEP-10", "anti-E")));
-        Assert.Null(AnalysisViewModel.SeparationShortfallMessage(
+        Assert.Null(FinalIdentificationPrompts.SeparationShortfallMessage(
             WithCount(1, () => iso.Analyzer.EvaluateFinalCall("SEP-10", "anti-E; anti-K; ACS"))
                 .Where(e => e.Antibody == "anti-E")));
     }
@@ -302,8 +302,8 @@ public class SuggestionPaneTests
     {
         var all = new[] { "WARNING: a", "REVIEW: b", "c", "d", "e" };
         Assert.Equal(new[] { "WARNING: a", "REVIEW: b", "c" },
-            HemoIQ.ViewModels.AnalysisViewModel.VisibleSuggestions(all, expanded: false));
-        Assert.Equal(all, HemoIQ.ViewModels.AnalysisViewModel.VisibleSuggestions(all, expanded: true));
-        Assert.Equal(new[] { "x" }, HemoIQ.ViewModels.AnalysisViewModel.VisibleSuggestions(new[] { "x" }, expanded: false));
+            HemoIQ.ViewModels.SuggestionsPaneViewModel.VisibleSuggestions(all, expanded: false));
+        Assert.Equal(all, HemoIQ.ViewModels.SuggestionsPaneViewModel.VisibleSuggestions(all, expanded: true));
+        Assert.Equal(new[] { "x" }, HemoIQ.ViewModels.SuggestionsPaneViewModel.VisibleSuggestions(new[] { "x" }, expanded: false));
     }
 }

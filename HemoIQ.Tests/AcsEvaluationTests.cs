@@ -83,7 +83,7 @@ public class AcsEvaluationTests
             Assert.False(result.Acs.IsEligibleWithException);
             Assert.Empty(result.Suspected);
             Assert.Equal(AntigenConstants.AcsResultText,
-                AnalysisViewModel.SuggestedFinalId(Array.Empty<SuspectedRow>(), result.Acs));
+                FinalIdentificationViewModel.SuggestedFinalId(Array.Empty<SuspectedRow>(), result.Acs));
             Assert.Contains(result.Suggestions, s => s.Contains(AntigenConstants.AcsResultText));
 
             var text = iso.Reports.GeneratePreviewText(ReportType.ClinicalIdentification, "ACS-NEG");

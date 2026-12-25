@@ -101,7 +101,7 @@ public class DosageRuleoutExplanationTests
         var ev = Assert.Single(result.RuleoutEvaluations, e => e.Antibody == "anti-Jka");
 
         Assert.Equal(RuleoutRow.BlockedByDosage, RuleoutRow.From(ev).Status);
-        var rows = AnalysisViewModel.DetailRowsFor(result, "anti-Jka");
+        var rows = AnalysisRowMapper.DetailRowsFor(result, "anti-Jka");
         Assert.Equal(2, rows.Count);
         Assert.All(rows, r => Assert.Equal("No (dosage)", r.Counted));
         Assert.Equal(new[] { "Heterozygous", "Unknown (Jkb not typed)" }, rows.Select(r => r.Zygosity));
@@ -116,7 +116,7 @@ public class DosageRuleoutExplanationTests
         var ev = Assert.Single(result.RuleoutEvaluations, e => e.Antibody == "anti-Jka");
 
         Assert.Equal("In progress", RuleoutRow.From(ev).Status);
-        var rows = AnalysisViewModel.DetailRowsFor(result, "anti-Jka");
+        var rows = AnalysisRowMapper.DetailRowsFor(result, "anti-Jka");
         Assert.Equal(new[] { ("1", "Yes", "Homozygous"), ("2", "No (dosage)", "Heterozygous") },
             rows.Select(r => (r.CellNumber, r.Counted, r.Zygosity)));
     }

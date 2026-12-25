@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HemoIQ.Models;
+using HemoIQ.Services;
+
+namespace HemoIQ.ViewModels
+{
+    /// <summary>Turns an <see cref="AnalysisResult"/> into the display rows of the Analysis tab grids.</summary>
+    public static class AnalysisRowMapper
+    {
+        /// <summary>Suspected antibodies, most probable first, with their identification-rule and separation columns.</summary>
+        public static List<SuspectedRow> SuspectedRows(AnalysisResult result)
+        {
+            var rows = new List<SuspectedRow>();
+            foreach (var (ab, prob) in result.Suspected.OrderByDescending(x => x.Value))
+            {
+                result.SuspectedStatistics.TryGetValue(ab, out var stats);
+                var sep = result.SeparationEvaluations.FirstOrDefault(e => e.Antibody == ab);
+                rows.Add(new SuspectedRow
+                {
+                    Antibody = ab,
+                    Score = $"{prob * 100:F1}%",
+                    FisherPValue = stats != null ? $"{stats.FisherPValue:F4}" : "-",
+                    PatternScore = stats != null ? $"{stats.PatternScore:F3}" : "-",
+                    AgPositiveReactive = stats != null
+                        ? $"{stats.PositiveAgPositiveCount} / {stats.IdentificationRequired}" : "-",
+                    AgNegativeNonreactive = stats != null
+                        ? $"{stats.NegativeAgNegativeCount} / {stats.IdentificationRequired}" : "-",
+                    IdentificationRule = stats?.IdentificationStatus ?? "-",
+                    MeetsIdentificationRule = stats?.MeetsIdentificationRule ?? false,
+                    Separation = sep?.Display ?? "-",
+                    SeparationShort = sep != null && !sep.MeetsCriterion,
+                });
+            }
+            return rows;
+        }
+
+        /// <summary>
+        /// Rule-out rows: the configured evaluations (met first) when present, otherwise the plain counts
+        /// against the ACS rule-out count.
+        /// </summary>
+        public static List<RuleoutRow> RuleoutRows(AnalysisResult result, int defaultRequired)
+        {
+            if (result.RuleoutEvaluations.Count > 0)
+                return result.RuleoutEvaluations
+                    .OrderByDescending(e => e.MeetsCriteria)
+                    .ThenBy(e => e.Antibody)
+                    .Select(e => RuleoutRow.From(e))
+                    .ToList();
+            var required = result.Acs.RequiredRuleoutCount > 0 ? result.Acs.RequiredRuleoutCount : defaultRequired;
+            return result.RuledOut.OrderBy(x => x.Key)
+                .Select(x => RuleoutRow.From(x.Key, x.Value, required))
+                .ToList();
+        }
+
+        public static List<PatternRow> PatternRows(AnalysisResult result) =>
+            result.PatternMatches.Take(20).Select(pm => new PatternRow
+            {
+                Antibody = pm.Antibody,
+                Matches = pm.Matches,
+                Mismatches = pm.Mismatches,
+                Confidence = $"{pm.Confidence * 100:F1}%"
+            }).ToList();
+
+        public static List<CombinationRow> CombinationRows(AnalysisResult result) =>
+            result.Combinations.Select(c => new CombinationRow
+            {
+                Antibodies = string.Join(" + ", c.Antibodies),
+                IndividualScores = string.Join(" / ", c.Probabilities.Select(p => $"{p * 100:F1}%")),
+                CombinationScore = $"{c.CombinationScore * 100:F1}%",
+                BothSupport = c.BothSupport,
+                Ab1Only = c.Ab1Only,
+                Ab2Only = c.Ab2Only,
+                Neither = c.Neither
+            }).ToList();
+
+        public static List<GatedRuleoutRow> GatedRuleoutRows(AnalysisResult result) =>
+            result.GatedRuleouts.Select(g => new GatedRuleoutRow
+            {
+                Antibody = g.Antibody,
+                TreatmentLabel = g.CellTreatmentLabel,
+                Reason = g.Reason,
+            }).ToList();
+
+        public static List<TreatmentInferenceRow> TreatmentInferenceRows(AnalysisResult result) =>
+            result.TreatmentInferences.Select(inf => new TreatmentInferenceRow
+            {
+                RunLabel = inf.RunLabel,
+                Antibody = inf.Antibody,
+                Observation = inf.Observation,
+            }).ToList();
+
+        /// <summary>The treatment-comparison note: one reaction-pattern explanation per line.</summary>
+        public static string TreatmentComparisonText(AnalysisResult result) =>
+            result.ReactionPatterns.Count == 0
+                ? ""
+                : string.Join(Environment.NewLine, result.ReactionPatterns.Select(p => p.Explanation));
+
+        public static string AdsorptionScoreExclusionText(AnalysisResult result) =>
+            result.AdsorptionScoreExclusions.Count == 0
+                ? ""
+                : string.Join(Environment.NewLine, result.AdsorptionScoreExclusions);
+
+        public static List<AbsorptionConclusionRow> AbsorptionConclusionRows(AnalysisResult result) =>
+            result.AbsorptionConclusions.Select(abs => new AbsorptionConclusionRow
+            {
+                AbsorptionLabel = abs.AbsorptionLabel,
+                Antibody = string.IsNullOrWhiteSpace(abs.Antibody) ? "—" : abs.Antibody,
+                Finding = RuleoutRow.AbsorptionFinding(abs.Kind),
+                SupportingCells = string.Join(", ", abs.SupportingCells),
+                ConflictingCells = string.Join(", ", abs.ConflictingCells),
+                EvidenceScore = abs.EvidenceScore.ToString("0.00"),
+                Explanation = abs.Explanation,
+                AbsorbedOut = string.Join(", ", abs.AbsorbedOut),
+                Surviving = string.Join(", ", abs.Surviving),
+            }).ToList();
+
+        public static List<DosageRow> DosageRows(AnalysisResult result) =>
+            result.DosageEffects.Select(de => new DosageRow
+            {
+                Antibody = de.Antibody,
+                Antigen = de.Antigen,
+                AvgHomozygous = de.AvgHomozygous.ToString("F2"),
+                AvgHeterozygous = de.AvgHeterozygous.ToString("F2"),
+                HomozygousCount = de.HomozygousCount,
+                HeterozygousCount = de.HeterozygousCount,
+                Severity = de.Severity,
+            }).ToList();
+
+        public static List<SelectedCellRow> SelectedCellRows(AnalysisResult result) =>
+            result.SelectedCellRecommendations.Select(rec => new SelectedCellRow
+            {
+                PanelName = rec.PanelName,
+                LotNumber = rec.LotNumber ?? "",
+                CellNumber = rec.CellNumber,
+                Profile = rec.AntigenProfile,
+                Score = rec.Score.ToString(),
+                Explanation = rec.Explanation,
+            }).ToList();
+
+        public static List<PatientTypingRow> PatientTypingRows(AnalysisResult result) =>
+            result.PatientTypingConsiderations.Select(c => new PatientTypingRow
+            {
+                Antibody = c.Antibody,
+                Kind = c.Kind.ToString(),
+                PatientValue = string.IsNullOrEmpty(c.PatientValue) ? "" : c.Antigen + c.PatientValue,
+                Explanation = c.Explanation,
+            }).ToList();
+
+        public static List<CandidateExplanationRow> ExplanationRows(AnalysisResult result) =>
+            result.CandidateExplanations.Select(exp => new CandidateExplanationRow
+            {
+                Antibody = exp.Antibody,
+                Status = exp.Status,
+                Supporting = exp.SupportingCells.Count.ToString(),
+                Conflicting = exp.ConflictingCells.Count.ToString(),
+                Narrative = exp.Narrative,
+            }).ToList();
+
+        /// <summary>The supporting and conflicting cells behind one suspected antibody.</summary>
+        public static (List<EvidenceCellRow> Supporting, List<EvidenceCellRow> Conflicting) EvidenceRowsFor(
+            AnalysisResult result, string antibody)
+        {
+            if (!result.SuspectedEvidence.TryGetValue(antibody, out var ev))
+                return (new List<EvidenceCellRow>(), new List<EvidenceCellRow>());
+            return (ev.SupportingCells.Select(c => EvidenceCellRow.From(c, "Supporting")).ToList(),
+                    ev.ConflictingCells.Select(c => EvidenceCellRow.From(c, "Conflicting")).ToList());
+        }
+
+        /// <summary>
+        /// The nonreactive antigen-positive cells behind one rule-out row: the cells that counted, then the
+        /// cells left out for dosage (heterozygous, or zygosity unknown because the antithetical antigen
+        /// is not typed), so a row with no counted cell still shows its evidence.
+        /// </summary>
+        public static List<RuleoutDetailRow> DetailRowsFor(AnalysisResult result, string antibody)
+        {
+            var rows = new List<RuleoutDetailRow>();
+            if (result.DetailedRuleouts.TryGetValue(antibody, out var counted))
+                rows.AddRange(counted.Select(d => DetailRow(d, "Yes")));
+            var ev = result.RuleoutEvaluations.FirstOrDefault(e => string.Equals(e.Antibody, antibody, StringComparison.Ordinal));
+            if (ev != null)
+                rows.AddRange(ev.DosageExcludedCells.Select(d => DetailRow(d, "No (dosage)")));
+            return rows;
+        }
+
+        private static RuleoutDetailRow DetailRow(RuleoutDetail d, string counted) => new()
+        {
+            PanelName = d.PanelName,
+            RunLabel = d.RunLabel,
+            CellNumber = d.CellNumber,
+            Zygosity = ZygosityLabel(d),
+            Counted = counted,
+            IS = d.IS,
+            C37 = d.C37,
+            AHG = d.AHG,
+            CC = d.CC,
+        };
+
+        public static string ZygosityLabel(RuleoutDetail d) =>
+            d.IsHomozygous ? "Homozygous"
+            : d.Antithetical != null && d.AntitheticalValue == null ? $"Unknown ({d.Antithetical} not typed)"
+            : "Heterozygous";
+    }
+}

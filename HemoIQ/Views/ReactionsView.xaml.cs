@@ -72,11 +72,16 @@ namespace HemoIQ.Views
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
-            if (_vm != null) _vm.PropertyChanged -= OnViewModelPropertyChanged;
+            if (_vm != null)
+            {
+                _vm.PropertyChanged -= OnViewModelPropertyChanged;
+                _vm.Compare.PropertyChanged -= OnComparePropertyChanged;
+            }
             _vm = e.NewValue as ReactionsViewModel;
             if (_vm != null)
             {
                 _vm.PropertyChanged += OnViewModelPropertyChanged;
+                _vm.Compare.PropertyChanged += OnComparePropertyChanged;
                 RebuildAntigenColumns();
             }
         }
@@ -94,7 +99,11 @@ namespace HemoIQ.Views
             else if (e.PropertyName == nameof(ReactionsViewModel.AntigenDisplayOrder) ||
                      e.PropertyName == nameof(ReactionsViewModel.ExtraAntigens))
                 RebuildAntigenColumns();
-            else if (e.PropertyName == nameof(ReactionsViewModel.CompareExtraPhases))
+        }
+
+        private void OnComparePropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(RunCompareViewModel.CompareExtraPhases))
             {
                 RebuildCompareExtraColumns();
                 ApplyCompareColumnHeaders();
@@ -299,7 +308,7 @@ namespace HemoIQ.Views
                 CompareGrid.Columns.Remove(col);
             _compareExtraColumns.Clear();
 
-            var phases = _vm?.CompareExtraPhases
+            var phases = _vm?.Compare.CompareExtraPhases
                 ?? ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases);
             if (phases.Count == 0) return;
 
@@ -345,7 +354,7 @@ namespace HemoIQ.Views
 
         private string? CompareLeftLabel()
         {
-            var label = _vm?.CompareRows.FirstOrDefault()?.LeftLabel;
+            var label = _vm?.Compare.CompareRows.FirstOrDefault()?.LeftLabel;
             if (string.IsNullOrWhiteSpace(label))
                 label = _vm?.SelectedRun?.DisplayLabel;
             return label;
@@ -353,9 +362,9 @@ namespace HemoIQ.Views
 
         private string? CompareRightLabel()
         {
-            var label = _vm?.CompareRows.FirstOrDefault()?.RightLabel;
+            var label = _vm?.Compare.CompareRows.FirstOrDefault()?.RightLabel;
             if (string.IsNullOrWhiteSpace(label))
-                label = _vm?.CompareRun?.DisplayLabel;
+                label = _vm?.Compare.CompareRun?.DisplayLabel;
             return label;
         }
 
