@@ -402,7 +402,7 @@ namespace HemoIQ.ViewModels
                 }
                 HeatMap.Show(ExclusionMatrix.Build(result, inputs, AntigenConstants.AllKnownAntigens));
             }
-            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+            catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
             {
                 HeatMap.Clear();
             }
@@ -411,7 +411,7 @@ namespace HemoIQ.ViewModels
                 foreach (var m in SelectedCellInventory.InStockFor(result, _db.GetSelectedCells(activeOnly: true)))
                     InventoryMatchRows.Add(new InventoryMatchRow(m));
             }
-            catch (Microsoft.Data.Sqlite.SqliteException)
+            catch (System.Data.Common.DbException)
             {
                 // Inventory unavailable: the panel-cell suggestions still show.
             }

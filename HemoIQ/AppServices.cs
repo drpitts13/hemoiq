@@ -1,5 +1,6 @@
 using System;
 using HemoIQ.Data;
+using HemoIQ.Data.Providers;
 using HemoIQ.Data.Repositories;
 using HemoIQ.Services;
 using HemoIQ.ViewModels;
@@ -19,7 +20,11 @@ namespace HemoIQ
         /// Registers the application's services. Everything is a singleton: one workstation, one
         /// database connection, one signed-in user.
         /// </summary>
-        /// <param name="dbPath">The database file; the default location when null.</param>
+        /// <param name="dbPath">
+        /// The database file; when null, the workstation's database connection (database.json, #44:
+        /// a shared SQL Server database) or else the default SQLite file. The HEMOIQ_DB environment
+        /// variable (a SQLite file) wins over a database connection file.
+        /// </param>
         /// <param name="loadSettings">Read settings.json when the settings are first resolved.</param>
         /// <param name="training">A competency session: builds the training window's services on its training database.</param>
         public static ServiceCollection Register(string? dbPath = null, bool loadSettings = true, TrainingSession? training = null)
@@ -38,7 +43,11 @@ namespace HemoIQ
 
             services.AddSingleton(sp =>
             {
-                var db = new DatabaseService(dbPath,
+                var connection = dbPath == null && training == null &&
+                                 string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HEMOIQ_DB"))
+                    ? DatabaseConnectionStore.Load()
+                    : null;
+                var db = DatabaseService.OpenConfigured(connection, dbPath,
                     sp.GetRequiredService<ISessionContext>(),
                     sp.GetRequiredService<ISettingsProvider>());
                 // Training data is never opened as the laboratory database, and the reverse.

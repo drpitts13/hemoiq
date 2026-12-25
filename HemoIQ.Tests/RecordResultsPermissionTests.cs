@@ -130,6 +130,8 @@ public class RecordResultsPermissionTests
         ("AddPanelCell", "called by guarded panel creation and replacement"),
         ("SetPanelVendorMetadata", "called only while importing, after the guarded AddPanel"),
         ("GetOrCreateDefaultRun", "creates the empty run a viewer needs to open the reaction grid; no results"),
+        ("OpenConfigured", "factory: opens the configured database (the constructor's schema creation and migrations)"),
+        ("ImportFromSqlite", "Administrator only (AccessControl.DemandAdministrator): the one-time copy into an empty SQL Server database"),
     };
 
     [Fact]

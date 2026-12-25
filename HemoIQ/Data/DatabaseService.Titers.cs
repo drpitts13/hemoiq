@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -52,7 +54,7 @@ namespace HemoIQ.Data
         /// <summary>Every recorded titer, oldest first (the Worklist reads these once per refresh).</summary>
         public List<TiterResult> GetAllTiterResults() => QueryTiters("1 = 1", _ => { });
 
-        private List<TiterResult> QueryTiters(string where, Action<SqliteCommand> bind)
+        private List<TiterResult> QueryTiters(string where, Action<DbCommand> bind)
         {
             var list = new List<TiterResult>();
             using var cmd = CreateCommand();

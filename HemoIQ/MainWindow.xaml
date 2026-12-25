@@ -62,6 +62,10 @@
                           ToolTip="{Binding BackupStatusText}"/>
                 <MenuItem Header="{loc:Str Main_RolesAndPermissions}" Command="{Binding ShowRolePermissionsCommand}"
                           ToolTip="{loc:Str Main_ChooseWhichRoleMayDoTip}"/>
+                <MenuItem Header="{loc:Str Main_DatabaseConnection}" Command="{Binding ShowDatabaseConnectionCommand}"
+                          ToolTip="{loc:Str Main_DatabaseConnectionTip}"/>
+                <MenuItem Header="{loc:Str Main_CopySqliteDataToSqlServer}" Command="{Binding ShowCopyToSqlServerCommand}"
+                          ToolTip="{loc:Str Main_CopySqliteDataToSqlServerTip}"/>
                 <MenuItem Header="{loc:Str Main_ExportDeIdentifiedCases}" Command="{Binding ExportDeidentifiedCommand}"
                           ToolTip="{loc:Str Main_ExportOneSpecimenOrATip}"/>
                 <MenuItem Header="{loc:Str Main_LISMessageLog}" Command="{Binding ShowLisMessageLogCommand}"

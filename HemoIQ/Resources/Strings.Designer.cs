@@ -126,6 +126,14 @@ namespace HemoIQ.Resources
         public static string Main_CommandPaletteTypeACommandName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CommandPaletteTypeACommandName));
         /// <summary>Competency _Results...</summary>
         public static string Main_CompetencyResults => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CompetencyResults));
+        /// <summary>Copy SQLite Data to S_QL Server...</summary>
+        public static string Main_CopySqliteDataToSqlServer => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CopySqliteDataToSqlServer));
+        /// <summary>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row counts and the audit chain verified (Administrators only)</summary>
+        public static string Main_CopySqliteDataToSqlServerTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CopySqliteDataToSqlServerTip));
+        /// <summary>Databas_e Connection...</summary>
+        public static string Main_DatabaseConnection => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnection));
+        /// <summary>Use this workstation's SQLite file or a shared SQL Server database (Administrators only; takes effect at the next start)</summary>
+        public static string Main_DatabaseConnectionTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnectionTip));
         /// <summary>Data _Consistency Report...</summary>
         public static string Main_DataConsistencyReport => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DataConsistencyReport));
         /// <summary>_Edit</summary>

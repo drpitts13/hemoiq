@@ -73,7 +73,8 @@ namespace HemoIQ.Data.Repositories
         /// (<c>edit_panel_typing</c>). When the panel holds test history (recorded reactions
         /// or a confirmed identification), a reason is required, because the edit changes
         /// the evidence behind past results; the audit entry names the linked specimens.
-        /// Returns the changes saved (empty when nothing changed).
+        /// Returns the changes saved (empty when nothing changed). Cells that carry a row version are
+        /// refused with <see cref="ConcurrencyConflictException"/> when they changed since they were read.
         /// </summary>
         List<string> SavePanelCellEdits(int panelId, IReadOnlyList<PanelCell> edited, string? reason = null);
 

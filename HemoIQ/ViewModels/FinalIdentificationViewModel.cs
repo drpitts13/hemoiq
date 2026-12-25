@@ -71,9 +71,13 @@ namespace HemoIQ.ViewModels
             set => SetField(ref _finalCallStatus, value);
         }
 
+        /// <summary>The confirmation (who/when) shown by the last <see cref="Load"/>, to detect a change made at another workstation.</summary>
+        private string? _loadedIdentifiedAt;
+
         /// <summary>Shows the confirmed call, or for an unconfirmed specimen the suggested one.</summary>
         public void Load(Specimen? specimen)
         {
+            _loadedIdentifiedAt = null;
             if (specimen == null)
             {
                 FinalAntibodiesText = string.Empty;
@@ -84,6 +88,7 @@ namespace HemoIQ.ViewModels
             }
 
             var fresh = _db.GetSpecimen(specimen.AccessionNumber) ?? specimen;
+            _loadedIdentifiedAt = fresh.IdentifiedAt;
             if (fresh.HasFinalCall)
             {
                 FinalAntibodiesText = fresh.FinalAntibodies ?? "";
@@ -100,6 +105,17 @@ namespace HemoIQ.ViewModels
                 IdentifiedBy = InitialsForUnconfirmed(AppSettings.Current.DefaultIdentifiedBy);
                 FinalCallStatus = AcsFinalCallStatus(acs, suspected);
             }
+        }
+
+        /// <summary>The warning when the identification changed at another workstation since it was shown.</summary>
+        public static string ConcurrencyConflictText(Specimen current)
+        {
+            ArgumentNullException.ThrowIfNull(current);
+            var now = current.HasFinalCall
+                ? $"It is now confirmed as {current.FinalAntibodies} by {current.IdentifiedBy} at {current.IdentifiedAt}."
+                : "Its confirmed identification was cleared.";
+            return $"The identification of {current.AccessionNumber} was changed at another workstation after this screen showed it. {now}\n\n" +
+                   "Nothing was saved. The screen now shows the current state; review it before confirming again.";
         }
 
         public static string InitialsForUnconfirmed(string? defaultInitials) =>
@@ -168,6 +184,20 @@ namespace HemoIQ.ViewModels
                 return;
             }
 
+            // Shared database (#44): another workstation may have confirmed or cleared this
+            // identification since it was shown here. The row version read now goes with the save,
+            // so a change made while the prompts below are open is refused too.
+            var current = _db.GetSpecimen(specimen.AccessionNumber);
+            if (current != null && !string.Equals(current.IdentifiedAt, _loadedIdentifiedAt, StringComparison.Ordinal))
+            {
+                MessageBox.Show(ConcurrencyConflictText(current), "Confirm identification",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                Load(specimen);
+                _main.SetStatus("Not confirmed: the identification was changed at another workstation.");
+                return;
+            }
+            var expectedRowVersion = current?.RowVersion;
+
             var overrides = new List<string>();
             var neverAnalyzed = specimen.LastAnalyzedAt == null;
             var staleReason = neverAnalyzed ? null : _db.AnalysisStaleText(specimen.AccessionNumber);
@@ -221,11 +251,19 @@ namespace HemoIQ.ViewModels
             {
                 _db.SetSpecimenFinalCall(specimen.AccessionNumber, antibodies,
                     string.IsNullOrWhiteSpace(FinalComment) ? null : FinalComment.Trim(), initials,
-                    overrides: overrides);
+                    overrides: overrides, expectedRowVersion: expectedRowVersion);
             }
             catch (RecordLockedException ex)
             {
                 MessageBox.Show(ex.Message, "Confirm identification", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            catch (ConcurrencyConflictException ex)
+            {
+                MessageBox.Show(ex.Message, "Confirm identification", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Load(specimen);
+                RefreshDependentTabs();
+                _main.SetStatus("Not confirmed: the specimen was changed at another workstation.");
                 return;
             }
             RememberInitials(initials);

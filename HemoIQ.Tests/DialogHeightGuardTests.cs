@@ -68,6 +68,8 @@ public class DialogHeightGuardTests
             ("De-identified export", () => new DeidentifiedExportDialog(iso.Db, "S-1"), false),
             ("Report template", () => new ReportTemplateDialog(HemoIQ.Models.LabSettings.CreateDefault()), false),
             ("LIS message log", () => new LisMessageLogDialog(iso.Db), false),
+            ("Database connection", () => new DatabaseConnectionDialog(iso.Db, new HemoIQ.Data.Providers.DatabaseConnectionSettings()), false),
+            ("Copy to SQL Server", () => new CopyToSqlServerDialog(iso.Db, new HemoIQ.Data.Providers.DatabaseConnectionSettings()), false),
             ("Record titer", () => new TiterDialog("ACC-1", new[] { "anti-D" }), false),
             ("Prenatal details", () => new PrenatalDialog("ACC-1", null), false),
             ("Start training", () => new TrainingStartDialog(HemoIQ.Services.TrainingCaseLibrary.LoadEmbedded(), "trainee"), false),

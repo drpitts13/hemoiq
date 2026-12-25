@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -20,6 +22,7 @@ namespace HemoIQ.Data
 
         public long GetFileSizeBytes()
         {
+            if (IsSqlServer) return SqlServerDataBytes();
             try
             {
                 var info = new FileInfo(DbPath);
@@ -48,7 +51,8 @@ namespace HemoIQ.Data
 
         public void ApplyMaxPageCount(long maxBytes)
         {
-            if (maxBytes <= 0) return;
+            // On SQL Server the size limit is the database administrator's (file growth settings).
+            if (maxBytes <= 0 || IsSqlServer) return;
             var pageSize = PragmaLong("page_size");
             if (pageSize <= 0) return;
             var pageCount = PragmaLong("page_count");
@@ -107,9 +111,13 @@ namespace HemoIQ.Data
             if (!string.IsNullOrWhiteSpace(archivePath))
             {
                 createdArchive = Path.GetFullPath(archivePath);
-                if (string.Equals(createdArchive, Path.GetFullPath(DbPath), StringComparison.OrdinalIgnoreCase))
+                if (!IsSqlServer && string.Equals(createdArchive, Path.GetFullPath(DbPath), StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Archive path cannot be the live database file.");
-                CreateSpecimenArchive(cutoffDate, createdArchive);
+                // Archives are SQLite files on both providers (#44): local files by design.
+                if (IsSqlServer)
+                    CreateSpecimenArchiveFromSqlServer(cutoffDate, createdArchive);
+                else
+                    CreateSpecimenArchive(cutoffDate, createdArchive);
             }
 
             RunInTransaction(() =>
@@ -225,6 +233,8 @@ namespace HemoIQ.Data
             var path = ResolveArchivePath(archivePath);
             using (var probe = OpenArchiveReadOnly(path))
                 EnsureArchiveSpecimensTable(probe);
+            if (IsSqlServer)
+                return RestoreArchiveIntoSqlServer(path);
 
             var skip = new HashSet<string>(StringComparer.Ordinal);
             foreach (var s in GetAllSpecimens())
@@ -287,6 +297,11 @@ namespace HemoIQ.Data
                     CopyFromArchive(
                         "prenatal_records",
                         "specimen_id NOT IN (SELECT accession_number FROM restore_skip)");
+                // Patient records travel with their specimens; a live record always wins (INSERT OR IGNORE).
+                if (AttachedTableExists("patients"))
+                    CopyFromArchive("patients");
+                if (AttachedTableExists("patient_genotype"))
+                    CopyFromArchive("patient_genotype");
             }
             finally
             {
@@ -324,7 +339,7 @@ namespace HemoIQ.Data
             var path = Path.GetFullPath(archivePath);
             if (!File.Exists(path))
                 throw new FileNotFoundException("Archive file not found.", path);
-            if (string.Equals(path, Path.GetFullPath(DbPath), StringComparison.OrdinalIgnoreCase))
+            if (!IsSqlServer && string.Equals(path, Path.GetFullPath(DbPath), StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("That file is the live database, not an archive.");
             return path;
         }
@@ -567,6 +582,12 @@ namespace HemoIQ.Data
                     INSERT INTO archive.prenatal_records
                     SELECT * FROM prenatal_records
                     WHERE specimen_id IN (SELECT accession_number FROM archive.specimens)");
+                // Per-patient clinical data of the archived specimens: copied (not removed, other
+                // specimens of the patient still use it) so the archive is a complete record.
+                CopyToAttachedArchive("patients",
+                    "mrn IN (SELECT mrn FROM archive.specimens WHERE mrn IS NOT NULL)");
+                CopyToAttachedArchive("patient_genotype",
+                    "mrn IN (SELECT mrn FROM archive.specimens WHERE mrn IS NOT NULL)");
             }
             finally
             {
@@ -599,6 +620,7 @@ namespace HemoIQ.Data
 
         private void Vacuum()
         {
+            if (IsSqlServer) return; // SQL Server reuses freed pages; shrinking is the DBA's decision.
             using var cmd = CreateCommand();
             cmd.CommandText = "VACUUM";
             cmd.ExecuteNonQuery();

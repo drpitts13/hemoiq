@@ -56,6 +56,10 @@ namespace HemoIQ
             vm.VerifyAuditLogCommand = new AsyncRelayCommand(VerifyAuditLogAsync);
             vm.BackUpNowCommand = new AsyncRelayCommand(BackUpNowAsync);
             vm.ShowRolePermissionsCommand = new RelayCommand(ShowRolePermissions);
+            vm.ShowDatabaseConnectionCommand = new RelayCommand(() =>
+                new Views.Dialogs.DatabaseConnectionDialog(ViewModel.Database, Data.Providers.DatabaseConnectionStore.Load()) { Owner = this }.ShowDialog());
+            vm.ShowCopyToSqlServerCommand = new RelayCommand(() =>
+                new Views.Dialogs.CopyToSqlServerDialog(ViewModel.Database, Data.Providers.DatabaseConnectionStore.Load()) { Owner = this }.ShowDialog());
             vm.ExportDeidentifiedCommand = new RelayCommand(ExportDeidentified);
             vm.ShowCommandPaletteCommand = new RelayCommand(OpenPalette, () => !_lock.IsLocked);
             BuildPaletteRegistry();
@@ -702,7 +706,7 @@ namespace HemoIQ
             Palette.RemoveCategory(RecentCategory);
             List<string> recent;
             try { recent = vm.Database.GetRecentSpecimensForOperator(vm.Session.CurrentLogin, 10); }
-            catch (Microsoft.Data.Sqlite.SqliteException ex)
+            catch (System.Data.Common.DbException ex)
             {
                 AppLog.Error("Recent specimens for the command palette could not be read", ex);
                 return;

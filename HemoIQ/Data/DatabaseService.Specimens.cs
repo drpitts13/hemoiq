@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -501,11 +503,20 @@ namespace HemoIQ.Data
 
         public void SetSpecimenFinalCall(string accessionNumber,
             string? antibodies, string? comment, string? identifiedBy,
-            DateTime? identifiedAt = null, IReadOnlyList<string>? overrides = null)
+            DateTime? identifiedAt = null, IReadOnlyList<string>? overrides = null, long? expectedRowVersion = null)
         {
             EnsureCanRecord();
             if (antibodies != null && GetSpecimen(accessionNumber)?.IsCancelled == true)
                 throw new RecordLockedException(accessionNumber, cancelled: true);
+            // One unit: the identification and its audit entry are saved together or not at all.
+            RunInTransaction(() => SetSpecimenFinalCallCore(accessionNumber, antibodies, comment, identifiedBy,
+                identifiedAt, overrides, expectedRowVersion));
+        }
+
+        private void SetSpecimenFinalCallCore(string accessionNumber,
+            string? antibodies, string? comment, string? identifiedBy,
+            DateTime? identifiedAt, IReadOnlyList<string>? overrides, long? expectedRowVersion)
+        {
             using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET
@@ -515,7 +526,9 @@ namespace HemoIQ.Data
                     identified_at = $at,
                     reviewed_by = NULL,
                     reviewed_at = NULL
-                WHERE accession_number = $acc";
+                WHERE accession_number = $acc" + (expectedRowVersion is long ? " AND row_version = $rv" : "");
+            if (expectedRowVersion is long rv)
+                cmd.Parameters.AddWithValue("$rv", rv);
             cmd.Parameters.AddWithValue("$ab", (object?)antibodies ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$comment", (object?)comment ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$by", (object?)identifiedBy ?? DBNull.Value);
@@ -523,7 +536,8 @@ namespace HemoIQ.Data
                 ? DBNull.Value
                 : (identifiedAt ?? DateTime.Now).ToString("yyyy-MM-dd HH:mm"));
             cmd.Parameters.AddWithValue("$acc", accessionNumber);
-            cmd.ExecuteNonQuery();
+            if (cmd.ExecuteNonQuery() == 0 && expectedRowVersion is long)
+                throw SpecimenChangedConflict(accessionNumber);
             if (antibodies != null)
             {
                 // Warnings confirmed past are part of the confirmation record (one entry, written together).

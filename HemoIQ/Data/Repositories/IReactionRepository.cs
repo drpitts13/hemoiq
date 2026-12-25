@@ -16,7 +16,7 @@ namespace HemoIQ.Data.Repositories
 
         /// <summary>
         /// Creates a new panel run and returns its run_id.
-        /// Throws <see cref="SqliteException"/> if a run with the same
+        /// Throws a <see cref="System.Data.Common.DbException"/> if a run with the same
         /// (specimen, panel, cell_treatment, serum_treatment) already exists.
         /// </summary>
         int AddPanelRun(string specimenId, int panelId,

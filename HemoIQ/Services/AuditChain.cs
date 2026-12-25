@@ -85,7 +85,13 @@ namespace HemoIQ.Services
         public static AuditVerification Verify(DatabaseService db)
         {
             ArgumentNullException.ThrowIfNull(db);
-            return db.RunExclusive(() => Verify(db.GetAuditChain(), db.GetAuditSequence()));
+            return db.RunExclusive(() =>
+            {
+                // The sequence first: on a shared SQL Server database another workstation may add an
+                // entry between the two reads, which must not look like a deleted tail.
+                var issued = db.GetAuditSequence();
+                return Verify(db.GetAuditChain(), issued);
+            });
         }
 
         /// <summary>Records that the log was verified, with the outcome (counts and the first bad entry; no content).</summary>

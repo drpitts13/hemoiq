@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using HemoIQ.Models;
 using HemoIQ.Services;
+using HemoIQ.Data.Providers;
 
 namespace HemoIQ.Data
 {
@@ -77,13 +78,21 @@ namespace HemoIQ.Data
 
             using (var cmd = CreateCommand())
             {
-                cmd.CommandText = @"
+                cmd.CommandText = Sql(@"
                     INSERT INTO prenatal_records (specimen_id, gestational_weeks, gestational_days, estimated_delivery_date,
                         rhig_given, rhig_date, partner_antigens, notes, updated_by, updated_at)
                     VALUES ($sid, $w, $d, $edd, $rg, $rd, $partner, $notes, $by, $at)
                     ON CONFLICT(specimen_id) DO UPDATE SET gestational_weeks = $w, gestational_days = $d,
                         estimated_delivery_date = $edd, rhig_given = $rg, rhig_date = $rd, partner_antigens = $partner,
-                        notes = $notes, updated_by = $by, updated_at = $at";
+                        notes = $notes, updated_by = $by, updated_at = $at", @"
+                    UPDATE prenatal_records WITH (UPDLOCK, SERIALIZABLE) SET gestational_weeks = $w, gestational_days = $d,
+                        estimated_delivery_date = $edd, rhig_given = $rg, rhig_date = $rd, partner_antigens = $partner,
+                        notes = $notes, updated_by = $by, updated_at = $at
+                    WHERE specimen_id = $sid;
+                    IF @@ROWCOUNT = 0
+                        INSERT INTO prenatal_records (specimen_id, gestational_weeks, gestational_days, estimated_delivery_date,
+                            rhig_given, rhig_date, partner_antigens, notes, updated_by, updated_at)
+                        VALUES ($sid, $w, $d, $edd, $rg, $rd, $partner, $notes, $by, $at);");
                 cmd.Parameters.AddWithValue("$sid", specimen.AccessionNumber);
                 cmd.Parameters.AddWithValue("$w", (object?)clean.GestationalWeeks ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("$d", (object?)clean.GestationalDays ?? DBNull.Value);

@@ -78,7 +78,7 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | # | Improvement | Why | Effort |
 |---|---|---|---|
 | 43 | HL7 v2 / FHIR export of the final identification to the LIS | Removes re-keying into the LIS | L · **Done** |
-| 44 | Shared multi-workstation database (server backend or locked network database) | Today it is single-workstation | L |
+| 44 | Shared multi-workstation database (server backend or locked network database) | Today it is single-workstation | L · **Done** |
 | 45 | Decode Ortho Quick Antigram barcode/QR sheets to import panels | The data is in the barcodes; currently manual | M · **Partial** |
 | 46 | Multi-sheet XLSX import (gap item) | Some vendors ship one lot per sheet | S · **Done** |
 | 47 | Analytics: monthly antibody-prevalence trend charts and an Excel export | Quality management reporting | M · **Done** |

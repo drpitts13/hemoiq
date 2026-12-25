@@ -33,6 +33,8 @@ public class AuditCoverageGuardTests
         ("FillRestoreSkipTable", "temporary table used during restore"),
         ("FillRestoreSkipPanels", "temporary table used during restore"),
         ("BumpSequence", "SQLite sequence plumbing during restore"),
+        ("ChainUnhashedAuditEntries", "writes the hash columns of existing audit entries (migration 2); not a data change"),
+        ("SqlServerRowVersions", "SQL Server migration 9: adds row-version columns and triggers; migrations are logged and audited by ApplyMigrations"),
         ("InsertRolePermissions", "helper: SaveRolePermissions audits the change, and migration 3 seeds the defaults"),
     };
 

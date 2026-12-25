@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build-test:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       DOTNET_NOLOGO: "1"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -42,7 +42,8 @@ jobs:
         shell: pwsh
         run: |
           # Live vendor-site tests run only on the weekly schedule or a manual run.
-          $filter = if ('${{ github.event_name }}' -in @('schedule','workflow_dispatch')) { '' } else { 'Category!=Network' }
+          # The SQL Server tests (#44) run in their own step below.
+          $filter = if ('${{ github.event_name }}' -in @('schedule','workflow_dispatch')) { 'Category!=SqlServer' } else { 'Category!=Network&Category!=SqlServer' }
           $testArgs = @('test','HemoIQ.slnx','--no-build','-c','Release',
                     '--collect:XPlat Code Coverage',
                     '--results-directory','TestResults',
@@ -50,6 +51,42 @@ jobs:
                     '--settings','coverage.runsettings')
           if ($filter) { $testArgs += @('--filter', $filter) }
           dotnet @testArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: SQL Server tests (LocalDB)
+        shell: pwsh
+        env:
+          # A missing LocalDB fails this step instead of skipping the tests.
+          HEMOIQ_TEST_REQUIRE_SQLSERVER: "1"
+        run: |
+          # Shared multi-workstation database (#44): the SqlServer category (schema equivalence, concurrent
+          # writers, optimistic concurrency, archives, copy from SQLite, the antibody study), then the main
+          # repository test classes again with IsolatedDatabase on a LocalDB database.
+          if (-not (Get-Command sqllocaldb -ErrorAction SilentlyContinue)) {
+            choco install sqllocaldb -y --no-progress
+            $env:PATH += ';' + (Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Tools\Binn' -Directory | Select-Object -Last 1).FullName
+          }
+          sqllocaldb create MSSQLLocalDB -s
+          sqllocaldb info MSSQLLocalDB
+          dotnet test HemoIQ.slnx --no-build -c Release --filter 'Category=SqlServer' `
+            --results-directory TestResults --logger 'trx;LogFileName=sqlserver.trx'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $classes = @('SpecimenAdministrationTests','SpecimenEditAuditTests','SpecimenHistoryProtectionTests','AtomicSpecimenSaveTests',
+                       'PanelTypingEditTests','PanelAdministrationTests','PanelAntigenOrderTests','PanelExtraAntigenAuditTests',
+                       'ReactionSaveValidationTests','ReactionDeletionTests','ReactionChangeReasonTests','AnalysisPipelineTests',
+                       'AnalysisCurrencyTests','ZygosityPersistenceTests','RuleGovernanceTests','RuleValidationTests',
+                       'RolePermissionTests','SessionAccessTests','SupervisorReviewTests','ReleaseWorkflowTests',
+                       'WorklistReviewCategoryTests','PatientRecordTests','TiterHistoryTests','PrenatalAssessmentTests',
+                       'SelectedCellInventoryTests','DatabasePurgeTests','DatabaseArchiveTests','DatabaseCascadeTests','ScenarioTests')
+          # Tests that open the SQLite file itself (raw SQL tampering, file paths, VACUUM) stay SQLite-only.
+          $sqliteOnly = @('DatabaseArchiveTests.InspectArchive_RefusesLiveDatabasePath','DatabaseArchiveTests.RestoreArchive_RefusesLiveDatabasePath',
+                          'DatabasePurgeTests.Purge_Vacuum_CompletesAndReportsFileSize','DatabasePurgeTests.Purge_RefusesArchivePathEqualToLiveDatabase',
+                          'RolePermissionTests.AnEdit_TakesEffectAtOnce_AndIsAudited','RuleValidationTests.Database_AddAndUpdate_Validate_AndWorklistListsStoredProblems')
+          $filter = '(' + (($classes | ForEach-Object { "FullyQualifiedName~HemoIQ.Tests.$_" }) -join '|') + ')'
+          $filter += ($sqliteOnly | ForEach-Object { "&FullyQualifiedName!=HemoIQ.Tests.$_" }) -join ''
+          $env:HEMOIQ_TEST_PROVIDER = 'sqlserver'
+          dotnet test HemoIQ.slnx --no-build -c Release --filter $filter `
+            --results-directory TestResults --logger 'trx;LogFileName=sqlserver-shared.trx'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Coverage report

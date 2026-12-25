@@ -361,10 +361,16 @@ public static class AntibodyStudyRunner
     /// </summary>
     public static List<string> VerifyPersistence(
         string dbPath, IReadOnlyList<StudyScenario> scenarios,
+        IReadOnlyDictionary<string, AnalysisResult> before, StudyBuild build) =>
+        VerifyPersistence(() => new DatabaseService(dbPath), scenarios, before, build);
+
+    /// <inheritdoc cref="VerifyPersistence(string, IReadOnlyList{StudyScenario}, IReadOnlyDictionary{string, AnalysisResult}, StudyBuild)"/>
+    public static List<string> VerifyPersistence(
+        Func<DatabaseService> reopen, IReadOnlyList<StudyScenario> scenarios,
         IReadOnlyDictionary<string, AnalysisResult> before, StudyBuild build)
     {
         var problems = new List<string>();
-        using var db = new DatabaseService(dbPath);
+        using var db = reopen();
         var analyzer = new AntibodyAnalyzer(db);
         foreach (var spec in StudyPanels.All)
         {

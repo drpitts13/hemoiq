@@ -11,6 +11,12 @@ namespace HemoIQ.Models
         public string? RhPhenotype { get; set; }
         public string? SpecialTypes { get; set; }
 
+        /// <summary>
+        /// The row version read with the cell (migration 9); saving edited typing checks it so a change
+        /// made meanwhile at another workstation is not overwritten. Null when not read from the database.
+        /// </summary>
+        public long? RowVersion { get; set; }
+
         // Antigen values keyed by antigen name (e.g. "D", "C", "c", ...)
         public Dictionary<string, string> Antigens { get; set; } = new();
 

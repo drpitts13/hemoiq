@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -108,13 +110,21 @@ namespace HemoIQ.Data
                 return;
 
             using var cmd = CreateCommand();
-            cmd.CommandText = @"
+            cmd.CommandText = Sql(@"
                 INSERT INTO patients (mrn, name, date_of_birth, blood_bank_comments, transfusion_requirements, antigen_negative,
                                       hpc_transplant, hpc_transplant_date, sex, updated_at)
                 VALUES ($mrn, $name, $dob, $comments, $req, $neg, $hpc, $hpcdate, $sex, $at)
                 ON CONFLICT(mrn) DO UPDATE SET name = $name, date_of_birth = $dob,
                     blood_bank_comments = $comments, transfusion_requirements = $req, antigen_negative = $neg,
-                    hpc_transplant = $hpc, hpc_transplant_date = $hpcdate, sex = $sex, updated_at = $at";
+                    hpc_transplant = $hpc, hpc_transplant_date = $hpcdate, sex = $sex, updated_at = $at", @"
+                UPDATE patients WITH (UPDLOCK, SERIALIZABLE) SET name = $name, date_of_birth = $dob,
+                    blood_bank_comments = $comments, transfusion_requirements = $req, antigen_negative = $neg,
+                    hpc_transplant = $hpc, hpc_transplant_date = $hpcdate, sex = $sex, updated_at = $at
+                WHERE mrn = $mrn;
+                IF @@ROWCOUNT = 0
+                    INSERT INTO patients (mrn, name, date_of_birth, blood_bank_comments, transfusion_requirements, antigen_negative,
+                                          hpc_transplant, hpc_transplant_date, sex, updated_at)
+                    VALUES ($mrn, $name, $dob, $comments, $req, $neg, $hpc, $hpcdate, $sex, $at);");
             cmd.Parameters.AddWithValue("$mrn", key);
             cmd.Parameters.AddWithValue("$name", (object?)after.Name ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$dob", (object?)after.DateOfBirth ?? DBNull.Value);
@@ -210,13 +220,21 @@ namespace HemoIQ.Data
                 foreach (var e in after)
                 {
                     using var cmd = CreateCommand();
-                    cmd.CommandText = @"
+                    cmd.CommandText = Sql(@"
                         INSERT INTO patient_genotype (mrn, gene, allele1, allele2, predicted, reported_phenotype,
                                                       sample_id, source_file, imported_at, imported_by)
                         VALUES ($mrn, $gene, $a1, $a2, $pred, $rep, $sample, $file, $at, $by)
                         ON CONFLICT(mrn, gene) DO UPDATE SET allele1 = $a1, allele2 = $a2, predicted = $pred,
                             reported_phenotype = $rep, sample_id = $sample, source_file = $file,
-                            imported_at = $at, imported_by = $by";
+                            imported_at = $at, imported_by = $by", @"
+                        UPDATE patient_genotype WITH (UPDLOCK, SERIALIZABLE) SET allele1 = $a1, allele2 = $a2, predicted = $pred,
+                            reported_phenotype = $rep, sample_id = $sample, source_file = $file,
+                            imported_at = $at, imported_by = $by
+                        WHERE mrn = $mrn AND gene = $gene;
+                        IF @@ROWCOUNT = 0
+                            INSERT INTO patient_genotype (mrn, gene, allele1, allele2, predicted, reported_phenotype,
+                                                          sample_id, source_file, imported_at, imported_by)
+                            VALUES ($mrn, $gene, $a1, $a2, $pred, $rep, $sample, $file, $at, $by);");
                     cmd.Parameters.AddWithValue("$mrn", key);
                     cmd.Parameters.AddWithValue("$gene", e.Gene);
                     cmd.Parameters.AddWithValue("$a1", e.Allele1);

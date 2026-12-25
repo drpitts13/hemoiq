@@ -199,6 +199,12 @@ public class AccessibilityGuardTests
         ("De-identified export", iso => new DeidentifiedExportDialog(iso.Db, "S-1")),
         ("Report template", _ => new ReportTemplateDialog(LabSettings.CreateDefault())),
         ("LIS message log", iso => new LisMessageLogDialog(iso.Db)),
+        ("Database connection", iso => new DatabaseConnectionDialog(iso.Db, new HemoIQ.Data.Providers.DatabaseConnectionSettings
+        {
+            Provider = HemoIQ.Data.Providers.DatabaseProviderKind.SqlServer, Server = "srv",
+            Authentication = HemoIQ.Data.Providers.SqlServerAuthentication.SqlLogin,
+        })),
+        ("Copy to SQL Server", iso => new CopyToSqlServerDialog(iso.Db, new HemoIQ.Data.Providers.DatabaseConnectionSettings())),
         ("Record titer", _ => new TiterDialog("ACC-1", new[] { "anti-D" })),
         ("Prenatal details", _ => new PrenatalDialog("ACC-1", null)),
         ("Start training", _ => new TrainingStartDialog(TrainingCaseLibrary.LoadEmbedded(), "trainee")),

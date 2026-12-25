@@ -113,7 +113,7 @@ namespace HemoIQ
                 window = provider.GetRequiredService<MainWindow>();
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException
-                                           or Microsoft.Data.Sqlite.SqliteException)
+                                           or System.Data.Common.DbException)
             {
                 AppLog.Error("Training mode could not start", ex);
                 MessageBox.Show(this, $"Training mode could not start: {ex.Message}", "Training mode",

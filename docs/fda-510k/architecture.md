@@ -3,7 +3,7 @@
 ```mermaid
 flowchart LR
   ui[WPF Views and ViewModels] --> svc[Services]
-  svc --> db[DatabaseService SQLite]
+  svc --> db[DatabaseService SQLite file or shared SQL Server]
   svc --> settings[settings.json]
   svc --> logs[AppLog files]
   analyzer[AntibodyAnalyzer] --> db
@@ -124,7 +124,45 @@ The rule sandbox (`RuleSandbox`, Rules › Sandbox…) runs these stages without
 
 ## Data stores
 
-SQLite file with foreign keys enabled. Audit table is append-only (no delete API). Analysis snapshots cascade-delete with the specimen.
+SQLite file with foreign keys enabled (the default), or a shared Microsoft SQL Server database (#44,
+see [SQL_SERVER.md](../SQL_SERVER.md)). Audit table is append-only (no delete API). Analysis snapshots cascade-delete with the specimen.
+
+### Database providers (#44)
+
+`DatabaseService` works on a `DbConnection`: a `SqliteConnection` (default, unchanged behavior) or a
+`SqlConnection` (Microsoft.Data.SqlClient), chosen at startup from `database.json`
+(`DatabaseConnectionStore`: `HEMOIQ_DB_CONFIG`, then `%ProgramData%\HemoIQ`, then `%AppData%\HemoIQ`;
+`HEMOIQ_DB` and an explicit path still mean a SQLite file). Most SQL is written once: on SQL Server
+`SqlServerCommand` translates lexical differences (`$p` parameters, `last_insert_rowid()`, `LIMIT`,
+`length`, `COLLATE NOCASE`) and refuses SQLite-only statements, and `SqliteCompatibleDataReader`
+returns values as SQLite does (64-bit integers, doubles, text). Statements whose structure differs
+(upserts, `INSERT OR IGNORE/REPLACE`, introspection, savepoints) are written for both with
+`Sql(sqlite, sqlServer)`.
+
+- **Schema:** `DatabaseService.SqlServerSchema.cs` holds a SQL Server migration list in lockstep with
+  the SQLite list (same numbers and descriptions; `SqlServerProviderTests` checks it and compares the
+  tables and columns of the two). The version is kept in a `schema_version` table; migrations run under
+  the application lock `HemoIQ.schema`, so two workstations starting together cannot both upgrade.
+  Text columns use a binary collation (case-sensitive, like SQLite: antigen K is not k); logins are
+  case-insensitive in both.
+- **Concurrency:** every write transaction (`RunInTransaction`, used by every audit entry) takes the
+  exclusive application lock `HemoIQ.write` (`sp_getapplock`, transaction-owned, 30 s timeout), so
+  writes from different workstations are serialized and the audit hash chain cannot fork.
+  `audit_chain_head` holds the highest audit id issued, updated in the same transaction (SQL Server
+  does not roll identity values back). Readers do not wait for writers when the database has
+  `READ_COMMITTED_SNAPSHOT ON` (required by SQL_SERVER.md; HemoIQ logs a warning when it is off).
+- **Optimistic concurrency (migration 9, both providers):** `specimens.row_version` and
+  `panel_cells.row_version`, incremented by an update trigger. Confirm ID passes the version it read
+  (`SetSpecimenFinalCall(expectedRowVersion)`) and panel typing saves check each cell's version inside
+  the transaction (`SavePanelCellEdits`); a change made elsewhere raises `ConcurrencyConflictException`
+  with what changed, and nothing is saved.
+- **SQLite-only features:** archives and training workspaces are always SQLite files (on SQL Server,
+  purge copies rows into a new SQLite archive and restore copies them back,
+  `DatabaseService.ArchiveSqlServer.cs`); scheduled backups do not run on SQL Server and the backup
+  status says backups are the DBA's job.
+- **Migration path:** Tools > Copy SQLite Data to SQL Server (`DatabaseCopyService`,
+  `DatabaseService.ImportFromSqlite`): one transaction, `SqlBulkCopy` with ids kept, in foreign-key
+  order; row counts and the audit chain verified before commit; audited in both databases.
 
 ### Persistence layer structure
 
@@ -147,6 +185,8 @@ SQLite file with foreign keys enabled. Audit table is append-only (no delete API
 | `DatabaseService.Competency.cs` | Competency records (`competency_records`), training-database marker | `ICompetencyRepository` |
 | `DatabaseService.Worklist.cs` | Worklist items | — |
 | `DatabaseService.Archive.cs` | Capacity, purge, archive, restore | — |
+| `DatabaseService.ArchiveSqlServer.cs` | Archive and restore when the database is on SQL Server | — |
+| `DatabaseService.Provider.cs`, `.SqlServerSchema.cs`, `.Concurrency.cs`, `.Copy.cs` | Provider selection and transactions, SQL Server migrations, row versions, copy from SQLite | — |
 
 `DatabaseService` implements every interface. A class that needs one area can depend on its
 interface (for example `AmendmentHistory` takes an `IAuditLog`, and `EncounterCheck` and
@@ -157,7 +197,7 @@ scan every `DatabaseService*.cs` file.
 
 ### Schema versioning
 
-The schema version is stored in `PRAGMA user_version`. On open, `DatabaseService` applies each
+The schema version is stored in `PRAGMA user_version` (on SQL Server, the `schema_version` table). On open, `DatabaseService` applies each
 numbered migration above the stored version in order, each in one transaction together with the
 version update, and logs it; on a database that already had tables it is also audited
 (`schema_migration`, with the version before and after). Migration 1 is the baseline and brings a

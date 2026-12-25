@@ -5,6 +5,8 @@ namespace HemoIQ.Tests.Infrastructure;
 
 /// <summary>
 /// Creates a temporary database for stress/validation tests that must not alter shared seed data.
+/// A SQLite file by default; with HEMOIQ_TEST_PROVIDER=sqlserver a SQL Server database on LocalDB
+/// instead (see <see cref="LocalDbServer"/>), so the same tests run against both providers (#44).
 /// </summary>
 public sealed class IsolatedDatabase : IDisposable
 {
@@ -19,10 +21,36 @@ public sealed class IsolatedDatabase : IDisposable
     /// </summary>
     public SessionContext Session { get; } = new();
 
+    /// <summary>The throwaway SQL Server database, when this run uses SQL Server.</summary>
+    public SqlServerTestDatabase? SqlServer { get; }
+
     public IsolatedDatabase()
+        : this(LocalDbServer.ProviderRequested)
     {
-        DbPath = Path.Combine(Path.GetTempPath(), $"abpanels_test_{Guid.NewGuid():N}.db");
-        Db = new DatabaseService(DbPath, Session);
+    }
+
+    /// <param name="sqlServer">True for a throwaway SQL Server database, false for a SQLite file.</param>
+    public IsolatedDatabase(bool sqlServer)
+    {
+        if (sqlServer)
+        {
+            SqlServer = new SqlServerTestDatabase();
+            try
+            {
+                Db = new DatabaseService(SqlServer.Connection, Session);
+            }
+            catch
+            {
+                SqlServer.Dispose();
+                throw;
+            }
+            DbPath = Db.DbPath;
+        }
+        else
+        {
+            DbPath = Path.Combine(Path.GetTempPath(), $"abpanels_test_{Guid.NewGuid():N}.db");
+            Db = new DatabaseService(DbPath, Session);
+        }
         Analyzer = new AntibodyAnalyzer(Db);
         Reports = new ReportService(Db);
     }
@@ -37,7 +65,10 @@ public sealed class IsolatedDatabase : IDisposable
     {
         var artifacts = Db.ArtifactDirectory;
         Db.Dispose();
-        try { File.Delete(DbPath); } catch { /* best effort cleanup */ }
+        if (SqlServer != null)
+            SqlServer.Dispose();
+        else
+            try { File.Delete(DbPath); } catch { /* best effort cleanup */ }
         try
         {
             if (Directory.Exists(artifacts))

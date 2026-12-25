@@ -92,7 +92,7 @@ namespace HemoIQ.ViewModels
                     ? "No prenatal details recorded. Use Edit prenatal details to record gestational age, RhIG and the partner's typing."
                     : string.Join(System.Environment.NewLine, PrenatalAssessment.ForSpecimen(_db, s, settings) ?? new List<string>());
             }
-            catch (Microsoft.Data.Sqlite.SqliteException ex)
+            catch (System.Data.Common.DbException ex)
             {
                 AppLog.Error("Titer history or prenatal assessment could not be loaded", ex);
                 PrenatalText = "The titer history and prenatal assessment could not be loaded: " + ex.Message;

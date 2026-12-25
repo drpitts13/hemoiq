@@ -20,7 +20,9 @@ The chain proves that the log was not changed by someone editing the database fi
 
 ## Backups
 
-HemoIQ backs up the database automatically (by default daily) during its hourly housekeeping, and on request with **Tools → Back Up Now**. Each backup is a consistent copy named after the database and the time, for example `hemoiq_2026-12-24_093000.db`, followed by a test restore: the copy is opened read-only, SQLite's integrity check must pass, and the row counts of the main tables must equal the live database's. The outcome is audited as **backup_completed** (with sizes and counts) or **backup_failed** (with the reason).
+When the laboratory database is on SQL Server (see **Shared database (SQL Server)**), HemoIQ makes no backups: backups and restore tests are the database administrator's job, and Preferences, **Back Up Now** and the Worklist say so.
+
+HemoIQ backs up the SQLite database automatically (by default daily) during its hourly housekeeping, and on request with **Tools → Back Up Now**. Each backup is a consistent copy named after the database and the time, for example `hemoiq_2026-12-24_093000.db`, followed by a test restore: the copy is opened read-only, SQLite's integrity check must pass, and the row counts of the main tables must equal the live database's. The outcome is audited as **backup_completed** (with sizes and counts) or **backup_failed** (with the reason).
 
 Set the interval (0 = off, 24 = daily), the number of backups to keep (default 14) and the folder (blank = the HemoIQ data folder's **backups** subfolder) in Preferences. After a verified backup, older backups of the same database in that folder are deleted beyond the number to keep; no other file is touched. A folder on another disk or a network share protects against disk failure.
 

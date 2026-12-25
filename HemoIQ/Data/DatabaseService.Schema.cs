@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -13,8 +15,11 @@ namespace HemoIQ.Data
     /// <summary>Schema creation and versioned migrations (PRAGMA user_version), and startup housekeeping.</summary>
     public partial class DatabaseService
     {
-        /// <summary>The database's schema version (<c>PRAGMA user_version</c>): the last migration applied.</summary>
-        public int SchemaVersion => (int)PragmaLong("user_version");
+        /// <summary>
+        /// The database's schema version: the last migration applied (SQLite <c>PRAGMA user_version</c>;
+        /// on SQL Server the <c>schema_version</c> table).
+        /// </summary>
+        public int SchemaVersion => IsSqlServer ? SqlServerSchemaVersion() : (int)PragmaLong("user_version");
 
         /// <summary>
         /// One numbered schema change. <see cref="ApplyMigrations"/> runs each migration whose
@@ -42,6 +47,9 @@ namespace HemoIQ.Data
 
         /// <summary>The schema version this build of HemoIQ creates and expects: the highest migration number.</summary>
         public static int LatestSchemaVersion => AllMigrations[^1].Number;
+
+        /// <summary>The migrations of this database's provider (SQLite or SQL Server; same numbers and descriptions).</summary>
+        private IReadOnlyList<Migration> ProviderMigrations => IsSqlServer ? SqlServerMigrationList : AllMigrations;
 
         private static readonly Migration[] AllMigrations = BuildMigrations();
 
@@ -80,6 +88,8 @@ namespace HemoIQ.Data
                         imported_by TEXT NOT NULL DEFAULT '',
                         PRIMARY KEY (mrn, gene)
                     )")),
+            new Migration(9, RowVersionMigrationDescription,
+                db => db.MigrateRowVersions()),
         };
 
         /// <summary>
@@ -90,17 +100,28 @@ namespace HemoIQ.Data
         /// </summary>
         private void ApplyMigrations()
         {
+            if (IsSqlServer)
+            {
+                // Two workstations starting at once on a new database: one migrates, the other waits.
+                WithSqlServerSchemaLock(ApplyMigrationsCore);
+                return;
+            }
+            ApplyMigrationsCore();
+        }
+
+        private void ApplyMigrationsCore()
+        {
             var version = SchemaVersion;
             var existing = version > 0 || HasAnyTable();
             if (version > LatestSchemaVersion)
                 AppLog.Info($"Database schema version {version} is newer than this software's {LatestSchemaVersion}; no migrations applied.");
-            foreach (var migration in AllMigrations.Where(m => m.Number > version))
+            foreach (var migration in ProviderMigrations.Where(m => m.Number > version))
             {
                 var from = version;
                 RunInTransaction(() =>
                 {
                     migration.Apply(this);
-                    ExecNonQuery($"PRAGMA user_version = {migration.Number.ToString(CultureInfo.InvariantCulture)}");
+                    SetSchemaVersion(migration.Number);
                     if (existing)
                         AppendAudit("schema_migration", "database", migration.Number.ToString(CultureInfo.InvariantCulture),
                             $"Migration {migration.Number}: {migration.Description}",
@@ -115,8 +136,17 @@ namespace HemoIQ.Data
         private bool HasAnyTable()
         {
             using var cmd = CreateCommand();
-            cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'";
+            cmd.CommandText = Sql(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+                $"SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0 AND name <> '{SqlServerSchemaVersionTable}'");
             return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+        }
+
+        private void SetSchemaVersion(int number)
+        {
+            var n = number.ToString(CultureInfo.InvariantCulture);
+            ExecNonQuery(Sql($"PRAGMA user_version = {n}",
+                $"UPDATE {SqlServerSchemaVersionTable} SET version = {n} WHERE id = 1"));
         }
 
         /// <summary>
@@ -628,6 +658,11 @@ namespace HemoIQ.Data
         private HashSet<string> GetColumnNames(string table)
         {
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (IsSqlServer)
+            {
+                foreach (var c in SqlServerColumnNames(table)) set.Add(c);
+                return set;
+            }
             using var cmd = CreateCommand();
             cmd.CommandText = $"PRAGMA table_info({table})";
             using var r = cmd.ExecuteReader();

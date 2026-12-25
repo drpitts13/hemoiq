@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -460,6 +462,7 @@ namespace HemoIQ.Data
             var storedIds = GetPanelCells(panelId).Select(c => c.Id).ToHashSet();
             RunInTransaction(() =>
             {
+                EnsurePanelCellsUnchanged(panelId, edited);
                 foreach (var cell in edited.Where(c => storedIds.Contains(c.Id)))
                     UpdatePanelCellCore(cell);
                 AppendAudit("edit_panel_typing", "panel", panelId.ToString(),
@@ -467,6 +470,7 @@ namespace HemoIQ.Data
                     usage.LinkedSpecimens.Count == 0 ? null : JsonSerializer.Serialize(new { linkedSpecimens = usage.LinkedSpecimens }),
                     JsonSerializer.Serialize(new { changes }));
             });
+            RefreshPanelCellVersions(panelId, edited);
             return changes;
         }
 
@@ -772,8 +776,8 @@ namespace HemoIQ.Data
                 INSERT INTO panel_antigen_order (panel_id, antigen_name, sort_index)
                 VALUES ($pid, $ag, $idx)";
             insert.Parameters.AddWithValue("$pid", panelId);
-            var agParam = insert.Parameters.Add("$ag", SqliteType.Text);
-            var idxParam = insert.Parameters.Add("$idx", SqliteType.Integer);
+            var agParam = insert.Parameters.AddWithValue("$ag", string.Empty);
+            var idxParam = insert.Parameters.AddWithValue("$idx", 0);
             int i = 0;
             foreach (var ag in resolved)
             {
@@ -849,9 +853,13 @@ namespace HemoIQ.Data
             int inserted;
             using (var cmd = CreateCommand())
             {
-                cmd.CommandText = @"
+                cmd.CommandText = Sql(@"
                     INSERT OR IGNORE INTO panel_extra_antigens (panel_id, antigen_name)
-                    VALUES ($pid, $ag)";
+                    VALUES ($pid, $ag)", @"
+                    INSERT INTO panel_extra_antigens (panel_id, antigen_name)
+                    SELECT $pid, $ag
+                    WHERE NOT EXISTS (SELECT 1 FROM panel_extra_antigens WITH (UPDLOCK, HOLDLOCK)
+                                      WHERE panel_id = $pid AND antigen_name = $ag)");
                 cmd.Parameters.AddWithValue("$pid", panelId);
                 cmd.Parameters.AddWithValue("$ag", antigen);
                 inserted = cmd.ExecuteNonQuery();
@@ -927,10 +935,14 @@ namespace HemoIQ.Data
         private void UpsertExtraCellAntigen(int cellId, string antigen, string value)
         {
             using var cmd = CreateCommand();
-            cmd.CommandText = @"
+            cmd.CommandText = Sql(@"
                 INSERT INTO panel_cell_extra_antigens (cell_id, antigen_name, value)
                 VALUES ($id, $ag, $val)
-                ON CONFLICT(cell_id, antigen_name) DO UPDATE SET value = $val";
+                ON CONFLICT(cell_id, antigen_name) DO UPDATE SET value = $val", @"
+                UPDATE panel_cell_extra_antigens WITH (UPDLOCK, SERIALIZABLE) SET value = $val
+                WHERE cell_id = $id AND antigen_name = $ag;
+                IF @@ROWCOUNT = 0
+                    INSERT INTO panel_cell_extra_antigens (cell_id, antigen_name, value) VALUES ($id, $ag, $val);");
             cmd.Parameters.AddWithValue("$id", cellId);
             cmd.Parameters.AddWithValue("$ag", antigen);
             cmd.Parameters.AddWithValue("$val", value);
@@ -972,7 +984,7 @@ namespace HemoIQ.Data
                 AppendAudit("link_panel", "specimen", specimenId, null,
                     afterJson: JsonSerializer.Serialize(new { panelId, panel = PanelAuditName(panelId) }));
             }
-            catch (SqliteException) { /* already linked */ }
+            catch (DbException) { /* already linked */ }
         }
 
         public void UnlinkSpecimenPanel(string specimenId, int panelId)

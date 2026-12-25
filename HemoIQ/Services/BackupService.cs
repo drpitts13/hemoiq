@@ -53,6 +53,16 @@ namespace HemoIQ.Services
             return string.IsNullOrWhiteSpace(settings.BackupFolder) ? DefaultFolder : settings.BackupFolder.Trim();
         }
 
+        /// <summary>
+        /// The backup status on SQL Server (#44). HemoIQ makes no backups of a server database: backups,
+        /// log backups, point-in-time restore and restore tests are the database administrator's job,
+        /// and an extra BACKUP DATABASE from a workstation would need server-side paths and backup
+        /// permissions and could disturb the server's backup chain.
+        /// </summary>
+        public static string SqlServerBackupText(DatabaseService db) =>
+            $"The database is on {db.DatabaseDisplayName}. HemoIQ does not back up a SQL Server database: " +
+            "backups and restore tests are the database administrator's job (see SQL Server setup in Help).";
+
         /// <summary>Backup file names start with the database file's name, so two databases can share a folder.</summary>
         public static string FilePrefix(DatabaseService db) => Path.GetFileNameWithoutExtension(db.DbPath);
 
@@ -74,6 +84,8 @@ namespace HemoIQ.Services
             ArgumentNullException.ThrowIfNull(db);
             ArgumentNullException.ThrowIfNull(settings);
             if (!scheduled) AccessControl.Demand(db, Permission.RecordResults);
+            if (db.IsSqlServer)
+                return new BackupResult(false, null, 0, 0, new Dictionary<string, long>(), [], SqlServerBackupText(db));
             // A training workspace holds known-answer cases only and is deleted afterwards: never back it up
             // (its copies would sit beside, and count against, the laboratory database's backups).
             if (db.IsTrainingDatabase)
@@ -113,7 +125,7 @@ namespace HemoIQ.Services
                 AppLog.Info(message);
                 return new BackupResult(true, path, bytes, liveBytes, live, deleted, message);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SqliteException
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Data.Common.DbException
                                            or ArgumentException or NotSupportedException or System.Security.SecurityException)
             {
                 return Fail(db, path, ex.Message, scheduled);
@@ -129,7 +141,7 @@ namespace HemoIQ.Services
                 db.AppendAudit(FailedAction, "database", path == null ? null : Path.GetFileName(path), null,
                     afterJson: JsonSerializer.Serialize(new { file = path, error = reason, scheduled }));
             }
-            catch (SqliteException ex)
+            catch (System.Data.Common.DbException ex)
             {
                 AppLog.Error("Could not record the failed backup in the audit log", ex);
             }
@@ -220,6 +232,8 @@ namespace HemoIQ.Services
         {
             ArgumentNullException.ThrowIfNull(db);
             ArgumentNullException.ThrowIfNull(settings);
+            if (db.IsSqlServer)
+                return new BackupStatus(null, true, null, SqlServerBackupText(db), IsProblem: false);
             var events = db.GetAuditEventsByAction(CompletedAction, FailedAction);
             var last = events.LastOrDefault();
             var lastSuccess = events.LastOrDefault(e => e.Action == CompletedAction);
@@ -274,7 +288,7 @@ namespace HemoIQ.Services
         {
             ArgumentNullException.ThrowIfNull(db);
             ArgumentNullException.ThrowIfNull(settings);
-            if (db.IsTrainingDatabase) return null;
+            if (db.IsTrainingDatabase || db.IsSqlServer) return null;
             if (!IsDue(Status(db, settings, nowUtc), nowUtc, settings.BackupIntervalHours)) return null;
             return RunBackup(db, settings, nowUtc.ToLocalTime(), scheduled: true);
         }

@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -27,7 +29,7 @@ namespace HemoIQ.Data
 
         /// <summary>
         /// Creates a new panel run and returns its run_id.
-        /// Throws <see cref="SqliteException"/> if a run with the same
+        /// Throws a <see cref="DbException"/> if a run with the same
         /// (specimen, panel, cell_treatment, serum_treatment) already exists.
         /// </summary>
         public int AddPanelRun(string specimenId, int panelId,
@@ -292,9 +294,12 @@ namespace HemoIQ.Data
             }
 
             using var cmd = CreateCommand();
-            cmd.CommandText = @"
+            cmd.CommandText = Sql(@"
                 INSERT OR REPLACE INTO reactions (run_id, cell_number, ""IS"", C37, AHG, CC, extra_phases)
-                VALUES ($rid, $cn, $is, $c37, $ahg, $cc, $extra)";
+                VALUES ($rid, $cn, $is, $c37, $ahg, $cc, $extra)", @"
+                DELETE FROM reactions WHERE run_id = $rid AND cell_number = $cn;
+                INSERT INTO reactions (run_id, cell_number, ""IS"", C37, AHG, CC, extra_phases)
+                VALUES ($rid, $cn, $is, $c37, $ahg, $cc, $extra);");
             cmd.Parameters.AddWithValue("$rid", runId);
             cmd.Parameters.AddWithValue("$cn", cellNumber);
             cmd.Parameters.AddWithValue("$is", is_);
@@ -366,8 +371,8 @@ namespace HemoIQ.Data
             cmd.CommandText = @"
                 SELECT pr.specimen_id, pr.panel_id, p.name, rxn.cell_number,
                        rxn.""IS"", rxn.C37, rxn.AHG, rxn.CC, rxn.extra_phases,
-                       EXISTS (SELECT 1 FROM specimen_panels sp WHERE sp.specimen_id = pr.specimen_id AND sp.panel_id = pr.panel_id),
-                       EXISTS (SELECT 1 FROM panel_cells pc WHERE pc.panel_id = pr.panel_id AND pc.cell_number = rxn.cell_number)
+                       CASE WHEN EXISTS (SELECT 1 FROM specimen_panels sp WHERE sp.specimen_id = pr.specimen_id AND sp.panel_id = pr.panel_id) THEN 1 ELSE 0 END,
+                       CASE WHEN EXISTS (SELECT 1 FROM panel_cells pc WHERE pc.panel_id = pr.panel_id AND pc.cell_number = rxn.cell_number) THEN 1 ELSE 0 END
                 FROM reactions rxn
                 JOIN panel_runs pr ON rxn.run_id = pr.run_id
                 JOIN panels p ON p.panel_id = pr.panel_id

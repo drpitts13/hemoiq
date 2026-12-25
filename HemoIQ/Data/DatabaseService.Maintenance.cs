@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 
 namespace HemoIQ.Data
 {
@@ -23,6 +25,8 @@ namespace HemoIQ.Data
         public Dictionary<string, long> BackupTo(string path)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            if (IsSqlServer)
+                throw new NotSupportedException(Services.BackupService.SqlServerBackupText(this));
             return RunExclusive(() =>
             {
                 using (var destination = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -33,9 +37,9 @@ namespace HemoIQ.Data
                 }.ToString()))
                 {
                     destination.Open();
-                    _conn.BackupDatabase(destination);
+                    ((SqliteConnection)_conn).BackupDatabase(destination);
                 }
-                return CountRows(_conn);
+                return CountRows((SqliteConnection)_conn);
             });
         }
 

@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 
 namespace HemoIQ.Data
@@ -184,7 +186,7 @@ namespace HemoIQ.Data
                 throw new ArgumentException("Enter the cell's antigen profile (for example Jk(a-b-) K- or Lub-).");
         }
 
-        private static void BindSelectedCell(SqliteCommand cmd, SelectedCellVial v)
+        private static void BindSelectedCell(DbCommand cmd, SelectedCellVial v)
         {
             object Db(string? s) => string.IsNullOrWhiteSpace(s) ? DBNull.Value : s.Trim();
             cmd.Parameters.AddWithValue("$label", v.CellLabel);
@@ -219,7 +221,7 @@ namespace HemoIQ.Data
             notes = string.IsNullOrWhiteSpace(v.Notes) ? null : v.Notes.Trim(),
         });
 
-        private static SelectedCellVial ReadSelectedCell(SqliteDataReader r)
+        private static SelectedCellVial ReadSelectedCell(DbDataReader r)
         {
             var antigens = new Dictionary<string, string>(StringComparer.Ordinal);
             try

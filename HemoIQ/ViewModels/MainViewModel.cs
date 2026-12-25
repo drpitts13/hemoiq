@@ -53,6 +53,12 @@ namespace HemoIQ.ViewModels
         public ICommand? VerifyAuditLogCommand { get; set; }
         public ICommand? BackUpNowCommand { get; set; }
         public ICommand? ShowRolePermissionsCommand { get; set; }
+
+        /// <summary>Tools &gt; Database Connection: local SQLite file or shared SQL Server (#44).</summary>
+        public ICommand? ShowDatabaseConnectionCommand { get; set; }
+
+        /// <summary>Tools &gt; Copy SQLite Data to SQL Server: the one-time move to a shared database (#44).</summary>
+        public ICommand? ShowCopyToSqlServerCommand { get; set; }
         public ICommand? ExportDeidentifiedCommand { get; set; }
 
         /// <summary>Asks for the Windows password at Confirm ID and supervisor review when the lab requires it (#14).</summary>

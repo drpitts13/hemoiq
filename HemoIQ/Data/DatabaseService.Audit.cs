@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -78,6 +80,14 @@ namespace HemoIQ.Data
                     cmd.Parameters.AddWithValue("$id", rowId);
                     cmd.ExecuteNonQuery();
                 }
+                if (IsSqlServer)
+                {
+                    // The audit sequence, in the same transaction (SQL Server never rolls identities back).
+                    using var head = CreateCommand();
+                    head.CommandText = $"UPDATE {SqlServerAuditHeadTable} SET last_id = $id WHERE id = 1 AND last_id < $id";
+                    head.Parameters.AddWithValue("$id", rowId);
+                    head.ExecuteNonQuery();
+                }
             });
         }
 
@@ -115,11 +125,15 @@ namespace HemoIQ.Data
             return list;
         }
 
-        /// <summary>The highest audit id ever issued (SQLite's AUTOINCREMENT counter), 0 when none.</summary>
+        /// <summary>
+        /// The highest audit id ever issued (SQLite's AUTOINCREMENT counter; on SQL Server the
+        /// audit_chain_head row, kept in the same transaction as each entry), 0 when none.
+        /// </summary>
         public long GetAuditSequence()
         {
             using var cmd = CreateCommand();
-            cmd.CommandText = "SELECT seq FROM sqlite_sequence WHERE name = 'audit_events'";
+            cmd.CommandText = Sql("SELECT seq FROM sqlite_sequence WHERE name = 'audit_events'",
+                $"SELECT last_id FROM {SqlServerAuditHeadTable} WHERE id = 1");
             var value = cmd.ExecuteScalar();
             return value == null || value is DBNull ? 0 : Convert.ToInt64(value, CultureInfo.InvariantCulture);
         }
@@ -134,6 +148,12 @@ namespace HemoIQ.Data
                 ExecNonQuery("ALTER TABLE audit_events ADD COLUMN prev_hash TEXT");
             if (!cols.Contains("row_hash"))
                 ExecNonQuery("ALTER TABLE audit_events ADD COLUMN row_hash TEXT");
+            ChainUnhashedAuditEntries();
+        }
+
+        /// <summary>Chains every audit entry that has no hash yet, oldest first (migration 2, both providers).</summary>
+        private void ChainUnhashedAuditEntries()
+        {
             _auditChainEnabled = true;
             var prev = "";
             foreach (var e in GetAuditChain())
@@ -170,7 +190,7 @@ namespace HemoIQ.Data
                 cmd.Parameters.AddWithValue("$id", entityId);
             });
 
-        private List<AuditEvent> QueryAuditEvents(string where, Action<SqliteCommand> bind)
+        private List<AuditEvent> QueryAuditEvents(string where, Action<DbCommand> bind)
         {
             var list = new List<AuditEvent>();
             using var cmd = CreateCommand();

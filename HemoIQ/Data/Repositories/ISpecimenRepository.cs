@@ -97,9 +97,14 @@ namespace HemoIQ.Data.Repositories
 
         void SetSpecimenActive(string accessionNumber, bool active);
 
+        /// <summary>
+        /// Records (or, with null antibodies, clears) the confirmed identification. With
+        /// <paramref name="expectedRowVersion"/>, refused with <see cref="ConcurrencyConflictException"/>
+        /// when the specimen changed since that version was read (another workstation, #44).
+        /// </summary>
         void SetSpecimenFinalCall(string accessionNumber,
             string? antibodies, string? comment, string? identifiedBy,
-            DateTime? identifiedAt = null, IReadOnlyList<string>? overrides = null);
+            DateTime? identifiedAt = null, IReadOnlyList<string>? overrides = null, long? expectedRowVersion = null);
 
         /// <summary>
         /// Records a supervisor review of the confirmed identification. The

@@ -6,7 +6,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Data.Repositories;
 using HemoIQ.Models;
 using HemoIQ.Services;
@@ -18,7 +20,7 @@ namespace HemoIQ.Data
     /// DatabaseService.&lt;Area&gt;.cs file, and each area has a narrow interface in
     /// <see cref="Repositories"/> for classes that need only that area.
     /// <para>
-    /// Thread safety: the one <see cref="SqliteConnection"/> is never used by two threads at once.
+    /// Thread safety: the one connection is never used by two threads at once.
     /// Every command is created through <see cref="CreateCommand"/>, which holds the connection gate
     /// (a re-entrant lock) until the command is disposed, so a reader is iterated under the gate too;
     /// <see cref="RunInTransaction(Action)"/> and <see cref="RunExclusive{T}(Func{T})"/> hold it for their
@@ -26,13 +28,19 @@ namespace HemoIQ.Data
     /// work (<see cref="RunAsync{T}(Func{DatabaseService, T})"/>) may therefore run while the UI thread
     /// reads: the two simply take turns.
     /// </para>
+    /// <para>
+    /// Providers (#44): a SQLite file (the default, unchanged) or a shared SQL Server database
+    /// (<see cref="OpenConfigured"/>).
+    /// The code works on ADO.NET base types; SQL that differs is written twice with <c>Sql(sqlite, sqlServer)</c>,
+    /// and lexical differences are translated by <see cref="SqlServerSql"/>. See DatabaseService.Provider.cs.
+    /// </para>
     /// </summary>
     public partial class DatabaseService : IDisposable,
         ISpecimenRepository, IPatientRepository, IPanelRepository, IReactionRepository,
         IAnalysisRepository, IRuleRepository, IAuditLog, IUserRepository, IDatabaseMaintenance,
         ITiterRepository, IPrenatalRepository, ICompetencyRepository
     {
-        private readonly SqliteConnection _conn;
+        private readonly DbConnection _conn;
 
         /// <summary>The connection gate; see the class remarks.</summary>
         private readonly object _gate = new();
@@ -45,8 +53,9 @@ namespace HemoIQ.Data
         /// <summary>The workstation settings this database reads (clinical settings, worklist thresholds).</summary>
         public ISettingsProvider Settings { get; }
 
-        public string ArtifactDirectory =>
-            Path.Combine(Path.GetDirectoryName(DbPath) ?? ".",
+        public string ArtifactDirectory => IsSqlServer
+            ? SqlServerArtifactDirectory()
+            : Path.Combine(Path.GetDirectoryName(DbPath) ?? ".",
                 Path.GetFileNameWithoutExtension(DbPath) + "-artifacts");
 
         /// <param name="dbPath">The database file; the default location when null.</param>
@@ -60,6 +69,12 @@ namespace HemoIQ.Data
             _conn = new SqliteConnection($"Data Source={DbPath};Pooling=False");
             _conn.Open();
             EnableForeignKeys();
+            Initialize();
+        }
+
+        /// <summary>The steps every constructor runs once the connection is open.</summary>
+        private void Initialize()
+        {
             ApplyMigrations();
             DeactivateExpiredSpecimens();
             DeactivateExpiredPanels();
@@ -91,6 +106,7 @@ namespace HemoIQ.Data
 
         private void EnableForeignKeys()
         {
+            if (IsSqlServer) return; // SQL Server always enforces foreign keys.
             using var cmd = CreateCommand();
             cmd.CommandText = "PRAGMA foreign_keys = ON;";
             cmd.ExecuteNonQuery();
@@ -101,8 +117,9 @@ namespace HemoIQ.Data
 
         // ── Readers ───────────────────────────────────────────────────────────
 
-        private static Specimen ReadSpecimen(SqliteDataReader r) => new Specimen
+        private static Specimen ReadSpecimen(DbDataReader r) => new Specimen
         {
+            RowVersion = SafeGetLong(r, "row_version"),
             AccessionNumber = r.GetString(r.GetOrdinal("accession_number")),
             Type = r.GetString(r.GetOrdinal("type")),
             ExpirationDate = r.IsDBNull(r.GetOrdinal("expiration_date")) ? null : r.GetString(r.GetOrdinal("expiration_date")),
@@ -144,7 +161,7 @@ namespace HemoIQ.Data
             ReviewedAt = SafeGetString(r, "reviewed_at"),
         };
 
-        private static Panel ReadPanel(SqliteDataReader r) => new Panel
+        private static Panel ReadPanel(DbDataReader r) => new Panel
         {
             PanelId = r.GetInt32(r.GetOrdinal("panel_id")),
             Name = r.GetString(r.GetOrdinal("name")),
@@ -166,7 +183,7 @@ namespace HemoIQ.Data
             SpecialNotes = SafeGetString(r, "special_notes"),
         };
 
-        private static PanelCell ReadPanelCell(SqliteDataReader r)
+        private static PanelCell ReadPanelCell(DbDataReader r)
         {
             var cell = new PanelCell
             {
@@ -176,6 +193,7 @@ namespace HemoIQ.Data
                 DonorId = SafeGetString(r, "donor_id"),
                 RhPhenotype = SafeGetString(r, "rh_phenotype"),
                 SpecialTypes = SafeGetString(r, "special_types"),
+                RowVersion = SafeGetLong(r, "row_version"),
             };
             foreach (var ag in AntigenConstants.Antigens)
             {
@@ -190,7 +208,7 @@ namespace HemoIQ.Data
             return cell;
         }
 
-        private static PanelRun ReadPanelRun(SqliteDataReader r)
+        private static PanelRun ReadPanelRun(DbDataReader r)
         {
             var run = new PanelRun
             {
@@ -212,7 +230,7 @@ namespace HemoIQ.Data
         /// Reads a reaction from a result set that includes denormalized panel_run columns
         /// (specimen_id, panel_id, cell_treatment, serum_treatment).
         /// </summary>
-        private static Reaction ReadReactionFull(SqliteDataReader r)
+        private static Reaction ReadReactionFull(DbDataReader r)
         {
             var rxn = new Reaction
             {
@@ -234,7 +252,7 @@ namespace HemoIQ.Data
             return rxn;
         }
 
-        private static Rule ReadRule(SqliteDataReader r) => new Rule
+        private static Rule ReadRule(DbDataReader r) => new Rule
         {
             RuleId = r.GetInt32(r.GetOrdinal("rule_id")),
             Name = r.GetString(r.GetOrdinal("name")),
@@ -253,12 +271,14 @@ namespace HemoIQ.Data
         /// A command on the connection that holds the connection gate until it is disposed. Always
         /// create it with <c>using</c>, on the thread that disposes it.
         /// </summary>
-        private SqliteCommand CreateCommand()
+        private DbCommand CreateCommand()
         {
             Monitor.Enter(_gate);
             try
             {
-                return new GatedCommand(_conn, _gate);
+                return IsSqlServer
+                    ? new GatedSqlServerCommand((Microsoft.Data.SqlClient.SqlConnection)_conn, _sqlTransaction, _gate)
+                    : new GatedCommand((SqliteConnection)_conn, _gate);
             }
             catch
             {
@@ -325,7 +345,7 @@ namespace HemoIQ.Data
                 yield return transform(AntigenMapper.GetColumn(ag));
         }
 
-        private static string? SafeGetString(SqliteDataReader r, string col)
+        private static string? SafeGetString(DbDataReader r, string col)
         {
             try
             {
@@ -335,7 +355,16 @@ namespace HemoIQ.Data
             catch { return null; }
         }
 
-        private static int SafeGetInt(SqliteDataReader r, string col, int defaultValue = 0)
+        /// <summary>A whole-number column, or null when it is missing or NULL.</summary>
+        private static long? SafeGetLong(DbDataReader r, string col)
+        {
+            for (var i = 0; i < r.FieldCount; i++)
+                if (string.Equals(r.GetName(i), col, StringComparison.OrdinalIgnoreCase))
+                    return r.IsDBNull(i) ? null : r.GetInt64(i);
+            return null;
+        }
+
+        private static int SafeGetInt(DbDataReader r, string col, int defaultValue = 0)
         {
             try
             {
@@ -376,7 +405,7 @@ namespace HemoIQ.Data
             var pendingAtStart = _pendingIdentificationEvents.Count;
             try
             {
-                ExecNonQuery($"SAVEPOINT {name}");
+                BeginSavepoint(name);
                 try
                 {
                     body();
@@ -385,11 +414,10 @@ namespace HemoIQ.Data
                 {
                     // Changes rolled back here never happened: drop their notifications.
                     _pendingIdentificationEvents.RemoveRange(pendingAtStart, _pendingIdentificationEvents.Count - pendingAtStart);
-                    ExecNonQuery($"ROLLBACK TO {name}");
-                    ExecNonQuery($"RELEASE {name}");
+                    RollbackSavepoint(name);
                     throw;
                 }
-                ExecNonQuery($"RELEASE {name}");
+                ReleaseSavepoint(name);
             }
             finally
             {

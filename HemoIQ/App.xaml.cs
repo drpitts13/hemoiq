@@ -78,6 +78,11 @@ namespace HemoIQ
 
             _services = AppServices.Build();
             ApplyDisplayPreferences(_services.GetRequiredService<ISettingsProvider>());
+            if (!DatabaseReachable(_services))
+            {
+                Shutdown(3);
+                return;
+            }
             var window = _services.GetRequiredService<MainWindow>();
             MainWindow = window;
             window.Show();
@@ -109,6 +114,41 @@ namespace HemoIQ
                     or Microsoft.Win32.UserPreferenceCategory.Accessibility or Microsoft.Win32.UserPreferenceCategory.Window)
                     Dispatcher.BeginInvoke(Apply);
             };
+        }
+
+        /// <summary>
+        /// Opens the database before the main window (#44). When a configured SQL Server cannot be
+        /// reached, says so and offers to fall back to the local SQLite database for this session
+        /// only (the connection file is kept); otherwise HemoIQ closes.
+        /// </summary>
+        private bool DatabaseReachable(ServiceProvider services)
+        {
+            try
+            {
+                services.GetRequiredService<Data.DatabaseService>();
+                return true;
+            }
+            catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or ArgumentException)
+            {
+                var settings = Data.Providers.DatabaseConnectionStore.Load();
+                AppLog.Error($"Database could not be opened ({settings.DisplayName})", ex);
+                if (!settings.IsSqlServer)
+                {
+                    MessageBox.Show($"The HemoIQ database could not be opened: {ex.Message}", "HemoIQ",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return false;
+                }
+                var answer = MessageBox.Show(
+                    $"The shared database ({settings.DisplayName}) could not be opened:\n\n{ex.Message}\n\n" +
+                    "Yes: work in this workstation's local SQLite database for this session (results saved there are NOT in the shared database).\n" +
+                    "No: close HemoIQ (ask IT to check the server, or change it in Tools > Database Connection).",
+                    "HemoIQ — database connection", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                if (answer != MessageBoxResult.Yes) return false;
+                services.Dispose();
+                _services = AppServices.Build(Data.DatabaseService.DefaultSqlitePath());
+                AppLog.Info("Working in the local SQLite database for this session (shared database unreachable).");
+                return true;
+            }
         }
 
         protected override void OnExit(ExitEventArgs e)

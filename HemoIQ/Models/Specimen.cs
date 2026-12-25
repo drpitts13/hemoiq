@@ -6,6 +6,12 @@ namespace HemoIQ.Models
     public class Specimen
     {
         public string AccessionNumber { get; set; } = string.Empty;
+        /// <summary>
+        /// Incremented on every change to the row (migration 9). A screen that edits the specimen
+        /// passes the version it read so a change made meanwhile at another workstation is detected.
+        /// Null when the database has no row versions.
+        /// </summary>
+        public long? RowVersion { get; set; }
         /// <summary>Medical record number; links specimens of the same patient. Stored upper-case.</summary>
         public string? Mrn { get; set; }
         /// <summary>For an eluate: the accession of the specimen whose red cells were eluted.</summary>

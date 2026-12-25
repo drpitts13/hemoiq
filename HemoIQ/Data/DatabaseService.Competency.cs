@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text.Json;
 using HemoIQ.Models;
 using HemoIQ.Services;
+using HemoIQ.Data.Providers;
 
 namespace HemoIQ.Data
 {
@@ -34,12 +35,13 @@ namespace HemoIQ.Data
         }
 
         /// <summary>True when this file is a training workspace (<see cref="TrainingWorkspace"/>), never patient data.</summary>
-        public bool IsTrainingDatabase => PragmaLong("application_id") == TrainingWorkspace.ApplicationId;
+        /// <remarks>Training workspaces are always SQLite files, so a SQL Server database never is one.</remarks>
+        public bool IsTrainingDatabase => !IsSqlServer && PragmaLong("application_id") == TrainingWorkspace.ApplicationId;
 
         /// <summary>Marks this database as a training workspace. Only <see cref="TrainingWorkspace"/> calls it, on a new file.</summary>
         public void MarkAsTrainingDatabase()
         {
-            if (!TrainingWorkspace.IsTrainingPath(DbPath))
+            if (IsSqlServer || !TrainingWorkspace.IsTrainingPath(DbPath))
                 throw new InvalidOperationException("Only a database in the training folder can be marked as a training database.");
             ExecNonQuery($"PRAGMA application_id = {TrainingWorkspace.ApplicationId.ToString(CultureInfo.InvariantCulture)}");
         }
@@ -52,7 +54,7 @@ namespace HemoIQ.Data
         {
             EnsureCanRecord();
             ArgumentNullException.ThrowIfNull(record);
-            if (IsTrainingDatabase || TrainingWorkspace.IsTrainingPath(DbPath))
+            if (IsTrainingDatabase || !IsSqlServer && TrainingWorkspace.IsTrainingPath(DbPath))
                 throw new InvalidOperationException("Competency results are recorded in the laboratory database, not in the training workspace.");
             var login = (record.TraineeLogin ?? string.Empty).Trim();
             if (login.Length == 0 || login.Length > 128) throw new ArgumentException("The trainee login is required.");

@@ -28,7 +28,7 @@ public class HelpSystemTests
 
         Assert.Equal(10, HelpCatalog.MainTabIds.Count);
         Assert.Equal(11, HelpCatalog.AnalysisTabIds.Count);
-        Assert.Equal(19, HelpCatalog.DialogIds.Count);
+        Assert.Equal(20, HelpCatalog.DialogIds.Count);
 
         foreach (var id in HelpCatalog.MainTabIds
                      .Concat(HelpCatalog.AnalysisTabIds)

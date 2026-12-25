@@ -71,6 +71,10 @@
   <data name="Main_CommandPalette" xml:space="preserve"><value>Command _Palette...</value></data>
   <data name="Main_CommandPaletteTypeACommandName" xml:space="preserve"><value>Command palette: type a command, tab, help topic, accession, panel lot or MRN</value></data>
   <data name="Main_CompetencyResults" xml:space="preserve"><value>Competency _Results...</value></data>
+  <data name="Main_CopySqliteDataToSqlServer" xml:space="preserve"><value>Copy SQLite Data to S_QL Server...</value></data>
+  <data name="Main_CopySqliteDataToSqlServerTip" xml:space="preserve"><value>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row counts and the audit chain verified (Administrators only)</value></data>
+  <data name="Main_DatabaseConnection" xml:space="preserve"><value>Databas_e Connection...</value></data>
+  <data name="Main_DatabaseConnectionTip" xml:space="preserve"><value>Use this workstation's SQLite file or a shared SQL Server database (Administrators only; takes effect at the next start)</value></data>
   <data name="Main_DataConsistencyReport" xml:space="preserve"><value>Data _Consistency Report...</value></data>
   <data name="Main_Edit" xml:space="preserve"><value>_Edit</value></data>
   <data name="Main_EstimateTheShareOfDonorTip" xml:space="preserve"><value>Estimate the share of donor units negative for selected antigens and how many to screen (population frequencies)</value></data>

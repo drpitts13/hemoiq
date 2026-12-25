@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using HemoIQ.Data.Providers;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
@@ -59,9 +61,12 @@ namespace HemoIQ.Data
                 throw new ArgumentException($"Initials {initials} already belong to another active user.");
 
             using var cmd = CreateCommand();
-            cmd.CommandText = @"
+            cmd.CommandText = Sql(@"
                 INSERT INTO users (login, initials, name, role, active) VALUES ($l, $i, $n, $r, $a)
-                ON CONFLICT(login) DO UPDATE SET initials = $i, name = $n, role = $r, active = $a";
+                ON CONFLICT(login) DO UPDATE SET initials = $i, name = $n, role = $r, active = $a", @"
+                UPDATE users WITH (UPDLOCK, SERIALIZABLE) SET initials = $i, name = $n, role = $r, active = $a WHERE login = $l;
+                IF @@ROWCOUNT = 0
+                    INSERT INTO users (login, initials, name, role, active) VALUES ($l, $i, $n, $r, $a);");
             cmd.Parameters.AddWithValue("$l", login);
             cmd.Parameters.AddWithValue("$i", initials);
             cmd.Parameters.AddWithValue("$n", (object?)(string.IsNullOrWhiteSpace(user.Name) ? null : user.Name.Trim()) ?? DBNull.Value);
