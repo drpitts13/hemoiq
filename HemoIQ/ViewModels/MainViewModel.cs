@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using HemoIQ.Data;
 using HemoIQ.Models;
@@ -11,6 +12,13 @@ namespace HemoIQ.ViewModels
     {
         public DatabaseService Database { get; }
         public AntibodyAnalyzer Analyzer { get; }
+        public ReportService Reports { get; }
+
+        /// <summary>The workstation settings (the same instance the <see cref="AppSettings"/> facade reads).</summary>
+        public ISettingsProvider Settings { get; }
+
+        /// <summary>Who is using the application.</summary>
+        public ISessionContext Session { get; }
 
         public WorklistViewModel WorklistVM { get; }
         public SpecimensViewModel SpecimensVM { get; }
@@ -49,7 +57,7 @@ namespace HemoIQ.ViewModels
 
         public void UpdateAlerts(System.Collections.Generic.IReadOnlyList<WorklistItem> items)
         {
-            _alert = ExpiryAlerts.Summarize(items, AppSettings.Current.ExpirationWarningDays);
+            _alert = ExpiryAlerts.Summarize(items, (Settings ?? AppSettings.Instance).Current.ExpirationWarningDays);
             OnPropertyChanged(nameof(AlertText));
             OnPropertyChanged(nameof(AlertDetail));
             OnPropertyChanged(nameof(HasAlerts));
@@ -62,19 +70,43 @@ namespace HemoIQ.ViewModels
         /// </summary>
         public ConsistencyReportResult? RunScheduledChecks()
         {
-            ConsistencyReportResult? result = null;
+            var result = RunConsistencyCheckIfDue(Database);
+            WorklistVM.Refresh(); // also re-reads expiry, so a lot crossing midnight is flagged
+            ReportScheduledCheck(result);
+            return result;
+        }
+
+        /// <summary>
+        /// <see cref="RunScheduledChecks"/> with the check and the Worklist query on a background
+        /// thread, so the window stays responsive; the status bar shows the work.
+        /// </summary>
+        public async Task<ConsistencyReportResult?> RunScheduledChecksAsync()
+        {
+            ConsistencyReportResult? result;
+            using (BeginBusy("Running the scheduled data consistency check..."))
+                result = await Task.Run(() => RunConsistencyCheckIfDue(Database));
+            await WorklistVM.RefreshAsync();
+            ReportScheduledCheck(result);
+            return result;
+        }
+
+        private static ConsistencyReportResult? RunConsistencyCheckIfDue(DatabaseService db)
+        {
             try
             {
-                result = ConsistencyReport.RunIfDue(Database, DateTime.UtcNow);
+                return ConsistencyReport.RunIfDue(db, DateTime.UtcNow);
             }
             catch (Exception ex)
             {
                 AppLog.Error("Scheduled data consistency check failed", ex);
+                return null;
             }
-            WorklistVM.Refresh(); // also re-reads expiry, so a lot crossing midnight is flagged
+        }
+
+        private void ReportScheduledCheck(ConsistencyReportResult? result)
+        {
             if (result is { Findings.Count: > 0 })
                 SetStatus($"Scheduled data consistency check: {result.Findings.Count} finding(s). See the Worklist or Tools > Data Consistency Report.");
-            return result;
         }
 
         private string _goToText = string.Empty;
@@ -130,32 +162,41 @@ namespace HemoIQ.ViewModels
             set => SetField(ref _selectedTabIndex, value);
         }
 
-        public MainViewModel()
+        /// <summary>
+        /// Built by the composition root (<see cref="AppServices"/>). The tab view models are created
+        /// here rather than resolved from the container because each needs this view model as its
+        /// owner (navigation and the status bar); they receive the same injected services.
+        /// </summary>
+        public MainViewModel(DatabaseService database, AntibodyAnalyzer analyzer, ReportService reports,
+            ISettingsProvider settings, ISessionContext session)
         {
-            SettingsService.Load();
-            Database = new DatabaseService();
-            Analyzer = new AntibodyAnalyzer(Database);
+            Database = database ?? throw new ArgumentNullException(nameof(database));
+            Analyzer = analyzer ?? throw new ArgumentNullException(nameof(analyzer));
+            Reports = reports ?? throw new ArgumentNullException(nameof(reports));
+            Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            Session = session ?? throw new ArgumentNullException(nameof(session));
+            _session = session.Info;
 
-            WorklistVM = new WorklistViewModel(Database, this);
-            SpecimensVM = new SpecimensViewModel(Database, this);
-            PanelsVM = new PanelsViewModel(Database, this);
-            ReactionsVM = new ReactionsViewModel(Database, Analyzer, this);
-            AnalysisVM = new AnalysisViewModel(Database, Analyzer, this);
-            ReportsVM = new ReportsViewModel(Database, this);
+            WorklistVM = new WorklistViewModel(Database, this, Session);
+            SpecimensVM = new SpecimensViewModel(Database, this, Session);
+            PanelsVM = new PanelsViewModel(Database, this, Session);
+            ReactionsVM = new ReactionsViewModel(Database, Analyzer, this, Session);
+            AnalysisVM = new AnalysisViewModel(Database, Analyzer, this, Session);
+            ReportsVM = new ReportsViewModel(Database, this, Reports);
             AnalyticsVM = new AnalyticsViewModel(Database, this);
-            SearchVM = new SearchViewModel(Database, this);
-            RulesVM = new RulesViewModel(Database, this);
+            SearchVM = new SearchViewModel(Database, this, Session);
+            RulesVM = new RulesViewModel(Database, this, Session);
 
-            SpecimensVM.ShowInactive = AppSettings.Current.ShowInactiveByDefault;
-            PanelsVM.ShowInactive = AppSettings.Current.ShowInactiveByDefault;
+            SpecimensVM.ShowInactive = Settings.Current.ShowInactiveByDefault;
+            PanelsVM.ShowInactive = Settings.Current.ShowInactiveByDefault;
             ApplyDatabaseSizeLimit();
-            AppSettings.Changed += OnSettingsChanged;
+            Settings.Changed += OnSettingsChanged;
         }
 
         private void OnSettingsChanged(object? sender, EventArgs e)
         {
-            SpecimensVM.ShowInactive = AppSettings.Current.ShowInactiveByDefault;
-            PanelsVM.ShowInactive = AppSettings.Current.ShowInactiveByDefault;
+            SpecimensVM.ShowInactive = Settings.Current.ShowInactiveByDefault;
+            PanelsVM.ShowInactive = Settings.Current.ShowInactiveByDefault;
             ReactionsVM.ApplyColumnVisibilitySettings();
             AnalysisVM.RefreshStaleState();
             WorklistVM.Refresh();
@@ -165,7 +206,7 @@ namespace HemoIQ.ViewModels
 
         public DatabaseCapacityStatus GetCapacityStatus()
         {
-            var maxBytes = DatabaseCapacityStatus.BytesFromMb(AppSettings.Current.MaxDatabaseSizeMb);
+            var maxBytes = DatabaseCapacityStatus.BytesFromMb(Settings.Current.MaxDatabaseSizeMb);
             return Database.GetCapacityStatus(maxBytes);
         }
 
@@ -173,7 +214,7 @@ namespace HemoIQ.ViewModels
 
         public void ApplyDatabaseSizeLimit()
         {
-            var maxBytes = DatabaseCapacityStatus.BytesFromMb(AppSettings.Current.MaxDatabaseSizeMb);
+            var maxBytes = DatabaseCapacityStatus.BytesFromMb(Settings.Current.MaxDatabaseSizeMb);
             Database.ApplyMaxPageCount(maxBytes);
         }
 
@@ -187,7 +228,7 @@ namespace HemoIQ.ViewModels
 
         public void SetStatus(string message) => StatusText = message;
 
-        private SessionInfo _session = SessionAccess.Current;
+        private SessionInfo _session;
         public string SessionText => _session.Text;
         public string SessionDetail => _session.Detail;
         public bool SessionViewOnly => _session.ViewOnly;
@@ -195,7 +236,7 @@ namespace HemoIQ.ViewModels
         /// <summary>Re-reads who is signed in and what they may do; change commands follow on the next requery.</summary>
         public void RefreshSession()
         {
-            _session = SessionAccess.Refresh(Database);
+            _session = Session.Refresh(Database);
             OnPropertyChanged(nameof(SessionText));
             OnPropertyChanged(nameof(SessionDetail));
             OnPropertyChanged(nameof(SessionViewOnly));
@@ -295,7 +336,8 @@ namespace HemoIQ.ViewModels
 
         public void Dispose()
         {
-            AppSettings.Changed -= OnSettingsChanged;
+            if (Settings != null)
+                Settings.Changed -= OnSettingsChanged;
             Database?.Dispose();
         }
     }

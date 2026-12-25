@@ -25,7 +25,7 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             var today = DateTime.Now.ToString("yyyy-MM-dd");
             bool active = isActive ?? (expirationDate == null || string.Compare(expirationDate, today) >= 0);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO panels (name, lot_number, vendor, num_cells, expiration_date, include_ac, start_cell, is_active,
                     catalog_number, product_line, enzyme_treated, source_url, source_format, imported_at, special_notes,
@@ -65,7 +65,7 @@ namespace HemoIQ.Data
 
         public Panel? GetPanel(int panelId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM panels WHERE panel_id = $id";
             cmd.Parameters.AddWithValue("$id", panelId);
             using var r = cmd.ExecuteReader();
@@ -75,7 +75,7 @@ namespace HemoIQ.Data
         public List<Panel> GetAllPanels()
         {
             var list = new List<Panel>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM panels ORDER BY name";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadPanel(r));
@@ -85,7 +85,7 @@ namespace HemoIQ.Data
         public List<Panel> GetActivePanels()
         {
             var list = new List<Panel>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM panels WHERE is_active = 1 ORDER BY name";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadPanel(r));
@@ -125,7 +125,7 @@ namespace HemoIQ.Data
         private HashSet<string> CellsWithReactions(int panelId)
         {
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT DISTINCT r.cell_number FROM reactions r JOIN panel_runs pr ON pr.run_id = r.run_id
                 WHERE pr.panel_id = $id
@@ -142,7 +142,7 @@ namespace HemoIQ.Data
             string? catalogNumber, string? productLine, bool enzymeTreated, string? specialNotes,
             List<string> removed, List<string> added)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE panels SET name=$name, lot_number=$lot, vendor=$vendor,
                 num_cells=$num, expiration_date=$exp, include_ac=$ac, start_cell=$sc, is_active=$active,
@@ -165,7 +165,7 @@ namespace HemoIQ.Data
 
             foreach (var cellNumber in removed)
             {
-                using var del = _conn.CreateCommand();
+                using var del = CreateCommand();
                 del.CommandText = "DELETE FROM panel_cells WHERE panel_id = $id AND cell_number = $cn";
                 del.Parameters.AddWithValue("$id", panelId);
                 del.Parameters.AddWithValue("$cn", cellNumber);
@@ -180,7 +180,7 @@ namespace HemoIQ.Data
         public Panel? FindPanelByVendorLot(string? vendor, string? lotNumber)
         {
             if (string.IsNullOrWhiteSpace(lotNumber)) return null;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT * FROM panels
                 WHERE lot_number = $lot
@@ -198,7 +198,7 @@ namespace HemoIQ.Data
             bool enzymeTreated, string? sourceUrl, string? sourceFormat, string? importedAt,
             string? specialNotes, string? sourceSha256 = null, string? sourceArtifactPath = null)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE panels SET catalog_number=$cat, product_line=$pline, enzyme_treated=$enz,
                     source_url=$url, source_format=$fmt, imported_at=$imp, special_notes=$notes,
@@ -220,7 +220,7 @@ namespace HemoIQ.Data
         public Panel? FindPriorVendorPanel(string? vendor, string? productLine, string? excludeLot)
         {
             if (string.IsNullOrWhiteSpace(vendor)) return null;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT * FROM panels
                 WHERE vendor = $vendor
@@ -247,7 +247,7 @@ namespace HemoIQ.Data
         public void SetPanelActive(int panelId, bool active, Services.ActivationCoverage? acknowledgedCoverage = null)
         {
             EnsureCanRecord();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE panels SET is_active = $active WHERE panel_id = $id";
             cmd.Parameters.AddWithValue("$active", active ? 1 : 0);
             cmd.Parameters.AddWithValue("$id", panelId);
@@ -265,7 +265,7 @@ namespace HemoIQ.Data
         public PanelUsage GetPanelUsage(int panelId)
         {
             var usage = new PanelUsage();
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = @"
                     SELECT sp.specimen_id, COALESCE(s.final_antibodies, '')
@@ -279,7 +279,7 @@ namespace HemoIQ.Data
                     if (!string.IsNullOrWhiteSpace(r.GetString(1))) usage.ConfirmedSpecimens.Add(r.GetString(0));
                 }
             }
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = @"
                     SELECT COUNT(*) FROM reactions r JOIN panel_runs pr ON pr.run_id = r.run_id
@@ -306,7 +306,7 @@ namespace HemoIQ.Data
                     "Deactivate it instead so it is no longer offered for new testing.");
             RunInTransaction(() =>
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = CreateCommand();
                 cmd.CommandText = "DELETE FROM panels WHERE panel_id = $id";
                 cmd.Parameters.AddWithValue("$id", panelId);
                 cmd.ExecuteNonQuery();
@@ -324,7 +324,7 @@ namespace HemoIQ.Data
             // New cells start untested: a missing antigram must never read as antigen-negative.
             var initial = typedNegative ? "'-'" : $"'{AntigenConstants.AntigenNotTested}'";
             var vals = string.Join(", ", GetAllAntigenColumns(_ => initial));
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = $@"
                     INSERT INTO panel_cells (panel_id, cell_number, {cols})
@@ -335,7 +335,7 @@ namespace HemoIQ.Data
             }
 
             long cellId;
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = "SELECT last_insert_rowid()";
                 cellId = (long)(cmd.ExecuteScalar() ?? 0L);
@@ -346,7 +346,7 @@ namespace HemoIQ.Data
         public List<PanelCell> GetPanelCells(int panelId)
         {
             var list = new List<PanelCell>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT * FROM panel_cells WHERE panel_id = $id
                 ORDER BY CASE WHEN cell_number = 'AC' THEN 999
@@ -375,7 +375,7 @@ namespace HemoIQ.Data
             }
 
             var col = AntigenMapper.GetColumn(antigen);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $"UPDATE panel_cells SET {col} = $val WHERE id = $id";
             cmd.Parameters.AddWithValue("$val", value);
             cmd.Parameters.AddWithValue("$id", cellId);
@@ -392,7 +392,7 @@ namespace HemoIQ.Data
             var v = (value ?? string.Empty).Trim();
             if (v.Length == 0) return AntigenConstants.AntigenNotTested;
             if (AntigenConstants.IsTypedAntigenValue(v) || v == AntigenConstants.AntigenNotTested) return v;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT cell_number FROM panel_cells WHERE id = $id";
             cmd.Parameters.AddWithValue("$id", cellId);
             var cell = cmd.ExecuteScalar() as string ?? $"#{cellId}";
@@ -519,7 +519,7 @@ namespace HemoIQ.Data
 
         private int? PanelIdOfCell(int cellId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT panel_id FROM panel_cells WHERE id = $id";
             cmd.Parameters.AddWithValue("$id", cellId);
             var v = cmd.ExecuteScalar();
@@ -535,7 +535,7 @@ namespace HemoIQ.Data
 
         private void UpdatePanelCellMetadataCore(int cellId, string? donorId, string? rhPhenotype, string? specialTypes)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE panel_cells
                 SET donor_id = $donor, rh_phenotype = $rh, special_types = $notes
@@ -556,7 +556,7 @@ namespace HemoIQ.Data
 
         private void DeletePanelCellsCore(int panelId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "DELETE FROM panel_cells WHERE panel_id = $id";
             cmd.Parameters.AddWithValue("$id", panelId);
             cmd.ExecuteNonQuery();
@@ -627,7 +627,7 @@ namespace HemoIQ.Data
                 UpdatePanelCellCore(cell);
             }
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE panels SET num_cells = $num, include_ac = $ac, start_cell = $sc
                 WHERE panel_id = $id";
@@ -644,7 +644,7 @@ namespace HemoIQ.Data
             EnsurePanelEditableWithoutAudit(targetPanelId);
             DeletePanelCellsCore(targetPanelId);
             var agCols = string.Join(", ", AntigenMapper.AllColumns);
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = $@"
                     INSERT INTO panel_cells (panel_id, cell_number, donor_id, rh_phenotype, special_types, {agCols})
@@ -654,7 +654,7 @@ namespace HemoIQ.Data
                 cmd.ExecuteNonQuery();
             }
 
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = @"
                     DELETE FROM panel_extra_antigens WHERE panel_id = $tgt;
@@ -665,7 +665,7 @@ namespace HemoIQ.Data
                 cmd.ExecuteNonQuery();
             }
 
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = @"
                     INSERT INTO panel_cell_extra_antigens (cell_id, antigen_name, value)
@@ -686,7 +686,7 @@ namespace HemoIQ.Data
         public List<string> GetPanelAntigenOrder(int panelId)
         {
             var list = new List<string>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT antigen_name FROM panel_antigen_order
                 WHERE panel_id = $id
@@ -758,7 +758,7 @@ namespace HemoIQ.Data
 
         private void SetPanelAntigenOrderCore(int panelId, IReadOnlyList<string> antigens)
         {
-            using (var del = _conn.CreateCommand())
+            using (var del = CreateCommand())
             {
                 del.CommandText = "DELETE FROM panel_antigen_order WHERE panel_id = $id";
                 del.Parameters.AddWithValue("$id", panelId);
@@ -767,7 +767,7 @@ namespace HemoIQ.Data
 
             var extras = GetPanelExtraAntigens(panelId);
             var resolved = AntigenConstants.ResolveDisplayOrder(antigens, extras);
-            using var insert = _conn.CreateCommand();
+            using var insert = CreateCommand();
             insert.CommandText = @"
                 INSERT INTO panel_antigen_order (panel_id, antigen_name, sort_index)
                 VALUES ($pid, $ag, $idx)";
@@ -787,7 +787,7 @@ namespace HemoIQ.Data
         public void CopyPanelAntigenOrder(int sourcePanelId, int targetPanelId)
         {
             EnsureCanRecord();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 DELETE FROM panel_antigen_order WHERE panel_id = $tgt;
                 INSERT INTO panel_antigen_order (panel_id, antigen_name, sort_index)
@@ -803,7 +803,7 @@ namespace HemoIQ.Data
         public List<string> GetPanelExtraAntigens(int panelId)
         {
             var assigned = new HashSet<string>(StringComparer.Ordinal);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT antigen_name FROM panel_extra_antigens WHERE panel_id = $id";
             cmd.Parameters.AddWithValue("$id", panelId);
@@ -817,7 +817,7 @@ namespace HemoIQ.Data
             var ids = panelIds.Distinct().ToList();
             if (ids.Count == 0) return new();
             var assigned = new HashSet<string>(StringComparer.Ordinal);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $@"
                 SELECT DISTINCT antigen_name FROM panel_extra_antigens
                 WHERE panel_id IN ({string.Join(",", ids)})";
@@ -828,7 +828,7 @@ namespace HemoIQ.Data
 
         public bool PanelHasExtraAntigen(int panelId, string antigen)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT 1 FROM panel_extra_antigens
                 WHERE panel_id = $id AND antigen_name = $ag LIMIT 1";
@@ -847,7 +847,7 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             if (!AntigenConstants.IsWarehouse(antigen)) return;
             int inserted;
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = @"
                     INSERT OR IGNORE INTO panel_extra_antigens (panel_id, antigen_name)
@@ -895,7 +895,7 @@ namespace HemoIQ.Data
             AppendAudit("remove_extra_antigen", "panel", panelId.ToString(), null,
                 JsonSerializer.Serialize(new { antigen, typed }), null);
             var saved = GetPanelAntigenOrder(panelId);
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = @"
                     DELETE FROM panel_cell_extra_antigens
@@ -905,7 +905,7 @@ namespace HemoIQ.Data
                 cmd.Parameters.AddWithValue("$pid", panelId);
                 cmd.ExecuteNonQuery();
             }
-            using (var cmd = _conn.CreateCommand())
+            using (var cmd = CreateCommand())
             {
                 cmd.CommandText = @"
                     DELETE FROM panel_extra_antigens
@@ -926,7 +926,7 @@ namespace HemoIQ.Data
 
         private void UpsertExtraCellAntigen(int cellId, string antigen, string value)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO panel_cell_extra_antigens (cell_id, antigen_name, value)
                 VALUES ($id, $ag, $val)
@@ -941,7 +941,7 @@ namespace HemoIQ.Data
         {
             if (cells.Count == 0) return;
             var byId = cells.ToDictionary(c => c.Id);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $@"
                 SELECT cell_id, antigen_name, value
                 FROM panel_cell_extra_antigens
@@ -963,7 +963,7 @@ namespace HemoIQ.Data
             EnsureSpecimenUnlocked(specimenId);
             try
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = CreateCommand();
                 cmd.CommandText = @"
                     INSERT INTO specimen_panels (specimen_id, panel_id) VALUES ($sid, $pid)";
                 cmd.Parameters.AddWithValue("$sid", specimenId);
@@ -987,7 +987,7 @@ namespace HemoIQ.Data
                 throw new InvalidOperationException(
                     $"{PanelAuditName(panelId) ?? $"Panel #{panelId}"} has {graded} graded cell(s) for {specimenId}. " +
                     "Analysis uses them, so the panel stays attached. Clear its reactions on the Reactions tab (with a reason) first.");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 DELETE FROM specimen_panels WHERE specimen_id = $sid AND panel_id = $pid";
             cmd.Parameters.AddWithValue("$sid", specimenId);
@@ -1011,7 +1011,7 @@ namespace HemoIQ.Data
         public Dictionary<string, List<(string Name, string? Vendor, string? Lot)>> GetPanelsBySpecimen()
         {
             var map = new Dictionary<string, List<(string, string?, string?)>>(StringComparer.OrdinalIgnoreCase);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT u.specimen_id, p.name, p.vendor, p.lot_number FROM (
                     SELECT specimen_id, panel_id FROM specimen_panels
@@ -1032,7 +1032,7 @@ namespace HemoIQ.Data
         public List<Panel> GetSpecimenPanels(string specimenId)
         {
             var list = new List<Panel>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT p.* FROM panels p
                 JOIN specimen_panels sp ON p.panel_id = sp.panel_id

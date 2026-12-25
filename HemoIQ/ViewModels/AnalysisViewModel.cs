@@ -158,16 +158,17 @@ namespace HemoIQ.ViewModels
             private set => SetField(ref _adsorptionScoreExclusionText, value);
         }
 
-        public AnalysisViewModel(DatabaseService db, AntibodyAnalyzer analyzer, MainViewModel main)
+        /// <param name="session">The session; the database's session when null.</param>
+        public AnalysisViewModel(DatabaseService db, AntibodyAnalyzer analyzer, MainViewModel main, ISessionContext? session = null)
         {
             _db = db;
             _analyzer = analyzer;
             _main = main;
             FinalId = new FinalIdentificationViewModel(db, analyzer, main,
-                () => SelectedSpecimen, () => SuspectedRows, () => _lastResult?.Acs);
+                () => SelectedSpecimen, () => SuspectedRows, () => _lastResult?.Acs, session);
 
-            AnalyzeCommand = new RelayCommand(RunAnalysis, () => SelectedSpecimen != null);
-            RefreshSpecimensCommand = new RelayCommand(Refresh);
+            AnalyzeCommand = new AsyncRelayCommand(RunAnalysisAsync, () => SelectedSpecimen != null && IsNotBusy);
+            RefreshSpecimensCommand = new RelayCommand(Refresh, () => IsNotBusy);
             AddSelectedToFinalIdCommand = new RelayCommand(AddSelectedToFinalId,
                 () => SelectedSpecimen != null && SelectedSuspected != null);
             OpenReactionsCommand = new RelayCommand(OpenReactions, () => SelectedSpecimen != null);
@@ -242,7 +243,7 @@ namespace HemoIQ.ViewModels
 
             try
             {
-                var result = _analyzer.AnalyzeSpecimen(SelectedSpecimen.AccessionNumber, updateDb: false);
+                var result = AnalyzerCalls.Analyze(_analyzer, SelectedSpecimen.AccessionNumber, updateDb: false);
                 PopulateFromResult(result);
                 return true;
             }
@@ -252,10 +253,13 @@ namespace HemoIQ.ViewModels
             }
         }
 
-        /// <summary>Triggered by the Run Analysis button — computes, persists, and refreshes.</summary>
-        private void RunAnalysis()
+        /// <summary>
+        /// Triggered by the Run Analysis button: computes and persists on a background thread, with the
+        /// screen and status bar showing the work, then fills the results on the UI thread.
+        /// </summary>
+        public async Task RunAnalysisAsync()
         {
-            if (SelectedSpecimen == null) return;
+            if (SelectedSpecimen == null || IsBusy) return;
             var reactions = _main.ReactionsVM;
             if (UnsavedWorkGuard.AnalysisWouldIgnoreUnsavedGrades(SelectedSpecimen.AccessionNumber, reactions.UnsavedAccession))
             {
@@ -269,16 +273,26 @@ namespace HemoIQ.ViewModels
                 }
             }
             _main.SetStatus("Running analysis...");
+            var accession = SelectedSpecimen.AccessionNumber;
 
             try
             {
-                var result = _analyzer.AnalyzeSpecimen(SelectedSpecimen.AccessionNumber, updateDb: true);
+                var result = await RunBusyAsync("Running analysis...",
+                    () => AnalyzerCalls.Analyze(_analyzer, accession, updateDb: true), _main);
+                if (SelectedSpecimen?.AccessionNumber != accession)
+                {
+                    // The user moved to another specimen while it ran: keep that one on screen.
+                    _main.SetStatus($"Analysis of {accession} complete.");
+                    _main.SpecimensVM.Refresh();
+                    await _main.WorklistVM.RefreshAsync();
+                    return;
+                }
                 PopulateFromResult(result);
                 FinalId.OfferAcsException(result);
                 RefreshStaleState();
                 _main.SetStatus($"Analysis complete — {SuspectedRows.Count} suspected, {RuleoutRows.Count} ruled out.");
                 _main.SpecimensVM.Refresh();
-                _main.WorklistVM.Refresh();
+                await _main.WorklistVM.RefreshAsync();
             }
             catch (RecordLockedException ex)
             {

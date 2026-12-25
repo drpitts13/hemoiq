@@ -90,25 +90,30 @@ namespace HemoIQ.ViewModels
         public ICommand OpenAnalysisCommand { get; }
         public ICommand OpenReportCommand { get; }
 
-        public SpecimensViewModel(DatabaseService db, MainViewModel main)
+        /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
+        private readonly ISessionContext _session;
+
+        /// <param name="session">The session; the database's session when null.</param>
+        public SpecimensViewModel(DatabaseService db, MainViewModel main, ISessionContext? session = null)
         {
             _db = db;
+            _session = session ?? db.Session;
             _main = main;
 
-            AddCommand = new RelayCommand(AddSpecimen, () => SessionAccess.CanRecord);
+            AddCommand = new RelayCommand(AddSpecimen, () => _session.CanRecord);
             CancelInvestigationCommand = new RelayCommand(CancelInvestigation,
-                () => SessionAccess.CanRecord && (SelectedSpecimen is { IsCancelled: false, HasFinalCall: false }));
+                () => _session.CanRecord && (SelectedSpecimen is { IsCancelled: false, HasFinalCall: false }));
             ReinstateInvestigationCommand = new RelayCommand(ReinstateInvestigation,
                 () => SelectedSpecimen is { IsCancelled: true });
             SupervisorReviewCommand = new RelayCommand(SupervisorReview,
                 () => SelectedSpecimen is { HasFinalCall: true, IsReviewed: false });
             EditPatientCommand = new RelayCommand(EditPatient,
-                () => SessionAccess.CanRecord && (!string.IsNullOrWhiteSpace(SelectedSpecimen?.Mrn)));
-            EditCommand = new RelayCommand(EditSpecimen, () => SessionAccess.CanRecord && (SelectedSpecimen != null));
-            DeleteCommand = new RelayCommand(DeleteSpecimen, () => SessionAccess.CanRecord && (SelectedSpecimen != null));
-            AttachPanelCommand = new RelayCommand(AttachPanel, () => SessionAccess.CanRecord && (SelectedSpecimen != null));
+                () => _session.CanRecord && (!string.IsNullOrWhiteSpace(SelectedSpecimen?.Mrn)));
+            EditCommand = new RelayCommand(EditSpecimen, () => _session.CanRecord && (SelectedSpecimen != null));
+            DeleteCommand = new RelayCommand(DeleteSpecimen, () => _session.CanRecord && (SelectedSpecimen != null));
+            AttachPanelCommand = new RelayCommand(AttachPanel, () => _session.CanRecord && (SelectedSpecimen != null));
             DetachPanelCommand = new RelayCommand(DetachPanel,
-                () => SessionAccess.CanRecord && (SelectedSpecimen != null && SelectedLinkedPanel != null));
+                () => _session.CanRecord && (SelectedSpecimen != null && SelectedLinkedPanel != null));
             RefreshCommand = new RelayCommand(Refresh);
             OpenReactionsCommand = new RelayCommand(OpenReactions, () => SelectedSpecimen != null);
             OpenAnalysisCommand = new RelayCommand(OpenAnalysis, () => SelectedSpecimen != null);
@@ -380,7 +385,7 @@ namespace HemoIQ.ViewModels
             var failed = false;
             try
             {
-                var result = _main.Analyzer.AnalyzeSpecimen(specimenId, updateDb: false);
+                var result = AnalyzerCalls.Analyze(_main.Analyzer, specimenId, updateDb: false);
                 PatternEvidence = SpecimenPatternEvidence.Format(result);
                 foreach (var row in SpecimenPatternEvidence.SuspectedRows(result))
                     Antibodies.Add(row);

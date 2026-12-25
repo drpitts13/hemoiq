@@ -202,14 +202,15 @@ public class AntibodyAnalyticsTests
     }
 
     [Fact]
-    public void AnalyticsViewModel_AllTimePresetClearsDates()
+    public async Task AnalyticsViewModel_AllTimePresetClearsDates()
     {
         using var iso = new IsolatedDatabase();
         iso.Db.AddSpecimen("VM-001", "serum");
         iso.Db.SetSpecimenFinalCall("VM-001", "anti-E", null, "DP", new DateTime(2020, 1, 1));
         var vm = new AnalyticsViewModel(iso.Db);
         Assert.Equal(0, vm.ConfirmedSpecimens);
-        vm.AllTimeCommand.Execute(null);
+        // The preset recomputes in the background; await the command rather than fire it.
+        await ((HemoIQ.ViewModels.AsyncRelayCommand)vm.AllTimeCommand).ExecuteAsync();
         Assert.True(vm.IsAllTime);
         Assert.Equal(1, vm.ConfirmedSpecimens);
         Assert.Equal("anti-E", vm.MostCommonId);

@@ -102,6 +102,15 @@
                     <TextBlock Text="{Binding AlertText}"/>
                 </Button>
             </StatusBarItem>
+            <!-- Background work (analysis, Worklist refresh, searches, exports): an indeterminate bar and what is running. -->
+            <StatusBarItem DockPanel.Dock="Right" x:Name="BusyIndicator"
+                           Visibility="{Binding IsBusy, Converter={StaticResource AlertVisibility}}"
+                           AutomationProperties.Name="Background work in progress">
+                <StackPanel Orientation="Horizontal">
+                    <ProgressBar IsIndeterminate="{Binding IsBusy}" Width="80" Height="12" Margin="4,0"/>
+                    <TextBlock Text="{Binding BusyText}" Margin="4,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </StatusBarItem>
             <StatusBarItem>
                 <TextBlock Text="{Binding StatusText}" Margin="4,0"/>
             </StatusBarItem>

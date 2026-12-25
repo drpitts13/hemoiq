@@ -27,6 +27,7 @@
             <ComboBox Grid.Column="4" ItemsSource="{Binding Specimens}"
                       SelectedItem="{Binding SelectedSpecimen}"
                       DisplayMemberPath="ListDisplay"
+                      IsEnabled="{Binding IsNotBusy}"
                       IsEditable="True" IsTextSearchEnabled="True"/>
             <TextBlock Grid.Column="5" Margin="10,0,0,0" VerticalAlignment="Center"
                        Text="{Binding StaleMessage}" TextWrapping="Wrap"

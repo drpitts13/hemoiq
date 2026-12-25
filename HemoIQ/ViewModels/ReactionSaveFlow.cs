@@ -111,20 +111,29 @@ namespace HemoIQ.ViewModels
             }
         }
 
-        public void SaveAndAnalyze()
+        /// <summary>
+        /// Save &amp; Analyze: saves on the UI thread (it may ask for a reason), then runs the analysis on a
+        /// background thread while the screen and status bar show the work.
+        /// </summary>
+        public async Task SaveAndAnalyzeAsync()
         {
-            if (!TrySaveGrades(out _)) return;
+            if (_vm.IsBusy || !TrySaveGrades(out _)) return;
 
             try
             {
-                _main.SetStatus("Reactions saved. Running analysis...");
-                var result = _analyzer.AnalyzeSpecimen(_vm.SelectedSpecimen!.AccessionNumber);
+                const string running = "Reactions saved. Running analysis...";
+                _main.SetStatus(running);
+                var accession = _vm.SelectedSpecimen!.AccessionNumber;
+                AnalysisResult result;
+                using (_vm.BeginBusy(running))
+                using (_main.BeginBusy(running))
+                    result = await Task.Run(() => AnalyzerCalls.Analyze(_analyzer, accession));
                 _vm.RefreshRuledOutAntigens();
                 var msg = $"Analysis complete — {result.Suspected.Count} suspected, " +
                           $"{result.RuledOut.Count} ruled out.";
                 _main.SetStatus(msg);
                 _main.SpecimensVM.Refresh();
-                _main.WorklistVM.Refresh();
+                await _main.WorklistVM.RefreshAsync();
                 _vm.Compare.Rebuild();
                 _vm.SetSaveStatus(true, msg);
             }

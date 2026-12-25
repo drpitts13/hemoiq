@@ -87,24 +87,24 @@ public class SpecimenHistoryProtectionTests
     {
         using var iso = new IsolatedDatabase();
         Reactive(iso, "OLD-4", "2023-01-01");
-        var previous = AccessControl.CurrentLogin;
+        var previous = iso.Session.CurrentLogin;
         try
         {
-            AccessControl.CurrentLogin = "adm";
+            iso.Session.CurrentLogin = "adm";
             iso.Db.SaveUser(new AppUser { Login = "adm", Initials = "AD", Role = UserRole.Administrator });
             iso.Db.SaveUser(new AppUser { Login = "sup", Initials = "SU", Role = UserRole.Supervisor });
 
-            AccessControl.CurrentLogin = "sup";
+            iso.Session.CurrentLogin = "sup";
             var ex = Assert.Throws<UnauthorizedAccessException>(() => iso.Db.PurgeSpecimensCreatedBefore("2024-01-01"));
             Assert.Contains("purge specimens", ex.Message);
             Assert.NotNull(iso.Db.GetSpecimen("OLD-4"));
 
-            AccessControl.CurrentLogin = "adm";
+            iso.Session.CurrentLogin = "adm";
             Assert.Equal(1, iso.Db.PurgeSpecimensCreatedBefore("2024-01-01").SpecimensDeleted);
         }
         finally
         {
-            AccessControl.CurrentLogin = previous;
+            iso.Session.CurrentLogin = previous;
         }
     }
 }

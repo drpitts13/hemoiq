@@ -43,7 +43,7 @@ namespace HemoIQ.Data
             if (whereClauses.Count == 0) return new();
 
             var where = string.Join(" AND ", whereClauses);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = $@"
                 SELECT p.*, pc.*
                 FROM panel_cells pc

@@ -15,7 +15,7 @@ namespace HemoIQ.Data
     {
         public void SetSpecimenLastAnalyzed(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET last_analyzed_at = $now WHERE accession_number = $id";
             cmd.Parameters.AddWithValue("$now", DateTime.Now.ToString("o")[..19]);
@@ -40,14 +40,14 @@ namespace HemoIQ.Data
         public bool SettingsDrifted(Specimen s) =>
             !s.HasFinalCall && s.LastAnalyzedAt != null &&
             LabSettings.ClinicalSettingsDiffer(GetLatestAnalysisSnapshot(s.AccessionNumber)?.SettingsJson,
-                AppSettings.Current.ClinicalSettingsJson());
+                Settings.Current.ClinicalSettingsJson());
 
         public bool IsSpecimenAnalysisStale(string specimenId) =>
             GetAnalysisStaleReason(specimenId) != AnalysisStaleReason.None;
 
         public AnalysisStaleReason GetAnalysisStaleReason(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT reactions_updated_at, last_analyzed_at, final_antibodies FROM specimens
                 WHERE accession_number = $id";
@@ -68,7 +68,7 @@ namespace HemoIQ.Data
             {
                 var saved = GetLatestAnalysisSnapshot(specimenId)?.SettingsJson;
                 var configChanged = LastAnalysisConfigurationChange();
-                preferencesChanged = LabSettings.ClinicalSettingsDiffer(saved, AppSettings.Current.ClinicalSettingsJson()) ||
+                preferencesChanged = LabSettings.ClinicalSettingsDiffer(saved, Settings.Current.ClinicalSettingsJson()) ||
                     (configChanged != null && string.Compare(configChanged, la, StringComparison.Ordinal) > 0);
             }
             return AnalysisFreshness.Combine(reactionsChanged, preferencesChanged);
@@ -85,7 +85,7 @@ namespace HemoIQ.Data
         public Dictionary<string, string> GetLatestSnapshotSettingsBySpecimen()
         {
             var map = new Dictionary<string, string>(StringComparer.Ordinal);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT specimen_id, settings_json
                 FROM analysis_snapshots
@@ -103,7 +103,7 @@ namespace HemoIQ.Data
 
         public void AddSpecimenAntibody(string specimenId, string antibody, double probability)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "DELETE FROM specimen_antibodies WHERE specimen_id = $id AND antibody = $ab";
             cmd.Parameters.AddWithValue("$id", specimenId);
             cmd.Parameters.AddWithValue("$ab", antibody);
@@ -119,7 +119,7 @@ namespace HemoIQ.Data
         public List<SpecimenAntibody> GetSpecimenAntibodies(string specimenId)
         {
             var list = new List<SpecimenAntibody>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT id, specimen_id, antibody, probability FROM specimen_antibodies
                 WHERE specimen_id = $id ORDER BY probability DESC";
@@ -138,7 +138,7 @@ namespace HemoIQ.Data
 
         public void ClearSpecimenAntibodies(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "DELETE FROM specimen_antibodies WHERE specimen_id = $id";
             cmd.Parameters.AddWithValue("$id", specimenId);
             cmd.ExecuteNonQuery();
@@ -148,7 +148,7 @@ namespace HemoIQ.Data
 
         public void AddSpecimenRuleout(string specimenId, string antibody, int count)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT id FROM specimen_ruleouts WHERE specimen_id = $id AND antibody = $ab";
             cmd.Parameters.AddWithValue("$id", specimenId);
@@ -173,7 +173,7 @@ namespace HemoIQ.Data
         public List<SpecimenRuleout> GetSpecimenRuleouts(string specimenId)
         {
             var list = new List<SpecimenRuleout>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT id, specimen_id, antibody, ruleout_count FROM specimen_ruleouts
                 WHERE specimen_id = $id ORDER BY antibody";
@@ -192,7 +192,7 @@ namespace HemoIQ.Data
 
         public void ClearSpecimenRuleouts(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "DELETE FROM specimen_ruleouts WHERE specimen_id = $id";
             cmd.Parameters.AddWithValue("$id", specimenId);
             cmd.ExecuteNonQuery();
@@ -203,7 +203,7 @@ namespace HemoIQ.Data
             string? ruleEngineVersion = null, string? rulesJson = null, string? analyzedBy = null,
             string? absorptionJson = null, string? additionalTestingJson = null)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO analysis_snapshots
                     (specimen_id, analyzed_at_utc, software_version, settings_json, input_fingerprint,
@@ -231,7 +231,7 @@ namespace HemoIQ.Data
         public List<AnalysisSnapshot> GetAnalysisSnapshots(string specimenId)
         {
             var list = new List<AnalysisSnapshot>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT id, analyzed_at_utc, rule_engine_version, analyzed_by
                 FROM analysis_snapshots WHERE specimen_id = $sid ORDER BY id";
@@ -251,7 +251,7 @@ namespace HemoIQ.Data
 
         public AnalysisSnapshot? GetLatestAnalysisSnapshot(string specimenId)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT id, specimen_id, analyzed_at_utc, software_version, settings_json, input_fingerprint,
                        ruled_out_json, suspected_json, acs_json, rule_engine_version, rules_json, analyzed_by,

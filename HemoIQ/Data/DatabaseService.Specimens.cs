@@ -23,7 +23,7 @@ namespace HemoIQ.Data
             var today = DateTime.Now.ToString("yyyy-MM-dd");
             var created = string.IsNullOrWhiteSpace(createdDate) ? today : createdDate.Trim();
             bool active = isActive ?? (expirationDate == null || string.Compare(expirationDate, today) >= 0);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 INSERT INTO specimens (accession_number, type, expiration_date, created_date, is_active,
                     notes, phenotype, previous_antibodies, dat_result, genotype)
@@ -45,7 +45,7 @@ namespace HemoIQ.Data
 
         public Specimen? GetSpecimen(string accessionNumber)
         {
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$acc", accessionNumber);
             using var r = cmd.ExecuteReader();
@@ -55,7 +55,7 @@ namespace HemoIQ.Data
         public List<Specimen> GetAllSpecimens()
         {
             var list = new List<Specimen>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM specimens ORDER BY created_date DESC";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadSpecimen(r));
@@ -65,7 +65,7 @@ namespace HemoIQ.Data
         public List<Specimen> GetActiveSpecimens()
         {
             var list = new List<Specimen>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE is_active = 1 ORDER BY created_date DESC";
             using var r = cmd.ExecuteReader();
             while (r.Read()) list.Add(ReadSpecimen(r));
@@ -95,7 +95,7 @@ namespace HemoIQ.Data
             if (changed.Count == 0) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET type = $type, expiration_date = $exp, is_active = $active,
                     notes = $notes, phenotype = $pheno, previous_antibodies = $prev, dat_result = $dat,
@@ -132,7 +132,7 @@ namespace HemoIQ.Data
             var count = transfused ? units : null;
             if (before.TransfusionProducts == codes && before.TransfusionUnits == count) return;
             EnsureSpecimenUnlocked(accessionNumber);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET transfusion_products = $p, transfusion_units = $u WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$p", (object?)codes ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$u", (object?)count ?? DBNull.Value);
@@ -167,7 +167,7 @@ namespace HemoIQ.Data
             if (before.TransfusionStatus == code && before.LastTransfusionDate == date) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET transfusion_status = $status, last_transfusion_date = $date
                 WHERE accession_number = $acc";
@@ -203,7 +203,7 @@ namespace HemoIQ.Data
             if (before.DatIgg == newIgg && before.DatC3 == newC3) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET dat_igg = $igg, dat_c3 = $c3 WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$igg", (object?)newIgg ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$c3", (object?)newC3 ?? DBNull.Value);
@@ -223,7 +223,7 @@ namespace HemoIQ.Data
                          ?? throw new ArgumentException($"Specimen {accessionNumber} not found.");
             if (before.Hemolysis == level) return;
             EnsureSpecimenUnlocked(accessionNumber);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET hemolysis = $h WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$h", level.Length == 0 ? DBNull.Value : level);
             cmd.Parameters.AddWithValue("$acc", accessionNumber);
@@ -237,7 +237,7 @@ namespace HemoIQ.Data
         public List<Specimen> GetEluatesFor(string sourceAccession)
         {
             var list = new List<Specimen>();
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE source_accession = $src ORDER BY created_date, accession_number";
             cmd.Parameters.AddWithValue("$src", sourceAccession);
             using var r = cmd.ExecuteReader();
@@ -271,7 +271,7 @@ namespace HemoIQ.Data
             if (eluate.SourceAccession == src) return;
             EnsureSpecimenUnlocked(eluateAccession);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET source_accession = $src WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$src", (object?)src ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$acc", eluateAccession);
@@ -314,7 +314,7 @@ namespace HemoIQ.Data
                 before.OrderingLocation == ol && before.OrderingProvider == op) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"UPDATE specimens SET collector = $c, collection_location = $cl,
                 ordering_location = $ol, ordering_provider = $op WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$c", (object?)c ?? DBNull.Value);
@@ -345,7 +345,7 @@ namespace HemoIQ.Data
             if (before.EncounterNumber == value) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET encounter_number = $e WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$e", (object?)value ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$acc", accessionNumber);
@@ -373,7 +373,7 @@ namespace HemoIQ.Data
             var list = new List<Specimen>();
             var value = NormalizeEncounter(encounter);
             if (value == null) return list;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE encounter_number = $e COLLATE NOCASE ORDER BY created_date, accession_number";
             cmd.Parameters.AddWithValue("$e", value);
             using var r = cmd.ExecuteReader();
@@ -394,7 +394,7 @@ namespace HemoIQ.Data
             if (before.CollectedAt == collected && before.ReceivedAt == received) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET collected_at = $c, received_at = $r WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$c", (object?)collected ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$r", (object?)received ?? DBNull.Value);
@@ -433,7 +433,7 @@ namespace HemoIQ.Data
             if (before.PregnancyStatus == code && before.PregnancyEndDate == end && before.RhigDate == rhig) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"UPDATE specimens SET pregnancy_status = $s, pregnancy_end_date = $e, rhig_date = $r
                 WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$s", code);
@@ -451,7 +451,7 @@ namespace HemoIQ.Data
             var list = new List<Specimen>();
             var key = Services.PatientHistory.NormalizeMrn(mrn);
             if (key == null) return list;
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE mrn = $mrn ORDER BY created_date DESC";
             cmd.Parameters.AddWithValue("$mrn", key);
             using var r = cmd.ExecuteReader();
@@ -474,7 +474,7 @@ namespace HemoIQ.Data
             if (before.Mrn == key) return;
             EnsureSpecimenUnlocked(accessionNumber);
 
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET mrn = $mrn WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$mrn", (object?)key ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$acc", accessionNumber);
@@ -492,7 +492,7 @@ namespace HemoIQ.Data
             AppendAudit("set_specimen_active", "specimen", accessionNumber, null,
                 JsonSerializer.Serialize(new { isActive = before.IsActive }),
                 JsonSerializer.Serialize(new { isActive = active }));
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET is_active = $active WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$active", active ? 1 : 0);
             cmd.Parameters.AddWithValue("$acc", accessionNumber);
@@ -506,7 +506,7 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             if (antibodies != null && GetSpecimen(accessionNumber)?.IsCancelled == true)
                 throw new RecordLockedException(accessionNumber, cancelled: true);
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = @"
                 UPDATE specimens SET
                     final_antibodies = $ab,
@@ -563,7 +563,7 @@ namespace HemoIQ.Data
                     "The supervisor review must be recorded by someone other than the person who confirmed the identification.");
 
             var at = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET reviewed_by = $by, reviewed_at = $at WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$by", initials);
             cmd.Parameters.AddWithValue("$at", at);
@@ -598,7 +598,7 @@ namespace HemoIQ.Data
                 throw new InvalidOperationException(
                     "Clear the confirmed identification with a reason before cancelling the investigation.");
             var at = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET cancelled_at = $at, cancel_reason = $r WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$at", at);
             cmd.Parameters.AddWithValue("$r", reason.Trim());
@@ -618,7 +618,7 @@ namespace HemoIQ.Data
                     ?? throw new ArgumentException($"Specimen {accessionNumber} not found.");
             if (!s.IsCancelled)
                 throw new InvalidOperationException($"{accessionNumber} is not cancelled.");
-            using var cmd = _conn.CreateCommand();
+            using var cmd = CreateCommand();
             cmd.CommandText = "UPDATE specimens SET cancelled_at = NULL, cancel_reason = NULL WHERE accession_number = $acc";
             cmd.Parameters.AddWithValue("$acc", accessionNumber);
             cmd.ExecuteNonQuery();
@@ -666,7 +666,7 @@ namespace HemoIQ.Data
                     "Remove those links before deleting it.");
 
             int reactionRows;
-            using (var count = _conn.CreateCommand())
+            using (var count = CreateCommand())
             {
                 count.CommandText = @"
                     SELECT COUNT(*) FROM reactions r JOIN panel_runs pr ON pr.run_id = r.run_id
@@ -678,7 +678,7 @@ namespace HemoIQ.Data
 
             RunInTransaction(() =>
             {
-                using var cmd = _conn.CreateCommand();
+                using var cmd = CreateCommand();
                 cmd.CommandText = "DELETE FROM specimens WHERE accession_number = $acc";
                 cmd.Parameters.AddWithValue("$acc", accessionNumber);
                 cmd.ExecuteNonQuery();

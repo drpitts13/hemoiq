@@ -95,9 +95,49 @@ comparisons, the import schema check, and Final ID entries.
   728 px, the work area of a 1366×768 screen, unless the dialog scrolls and caps itself. When
   adding a dialog, add it to that test.
 
+## Composition root and shared state
+
+- `HemoIQ/AppServices.cs` is the composition root. It registers the settings (`ISettingsProvider`),
+  the session (`ISessionContext`), `DatabaseService` (and its repository interfaces, mapped to the
+  same object), `AntibodyAnalyzer`, `ReportService`, `MainViewModel` and `MainWindow`.
+  `App.OnStartup` builds it and resolves `MainWindow`. Add a new application-wide service there and
+  take it as a constructor parameter; do not `new` it up inside another class.
+- **No new mutable statics.** State that changes while the app runs lives on an instance that is
+  registered in `AppServices` and passed in. A static field must be `readonly` (and its value
+  must not be swapped), and a static property must not have a setter.
+  **Guard:** `MutableStaticGuardTests` scans `HemoIQ/` and fails on a non-readonly static field or a
+  static property with a setter, unless it is on the test's reviewed list with a reason (today: the
+  Help window, and the test data-root override).
+- The login is per database: `DatabaseService.Session` (an `ISessionContext`). `AccessControl` and
+  `SessionAccess` are stateless and read it from the database they are given. Screens disable
+  change commands with the injected session's `CanRecord`; the database still checks every write.
+- `AppSettings.Current` and `SettingsService` remain as static facades because about 150 call
+  sites use them (including the analyzer and view code with no constructor to inject into). They
+  delegate to `AppSettings.Instance`, the same object registered as `ISettingsProvider`. New code
+  should take an `ISettingsProvider`.
+
+## Background work and threads
+
+- Run slow user-started work off the UI thread: `await` a `Task.Run` (or `RunBusyAsync` in a view
+  model, `DialogBusy` in a dialog) from the UI thread and update bound properties and
+  `ObservableCollection`s only after the await. The work itself must not touch them.
+- Show it: `RunBusyAsync`/`BeginBusy` set `IsBusy` and `BusyText` on the view model and, when
+  passed `_main`, the status-bar indicator. Disable commands that must not overlap with
+  `IsNotBusy`; use `AsyncRelayCommand` for async commands (it cannot start twice).
+- Keep the synchronous method as well when tests call it (`Refresh`, `RunInvestigationSearch`);
+  the command uses the `...Async` wrapper.
+- `DatabaseService` is safe to call from any thread: each command holds the connection gate until
+  it is disposed. Always create commands with `using var cmd = CreateCommand();` on the thread that
+  disposes them, never `_conn.CreateCommand()`. Multi-step work that must not interleave with other
+  threads goes in `RunInTransaction` or `RunExclusive`.
+- `AntibodyAnalyzer` is not thread-safe; call it from screens through `AnalyzerCalls`.
+- Do not swallow background exceptions: let them reach the await, where they are shown as before.
+
 ## Tests
 
-- Use `IsolatedDatabase` for anything that touches the database.
+- Use `IsolatedDatabase` for anything that touches the database. To act as a user, set the
+  database's own session (`iso.As("tech", () => ...)` or `iso.Session.CurrentLogin`); there is no
+  process-wide login to change.
 - A test class that changes `AppSettings.Current` must be in `[Collection("PersistentDatabase")]`.
   Otherwise it runs in parallel with tests that read the settings.
 - Test the intermediate analysis (rule-out evaluations, conflicting cells, suggestions), not

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows.Input;
 using HemoIQ.Data;
 using HemoIQ.Models;
+using HemoIQ.Services;
 
 namespace HemoIQ.ViewModels
 {
@@ -55,7 +56,7 @@ namespace HemoIQ.ViewModels
         {
             var keep = _selectedSavedSearch?.Name;
             SavedSearches.Clear();
-            foreach (var s in Services.SavedViews.Searches(Services.AccessControl.CurrentLogin)) SavedSearches.Add(s);
+            foreach (var s in Services.SavedViews.Searches(_session.CurrentLogin)) SavedSearches.Add(s);
             _selectedSavedSearch = SavedSearches.FirstOrDefault(s => s.Name == keep);
             OnPropertyChanged(nameof(SelectedSavedSearch));
         }
@@ -86,7 +87,7 @@ namespace HemoIQ.ViewModels
             if (name == null) return;
             try
             {
-                Services.SavedViews.SaveSearch(Services.AccessControl.CurrentLogin, CurrentSearch(name, System.DateTime.Today));
+                Services.SavedViews.SaveSearch(_session.CurrentLogin, CurrentSearch(name, System.DateTime.Today));
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.IO.IOException or System.UnauthorizedAccessException)
             {
@@ -104,7 +105,7 @@ namespace HemoIQ.ViewModels
             if (_selectedSavedSearch is not { } search) return;
             if (System.Windows.MessageBox.Show($"Delete the saved search '{search.Name}'?", "Delete search",
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
-            Services.SavedViews.DeleteSearch(Services.AccessControl.CurrentLogin, search.Name);
+            Services.SavedViews.DeleteSearch(_session.CurrentLogin, search.Name);
             _selectedSavedSearch = null;
             LoadSavedSearches();
             InvestigationMessage = $"Deleted saved search '{search.Name}'.";
@@ -145,20 +146,46 @@ namespace HemoIQ.ViewModels
             private set => SetField(ref _investigationMessage, value);
         }
 
+        /// <summary>Runs the investigation search now, on the calling thread.</summary>
         public void RunInvestigationSearch()
+        {
+            if (!ValidateInvestigationSearch()) return;
+            ShowInvestigationResults(Services.InvestigationSearch.Search(_db, InvestigationQuery, FromDate, ToDate));
+        }
+
+        /// <summary>
+        /// The Search button: the search (it reads every specimen and patient) runs on a background
+        /// thread; the results fill in on the UI thread.
+        /// </summary>
+        public async System.Threading.Tasks.Task RunInvestigationSearchAsync()
+        {
+            if (!ValidateInvestigationSearch()) return;
+            var (query, from, to) = (InvestigationQuery, FromDate, ToDate);
+            var rows = await RunBusyAsync("Searching investigations...",
+                () => Services.InvestigationSearch.Search(_db, query, from, to), _main);
+            ShowInvestigationResults(rows);
+        }
+
+        private bool ValidateInvestigationSearch()
         {
             InvestigationResults.Clear();
             if (string.IsNullOrWhiteSpace(InvestigationQuery) && FromDate == null && ToDate == null)
             {
                 InvestigationMessage = "Enter search text or a date range.";
-                return;
+                return false;
             }
             if (FromDate != null && ToDate != null && FromDate > ToDate)
             {
                 InvestigationMessage = "The From date is after the To date.";
-                return;
+                return false;
             }
-            foreach (var row in Services.InvestigationSearch.Search(_db, InvestigationQuery, FromDate, ToDate))
+            return true;
+        }
+
+        private void ShowInvestigationResults(IEnumerable<Services.InvestigationSearchRow> rows)
+        {
+            InvestigationResults.Clear();
+            foreach (var row in rows)
                 InvestigationResults.Add(row);
             InvestigationMessage = InvestigationResults.Count == 0
                 ? "No investigations match."
@@ -199,16 +226,21 @@ namespace HemoIQ.ViewModels
             set => SetField(ref _selectedZygosity, value);
         }
 
-        public SearchViewModel(DatabaseService db, MainViewModel main)
+        /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
+        private readonly ISessionContext _session;
+
+        /// <param name="session">The session; the database's session when null.</param>
+        public SearchViewModel(DatabaseService db, MainViewModel main, ISessionContext? session = null)
         {
             _db = db;
+            _session = session ?? db.Session;
             _main = main;
 
             foreach (var ag in AntigenConstants.AllKnownAntigens)
                 Criteria.Add(new AntigenCriterionRow(ag));
 
             SearchCommand = new RelayCommand(RunSearch);
-            InvestigationSearchCommand = new RelayCommand(RunInvestigationSearch);
+            InvestigationSearchCommand = new AsyncRelayCommand(RunInvestigationSearchAsync, () => IsNotBusy);
             OpenInvestigationCommand = new RelayCommand(OpenInvestigation, () => SelectedInvestigation != null);
             OpenCommand = new RelayCommand(OpenSelected, () => SelectedResult != null);
             ClearCommand = new RelayCommand(ClearCriteria);

@@ -52,6 +52,7 @@
             <ComboBox Grid.Column="4" ItemsSource="{Binding Specimens}"
                       SelectedItem="{Binding SelectedSpecimen}"
                       DisplayMemberPath="ListDisplay"
+                      IsEnabled="{Binding IsNotBusy}"
                       IsEditable="True" IsTextSearchEnabled="True"/>
             <Label Content="Panel:" Grid.Column="6" VerticalAlignment="Center"/>
             <ComboBox Grid.Column="7" ItemsSource="{Binding Panels}"

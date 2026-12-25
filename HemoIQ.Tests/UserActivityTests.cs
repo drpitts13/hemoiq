@@ -8,15 +8,6 @@ namespace HemoIQ.Tests;
 [Collection("PersistentDatabase")]
 public class UserActivityTests
 {
-    private static T As<T>(string login, Func<T> body)
-    {
-        var previous = AccessControl.CurrentLogin;
-        try { AccessControl.CurrentLogin = login; return body(); }
-        finally { AccessControl.CurrentLogin = previous; }
-    }
-
-    private static void As(string login, Action body) => As(login, () => { body(); return 0; });
-
     private static int Setup(IsolatedDatabase iso, string acc)
     {
         iso.Db.AddSpecimen(acc, "serum", null);
@@ -78,13 +69,13 @@ public class UserActivityTests
         using var iso = new IsolatedDatabase();
         var p1 = Setup(iso, "UA-4");
         var p2 = Setup(iso, "UA-5");
-        As("adm", () =>
+        iso.As("adm", () =>
         {
             iso.Db.SaveUser(new AppUser { Login = "adm", Initials = "AD", Name = "Admin", Role = UserRole.Administrator });
             iso.Db.SaveUser(new AppUser { Login = "tech", Initials = "TE", Name = "Tess", Role = UserRole.Technologist });
             iso.Db.SaveUser(new AppUser { Login = "sup", Initials = "SU", Name = "Sam", Role = UserRole.Supervisor });
         });
-        As("tech", () =>
+        iso.As("tech", () =>
         {
             iso.Db.SaveReaction("UA-4", p1, "1", "0", "0", "0", "2+");
             iso.Db.SaveReaction("UA-4", p1, "2", "0", "0", "0", "0");
@@ -92,7 +83,7 @@ public class UserActivityTests
             iso.Db.SaveReaction("UA-4", p1, "1", "0", "0", "0", "3+");   // change
             iso.Db.SetSpecimenFinalCall("UA-4", "anti-E", null, "TE");
         });
-        As("sup", () =>
+        iso.As("sup", () =>
         {
             iso.Db.SetSpecimenSupervisorReview("UA-4", "SU");
             iso.Db.ClearSpecimenFinalCall("UA-4", "wrong antibody");

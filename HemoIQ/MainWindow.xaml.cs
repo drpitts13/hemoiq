@@ -5,6 +5,7 @@ using HemoIQ.Help;
 using HemoIQ.Models;
 using HemoIQ.Services;
 using HemoIQ.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HemoIQ
 {
@@ -12,16 +13,26 @@ namespace HemoIQ
     {
         private MainViewModel ViewModel => (MainViewModel)DataContext;
 
+        /// <summary>
+        /// For callers outside the composition root (the smoke test): builds the application's
+        /// services itself. Disposing the view model disposes the database.
+        /// </summary>
         public MainWindow()
+            : this(AppServices.Build().GetRequiredService<MainViewModel>())
         {
+        }
+
+        /// <summary>Resolved from <see cref="AppServices"/> by <see cref="App.OnStartup"/>.</summary>
+        public MainWindow(MainViewModel vm)
+        {
+            ArgumentNullException.ThrowIfNull(vm);
             InitializeComponent();
-            var vm = new MainViewModel();
             DataContext = vm;
 
             // Wire commands onto the VM
             vm.ExitCommand = new RelayCommand(Close);
             vm.SaveCurrentCommand = new RelayCommand(SaveCurrent);
-            vm.RefreshAllCommand = new RelayCommand(vm.RefreshAll);
+            vm.RefreshAllCommand = new RelayCommand(vm.RefreshAll, () => vm.IsNotBusy);
             vm.NewItemCommand = new RelayCommand(NewItem);
             vm.ShowManualCommand = new RelayCommand(HelpService.ShowManual);
             vm.ShowShortcutsCommand = new RelayCommand(ShowShortcuts);
@@ -34,7 +45,7 @@ namespace HemoIQ
             vm.ShowAuditLogCommand = new RelayCommand(ShowAuditLog);
             vm.ExportConfigurationCommand = new RelayCommand(ExportConfiguration);
             vm.ImportConfigurationCommand = new RelayCommand(ImportConfiguration);
-            vm.ShowConsistencyReportCommand = new RelayCommand(ShowConsistencyReport);
+            vm.ShowConsistencyReportCommand = new AsyncRelayCommand(ShowConsistencyReportAsync);
             vm.GoToCommand = new RelayCommand(() => { GoToBox.Focus(); GoToBox.SelectAll(); });
 
             // Inactivity lock and the barcode-scan listener see all input to this window.
@@ -68,19 +79,20 @@ namespace HemoIQ
             };
         }
 
-        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        // async void: a WPF event handler. An exception reaches the dispatcher's unhandled-exception handler.
+        private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
             E2EWorkflowSeeder.RepairBlanketNegatives(ViewModel.Database);
             DemoDataSeeder.AnalyzeIfNeverAnalyzed(ViewModel.Database, ViewModel.Analyzer);
             ViewModel.PanelsVM.Refresh();
-            ViewModel.WorklistVM.Refresh();
+            await ViewModel.WorklistVM.RefreshAsync();
             AcknowledgeIntendedUseIfNeeded();
             ViewModel.RefreshSession();
             if (ViewModel.SessionViewOnly)
                 ViewModel.SetStatus(ViewModel.SessionText + ". Commands that change laboratory data are disabled.");
             ViewModel.ReactionsVM.OfferDraftRecovery();
-            ViewModel.RunScheduledChecks();
             _lastScheduledCheck = System.DateTime.Now;
+            await RunScheduledChecksOnceAsync();
             _housekeeping.Start();
             ViewModel.NotifyCapacityIfNeeded();
             if (!ViewModel.IsDatabaseNearCapacity) return;
@@ -140,15 +152,16 @@ namespace HemoIQ
                 MessageBoxImage.Information);
         }
 
-        private void TabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        // async void: a WPF event handler. An exception reaches the dispatcher's unhandled-exception handler.
+        private async void TabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (e.Source != MainTabControl) return;
             var header = (MainTabControl.SelectedItem as TabItem)?.Header as string;
             if (header == "Analysis")
                 ViewModel.AnalysisVM.OnTabSelected();
-            else if (header == "Worklist")
-                ViewModel.WorklistVM.Refresh();
             ViewModel.AnnounceScreen(header);
+            if (header == "Worklist")
+                await ViewModel.WorklistVM.RefreshAsync(); // announces the refreshed counts when it finishes
         }
 
         private void SaveCurrent()
@@ -337,7 +350,25 @@ namespace HemoIQ
             new() { Interval = System.TimeSpan.FromSeconds(15) };
         private System.DateTime _lastScheduledCheck = System.DateTime.MinValue;
 
-        private void OnHousekeepingTick(object? sender, System.EventArgs e)
+        private bool _scheduledCheckRunning;
+
+        /// <summary>Runs the scheduled checks in the background, unless a run is still going.</summary>
+        private async System.Threading.Tasks.Task RunScheduledChecksOnceAsync()
+        {
+            if (_scheduledCheckRunning) return;
+            _scheduledCheckRunning = true;
+            try
+            {
+                await ViewModel.RunScheduledChecksAsync();
+            }
+            finally
+            {
+                _scheduledCheckRunning = false;
+            }
+        }
+
+        // async void: a timer event handler. An exception reaches the dispatcher's unhandled-exception handler.
+        private async void OnHousekeepingTick(object? sender, System.EventArgs e)
         {
             var now = System.DateTime.Now;
             if (_lock.ShouldLock(now.ToUniversalTime(), AppSettings.Current.SessionLockMinutes))
@@ -346,21 +377,30 @@ namespace HemoIQ
             if (!_lock.IsLocked && (now - _lastScheduledCheck >= System.TimeSpan.FromHours(1) || now.Date != _lastScheduledCheck.Date))
             {
                 _lastScheduledCheck = now;
-                ViewModel.RunScheduledChecks();
+                await RunScheduledChecksOnceAsync();
             }
         }
 
-        private void AlertClick(object sender, RoutedEventArgs e)
+        private async void AlertClick(object sender, RoutedEventArgs e)
         {
             ViewModel.SelectedTabIndex = 0;
-            ViewModel.WorklistVM.Refresh();
+            await ViewModel.WorklistVM.RefreshAsync();
         }
 
-        private void ShowConsistencyReport()
+        private async System.Threading.Tasks.Task ShowConsistencyReportAsync()
         {
-            var result = ConsistencyReport.Run(ViewModel.Database, System.DateTime.Now);
-            ConsistencyReport.Record(ViewModel.Database, result, scheduled: false);
-            ViewModel.WorklistVM.Refresh();
+            var db = ViewModel.Database;
+            ConsistencyReportResult result;
+            using (ViewModel.BeginBusy("Running the data consistency check..."))
+            {
+                result = await System.Threading.Tasks.Task.Run(() =>
+                {
+                    var r = ConsistencyReport.Run(db, System.DateTime.Now);
+                    ConsistencyReport.Record(db, r, scheduled: false);
+                    return r;
+                });
+            }
+            await ViewModel.WorklistVM.RefreshAsync();
             var box = new TextBox
             {
                 Text = result.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,

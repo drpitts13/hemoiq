@@ -7,11 +7,15 @@ using HemoIQ.Help;
 using HemoIQ.Services.Vendors;
 using HemoIQ.Data;
 using HemoIQ.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HemoIQ
 {
     public partial class App : Application
     {
+        /// <summary>The composition root's container (<see cref="AppServices"/>); disposed on exit.</summary>
+        private ServiceProvider? _services;
+
         protected override void OnStartup(StartupEventArgs e)
         {
             // Before anything formats or parses a date: Gregorian calendar and ":" times, whatever the regional settings.
@@ -69,6 +73,17 @@ namespace HemoIQ
             }
 
             base.OnStartup(e);
+
+            _services = AppServices.Build();
+            var window = _services.GetRequiredService<MainWindow>();
+            MainWindow = window;
+            window.Show();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            _services?.Dispose();
+            base.OnExit(e);
         }
 
         private static void OnPreviewKeyDown(object sender, KeyEventArgs e)

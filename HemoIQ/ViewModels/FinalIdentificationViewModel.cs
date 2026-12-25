@@ -23,18 +23,21 @@ namespace HemoIQ.ViewModels
         private readonly Func<Specimen?> _specimen;
         private readonly Func<IReadOnlyCollection<SuspectedRow>> _suspected;
         private readonly Func<AcsEvaluation?> _acs;
+        private readonly ISessionContext _session;
 
         public FinalIdentificationViewModel(DatabaseService db, AntibodyAnalyzer analyzer, MainViewModel main,
-            Func<Specimen?> specimen, Func<IReadOnlyCollection<SuspectedRow>> suspected, Func<AcsEvaluation?> acs)
+            Func<Specimen?> specimen, Func<IReadOnlyCollection<SuspectedRow>> suspected, Func<AcsEvaluation?> acs,
+            ISessionContext? session = null)
         {
             _db = db;
+            _session = session ?? db.Session;
             _analyzer = analyzer;
             _main = main;
             _specimen = specimen;
             _suspected = suspected;
             _acs = acs;
-            ConfirmIdCommand = new RelayCommand(ConfirmId, () => SessionAccess.CanRecord && (_specimen() != null));
-            ClearConfirmationCommand = new RelayCommand(ClearConfirmation, () => SessionAccess.CanRecord && (_specimen() != null));
+            ConfirmIdCommand = new RelayCommand(ConfirmId, () => _session.CanRecord && (_specimen() != null));
+            ClearConfirmationCommand = new RelayCommand(ClearConfirmation, () => _session.CanRecord && (_specimen() != null));
         }
 
         public ICommand ConfirmIdCommand { get; }
@@ -191,7 +194,7 @@ namespace HemoIQ.ViewModels
                 overrides.Add(ConfirmationOverrides.OpenTesting(openNeeds!));
             }
 
-            var separation = _analyzer.EvaluateFinalCall(specimen.AccessionNumber, antibodies);
+            var separation = AnalyzerCalls.Run(_analyzer, a => a.EvaluateFinalCall(specimen.AccessionNumber, antibodies));
             if (FinalIdentificationPrompts.SeparationShortfallMessage(separation) is string shortfall)
             {
                 if (MessageBox.Show(shortfall + "\n\nConfirm this identification anyway?", "Multiple antibodies",

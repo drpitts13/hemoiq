@@ -37,7 +37,7 @@ public class AmendmentHistoryTests
         Assert.Equal("anti-E", entry.PreviousIdentification);
         Assert.Equal("TE", entry.PreviouslyConfirmedBy);
         Assert.Equal("anti-K missed: cell 4 reactive was K+", entry.Reason);
-        Assert.Equal(AccessControl.CurrentLogin, entry.ClearedBy);
+        Assert.Equal(iso.Session.CurrentLogin, entry.ClearedBy);
 
         var text = Report(iso, "AM-2");
         Assert.Contains(AmendmentHistory.AmendedBanner, text);
@@ -104,7 +104,7 @@ public class AmendmentHistoryTests
         Assert.Equal("print", r.Output);
         Assert.Equal("anti-E", r.IdentificationAtIssue);
         Assert.Equal(8, r.Fingerprint!.Length);
-        Assert.Equal(AccessControl.CurrentLogin, r.IssuedBy);
+        Assert.Equal(iso.Session.CurrentLogin, r.IssuedBy);
 
         var text = Report(iso, "AM-5");
         Assert.Contains("  Superseded reports (1): issued before the identification was cleared. Recall these copies or mark them superseded, and notify each recipient:", text);

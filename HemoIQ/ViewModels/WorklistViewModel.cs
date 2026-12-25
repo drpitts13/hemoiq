@@ -182,7 +182,7 @@ namespace HemoIQ.ViewModels
         {
             var keep = _selectedSavedView?.Name;
             SavedViews.Clear();
-            foreach (var v in Services.SavedViews.WorklistViews(AccessControl.CurrentLogin)) SavedViews.Add(v);
+            foreach (var v in Services.SavedViews.WorklistViews(_session.CurrentLogin)) SavedViews.Add(v);
             _selectedSavedView = SavedViews.FirstOrDefault(v => v.Name == keep);
             OnPropertyChanged(nameof(SelectedSavedView));
         }
@@ -194,7 +194,7 @@ namespace HemoIQ.ViewModels
             if (name == null) return;
             try
             {
-                Services.SavedViews.SaveWorklistView(AccessControl.CurrentLogin, CurrentView(name));
+                Services.SavedViews.SaveWorklistView(_session.CurrentLogin, CurrentView(name));
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.IO.IOException or System.UnauthorizedAccessException)
             {
@@ -213,17 +213,22 @@ namespace HemoIQ.ViewModels
             if (_selectedSavedView is not { } view) return;
             if (System.Windows.MessageBox.Show($"Delete the saved Worklist view '{view.Name}'?", "Delete Worklist view",
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
-            Services.SavedViews.DeleteWorklistView(AccessControl.CurrentLogin, view.Name);
+            Services.SavedViews.DeleteWorklistView(_session.CurrentLogin, view.Name);
             _selectedSavedView = null;
             LoadSavedViews();
             _main.SetStatus($"Deleted Worklist view '{view.Name}'.");
         }
 
-        public WorklistViewModel(DatabaseService db, MainViewModel main)
+        /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
+        private readonly ISessionContext _session;
+
+        /// <param name="session">The session; the database's session when null.</param>
+        public WorklistViewModel(DatabaseService db, MainViewModel main, ISessionContext? session = null)
         {
             _db = db;
+            _session = session ?? db.Session;
             _main = main;
-            RefreshCommand = new RelayCommand(Refresh);
+            RefreshCommand = new AsyncRelayCommand(RefreshAsync);
             OpenCommand = new RelayCommand(OpenSelected, () => SelectedItem != null);
             ShowAllCommand = new RelayCommand(ShowAllCategories);
             IsolateKindCommand = new RelayCommand(IsolateOrRestoreKind);
@@ -235,11 +240,35 @@ namespace HemoIQ.ViewModels
             Refresh();
         }
 
+        /// <summary>Re-reads the Worklist now, on the calling thread.</summary>
         public void Refresh()
+        {
+            _refreshGeneration++;
+            Apply(_db.GetWorklistItems(AppSettings.Current.ExpirationWarningDays));
+        }
+
+        // Counts refreshes, so a background query that finishes after a newer refresh is dropped.
+        private int _refreshGeneration;
+
+        /// <summary>
+        /// Re-reads the Worklist with the query on a background thread (it reads every open
+        /// specimen); the list updates on the UI thread when it finishes. A refresh started later
+        /// wins over this one.
+        /// </summary>
+        public async Task RefreshAsync()
+        {
+            var generation = ++_refreshGeneration;
+            var days = AppSettings.Current.ExpirationWarningDays;
+            var items = await RunBusyAsync("Refreshing the Worklist...", () => _db.GetWorklistItems(days), _main);
+            if (generation == _refreshGeneration)
+                Apply(items);
+        }
+
+        private void Apply(List<WorklistItem> items)
         {
             var title = SelectedItem?.Title;
             var kind = SelectedItem?.Kind;
-            _allItems = _db.GetWorklistItems(AppSettings.Current.ExpirationWarningDays);
+            _allItems = items;
             IncompleteCount = _allItems.Count(i => i.Kind == WorklistKind.IncompleteReactions);
             StaleCount = _allItems.Count(i => i.Kind == WorklistKind.StaleAnalysis);
             ExpiringCount = _allItems.Count(i =>

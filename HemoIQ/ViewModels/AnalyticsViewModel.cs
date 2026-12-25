@@ -202,11 +202,11 @@ namespace HemoIQ.ViewModels
         {
             _db = db;
             _main = main;
-            Last30DaysCommand = new RelayCommand(() => ApplyRange(DateTime.Today.AddDays(-30), DateTime.Today));
-            Last90DaysCommand = new RelayCommand(() => ApplyRange(DateTime.Today.AddDays(-90), DateTime.Today));
-            Last12MonthsCommand = new RelayCommand(() => ApplyRange(DateTime.Today.AddYears(-1), DateTime.Today));
-            AllTimeCommand = new RelayCommand(() => ApplyRange(null, null));
-            RefreshCommand = new RelayCommand(Refresh);
+            Last30DaysCommand = new AsyncRelayCommand(() => ApplyRangeAsync(DateTime.Today.AddDays(-30), DateTime.Today), () => IsNotBusy);
+            Last90DaysCommand = new AsyncRelayCommand(() => ApplyRangeAsync(DateTime.Today.AddDays(-90), DateTime.Today), () => IsNotBusy);
+            Last12MonthsCommand = new AsyncRelayCommand(() => ApplyRangeAsync(DateTime.Today.AddYears(-1), DateTime.Today), () => IsNotBusy);
+            AllTimeCommand = new AsyncRelayCommand(() => ApplyRangeAsync(null, null), () => IsNotBusy);
+            RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => IsNotBusy);
             ExportCsvCommand = new RelayCommand(ExportCsv);
             OpenOverdueCommand = new RelayCommand(OpenOverdue, () => SelectedOverdue != null);
             ShowOverridesCommand = new RelayCommand(() =>
@@ -219,21 +219,63 @@ namespace HemoIQ.ViewModels
 
         public void Refresh() => Recompute();
 
-        public void AnnounceStatus() =>
-            _main?.SetStatus(ScreenStatus.Analytics(RangeLabel, ConfirmedSpecimens));
+        /// <summary>
+        /// <see cref="Refresh"/> with the queries and statistics on a background thread (they read
+        /// every specimen and the audit log); the tables and charts update on the UI thread.
+        /// </summary>
+        public async Task RefreshAsync()
+        {
+            var from = FromDate;
+            var to = ToDate;
+            var threshold = AppSettings.Current.TurnaroundThresholdDays;
+            var snapshot = await RunBusyAsync("Computing analytics...",
+                () => AnalyticsSnapshot.Compute(_db, from, to, threshold, DateTime.Now), _main);
+            if (from == FromDate && to == ToDate)
+                Apply(snapshot);
+        }
 
-        private void ApplyRange(DateTime? from, DateTime? to)
+        private async Task ApplyRangeAsync(DateTime? from, DateTime? to)
         {
             _fromDate = from;
             _toDate = to;
             OnPropertyChanged(nameof(FromDate));
             OnPropertyChanged(nameof(ToDate));
-            Recompute();
+            await RefreshAsync();
         }
 
-        private void Recompute()
+        /// <summary>Everything one refresh computes; built off the UI thread, applied on it.</summary>
+        private sealed record AnalyticsSnapshot(
+            AntibodyAnalyticsResult Antibodies,
+            TurnaroundResult Turnaround,
+            List<TechnologistWorkload> Workload,
+            List<LocationWorkload> Locations,
+            List<UserActivity> Activity,
+            List<AnalyticsCase> Overrides)
         {
-            var result = AntibodyAnalyticsService.Compute(_db.GetAllSpecimens(), FromDate, ToDate);
+            public static AnalyticsSnapshot Compute(DatabaseService db, DateTime? from, DateTime? to,
+                int thresholdDays, DateTime now)
+            {
+                var antibodies = AntibodyAnalyticsService.Compute(db.GetAllSpecimens(), from, to);
+                var specimens = db.GetAllSpecimens();
+                var turnaround = TurnaroundService.Compute(specimens, from, to, thresholdDays, now,
+                    s => InvestigationStatusService.Compute(db, s).Label);
+                return new AnalyticsSnapshot(antibodies, turnaround,
+                    WorkloadService.Compute(specimens, from, to, db.GetUsers()),
+                    WorkloadService.ComputeByLocation(specimens, from, to),
+                    UserActivityService.Compute(db, from, to),
+                    OverrideAnalytics.Cases(db, from, to));
+            }
+        }
+
+        public void AnnounceStatus() =>
+            _main?.SetStatus(ScreenStatus.Analytics(RangeLabel, ConfirmedSpecimens));
+
+        private void Recompute() => Apply(AnalyticsSnapshot.Compute(_db, FromDate, ToDate,
+            AppSettings.Current.TurnaroundThresholdDays, DateTime.Now));
+
+        private void Apply(AnalyticsSnapshot snapshot)
+        {
+            var result = snapshot.Antibodies;
 
             ConfirmedSpecimens = result.ConfirmedSpecimens;
             DistinctSpecificities = result.DistinctSpecificities;
@@ -248,20 +290,17 @@ namespace HemoIQ.ViewModels
             foreach (var point in result.Trend)
                 Trend.Add(point);
 
-            var specimens = _db.GetAllSpecimens();
-            Turnaround = TurnaroundService.Compute(specimens, FromDate, ToDate,
-                AppSettings.Current.TurnaroundThresholdDays, DateTime.Now,
-                s => InvestigationStatusService.Compute(_db, s).Label);
+            Turnaround = snapshot.Turnaround;
             Overdue.Clear();
             foreach (var o in Turnaround.Overdue) Overdue.Add(o);
 
             Workload.Clear();
-            foreach (var w in WorkloadService.Compute(specimens, FromDate, ToDate, _db.GetUsers())) Workload.Add(w);
+            foreach (var w in snapshot.Workload) Workload.Add(w);
             LocationWorkload.Clear();
-            foreach (var w in WorkloadService.ComputeByLocation(specimens, FromDate, ToDate)) LocationWorkload.Add(w);
+            foreach (var w in snapshot.Locations) LocationWorkload.Add(w);
             UserActivity.Clear();
-            foreach (var a in UserActivityService.Compute(_db, FromDate, ToDate)) UserActivity.Add(a);
-            _overrideCases = OverrideAnalytics.Cases(_db, FromDate, ToDate);
+            foreach (var a in snapshot.Activity) UserActivity.Add(a);
+            _overrideCases = snapshot.Overrides;
             OnPropertyChanged(nameof(OverrideCount));
 
             OnPropertyChanged(nameof(IsAllTime));
