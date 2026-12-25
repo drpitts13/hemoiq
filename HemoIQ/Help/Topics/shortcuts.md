@@ -10,6 +10,7 @@ Press **F1** anywhere in the application to open help for the section you are in
 - **Alt+F4** exits. You are asked to confirm.
 - **Ctrl+G** moves to the **Go to** box. Type or scan an accession number, a panel lot, or a patient MRN and press **Enter** to open it.
 - A barcode scanned while no text box or grid has focus opens the same way, so you can scan a tube label from any screen. Scanning into a text box still fills that box.
+- **Ctrl+K** opens the command palette (also **Edit > Command Palette…**). Type part of a name: every menu command, every tab ("Show the Analytics tab"), **New specimen**, **Import panel antigram**, every help topic, and your recent specimens are listed, best match first. Letters in order also match, so "prf" finds Preferences. Type an accession, panel lot or MRN to get a **Go to** entry that opens it, as the Go to box does. **Up** and **Down** choose, **Enter** runs, **Esc** closes. Commands you cannot use now, for example without the needed role, are greyed out and say why; they do not run. Ctrl+K does nothing while HemoIQ is locked.
 
 ## Worklist
 

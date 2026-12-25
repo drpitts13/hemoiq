@@ -53,6 +53,8 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="32"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -169,6 +171,20 @@
                       Content="When the session locks, also lock Windows"
                       VerticalAlignment="Center" Margin="4,0,0,0"
                       ToolTip="Unlocking then needs the Windows password, so the lock screen cannot simply be dismissed by someone else."/>
+
+            <Label Content="Report template:" Grid.Row="25" VerticalAlignment="Center"
+                   ToolTip="Header lines, logo, footer and the sections of the Clinical Identification report, with a preview."/>
+            <DockPanel Grid.Row="25" Grid.Column="1" VerticalAlignment="Center" Margin="0,2">
+                <Button x:Name="ReportTemplateButton" DockPanel.Dock="Right" Content="Edit…" Width="70" Click="ReportTemplateClick"
+                        AutomationProperties.Name="Edit report template"/>
+                <TextBlock x:Name="ReportTemplateText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+            </DockPanel>
+
+            <CheckBox x:Name="OpenHomeCheck"
+                      Grid.Row="26" Grid.Column="0" Grid.ColumnSpan="2"
+                      Content="Open on the Home tab at startup"
+                      VerticalAlignment="Center" Margin="4,0,0,0"
+                      ToolTip="Show the Home dashboard (work waiting, today's investigations, alerts) when HemoIQ starts. This workstation only."/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

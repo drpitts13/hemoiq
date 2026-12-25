@@ -62,11 +62,11 @@ Effort: S = under a day, M = a few days, L = a week or more.
 |---|---|---|---|
 | 31 | Dark and high-contrast themes | Bench lighting, accessibility | M |
 | 32 | Barcode-scanner input for accession, MRN and panel lot | Fewer transcription errors | S · **Done** |
-| 33 | Command palette (Ctrl+K) to jump to any specimen, panel, tab or command | Speed | M |
-| 34 | Home dashboard: open investigations, overdue work, expiring lots, pending reviews | One-glance status | M |
+| 33 | Command palette (Ctrl+K) to jump to any specimen, panel, tab or command | Speed | M · **Done** |
+| 34 | Home dashboard: open investigations, overdue work, expiring lots, pending reviews | One-glance status | M · **Done** |
 | 35 | Expiry notifications for panel lots and reagents (N days ahead) | Prevents using expired reagents | S · **Done** |
 | 36 | Compare a patient's investigations side by side over time | Spot new antibodies | M |
-| 37 | Customizable report templates (lab header, logo, sections) | Labs need their own letterhead | M |
+| 37 | Customizable report templates (lab header, logo, sections) | Labs need their own letterhead | M · **Done** |
 | 38 | Pop-out antigram window for a second monitor | Bench ergonomics | M |
 | 39 | Undo/redo for unsaved reaction-grid edits | Fewer entry mistakes | M |
 | 40 | Localization infrastructure (resx) for UI strings | International labs | L |
@@ -81,7 +81,7 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | 44 | Shared multi-workstation database (server backend or locked network database) | Today it is single-workstation | L |
 | 45 | Decode Ortho Quick Antigram barcode/QR sheets to import panels | The data is in the barcodes; currently manual | M |
 | 46 | Multi-sheet XLSX import (gap item) | Some vendors ship one lot per sheet | S · **Done** |
-| 47 | Analytics: monthly antibody-prevalence trend charts and an Excel export | Quality management reporting | M |
+| 47 | Analytics: monthly antibody-prevalence trend charts and an Excel export | Quality management reporting | M · **Done** |
 | 48 | Scheduled data-consistency report (today it runs only on Worklist refresh) | Finds problems without anyone opening the Worklist | S · **Done** |
 | 49 | Record who received each issued report (gap item) | Amended-report notification trail | S · **Done** |
 | 50 | Training / competency mode: known-answer cases, technologist accuracy scoring | CAP competency assessment | L |

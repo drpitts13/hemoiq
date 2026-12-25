@@ -83,6 +83,22 @@ namespace HemoIQ.Models
         /// </summary>
         public string ExtraPhases { get; set; } = "";
 
+        /// <summary>Select the Home tab when HemoIQ starts (per workstation; not transferred).</summary>
+        public bool OpenHomeOnStartup { get; set; } = true;
+
+        // ── Report template (#37); see ReportTemplate ──
+        /// <summary>Address printed under the lab name on reports (one or more lines).</summary>
+        public string ReportAddress { get; set; } = "";
+        /// <summary>CLIA or accreditation number printed in the report header.</summary>
+        public string ReportAccreditation { get; set; } = "";
+        public string ReportPhone { get; set; } = "";
+        /// <summary>Footer text printed at the end of the report and at the bottom of each PDF page.</summary>
+        public string ReportFooter { get; set; } = "";
+        /// <summary>Section order, with a leading minus for a section not printed (<see cref="ReportTemplate.Format"/>).</summary>
+        public string ReportSections { get; set; } = ReportTemplate.DefaultSectionsText;
+        /// <summary>Logo image file name in the data folder (copied there from Preferences), or blank. Per workstation.</summary>
+        public string ReportLogoFile { get; set; } = "";
+
         public string IdentificationRuleLabel =>
             $"{IdentificationCellCount} + {IdentificationCellCount}";
 
@@ -126,6 +142,7 @@ namespace HemoIQ.Models
             // Keep the known antigens and drop unknown names from a hand-edited settings file.
             _ = AntigenConstants.TryParseAcsAdditions(AcsAdditionalAntigens, out var acsAdditions, out _);
             AcsAdditionalAntigens = acsAdditions;
+            ReportTemplate.Clamp(this);
         }
 
         /// <summary>

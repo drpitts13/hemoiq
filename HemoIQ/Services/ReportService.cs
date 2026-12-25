@@ -247,6 +247,14 @@ namespace HemoIQ.Services
                 sb.AppendLine(line);
         }
 
+        /// <summary>Everything the Clinical Identification sections read, computed once.</summary>
+        private sealed record ClinicalReportContext(
+            Specimen Specimen,
+            AntibodyAnalyzer Analyzer,
+            AnalysisResult Analysis,
+            List<PanelRun> Runs,
+            IReadOnlyList<AmendmentEntry> Amendments);
+
         private string ClinicalIdentificationText(string? specimenId)
         {
             if (specimenId == null) return "No specimen selected.";
@@ -255,21 +263,58 @@ namespace HemoIQ.Services
 
             var settings = _settings.Current;
             var analyzer = new AntibodyAnalyzer(_db);
-            var analysis = analyzer.AnalyzeSpecimen(specimenId, updateDb: false);
-            var runs = _db.GetAllSpecimenRuns(specimenId);
+            var ctx = new ClinicalReportContext(s, analyzer, analyzer.AnalyzeSpecimen(specimenId, updateDb: false),
+                _db.GetAllSpecimenRuns(specimenId), AmendmentHistory.For(_db, specimenId));
             var sb = new StringBuilder();
 
+            // Fixed header (not a template section): the lab's letterhead, the report title, the
+            // amendment status and the software and report-layout versions are always printed.
             sb.AppendLine(settings.LabName.ToUpperInvariant());
-            if (!string.IsNullOrWhiteSpace(settings.Department))
-                sb.AppendLine(settings.Department);
+            foreach (var line in ReportTemplate.HeaderLines(settings))
+                sb.AppendLine(line);
             sb.AppendLine("ANTIBODY IDENTIFICATION WORKSHEET");
             sb.AppendLine(new string('=', 78));
-            var amendments = AmendmentHistory.For(_db, specimenId);
-            if (AmendmentHistory.Banner(s.HasFinalCall, amendments) is string banner)
+            if (AmendmentHistory.Banner(s.HasFinalCall, ctx.Amendments) is string banner)
                 sb.AppendLine(banner);
             sb.AppendLine(AnalysisTraceLine(specimenId));
+            sb.AppendLine($"Report layout {ReportTemplate.Version(settings)}");
+
+            foreach (var section in ReportTemplate.PrintedSections(settings))
+            {
+                switch (section)
+                {
+                    case ReportSection.Patient: AppendPatientSection(sb, s); break;
+                    case ReportSection.Specimen: AppendSpecimenSection(sb, s); break;
+                    case ReportSection.Comments: AppendCommentsSection(sb, s); break;
+                    case ReportSection.Panels: AppendPanelsSection(sb, ctx); break;
+                    case ReportSection.Reactions: AppendReactionsSection(sb, ctx); break;
+                    case ReportSection.FinalIdentification: AppendFinalIdentificationSection(sb, ctx); break;
+                    case ReportSection.Analysis: AppendAnalysisSection(sb, ctx); break;
+                    case ReportSection.History: AppendHistorySection(sb, ctx); break;
+                    case ReportSection.Signatures: AppendSignatureSection(sb); break;
+                }
+            }
+
+            var footer = ReportTemplate.FooterLines(settings);
+            if (footer.Count > 0)
+            {
+                sb.AppendLine();
+                foreach (var line in footer)
+                    sb.AppendLine(line);
+            }
+            return sb.ToString();
+        }
+
+        private void AppendPatientSection(StringBuilder sb, Specimen s)
+        {
             sb.AppendLine($"Accession: {s.AccessionNumber,-16} Type: {s.Type,-10} Date: {DateTime.Now:yyyy-MM-dd}");
             sb.AppendLine($"MRN: {s.Mrn ?? "Not recorded"}");
+            AppendPatientRecord(sb, s);
+            sb.AppendLine();
+        }
+
+        private void AppendSpecimenSection(StringBuilder sb, Specimen s)
+        {
             sb.AppendLine($"Investigation status: {InvestigationStatusService.Compute(_db, s).Summary}");
             sb.AppendLine($"Collected: {s.CollectedAt ?? "not recorded"}   Received: {s.ReceivedAt ?? s.CreatedDate}   Expires: {s.ExpirationDate ?? "N/A"}");
             sb.AppendLine($"Origin: {(s.OriginDisplay.Length == 0 ? "not recorded" : s.OriginDisplay)}");
@@ -281,12 +326,32 @@ namespace HemoIQ.Services
             sb.AppendLine($"Pregnancy: {s.PregnancyDisplay}");
             sb.AppendLine($"DAT: {s.DatDisplay}");
             sb.AppendLine($"Visual hemolysis: {SpecimenHemolysis.Label(s.Hemolysis)}");
-            if (!string.IsNullOrWhiteSpace(s.Notes))
-                sb.AppendLine($"Notes: {s.Notes}");
-            AppendPatientHistory(sb, s);
             sb.AppendLine();
+        }
 
-            foreach (var run in runs)
+        private static void AppendCommentsSection(StringBuilder sb, Specimen s)
+        {
+            if (string.IsNullOrWhiteSpace(s.Notes)) return;
+            sb.AppendLine($"Notes: {s.Notes}");
+            sb.AppendLine();
+        }
+
+        private void AppendPanelsSection(StringBuilder sb, ClinicalReportContext ctx)
+        {
+            if (ctx.Runs.Count == 0) return;
+            sb.AppendLine($"PANELS USED ({ctx.Runs.Select(r => r.PanelId).Distinct().Count()})");
+            foreach (var group in ctx.Runs.GroupBy(r => r.PanelId))
+            {
+                var panel = _db.GetPanel(group.Key);
+                sb.AppendLine($"  {panel?.Name ?? group.First().PanelName}   Lot: {panel?.LotNumber ?? "N/A"}   " +
+                              $"Vendor: {panel?.Vendor ?? "N/A"}   Expires: {panel?.ExpirationDate ?? "N/A"}   Runs: {group.Count()}");
+            }
+            sb.AppendLine();
+        }
+
+        private void AppendReactionsSection(StringBuilder sb, ClinicalReportContext ctx)
+        {
+            foreach (var run in ctx.Runs)
             {
                 var panel = _db.GetPanel(run.PanelId);
                 var cells = _db.GetPanelCells(run.PanelId);
@@ -319,7 +384,12 @@ namespace HemoIQ.Services
                 AppendOmittedAntigenNote(sb, fullOrder.Count, antigens.Count);
                 sb.AppendLine();
             }
+        }
 
+        /// <summary>Required: the confirmed identification, who confirmed and reviewed it, and the amendment history.</summary>
+        private void AppendFinalIdentificationSection(StringBuilder sb, ClinicalReportContext ctx)
+        {
+            var s = ctx.Specimen;
             sb.AppendLine("INTERPRETATION");
             sb.AppendLine(new string('-', 40));
             if (s.HasFinalCall)
@@ -335,8 +405,22 @@ namespace HemoIQ.Services
                     sb.AppendLine("  Supervisor review: PENDING");
                 if (!string.IsNullOrWhiteSpace(s.FinalComment))
                     sb.AppendLine($"  Comment: {s.FinalComment}");
-                AppendAmendmentHistory(sb, amendments, s.AccessionNumber);
-                sb.AppendLine();
+                AppendAmendmentHistory(sb, ctx.Amendments, s.AccessionNumber);
+            }
+            else
+            {
+                sb.AppendLine("FINAL IDENTIFICATION: not confirmed. The suggestions below are decision support for review by trained staff.");
+                AppendAmendmentHistory(sb, ctx.Amendments, s.AccessionNumber);
+            }
+            sb.AppendLine();
+        }
+
+        private void AppendAnalysisSection(StringBuilder sb, ClinicalReportContext ctx)
+        {
+            var s = ctx.Specimen;
+            var analysis = ctx.Analysis;
+            if (s.HasFinalCall)
+            {
                 sb.AppendLine("Analyzer suspected (for reference):");
                 if (analysis.Suspected.Count > 0)
                 {
@@ -350,11 +434,6 @@ namespace HemoIQ.Services
             }
             else
             {
-                if (amendments.Count > 0)
-                {
-                    AppendAmendmentHistory(sb, amendments, s.AccessionNumber);
-                    sb.AppendLine();
-                }
                 if (analysis.Acs.Antigens.Count > 0 && (analysis.Acs.IsEligible || analysis.Acs.IsEligibleWithException))
                     sb.AppendLine("Clinically significant antibodies evaluated (lab-configured): " +
                                   string.Join(", ", analysis.Acs.Antigens.Select(ag => "anti-" + ag)) + ".");
@@ -409,7 +488,7 @@ namespace HemoIQ.Services
             }
             // A confirmed call is checked as confirmed; otherwise the antibodies meeting the ID rule.
             var separation = s.HasFinalCall
-                ? analyzer.EvaluateFinalCall(specimenId, s.FinalAntibodies)
+                ? ctx.Analyzer.EvaluateFinalCall(s.AccessionNumber, s.FinalAntibodies)
                 : analysis.SeparationEvaluations;
             if (separation.Count > 0)
             {
@@ -452,19 +531,33 @@ namespace HemoIQ.Services
                 foreach (var sug in suggestions)
                     sb.AppendLine($"  • {sug}");
             }
-
             sb.AppendLine();
+        }
+
+        private void AppendHistorySection(StringBuilder sb, ClinicalReportContext ctx)
+        {
+            var s = ctx.Specimen;
+            if (!string.IsNullOrWhiteSpace(s.Mrn))
+            {
+                var lines = PatientHistory.Describe(PatientHistory.OtherSpecimens(_db, s));
+                sb.AppendLine($"Patient history (other specimens, MRN {s.Mrn}):");
+                if (lines.Count == 0) sb.AppendLine("  None recorded.");
+                foreach (var line in lines) sb.AppendLine($"  {line}");
+                sb.AppendLine();
+            }
             sb.AppendLine("INVESTIGATION TIMELINE");
             sb.AppendLine(new string('-', 40));
             foreach (var e in InvestigationTimeline.Build(_db, s))
                 sb.AppendLine($"  {e.Display}");
-
             sb.AppendLine();
+        }
+
+        private static void AppendSignatureSection(StringBuilder sb)
+        {
             sb.AppendLine(new string('_', 78));
             sb.AppendLine("Technologist: ___________________________  Date: ______________");
             sb.AppendLine();
             sb.AppendLine("Supervisor:   ___________________________  Date: ______________");
-            return sb.ToString();
         }
 
         private static void AppendPatternEvidence(StringBuilder sb, AnalysisResult analysis)
@@ -774,6 +867,7 @@ namespace HemoIQ.Services
                 file = filePath == null ? null : Path.GetFileName(filePath),
                 sha256 = Convert.ToHexString(SHA256.HashData(content)),
                 softwareVersion = SoftwareIdentity.Version,
+                templateVersion = ReportTemplate.Version(_settings.Current),
                 finalAntibodies,
                 reviewedBy,
                 recipient,
@@ -853,27 +947,35 @@ namespace HemoIQ.Services
         {
             recipient = NormalizeRecipient(recipient);
             var text = GeneratePreviewText(type, specimenId, panelId);
+            var templated = type == ReportType.ClinicalIdentification;
+            var settings = _settings.Current;
             var doc = new PdfDocument();
             doc.Info.Title = type.ToString();
-            var page = doc.AddPage();
-            page.Size = PdfSharp.PageSize.Letter;
             bool landscape = type is ReportType.ClinicalIdentification or ReportType.PanelAntigram;
-            if (landscape)
-                page.Orientation = PdfSharp.PageOrientation.Landscape;
+            PdfPage NewPage()
+            {
+                var p = doc.AddPage();
+                p.Size = PdfSharp.PageSize.Letter;
+                if (landscape)
+                    p.Orientation = PdfSharp.PageOrientation.Landscape;
+                return p;
+            }
+            var page = NewPage();
             XGraphics? gfx = XGraphics.FromPdfPage(page);
             var fontSize = landscape ? 7 : 9;
             var font = new XFont("Courier New", fontSize);
             double x = 28, y = 28, lineH = landscape ? 10 : 13;
-            double bottom = page.Height.Point - 36;
+            // The template footer is repeated at the bottom of every page of the templated report.
+            var footer = templated ? string.Join("  ", ReportTemplate.FooterLines(settings)) : "";
+            double bottom = page.Height.Point - (templated ? 48 : 36);
+            if (templated && ReportLogo.Resolve(settings) is string logoPath && DrawLogo(gfx, page, logoPath))
+                y = 20 + ReportLogo.DrawHeightPoints + 8; // the text starts below the logo
             foreach (var line in text.Split('\n'))
             {
                 if (y > bottom)
                 {
                     gfx?.Dispose();
-                    page = doc.AddPage();
-                    page.Size = PdfSharp.PageSize.Letter;
-                    if (landscape)
-                        page.Orientation = PdfSharp.PageOrientation.Landscape;
+                    page = NewPage();
                     gfx = XGraphics.FromPdfPage(page);
                     y = 28;
                 }
@@ -882,9 +984,48 @@ namespace HemoIQ.Services
                 y += lineH;
             }
             gfx?.Dispose();
+            if (templated)
+                DrawPageFooters(doc, footer, $"{ReportLabel(type.ToString())} {specimenId}".Trim(),
+                    ReportTemplate.Version(settings), fontSize);
             doc.Save(filePath);
             RecordReportOutput(type, "pdf", specimenId, panelId, filePath, Encoding.UTF8.GetBytes(text), recipient);
             doc.Dispose();
+        }
+
+        /// <summary>The logo at the top right of the first page, scaled to <see cref="ReportLogo.DrawHeightPoints"/>.</summary>
+        private static bool DrawLogo(XGraphics gfx, PdfPage page, string logoPath)
+        {
+            try
+            {
+                using var image = XImage.FromFile(logoPath);
+                var height = ReportLogo.DrawHeightPoints;
+                var width = image.PointHeight > 0 ? image.PointWidth * height / image.PointHeight : height;
+                width = Math.Min(width, 200);
+                gfx.DrawImage(image, page.Width.Point - 28 - width, 20, width, height);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException or NotSupportedException)
+            {
+                AppLog.Info($"Report logo not drawn: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>Footer text, the report and layout version, and "Page n of N" on every page.</summary>
+        private static void DrawPageFooters(PdfDocument doc, string footer, string title, string layoutVersion, int fontSize)
+        {
+            var font = new XFont("Courier New", fontSize);
+            for (var i = 0; i < doc.PageCount; i++)
+            {
+                var page = doc.Pages[i];
+                using var gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append);
+                var y = page.Height.Point - 36;
+                var width = page.Width.Point - 56;
+                if (footer.Length > 0)
+                    gfx.DrawString(footer, font, XBrushes.Black, new XRect(28, y, width, 12), XStringFormats.TopLeft);
+                gfx.DrawString($"{title}   Layout {layoutVersion}   Page {i + 1} of {doc.PageCount}", font, XBrushes.Black,
+                    new XRect(28, y + 12, width, 12), XStringFormats.TopRight);
+            }
         }
     }
 }

@@ -73,5 +73,7 @@ public class RepositoryInterfaceTests
             Events.Where(e => e.EntityType == entityType && e.EntityId == entityId).ToList();
         public List<AuditEvent> GetAuditEventsByAction(params string[] actions) => Events.Where(e => actions.Contains(e.Action)).ToList();
         public List<AuditEvent> GetAuditEvents(int limit = 500) => Events.Take(limit).ToList();
+        public List<string> GetRecentSpecimensForOperator(string login, int limit = 10) =>
+            Events.Where(e => e.Operator == login && e.EntityType == "specimen" && e.EntityId != null).Reverse().Select(e => e.EntityId!).Distinct().Take(limit).ToList();
     }
 }

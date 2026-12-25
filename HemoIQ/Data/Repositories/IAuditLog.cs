@@ -27,5 +27,8 @@ namespace HemoIQ.Data.Repositories
         List<AuditEvent> GetAuditEventsByAction(params string[] actions);
 
         List<AuditEvent> GetAuditEvents(int limit = 500);
+
+        /// <summary>Accessions of the specimens a login most recently changed, newest first.</summary>
+        List<string> GetRecentSpecimensForOperator(string login, int limit = 10);
     }
 }

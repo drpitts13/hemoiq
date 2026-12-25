@@ -20,6 +20,137 @@ namespace HemoIQ.ViewModels
         public ObservableCollection<AntibodyCountRow> Rows { get; } = new();
         public ObservableCollection<AntibodyTrendPoint> Trend { get; } = new();
 
+        // ── Monthly antibody prevalence (#47) ──
+
+        /// <summary>A selectable antibody for the prevalence chart.</summary>
+        public sealed class PrevalenceChoice : BaseViewModel
+        {
+            private readonly Action _changed;
+            public PrevalenceChoice(string antibody, int total, bool selected, Action changed)
+            {
+                Antibody = antibody;
+                Total = total;
+                _isSelected = selected;
+                _changed = changed;
+            }
+
+            public string Antibody { get; }
+            /// <summary>Patient-months in the range.</summary>
+            public int Total { get; }
+            public string Display => $"{Antibody} ({Total})";
+
+            private bool _isSelected;
+            public bool IsSelected
+            {
+                get => _isSelected;
+                set { if (SetField(ref _isSelected, value)) _changed(); }
+            }
+        }
+
+        /// <summary>Antibodies shown on the prevalence chart by default: the most frequent.</summary>
+        public const int DefaultPrevalenceSeries = 5;
+
+        private AntibodyPrevalenceResult _prevalence = AntibodyPrevalenceResult.Empty;
+        public AntibodyPrevalenceResult Prevalence => _prevalence;
+        public ObservableCollection<PrevalenceChoice> PrevalenceChoices { get; } = new();
+        /// <summary>The table: one row per month and selected antibody.</summary>
+        public ObservableCollection<PrevalencePoint> PrevalenceRows { get; } = new();
+        public ICommand ExportPrevalenceCommand { get; }
+        public ICommand SelectTopPrevalenceCommand { get; }
+        public string PrevalenceRule => AntibodyPrevalenceService.CountingRule;
+
+        private bool _prevalenceShowPercent;
+        /// <summary>Chart percentages of patients investigated instead of patient counts.</summary>
+        public bool PrevalenceShowPercent
+        {
+            get => _prevalenceShowPercent;
+            set
+            {
+                if (!SetField(ref _prevalenceShowPercent, value)) return;
+                OnPropertyChanged(nameof(PrevalenceShowCounts));
+                PrevalenceChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>The inverse of <see cref="PrevalenceShowPercent"/>, for the Patients option.</summary>
+        public bool PrevalenceShowCounts
+        {
+            get => !_prevalenceShowPercent;
+            set => PrevalenceShowPercent = !value;
+        }
+
+        /// <summary>The prevalence selection or data changed; the view redraws its chart.</summary>
+        public event EventHandler? PrevalenceChanged;
+
+        public IReadOnlyList<string> SelectedPrevalenceAntibodies =>
+            PrevalenceChoices.Where(c => c.IsSelected).Select(c => c.Antibody).ToList();
+
+        private bool _applyingPrevalence;
+
+        private void ApplyPrevalence(AntibodyPrevalenceResult result)
+        {
+            var previous = PrevalenceChoices.Where(c => c.IsSelected).Select(c => c.Antibody).ToHashSet(StringComparer.Ordinal);
+            var keepPrevious = previous.Count > 0 && result.Series.Any(s => previous.Contains(s.Antibody));
+            var top = result.TopAntibodies(DefaultPrevalenceSeries).ToHashSet(StringComparer.Ordinal);
+            _prevalence = result;
+            _applyingPrevalence = true;
+            PrevalenceChoices.Clear();
+            foreach (var series in result.Series)
+                PrevalenceChoices.Add(new PrevalenceChoice(series.Antibody, series.Total,
+                    keepPrevious ? previous.Contains(series.Antibody) : top.Contains(series.Antibody), OnPrevalenceSelectionChanged));
+            _applyingPrevalence = false;
+            OnPropertyChanged(nameof(Prevalence));
+            OnPrevalenceSelectionChanged();
+        }
+
+        private void OnPrevalenceSelectionChanged()
+        {
+            if (_applyingPrevalence) return;
+            var selected = SelectedPrevalenceAntibodies.ToHashSet(StringComparer.Ordinal);
+            PrevalenceRows.Clear();
+            foreach (var p in _prevalence.Points.Where(p => selected.Contains(p.Antibody)))
+                PrevalenceRows.Add(p);
+            PrevalenceChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Selects the most frequent antibodies only.</summary>
+        public void SelectTopPrevalence()
+        {
+            var top = _prevalence.TopAntibodies(DefaultPrevalenceSeries).ToHashSet(StringComparer.Ordinal);
+            _applyingPrevalence = true;
+            foreach (var c in PrevalenceChoices) c.IsSelected = top.Contains(c.Antibody);
+            _applyingPrevalence = false;
+            OnPrevalenceSelectionChanged();
+        }
+
+        /// <summary>Writes the selected series, the long-form table and the per-patient counts to an .xlsx file.</summary>
+        public void ExportPrevalence(string path)
+        {
+            var selected = SelectedPrevalenceAntibodies;
+            XlsxWriter.Write(path, AntibodyPrevalenceService.ToWorksheets(_prevalence, FromDate, ToDate,
+                selected.Count == 0 ? null : selected, DateTime.Now));
+        }
+
+        private void ExportPrevalenceInteractive()
+        {
+            var dlg = new SaveFileDialog
+            {
+                Filter = "Excel workbook (*.xlsx)|*.xlsx",
+                DefaultExt = "xlsx",
+                FileName = $"hemoiq-antibody-prevalence-{DateTime.Now:yyyyMMdd}.xlsx",
+            };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                ExportPrevalence(dlg.FileName);
+                _main?.SetStatus($"Antibody prevalence exported: {dlg.FileName}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show($"Export failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         public ICommand Last30DaysCommand { get; }
         public ICommand Last90DaysCommand { get; }
         public ICommand Last12MonthsCommand { get; }
@@ -212,6 +343,8 @@ namespace HemoIQ.ViewModels
             ShowOverridesCommand = new RelayCommand(() =>
                 ShowDrill($"Warnings overridden ({RangeLabel})", _overrideCases));
             OpenDrillCaseCommand = new RelayCommand(OpenDrillCase, () => SelectedDrillCase != null);
+            ExportPrevalenceCommand = new RelayCommand(ExportPrevalenceInteractive, () => _prevalence.Months.Count > 0);
+            SelectTopPrevalenceCommand = new RelayCommand(SelectTopPrevalence);
             _fromDate = DateTime.Today.AddYears(-1);
             _toDate = DateTime.Today;
             Recompute();
@@ -250,7 +383,8 @@ namespace HemoIQ.ViewModels
             List<TechnologistWorkload> Workload,
             List<LocationWorkload> Locations,
             List<UserActivity> Activity,
-            List<AnalyticsCase> Overrides)
+            List<AnalyticsCase> Overrides,
+            AntibodyPrevalenceResult Prevalence)
         {
             public static AnalyticsSnapshot Compute(DatabaseService db, DateTime? from, DateTime? to,
                 int thresholdDays, DateTime now)
@@ -263,7 +397,8 @@ namespace HemoIQ.ViewModels
                     WorkloadService.Compute(specimens, from, to, db.GetUsers()),
                     WorkloadService.ComputeByLocation(specimens, from, to),
                     UserActivityService.Compute(db, from, to),
-                    OverrideAnalytics.Cases(db, from, to));
+                    OverrideAnalytics.Cases(db, from, to),
+                    AntibodyPrevalenceService.Compute(specimens, from, to));
             }
         }
 
@@ -301,6 +436,7 @@ namespace HemoIQ.ViewModels
             UserActivity.Clear();
             foreach (var a in snapshot.Activity) UserActivity.Add(a);
             _overrideCases = snapshot.Overrides;
+            ApplyPrevalence(snapshot.Prevalence);
             OnPropertyChanged(nameof(OverrideCount));
 
             OnPropertyChanged(nameof(IsAllTime));
@@ -314,7 +450,7 @@ namespace HemoIQ.ViewModels
             DrillCases.Clear();
             DrillTitle = "Select a row to see its investigations";
             ChartDataChanged?.Invoke(this, EventArgs.Empty);
-            if (_main?.SelectedTabIndex == 6)
+            if (_main?.SelectedTabIndex == MainTabs.Analytics)
                 AnnounceStatus();
         }
 

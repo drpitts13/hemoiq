@@ -34,6 +34,20 @@ Each list uses the same rules as the count it came from, so the number of rows m
 
 Analytics describes work this laboratory confirmed in the application. It is not a population frequency and it does not change any specimen.
 
+## Antibody prevalence by month
+
+The **Antibody prevalence by month** tab beside the monthly specimen chart follows how often each antibody is confirmed over time, for quality-management reporting. It uses the same date range as the rest of the tab.
+
+- Only confirmed, not cancelled, final identifications with a confirmation date are counted. Each is placed in the calendar month it was confirmed.
+- **Counting rule:** within one month each patient counts **once per antibody**, however many specimens named it. The patient is the MRN; a specimen without an MRN counts as its own patient. A patient confirmed with the same antibody in two different months counts in both months.
+- **Patients** charts how many patients had the antibody that month. **% of patients investigated** divides that by the number of different patients with any confirmed investigation that month.
+- Only "anti-" specificities are charted, with antigen case kept (anti-E and anti-e are separate lines). A result that names no specificity, such as All Clinically Significant Antibodies Ruled Out, counts only in the number of patients investigated.
+- The list on the left has every antibody in the range with its number of patient-months. The five most frequent are checked at first; check or clear any of them, or choose **Top 5** to go back. Your choice is kept when the range changes, as long as one of the checked antibodies is still present.
+- The **Monthly prevalence** tab at the bottom lists the checked antibodies by month: patients, patients investigated, and the percentage.
+- **Export Excel** saves an .xlsx workbook with five sheets: the monthly counts and the monthly percentages for the checked antibodies (all antibodies when none is checked), the same series in long form, the de-duplicated per-patient counts behind them (month, MRN, antibody, the specimens that named it), and a sheet with the range, the counting rule and the software version. The workbook contains patient MRNs: store and share it as protected health information.
+
+These are counts of this laboratory's own confirmed work, not population frequencies, and they do not change any record.
+
 ## Turnaround
 
 The purple and red cards measure workflow time for investigations **received** in the selected date range. Cancelled investigations are not counted.

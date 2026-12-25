@@ -35,6 +35,8 @@ The preview is read-only. To change what it says, update the specimen, the panel
 
 Every **Print**, **Export PDF**, and **Export CSV** is written to the audit log. The record holds the report type, the output, the file name, the software version, and a SHA-256 fingerprint of exactly what was issued. Specimen reports also record the confirmed identification and supervisor review at that moment, and appear on the specimen's Timeline, for example *Report exported to PDF: Clinical Identification (A123.pdf); ID at issue: anti-E; fingerprint 3F2A…*. Panel reports appear in the panel's audit history. An export that fails writes no record.
 
+The record also holds the report layout version (for example `T-1A2B3C4D`) from **Preferences > Report template**, which is printed in the Clinical Identification header too.
+
 If a Clinical Identification report was issued and the identification was later cleared and confirmed again, the specimen's status says **Reissue the Clinical Identification report** until a new one is printed or exported.
 
 A Clinical Identification report for a specimen whose identification was ever cleared is marked in its header:

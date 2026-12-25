@@ -12,7 +12,7 @@ public static class HelpCatalog
     public static readonly IReadOnlyList<string> MainTabIds =
     [
         "worklist", "specimens", "panels", "reactions", "analysis",
-        "reports", "analytics", "search", "rules"
+        "reports", "analytics", "search", "rules", "home"
     ];
 
     public static readonly IReadOnlyList<string> AnalysisTabIds =
@@ -63,6 +63,7 @@ public static class HelpCatalog
         ("search", "Search", null),
         ("rules", "Rules", null),
         ("rule-dialog", "Rule editor", "rules"),
+        ("home", "Home", null),
         ("preferences", "Preferences", null),
         ("purge", "Purge database", null),
         ("archive", "Open archive", null),

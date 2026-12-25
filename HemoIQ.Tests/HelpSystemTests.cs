@@ -26,7 +26,7 @@ public class HelpSystemTests
     {
         var ids = HelpCatalog.All.Select(topic => topic.Id).ToHashSet(StringComparer.Ordinal);
 
-        Assert.Equal(9, HelpCatalog.MainTabIds.Count);
+        Assert.Equal(10, HelpCatalog.MainTabIds.Count);
         Assert.Equal(10, HelpCatalog.AnalysisTabIds.Count);
         Assert.Equal(15, HelpCatalog.DialogIds.Count);
 
