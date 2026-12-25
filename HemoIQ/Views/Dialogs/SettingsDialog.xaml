@@ -69,6 +69,9 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -286,6 +289,18 @@
                    ToolTip="Laboratory follow-up note shown in the prenatal assessment when the titer is at or above the critical titer."/>
             <TextBox x:Name="FollowUpAtBox" Grid.Row="40" Grid.Column="1" Margin="0,2" MinHeight="40"
                      TextWrapping="Wrap" AcceptsReturn="False" AutomationProperties.Name="Prenatal follow-up at critical"/>
+
+            <Label Content="Grade scale:" Grid.Row="41" VerticalAlignment="Center"
+                   ToolTip="Reaction grades offered on the Reactions grid, in order, comma-separated. Blank = 0, w+, 1+, 2+, 3+, 4+, MF, H, NT. Each must be a built-in grade; 0 and NT are always kept, and a grade used in saved reactions cannot be removed. Entry only: the analysis reads the built-in grades."/>
+            <TextBox x:Name="GradeScaleBox" Grid.Row="41" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <Label Content="Grade synonyms:" Grid.Row="42" VerticalAlignment="Center"
+                   ToolTip="Extra words accepted when typing or pasting a grade, as word = grade separated by semicolons, e.g. neg = 0; +/- = w+; P = 1+. A one-letter synonym also works as a grid key. A word that already means another grade (W, H, N, M, 0–4) is refused."/>
+            <TextBox x:Name="GradeSynonymsBox" Grid.Row="42" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <Label Content="Method names:" Grid.Row="43" VerticalAlignment="Center"
+                   ToolTip="Your lab's names for built-in phases and treatments, as name = built-in separated by semicolons, e.g. LISS-IAT = AHG; Ficin panel = Ficin. Built-ins: IS, C37, AHG, CC, RT, PEG, Gel, Solid, Ficin, Papain, DTT, Prewarmed, AlloAdsorptionR1R1, AlloAdsorptionR2R2, AlloAdsorptionRr, AutoAdsorption. Shown as column headers and run choices; grades and runs are still stored, and analyzed, as the built-in."/>
+            <TextBox x:Name="MethodNamesBox" Grid.Row="43" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

@@ -63,6 +63,8 @@ namespace HemoIQ.Data
                 db => db.MigratePrenatalRecords()),
             new Migration(6, "Competency results from training mode (competency_records)",
                 db => db.MigrateCompetencyRecords()),
+            new Migration(7, "Selected-cell inventory: selected_cells table for single cells and rare-cell vials",
+                db => db.CreateSelectedCellsTable()),
         };
 
         /// <summary>

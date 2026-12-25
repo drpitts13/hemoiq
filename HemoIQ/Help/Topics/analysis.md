@@ -24,7 +24,8 @@ The box shows the first three suggestions and stays short, so the tabs below rem
 - **Pattern Matches**, **Combinations**, and **Dosage** are additional views of the same run.
 - **Special Panels** covers enzyme and DTT rule-out gates, treatment inferences, and adsorption comparison.
 - **Patient Typing** lines the candidates up against phenotype, genotype, and history.
-- **Selected Cells** suggests unused panel cells that would separate the remaining candidates.
+- **Selected Cells** suggests unused panel cells that would separate the remaining candidates, and in-stock cells from the selected-cell inventory.
+- **Heat map** shows every cell in every run against every typed antigen, marking the cells used to rule out (✕), consistent with (✓) or conflicting with (!) a suspected antibody, and those that cannot be evaluated (–).
 - **Summary** is a single text review of the run.
 
 Press **F1** on this tab to open the chapter for the inner tab that is selected. Confirm an identification only from **Suspected Antibodies**, and only after you have reviewed the evidence.

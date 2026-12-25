@@ -208,5 +208,61 @@ public class ViewBindingTests
             .FirstOrDefault(t => t.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path == "FinalId.FinalAntibodiesText");
         Assert.NotNull(finalText);
         Assert.Equal(vm.FinalId.FinalAntibodiesText, finalText!.Text);
+        // The Heat map tab is filled from the shown result (#27).
+        Assert.Equal(4, vm.HeatMap.Rows.Count);
+        Assert.NotNull(view!.FindName("HeatMapRows"));
+    });
+
+    [Fact]
+    public void AntigramPopOut_LaysOutTheGrid_AndFollowsTheReactionsGrid() => OnSta(() =>
+    {
+        using var iso = new IsolatedDatabase();
+        Seed(iso, "BIND-P1", analyze: false);
+        var vm = new ReactionsViewModel(iso.Db, iso.Analyzer, DetachedMain());
+        AntigramPopOutView? view = null;
+        var errors = ShowAndCollectErrors(() => view = new AntigramPopOutView(vm));
+
+        Assert.True(errors.Count == 0, "Binding errors:\n" + string.Join("\n", errors));
+        Assert.Same(vm.Rows, view!.Grid.ItemsSource);
+        Assert.True(view.Grid.IsReadOnly);
+        var headers = view.Grid.Columns.Select(c => c.Header?.ToString() ?? "").ToList();
+        Assert.Contains("Cell", headers);
+        Assert.Contains("AHG", headers);
+        Assert.True(view.Grid.Columns.Count > 6);
+        Assert.Contains("BIND-P1", view.TitleText);
+        view.Detach();
+    });
+
+    [Fact]
+    public void AntigramPopOut_WindowBounds_RoundTrip_AndRefuseNonsense()
+    {
+        var text = AntigramPopOutWindow.FormatBounds(new Rect(10, 20, 900, 400));
+        Assert.True(AntigramPopOutWindow.TryParseBounds(text, out var r));
+        Assert.Equal(new Rect(10, 20, 900, 400), r);
+        Assert.False(AntigramPopOutWindow.TryParseBounds("1,2,3", out _));
+        Assert.False(AntigramPopOutWindow.TryParseBounds("0,0,50,50", out _));
+        Assert.False(AntigramPopOutWindow.TryParseBounds("", out _));
+    }
+
+    [Fact]
+    public void PanelsView_SelectedCellInventory_BindsWithoutErrors() => OnSta(() =>
+    {
+        using var iso = new IsolatedDatabase();
+        iso.Db.AddSelectedCell(new HemoIQ.Models.SelectedCellVial
+        {
+            CellLabel = "Jk null", VialCount = 2,
+            Antigens = HemoIQ.Services.SelectedCellInventory.ParseProfile("Jk(a-b-)"),
+        });
+        var vm = new PanelsViewModel(iso.Db, DetachedMain());
+        PanelsView? view = null;
+        var errors = ShowAndCollectErrors(() => view = new PanelsView { DataContext = vm }, v =>
+        {
+            ((Expander)((PanelsView)v).FindName("InventoryExpander")).IsExpanded = true;
+            vm.Inventory.Query = "Jk(a-b-)";
+        });
+        Assert.True(errors.Count == 0, "Binding errors:\n" + string.Join("\n", errors));
+        var grid = (DataGrid)view!.FindName("InventoryGrid");
+        Assert.Same(vm.Inventory.Items, grid.ItemsSource);
+        Assert.Single(vm.Inventory.Items);
     });
 }

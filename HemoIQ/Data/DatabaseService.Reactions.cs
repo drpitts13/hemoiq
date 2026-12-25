@@ -391,6 +391,32 @@ namespace HemoIQ.Data
             return list;
         }
 
+        /// <summary>
+        /// Every distinct grade stored in any reaction (core and extra phases), normalized. The Preferences
+        /// grade scale may not drop one of these (<see cref="Services.GradeScale.TryCreate"/>).
+        /// </summary>
+        public HashSet<string> GetGradesInUse()
+        {
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            using var cmd = CreateCommand();
+            cmd.CommandText = @"
+                SELECT DISTINCT ""IS"" FROM reactions UNION SELECT DISTINCT C37 FROM reactions
+                UNION SELECT DISTINCT AHG FROM reactions UNION SELECT DISTINCT CC FROM reactions
+                UNION SELECT DISTINCT extra_phases FROM reactions WHERE extra_phases IS NOT NULL AND extra_phases <> '{}'";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                if (r.IsDBNull(0)) continue;
+                var value = r.GetString(0);
+                if (value.StartsWith('{'))
+                    foreach (var grade in ExtraPhaseParser.Deserialize(value).Values)
+                        used.Add(ReactionGrade.Normalize(grade));
+                else
+                    used.Add(ReactionGrade.Normalize(value));
+            }
+            return used;
+        }
+
         /// <summary>Returns reactions for a specific run.</summary>
         public List<Reaction> GetReactions(int runId)
         {

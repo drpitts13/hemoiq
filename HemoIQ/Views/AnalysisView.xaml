@@ -467,6 +467,37 @@
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,4"
                                Text="Unused inventory cells ranked by how well they discriminate remaining candidate antibodies. These are testing suggestions, not identifications."
                                TextWrapping="Wrap" Foreground="#555" FontStyle="Italic"/>
+                    <!-- In-stock vials from the Panels tab's selected-cell inventory, scored the same way. -->
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <TextBlock Margin="6,0,6,4" FontWeight="SemiBold"
+                                   Text="In stock: selected-cell inventory (active, in date, vials left)"/>
+                        <TextBlock Margin="6,0,6,4" Foreground="#555" FontStyle="Italic" TextWrapping="Wrap"
+                                   Text="No in-stock inventory cell would help here. Add single cells and rare-cell vials on the Panels tab (Selected cell inventory).">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding InventoryMatchRows.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <DataGrid x:Name="InventoryMatchGrid" ItemsSource="{Binding InventoryMatchRows}" IsReadOnly="True"
+                                  AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column" MaxHeight="180">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Cell" Binding="{Binding CellLabel}" Width="150"/>
+                                <DataGridTextColumn Header="Source / lot" Binding="{Binding Source}" Width="120"/>
+                                <DataGridTextColumn Header="Profile" Binding="{Binding Profile}" Width="160"/>
+                                <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="120"/>
+                                <DataGridTextColumn Header="Expires" Binding="{Binding Expires}" Width="80"/>
+                                <DataGridTextColumn Header="Score" Binding="{Binding Score}" Width="55"/>
+                                <DataGridTextColumn Header="Why this cell" Binding="{Binding Explanation}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
                     <DataGrid ItemsSource="{Binding SelectedCellRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
@@ -479,6 +510,72 @@
                             <DataGridTextColumn Header="Why this cell" Binding="{Binding Explanation}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Exclusion heat map (#27): read-only view of the shown result, built by ExclusionMatrix. -->
+            <TabItem Header="Heat map" help:Help.Topic="analysis-heatmap">
+                <DockPanel DataContext="{Binding HeatMap}">
+                    <TextBlock DockPanel.Dock="Top" Margin="6,6,6,2" Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <TextBlock DockPanel.Dock="Top" Margin="6,0,6,6" Text="{Binding Legend, Mode=OneTime}"
+                               TextWrapping="Wrap" Foreground="#555" FontStyle="Italic"/>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="6,0,6,6" Grid.IsSharedSizeScope="True">
+                            <!-- Header: run / cell / reactivity, then one fixed-width column per antigen. -->
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Run" Width="150" FontWeight="SemiBold"/>
+                                <TextBlock Text="Cell" Width="44" FontWeight="SemiBold"/>
+                                <TextBlock Text="Reactivity" Width="90" FontWeight="SemiBold"/>
+                                <ItemsControl ItemsSource="{Binding Antigens}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Width="44" TextAlignment="Center" FontWeight="SemiBold"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <ItemsControl x:Name="HeatMapRows" ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding RunLabel}" Width="150" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding PanelName}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding CellNumber}" Width="44" VerticalAlignment="Center"/>
+                                            <Border Width="90" BorderBrush="#BDBDBD" BorderThickness="0.5"
+                                                    Background="{Binding ReactivityBackground}" ToolTip="{Binding ReactivityWhy}">
+                                                <TextBlock Text="{Binding Reactivity}" Margin="3,1" TextTrimming="CharacterEllipsis"/>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding Cells}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="44" Height="22" BorderBrush="#BDBDBD" BorderThickness="0.5"
+                                                                Background="{Binding Background}" ToolTip="{Binding Why}">
+                                                            <TextBlock x:Name="BoxText" Text="{Binding Text}" HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding IsRuledOut}" Value="True">
+                                                                <Setter TargetName="BoxText" Property="TextDecorations" Value="Strikethrough"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsBold}" Value="True">
+                                                                <Setter TargetName="BoxText" Property="FontWeight" Value="Bold"/>
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
                 </DockPanel>
             </TabItem>
 

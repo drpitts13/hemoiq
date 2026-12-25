@@ -54,19 +54,27 @@ namespace HemoIQ.Views
         private readonly List<string> _dynamicAntigenNames = new();
         private readonly List<DataGridColumn> _extraPhaseColumns = new();
         private readonly List<DataGridColumn> _compareExtraColumns = new();
+        /// <summary>
+        /// The phase each grade column holds (IS, C37, AHG, CC or an extra phase name). Headers show the
+        /// lab's method names (Preferences), so code never identifies a column by its header text.
+        /// </summary>
+        private readonly Dictionary<DataGridColumn, string> _phaseKeys = new();
         private ReactionsViewModel? _vm;
+        /// <summary>The open pop-out antigram, if any (one per Reactions tab).</summary>
+        private AntigramPopOutWindow? _popOut;
 
         public ReactionsView()
         {
             InitializeComponent();
             DataContextChanged += OnDataContextChanged;
+            PreviewKeyDown += OnViewPreviewKeyDown;
             AppSettings.Changed += (_, _) =>
             {
-                if (_columnsInjected)
-                {
-                    RebuildExtraPhaseColumns();
-                    RebuildCompareExtraColumns();
-                }
+                if (!_columnsInjected) return;
+                RebuildExtraPhaseColumns();
+                ApplyPhaseHeadersAndChoices();
+                RebuildCompareExtraColumns();
+                ApplyCompareColumnHeaders();
             };
         }
 
@@ -76,12 +84,16 @@ namespace HemoIQ.Views
             {
                 _vm.PropertyChanged -= OnViewModelPropertyChanged;
                 _vm.Compare.PropertyChanged -= OnComparePropertyChanged;
+                _vm.ShowPopOutAntigram = null;
             }
             _vm = e.NewValue as ReactionsViewModel;
             if (_vm != null)
             {
                 _vm.PropertyChanged += OnViewModelPropertyChanged;
                 _vm.Compare.PropertyChanged += OnComparePropertyChanged;
+                var vm = _vm;
+                vm.ShowPopOutAntigram = () => _popOut = AntigramPopOutWindow.ShowFor(vm, Window.GetWindow(this), _popOut);
+                (vm.PopOutAntigramCommand as RelayCommand)?.RaiseCanExecuteChanged();
                 RebuildAntigenColumns();
             }
         }
@@ -140,17 +152,49 @@ namespace HemoIQ.Views
             if (_columnsInjected) return;
             _columnsInjected = true;
 
+            // The four built-in grade columns are declared in XAML with their usual headers.
+            foreach (var col in ReactionsGrid.Columns)
+            {
+                var key = (col.Header as string) switch
+                {
+                    "IS" => "IS",
+                    "37°C" => "C37",
+                    "AHG" => "AHG",
+                    "CC" => "CC",
+                    _ => null,
+                };
+                if (key != null) _phaseKeys[col] = key;
+            }
+
             RebuildAntigenColumns();
             RebuildExtraPhaseColumns();
             EnsureRuledOutColumn();
 
             ApplyGradeStylesToPhaseColumns();
+            ApplyPhaseHeadersAndChoices();
             RebuildCompareExtraColumns();
             ApplyCompareColumnHeaders();
             ApplyCompareGradeStyles();
             ApplyRuledOutToHeaders();
             ApplyDestroyedToHeaders();
             ApplyAntigenColumnVisibility();
+            ReactionsGrid.ContextMenu = BuildGridContextMenu();
+        }
+
+        /// <summary>The phase a grade column holds, or null for the cell, antigen and Ruled Out columns.</summary>
+        private string? PhaseKey(DataGridColumn? col) =>
+            col != null && _phaseKeys.TryGetValue(col, out var key) ? key : null;
+
+        /// <summary>Headers from the lab's method names; drop-downs from the lab's grade scale.</summary>
+        private void ApplyPhaseHeadersAndChoices()
+        {
+            var names = ReactionsViewModel.CurrentMethodNames;
+            var grades = ReactionsViewModel.ReactionValues;
+            foreach (var (col, key) in _phaseKeys)
+            {
+                col.Header = names.Label(key);
+                if (col is DataGridComboBoxColumn combo) combo.ItemsSource = grades;
+            }
         }
 
         private void RebuildAntigenColumns()
@@ -169,35 +213,13 @@ namespace HemoIQ.Views
             if (_vm == null) return;
 
             var headerTemplate = (DataTemplate)FindResource("AntigenHeaderTemplate");
-            var positiveBg = new SolidColorBrush(Color.FromRgb(200, 230, 201));
 
             int insertIdx = IndexAfterPhaseColumns();
             foreach (var ag in _vm.AntigenDisplayOrder)
             {
                 var header = new AntigenColumnHeader(ag);
                 _antigenHeaders[ag] = header;
-
-                var cellStyle = new Style(typeof(DataGridCell));
-                foreach (var mark in new[] { "+", "++", "+/?" })
-                {
-                    var posTrigger = new DataTrigger
-                    {
-                        Binding = new Binding($"AntigenValues[{ag}]"),
-                        Value = mark
-                    };
-                    posTrigger.Setters.Add(new Setter(BackgroundProperty, positiveBg));
-                    cellStyle.Triggers.Add(posTrigger);
-                }
-
-                var col = new DataGridTemplateColumn
-                {
-                    Header = header,
-                    HeaderTemplate = headerTemplate,
-                    Width = ag.Length >= 3 ? 52.5 : 47.5,
-                    IsReadOnly = true,
-                    CellTemplate = CreateAntigenCellTemplate(ag),
-                    CellStyle = cellStyle,
-                };
+                var col = CreateAntigenColumn(ag, header, headerTemplate);
                 ReactionsGrid.Columns.Insert(insertIdx++, col);
                 _antigenColumns[ag] = col;
                 _dynamicAntigenNames.Add(ag);
@@ -209,9 +231,36 @@ namespace HemoIQ.Views
             FreezeThroughPhaseColumns();
         }
 
+        /// <summary>A read-only antigen column: the typing with its rule-out slash, green when antigen-positive.</summary>
+        internal static DataGridTemplateColumn CreateAntigenColumn(string antigen, object header, DataTemplate? headerTemplate)
+        {
+            var positiveBg = new SolidColorBrush(Color.FromRgb(200, 230, 201));
+            var cellStyle = new Style(typeof(DataGridCell));
+            foreach (var mark in new[] { "+", "++", "+/?" })
+            {
+                var posTrigger = new DataTrigger
+                {
+                    Binding = new Binding($"AntigenValues[{antigen}]"),
+                    Value = mark
+                };
+                posTrigger.Setters.Add(new Setter(BackgroundProperty, positiveBg));
+                cellStyle.Triggers.Add(posTrigger);
+            }
+
+            return new DataGridTemplateColumn
+            {
+                Header = header,
+                HeaderTemplate = headerTemplate,
+                Width = antigen.Length >= 3 ? 52.5 : 47.5,
+                IsReadOnly = true,
+                CellTemplate = CreateAntigenCellTemplate(antigen),
+                CellStyle = cellStyle,
+            };
+        }
+
         private int IndexAfterPhaseColumns()
         {
-            var cc = ReactionsGrid.Columns.FirstOrDefault(c => (c.Header as string) == "CC");
+            var cc = ReactionsGrid.Columns.FirstOrDefault(c => PhaseKey(c) == "CC");
             return cc != null ? ReactionsGrid.Columns.IndexOf(cc) + 1 : ReactionsGrid.Columns.Count;
         }
 
@@ -254,14 +303,14 @@ namespace HemoIQ.Views
         {
             foreach (var col in ReactionsGrid.Columns)
             {
-                var header = col.Header as string;
-                if (header == "IS") col.CellStyle = CreateGradeCellStyle("IS");
-                else if (header == "37°C") col.CellStyle = CreateGradeCellStyle("C37");
-                else if (header == "AHG") col.CellStyle = CreateGradeCellStyle("AHG");
-                else if (header == "CC") col.CellStyle = CreateGradeCellStyle("CC", ccColumn: true);
-                else if (header != null && ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases)
-                             .Any(p => string.Equals(p, header, StringComparison.OrdinalIgnoreCase)))
-                    col.CellStyle = CreateGradeCellStyle($"Extra[{header}].Value");
+                var key = PhaseKey(col);
+                if (key == null) continue;
+                col.CellStyle = key switch
+                {
+                    "IS" or "C37" or "AHG" => CreateGradeCellStyle(key),
+                    "CC" => CreateGradeCellStyle("CC", ccColumn: true),
+                    _ => CreateGradeCellStyle($"Extra[{key}].Value"),
+                };
             }
         }
 
@@ -269,7 +318,10 @@ namespace HemoIQ.Views
         {
             if (!_columnsInjected) return;
             foreach (var col in _extraPhaseColumns)
+            {
                 ReactionsGrid.Columns.Remove(col);
+                _phaseKeys.Remove(col);
+            }
             _extraPhaseColumns.Clear();
 
             var phases = ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases);
@@ -279,13 +331,14 @@ namespace HemoIQ.Views
                 return;
             }
 
-            var ahg = ReactionsGrid.Columns.FirstOrDefault(c => (c.Header as string) == "AHG");
+            var names = ReactionsViewModel.CurrentMethodNames;
+            var ahg = ReactionsGrid.Columns.FirstOrDefault(c => PhaseKey(c) == "AHG");
             var insertAt = ahg != null ? ReactionsGrid.Columns.IndexOf(ahg) + 1 : ReactionsGrid.Columns.Count;
             foreach (var phase in phases)
             {
                 var col = new DataGridComboBoxColumn
                 {
-                    Header = phase,
+                    Header = names.Label(phase),
                     Width = 90,
                     ItemsSource = ReactionsViewModel.ReactionValues,
                     SelectedItemBinding = new Binding($"Extra[{phase}].Value")
@@ -297,6 +350,7 @@ namespace HemoIQ.Views
                 };
                 ReactionsGrid.Columns.Insert(insertAt++, col);
                 _extraPhaseColumns.Add(col);
+                _phaseKeys[col] = phase;
             }
             FreezeThroughPhaseColumns();
         }
@@ -312,20 +366,21 @@ namespace HemoIQ.Views
                 ?? ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases);
             if (phases.Count == 0) return;
 
+            var names = ReactionsViewModel.CurrentMethodNames;
             var ccCol = CompareGrid.Columns.FirstOrDefault(c => CompareBindingPath(c) == "LeftCC");
             var insertAt = ccCol != null ? CompareGrid.Columns.IndexOf(ccCol) : CompareGrid.Columns.Count;
             foreach (var phase in phases)
             {
                 var left = new DataGridTextColumn
                 {
-                    Header = CompareReactionRow.GradeHeader(CompareLeftLabel(), phase, "This"),
+                    Header = CompareReactionRow.GradeHeader(CompareLeftLabel(), names.Label(phase), "This"),
                     Width = 78,
                     Binding = new Binding($"LeftExtra[{phase}]"),
                     CellStyle = CreateGradeCellStyle($"LeftExtra[{phase}]")
                 };
                 var right = new DataGridTextColumn
                 {
-                    Header = CompareReactionRow.GradeHeader(CompareRightLabel(), phase, "Other"),
+                    Header = CompareReactionRow.GradeHeader(CompareRightLabel(), names.Label(phase), "Other"),
                     Width = 78,
                     Binding = new Binding($"RightExtra[{phase}]"),
                     CellStyle = CreateGradeCellStyle($"RightExtra[{phase}]")
@@ -341,11 +396,12 @@ namespace HemoIQ.Views
         {
             var left = CompareLeftLabel();
             var right = CompareRightLabel();
+            var names = ReactionsViewModel.CurrentMethodNames;
             foreach (var col in CompareGrid.Columns)
             {
                 var path = CompareBindingPath(col);
                 if (path == null) continue;
-                var header = HeaderForComparePath(path, left, right);
+                var header = HeaderForComparePath(path, left, right, names);
                 if (header == null) continue;
                 col.Header = header;
                 col.Width = new DataGridLength(Math.Max(78, header.Length * 8.0));
@@ -373,22 +429,22 @@ namespace HemoIQ.Views
                 ? binding.Path?.Path
                 : null;
 
-        private static string? HeaderForComparePath(string path, string? left, string? right)
+        private static string? HeaderForComparePath(string path, string? left, string? right, MethodNames names)
         {
             if (path.StartsWith("LeftExtra[", StringComparison.Ordinal) && path.EndsWith(']'))
-                return CompareReactionRow.GradeHeader(left, path["LeftExtra[".Length..^1], "This");
+                return CompareReactionRow.GradeHeader(left, names.Label(path["LeftExtra[".Length..^1]), "This");
             if (path.StartsWith("RightExtra[", StringComparison.Ordinal) && path.EndsWith(']'))
-                return CompareReactionRow.GradeHeader(right, path["RightExtra[".Length..^1], "Other");
+                return CompareReactionRow.GradeHeader(right, names.Label(path["RightExtra[".Length..^1]), "Other");
             return path switch
             {
-                "LeftIS" => CompareReactionRow.GradeHeader(left, "IS", "This"),
-                "RightIS" => CompareReactionRow.GradeHeader(right, "IS", "Other"),
-                "LeftC37" => CompareReactionRow.GradeHeader(left, "37°C", "This"),
-                "RightC37" => CompareReactionRow.GradeHeader(right, "37°C", "Other"),
-                "LeftAHG" => CompareReactionRow.GradeHeader(left, "AHG", "This"),
-                "RightAHG" => CompareReactionRow.GradeHeader(right, "AHG", "Other"),
-                "LeftCC" => CompareReactionRow.GradeHeader(left, "CC", "This"),
-                "RightCC" => CompareReactionRow.GradeHeader(right, "CC", "Other"),
+                "LeftIS" => CompareReactionRow.GradeHeader(left, names.Label("IS"), "This"),
+                "RightIS" => CompareReactionRow.GradeHeader(right, names.Label("IS"), "Other"),
+                "LeftC37" => CompareReactionRow.GradeHeader(left, names.Label("C37"), "This"),
+                "RightC37" => CompareReactionRow.GradeHeader(right, names.Label("C37"), "Other"),
+                "LeftAHG" => CompareReactionRow.GradeHeader(left, names.Label("AHG"), "This"),
+                "RightAHG" => CompareReactionRow.GradeHeader(right, names.Label("AHG"), "Other"),
+                "LeftCC" => CompareReactionRow.GradeHeader(left, names.Label("CC"), "This"),
+                "RightCC" => CompareReactionRow.GradeHeader(right, names.Label("CC"), "Other"),
                 _ => null
             };
         }
@@ -410,7 +466,7 @@ namespace HemoIQ.Views
             }
         }
 
-        private static Style CreateGradeCellStyle(string property, bool ccColumn = false)
+        internal static Style CreateGradeCellStyle(string property, bool ccColumn = false)
         {
             var style = new Style(typeof(DataGridCell));
             AddGrade(style, property, "0", Color.FromRgb(255, 255, 255), Colors.Black);
@@ -441,40 +497,111 @@ namespace HemoIQ.Views
             style.Triggers.Add(trigger);
         }
 
+        private ContextMenu BuildGridContextMenu()
+        {
+            var menu = new ContextMenu();
+            MenuItem Item(string header, string tip, Action click, Func<bool> enabled)
+            {
+                var item = new MenuItem { Header = header, ToolTip = tip };
+                item.Click += (_, _) => click();
+                menu.Opened += (_, _) => item.IsEnabled = enabled();
+                menu.Items.Add(item);
+                return item;
+            }
+            Item("Undo grid edit (Ctrl+Z)", "Undo the last unsaved grade change, paste, Fill 0s or clear.",
+                () => _vm?.Undo(), () => _vm is { GradesReadOnly: false } vm && vm.History.CanUndo);
+            Item("Redo grid edit (Ctrl+Y)", "Redo the last undone grid edit.",
+                () => _vm?.Redo(), () => _vm is { GradesReadOnly: false } vm && vm.History.CanRedo);
+            menu.Items.Add(new Separator());
+            Item("Clear this cell's grades", "Set every phase of the selected cell to NT. Not saved until Save; Ctrl+Z undoes it.",
+                () => { if (ReactionsGrid.CurrentItem is ReactionRow row) _vm?.ClearRowGrades(row); },
+                () => _vm is { GradesReadOnly: false } && ReactionsGrid.CurrentItem is ReactionRow);
+            Item("Clear all grades on the grid", "Set every phase of every cell to NT. Not saved until Save; Ctrl+Z undoes it. Clear (toolbar) deletes saved grades instead.",
+                () => _vm?.ClearAllGrades(), () => _vm is { GradesReadOnly: false } vm && vm.Rows.Count > 0);
+            return menu;
+        }
+
+        /// <summary>Ctrl+Z / Ctrl+Y (and Ctrl+Shift+Z) anywhere on the tab except in a text box, which keeps its own undo.</summary>
+        private void OnViewPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (_vm == null || _vm.GradesReadOnly) return;
+            if (Keyboard.FocusedElement is TextBox) return;
+            var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+            if (!ctrl) return;
+            var shift = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+            if (e.Key == Key.Z && !shift)
+            {
+                CommitGridEdit();
+                _vm.Undo();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Y || (e.Key == Key.Z && shift))
+            {
+                CommitGridEdit();
+                _vm.Redo();
+                e.Handled = true;
+            }
+        }
+
+        private void CommitGridEdit()
+        {
+            try { ReactionsGrid.CommitEdit(DataGridEditingUnit.Row, true); }
+            catch (InvalidOperationException) { /* nothing being edited */ }
+        }
+
+        private static readonly Dictionary<Key, string> GradeKeys = new()
+        {
+            [Key.D0] = ReactionGrade.Negative, [Key.NumPad0] = ReactionGrade.Negative,
+            [Key.D1] = ReactionGrade.One, [Key.NumPad1] = ReactionGrade.One,
+            [Key.D2] = ReactionGrade.Two, [Key.NumPad2] = ReactionGrade.Two,
+            [Key.D3] = ReactionGrade.Three, [Key.NumPad3] = ReactionGrade.Three,
+            [Key.D4] = ReactionGrade.Four, [Key.NumPad4] = ReactionGrade.Four,
+            [Key.W] = ReactionGrade.Weak,
+            [Key.M] = ReactionGrade.MixedField,
+            [Key.H] = ReactionGrade.Hemolysis,
+            [Key.N] = ReactionGrade.NotTested,
+        };
+
+        /// <summary>
+        /// The grade for a shortcut key under the lab's scale: a built-in key (0–4, W, M, H, N) when that grade
+        /// is on the scale, else a one-character synonym (letters and digits), else null.
+        /// </summary>
+        public static string? GradeForKey(Key key, GradeScale scale)
+        {
+            if (GradeKeys.TryGetValue(key, out var grade))
+                return scale.Allows(grade) ? grade : null;
+            char? ch = key is >= Key.A and <= Key.Z ? (char)('A' + (key - Key.A))
+                : key is >= Key.D5 and <= Key.D9 ? (char)('5' + (key - Key.D5))
+                : null;
+            return ch == null ? null : scale.ForKey(ch.Value);
+        }
+
         private void ReactionsGrid_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (_vm?.GradesReadOnly == true) return; // view-only session: no grade keys or paste
             if (ReactionsGrid.CurrentItem is not ReactionRow row) return;
-            var header = ReactionsGrid.CurrentColumn?.Header as string;
-            var extra = ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases);
-            if (header is not ("IS" or "37°C" or "AHG" or "CC")
-                && !extra.Any(p => string.Equals(p, header, StringComparison.OrdinalIgnoreCase)))
-                return;
+            var phase = PhaseKey(ReactionsGrid.CurrentColumn);
+            if (phase == null) return;
 
             if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control)
             {
-                PasteColumn(row, header!);
+                PasteColumn(row, phase);
+                e.Handled = true;
+                return;
+            }
+            if (Keyboard.Modifiers != ModifierKeys.None && Keyboard.Modifiers != ModifierKeys.Shift) return;
+
+            if (e.Key == Key.Delete)
+            {
+                row.SetGrade(phase, ReactionGrade.NotTested);
                 e.Handled = true;
                 return;
             }
 
-            string? grade = e.Key switch
-            {
-                Key.D0 or Key.NumPad0 => "0",
-                Key.D1 or Key.NumPad1 => "1+",
-                Key.D2 or Key.NumPad2 => "2+",
-                Key.D3 or Key.NumPad3 => "3+",
-                Key.D4 or Key.NumPad4 => "4+",
-                Key.W => "w+",
-                Key.M => "MF",
-                Key.H => "H",
-                Key.N => "NT",
-                _ => null
-            };
-
+            var grade = GradeForKey(e.Key, ReactionsViewModel.CurrentScale);
             if (grade != null)
             {
-                SetPhase(row, header!, grade);
+                row.SetGrade(phase, grade);
                 MoveToNextPhase();
                 e.Handled = true;
                 return;
@@ -489,18 +616,20 @@ namespace HemoIQ.Views
 
         /// <summary>
         /// Ctrl+V on a phase cell: pastes a copied column of grades into that phase from the
-        /// selected cell down. All-or-nothing; unsaved until Save.
+        /// selected cell down. All-or-nothing; unsaved until Save; one undo step.
         /// </summary>
-        private void PasteColumn(ReactionRow start, string header)
+        private void PasteColumn(ReactionRow start, string phase)
         {
             var rows = ReactionsGrid.Items.OfType<ReactionRow>().ToList();
             var targets = rows.Skip(Math.Max(0, rows.IndexOf(start))).ToList();
-            var phases = PhasesFrom(header);
+            var phases = PhasesFrom(phase);
+            var scale = ReactionsViewModel.CurrentScale;
+            var names = ReactionsViewModel.CurrentMethodNames;
             var text = Clipboard.ContainsText() ? Clipboard.GetText() : string.Empty;
-            var result = GradePaste.ParseBlock(text, targets.Count, phases.Count);
+            var result = GradePaste.ParseBlock(text, targets.Count, phases.Count, scale);
             if (!result.Ok)
             {
-                MessageBox.Show(GradePaste.ErrorMessage(result), "Paste grades", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(GradePaste.ErrorMessage(result, scale), "Paste grades", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -508,9 +637,9 @@ namespace HemoIQ.Views
             for (int c = 0; c < result.Columns; c++)
             {
                 var pasted = result.Rows.Select(r => r[c]).ToList();
-                var current = targets.Take(pasted.Count).Select(r => GetPhase(r, phases[c])).ToList();
+                var current = targets.Take(pasted.Count).Select(r => r.GetGrade(phases[c])).ToList();
                 changes.AddRange(GradePaste.Overwrites(current, pasted)
-                    .Select(i => $"cell {targets[i].CellNumber} {phases[c]} {current[i]} → {pasted[i]}"));
+                    .Select(i => $"cell {targets[i].CellNumber} {names.Label(phases[c])} {current[i]} → {pasted[i]}"));
             }
             if (changes.Count > 0 && MessageBox.Show(
                     $"{changes.Count} cell(s) already have a different grade: " +
@@ -518,52 +647,25 @@ namespace HemoIQ.Views
                     "Paste grades", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
-            for (int i = 0; i < result.Rows.Count; i++)
-                for (int c = 0; c < result.Columns; c++)
-                    SetPhase(targets[i], phases[c], result.Rows[i][c]);
-            if (DataContext is ReactionsViewModel vm)
-                vm.NotePaste(result.Rows.Count * result.Columns, string.Join(", ", phases.Take(result.Columns)),
-                    targets[0].CellNumber, targets[result.Rows.Count - 1].CellNumber);
+            using (_vm?.BeginEditBatch())
+                for (int i = 0; i < result.Rows.Count; i++)
+                    for (int c = 0; c < result.Columns; c++)
+                        targets[i].SetGrade(phases[c], result.Rows[i][c]);
+            _vm?.NotePaste(result.Rows.Count * result.Columns, string.Join(", ", phases.Take(result.Columns).Select(names.Label)),
+                targets[0].CellNumber, targets[result.Rows.Count - 1].CellNumber);
         }
 
-        /// <summary>Phase columns as shown on screen (columns can be reordered), from <paramref name="header"/> rightward.</summary>
-        private List<string> PhasesFrom(string header)
+        /// <summary>Phase keys as shown on screen (columns can be reordered), from <paramref name="phase"/> rightward.</summary>
+        private List<string> PhasesFrom(string phase)
         {
-            var extras = ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases);
             var shown = ReactionsGrid.Columns
                 .Where(c => c.Visibility == Visibility.Visible)
                 .OrderBy(c => c.DisplayIndex)
-                .Select(c => c.Header as string)
-                .Where(h => h is "IS" or "37°C" or "AHG" or "CC" ||
-                            extras.Any(p => string.Equals(p, h, StringComparison.OrdinalIgnoreCase)))
-                .Select(h => h!)
+                .Select(PhaseKey)
+                .OfType<string>()
                 .ToList();
-            var at = shown.IndexOf(header);
-            return at < 0 ? new List<string> { header } : shown.Skip(at).ToList();
-        }
-
-        private static string GetPhase(ReactionRow row, string header) => header switch
-        {
-            "IS" => row.IS,
-            "37°C" => row.C37,
-            "AHG" => row.AHG,
-            "CC" => row.CC,
-            _ => row.Extra.TryGetValue(header, out var extra) ? extra.Value : ReactionGrade.NotTested,
-        };
-
-        private static void SetPhase(ReactionRow row, string header, string grade)
-        {
-            switch (header)
-            {
-                case "IS": row.IS = grade; break;
-                case "37°C": row.C37 = grade; break;
-                case "AHG": row.AHG = grade; break;
-                case "CC": row.CC = grade; break;
-                default:
-                    if (row.Extra.TryGetValue(header, out var extra))
-                        extra.Value = grade;
-                    break;
-            }
+            var at = shown.IndexOf(phase);
+            return at < 0 ? new List<string> { phase } : shown.Skip(at).ToList();
         }
 
         private void MoveToNextPhase()
@@ -572,11 +674,10 @@ namespace HemoIQ.Views
             var item = ReactionsGrid.CurrentItem;
             if (current == null || item == null) return;
 
-            var extras = ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases);
-            var order = new List<string> { "IS", "37°C", "AHG" };
-            order.AddRange(extras);
+            var order = new List<string> { "IS", "C37", "AHG" };
+            order.AddRange(ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases));
             order.Add("CC");
-            int idx = order.IndexOf(current.Header as string ?? "");
+            int idx = order.IndexOf(PhaseKey(current) ?? "");
             if (idx < 0) return;
 
             if (idx < order.Count - 1)
@@ -597,11 +698,7 @@ namespace HemoIQ.Views
             }
         }
 
-        private DataGridColumn? FindColumn(string header)
-        {
-            foreach (var col in ReactionsGrid.Columns)
-                if (col.Header as string == header) return col;
-            return null;
-        }
+        private DataGridColumn? FindColumn(string phase) =>
+            _phaseKeys.FirstOrDefault(kv => kv.Value == phase).Key;
     }
 }

@@ -187,10 +187,10 @@ public class SchemaMigrationTests
                 Assert.Equal("2+", reaction.AHG);
                 Assert.Equal("adm", Assert.Single(db.GetUsers()).Login);
                 Assert.Equal("2020-01-02", db.GetSpecimen("OLD-1")!.CreatedDate);
+                // One audit entry per migration applied, starting with the baseline.
                 var audits = db.GetAuditEventsByAction("schema_migration");
-                Assert.Equal(DatabaseService.LatestSchemaVersion, audits.Count); // one entry per migration applied
-                var audit = audits[0];
-                Assert.Equal("1", audit.EntityId);
+                Assert.Equal(DatabaseService.Migrations.Count, audits.Count);
+                Assert.Contains(audits, a => a.EntityId == "1");
             }
             AssertSameSchema(FreshSchema(), DescribeSchema(path));
         }
@@ -216,7 +216,28 @@ public class SchemaMigrationTests
             using (var db = new DatabaseService(path))
             {
                 Assert.Equal(DatabaseService.LatestSchemaVersion, db.SchemaVersion);
-                Assert.Equal(DatabaseService.LatestSchemaVersion, db.GetAuditEventsByAction("schema_migration").Count);
+                Assert.Equal(DatabaseService.Migrations.Count, db.GetAuditEventsByAction("schema_migration").Count);
+            }
+            AssertSameSchema(FreshSchema(), DescribeSchema(path));
+        }
+        finally { TryDelete(path); }
+    }
+
+    [Fact]
+    public void BaselineDatabase_GainsTheSelectedCellInventoryTable()
+    {
+        var path = TempPath("baseline");
+        try
+        {
+            using (new DatabaseService(path)) { }
+            Exec(path, "DROP TABLE selected_cells; PRAGMA user_version = 1");
+            Assert.DoesNotContain(DescribeSchema(path), l => l.Contains("selected_cells", StringComparison.Ordinal));
+
+            using (var db = new DatabaseService(path))
+            {
+                Assert.Equal(DatabaseService.LatestSchemaVersion, db.SchemaVersion);
+                Assert.Empty(db.GetSelectedCells());
+                Assert.Contains(db.GetAuditEventsByAction("schema_migration"), a => a.EntityId != "1");
             }
             AssertSameSchema(FreshSchema(), DescribeSchema(path));
         }
@@ -236,7 +257,7 @@ public class SchemaMigrationTests
             using (var db = new DatabaseService(path))
                 Assert.Equal(DatabaseService.LatestSchemaVersion, db.SchemaVersion);
             using (var db = new DatabaseService(path))
-                Assert.Equal(DatabaseService.LatestSchemaVersion, db.GetAuditEventsByAction("schema_migration").Count);
+                Assert.Equal(DatabaseService.Migrations.Count, db.GetAuditEventsByAction("schema_migration").Count);
 
             AssertSameSchema(before, DescribeSchema(path));
         }

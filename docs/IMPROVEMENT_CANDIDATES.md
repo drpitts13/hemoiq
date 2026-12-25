@@ -51,9 +51,9 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | 24 | Antibody titer trending across a patient's specimens, with critical-titer alerts | Prenatal anti-D/anti-K monitoring | M · **Done** |
 | 25 | Prenatal / HDFN workflow: gestational age, partner phenotype, critical titer thresholds | A common blood-bank workflow | L · **Done** |
 | 26 | Antigen-negative unit calculator: expected compatible-donor frequency for the identified antibodies | Tells the transfusion service how many units to screen | M |
-| 27 | Visual exclusion matrix (candidates x cells heat map) on the Analysis tab | Faster review | M |
-| 28 | Selected-cell inventory across all active panels plus rare-cell vial tracking (count, expiry) | Recommendations use what is actually on the shelf | M |
-| 29 | Configurable reaction grade scale and custom method names (gap item) | Labs with different grading conventions | M |
+| 27 | Visual exclusion matrix (candidates x cells heat map) on the Analysis tab | Faster review | M · **Done** |
+| 28 | Selected-cell inventory across all active panels plus rare-cell vial tracking (count, expiry) | Recommendations use what is actually on the shelf | M · **Done** |
+| 29 | Configurable reaction grade scale and custom method names (gap item) | Labs with different grading conventions | M · **Done** |
 | 30 | Rule sandbox: run a proposed rule set against historical cases and show which results would change before activating | Safe rule governance | M |
 
 ## E. Workflow and UI
@@ -67,8 +67,8 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | 35 | Expiry notifications for panel lots and reagents (N days ahead) | Prevents using expired reagents | S · **Done** |
 | 36 | Compare a patient's investigations side by side over time | Spot new antibodies | M · **Done** |
 | 37 | Customizable report templates (lab header, logo, sections) | Labs need their own letterhead | M · **Done** |
-| 38 | Pop-out antigram window for a second monitor | Bench ergonomics | M |
-| 39 | Undo/redo for unsaved reaction-grid edits | Fewer entry mistakes | M |
+| 38 | Pop-out antigram window for a second monitor | Bench ergonomics | M · **Done** |
+| 39 | Undo/redo for unsaved reaction-grid edits | Fewer entry mistakes | M · **Done** |
 | 40 | Localization infrastructure (resx) for UI strings | International labs | L |
 | 41 | Accessibility pass: automation properties, focus order, font scaling | Screen readers, Section 508 | M |
 | 42 | Saved searches and worklist filters per user | Repeated daily queries | S · **Done** |

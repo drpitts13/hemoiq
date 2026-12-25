@@ -38,6 +38,14 @@ namespace HemoIQ.Views
             {
                 _vm.PropertyChanged += OnViewModelPropertyChanged;
                 RebuildAntigenColumns();
+                _vm.Inventory.EditVial = vial =>
+                {
+                    var dlg = new Dialogs.SelectedCellDialog(vial) { Owner = Window.GetWindow(this) };
+                    return dlg.ShowDialog() == true ? dlg.Result : null;
+                };
+                _vm.Inventory.ShowProblem = message =>
+                    MessageBox.Show(Window.GetWindow(this)!, message, "Selected cell inventory",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 

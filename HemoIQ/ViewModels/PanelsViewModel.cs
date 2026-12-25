@@ -206,8 +206,12 @@ namespace HemoIQ.ViewModels
                 () => SelectedPanel != null && SelectedPanel.HasImportArtifact && !IsEditingAntigens);
             CompareCommand = new RelayCommand(ComparePanels,
                 () => SelectedPanel != null && !IsEditingAntigens);
+            Inventory = new SelectedCellInventoryViewModel(db, _session, main.SetStatus);
             Refresh();
         }
+
+        /// <summary>The Selected cell inventory section: single cells and rare-cell vials.</summary>
+        public SelectedCellInventoryViewModel Inventory { get; }
 
         private List<Panel> _allPanels = new();
 
@@ -222,6 +226,7 @@ namespace HemoIQ.ViewModels
                 p.TypingHasIssues = summary.HasIssues;
             }
             ApplyFilter(sid);
+            Inventory?.Refresh();
         }
 
         public void AnnounceStatus() =>

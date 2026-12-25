@@ -163,5 +163,24 @@ namespace HemoIQ.Data.Repositories
         List<(Panel panel, PanelCell cell)> SearchCellsByProfile(
             Dictionary<string, string> antigenCriteria,
             string? positiveZygosity = null);
+
+        // ── Selected-cell inventory (DatabaseService.SelectedCells.cs) ──
+
+        /// <summary>Every selected cell in the inventory, or only active ones.</summary>
+        List<SelectedCellVial> GetSelectedCells(bool activeOnly = false);
+
+        SelectedCellVial? GetSelectedCell(int id);
+
+        /// <summary>Adds a selected cell. Validated, needs RecordResults, audited (<c>add_selected_cell</c>).</summary>
+        int AddSelectedCell(SelectedCellVial vial);
+
+        /// <summary>Saves edits to a selected cell. Validated, needs RecordResults, audited with before and after.</summary>
+        void UpdateSelectedCell(SelectedCellVial vial, string? reason = null);
+
+        /// <summary>Records vials used; refuses inactive, expired or short stock. Audited (<c>use_selected_cell</c>). Returns vials left.</summary>
+        int UseSelectedCellVials(int id, int vials, string? specimenId = null, string? reason = null);
+
+        /// <summary>Sets active, used_up or expired. Audited (<c>set_selected_cell_status</c>).</summary>
+        void SetSelectedCellStatus(int id, string status, string? reason = null);
     }
 }

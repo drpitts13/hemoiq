@@ -44,3 +44,18 @@ Each antigen value is one of **+**, **-**, **++** (homozygous) or **NT** (not te
 **Add antigen…** adds a non-standard antigen from the warehouse catalog to this panel only. Every cell starts as NT (not tested), so analysis treats the antigen as unknown until you type each cell with **Edit**; a new column is never assumed negative. **Remove antigen…** drops one of those extra columns. If any cell is typed for that antigen and the lot holds test history, removal is refused because the typing is evidence behind past results; mark wrong values NT with **Edit** instead. Adding, removing, and reordering antigen columns are recorded in the audit log. **Compare…** diffs this antigram against another stored lot.
 
 Antigen typing on the grid is the profile analysis uses. A blank or NT antigen is not treated as negative.
+
+## Selected cell inventory
+
+**Selected cell inventory**, below the panel list, keeps single cells and rare-cell vials that are not part of a full panel, for example a Jk(a-b-), Lu(b-), K+k- or Vel- cell from a reference lab. Expand it to see each cell's label, antigen profile, vials on hand, status, expiry and storage location. The header counts the cells in stock and any that are expired or expiring.
+
+- **Add cell…** and **Edit…** open a form: cell label, antigen profile typed as text (`Jk(a-b-) K+ k- Fy(a+b-)`; names are case-sensitive, so K and k differ), special types, source, lot, expiry (yyyy-MM-dd), vials, location and notes. The form shows how the profile was read.
+- **Use 1 vial** records one vial taken for testing. At zero the cell is marked **Used up**. An expired, used-up or inactive cell cannot be used.
+- **Mark used up**, **Mark expired** and **Reactivate** set the status.
+- **Find** takes a profile (`Jk(a-b-)`, `K+ k-`) or words in the label, source, lot, location or notes. **In stock only** hides cells that are used up, expired or out of vials.
+
+Every add, edit, vial use and status change needs a role that can record results and is written to the audit log with the values before and after.
+
+Active cells that are expired or expire within the expiration warning are listed on the Worklist as **Expired selected cell** or **Expiring selected cell**.
+
+On the Analysis tab, **Selected Cells** also lists the in-stock inventory cells that would help separate the remaining candidates, scored the same way as panel cells. They are testing suggestions, not identifications.

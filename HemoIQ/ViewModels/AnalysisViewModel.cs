@@ -35,6 +35,11 @@ namespace HemoIQ.ViewModels
         public ObservableCollection<SelectedCellRow> SelectedCellRows { get; } = new();
         public ObservableCollection<PatientTypingRow> PatientTypingRows { get; } = new();
         public ObservableCollection<CandidateExplanationRow> ExplanationRows { get; } = new();
+        /// <summary>In-stock selected-cell inventory vials the selected-cell logic would suggest (Selected Cells tab).</summary>
+        public ObservableCollection<InventoryMatchRow> InventoryMatchRows { get; } = new();
+
+        /// <summary>The Heat map tab: cells × antigens of the shown analysis.</summary>
+        public ExclusionMatrixViewModel HeatMap { get; } = new();
 
         /// <summary>The Suggestions pane above the result tabs.</summary>
         public SuggestionsPaneViewModel Suggestions { get; } = new();
@@ -320,6 +325,8 @@ namespace HemoIQ.ViewModels
             PatientTypingRows.Clear();
             ExplanationRows.Clear();
             Suggestions.Clear();
+            HeatMap.Clear();
+            InventoryMatchRows.Clear();
             SummaryText = string.Empty;
             _lastResult = null;
             _selectedSuspected = null;
@@ -358,6 +365,42 @@ namespace HemoIQ.ViewModels
 
             SummaryText = AnalysisSummaryBuilder.Build(result);
             FinalId.Load(SelectedSpecimen);
+            ShowHeatMapAndInventory(result);
+        }
+
+        /// <summary>
+        /// Fills the Heat map from the result plus the typing and grades of the runs it used (read, not re-analyzed),
+        /// and the in-stock inventory cells. A read failure leaves them empty; the rest of the analysis still shows.
+        /// </summary>
+        private void ShowHeatMapAndInventory(AnalysisResult result)
+        {
+            try
+            {
+                var inputs = new List<MatrixRunInput>();
+                var cellsByPanel = new Dictionary<int, List<PanelCell>>();
+                foreach (var run in _db.GetAllSpecimenRuns(result.SpecimenId))
+                {
+                    if (!cellsByPanel.TryGetValue(run.PanelId, out var cells))
+                        cellsByPanel[run.PanelId] = cells = _db.GetPanelCells(run.PanelId);
+                    var reactions = new Dictionary<string, Reaction>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var r in _db.GetReactions(run.RunId)) reactions[r.CellNumber] = r;
+                    inputs.Add(new MatrixRunInput(run, run.PanelName, cells, reactions));
+                }
+                HeatMap.Show(ExclusionMatrix.Build(result, inputs, AntigenConstants.AllKnownAntigens));
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+            {
+                HeatMap.Clear();
+            }
+            try
+            {
+                foreach (var m in SelectedCellInventory.InStockFor(result, _db.GetSelectedCells(activeOnly: true)))
+                    InventoryMatchRows.Add(new InventoryMatchRow(m));
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                // Inventory unavailable: the panel-cell suggestions still show.
+            }
         }
 
         private static void Fill<T>(ObservableCollection<T> target, IEnumerable<T> rows)

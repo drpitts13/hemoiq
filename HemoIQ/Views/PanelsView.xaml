@@ -62,6 +62,50 @@
                           IsEnabled="{Binding IsEditingAntigens, Converter={x:Static views:InverseBoolConverter.Instance}}"
                           VerticalAlignment="Center" Margin="0,0,0,4"/>
             </WrapPanel>
+            <!-- Selected cell inventory (#28): single cells and rare-cell vials outside full panels. -->
+            <Expander x:Name="InventoryExpander" DockPanel.Dock="Bottom" Margin="0,6,0,0" DataContext="{Binding Inventory}"
+                      Header="{Binding Header}" IsExpanded="False">
+                <DockPanel Margin="0,4,0,0">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <CheckBox DockPanel.Dock="Right" Content="In stock only" IsChecked="{Binding InStockOnly}"
+                                  VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#546E7A"/>
+                        <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="A profile such as Jk(a-b-) K- or Lu(b-), or words in the label, source, lot, location or notes"/>
+                    </DockPanel>
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+                        <Button Content="Add cell…" Command="{Binding AddCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="Edit…" Command="{Binding EditCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="Use 1 vial" Command="{Binding UseVialCommand}" Margin="0,0,4,4" Padding="8,2"
+                                ToolTip="Record one vial taken for testing (audited); the cell is marked used up at zero"/>
+                        <Button Content="Mark used up" Command="{Binding MarkUsedUpCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="Mark expired" Command="{Binding MarkExpiredCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="Reactivate" Command="{Binding ReactivateCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                    </WrapPanel>
+                    <DataGrid x:Name="InventoryGrid" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="200">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsInStock}" Value="False">
+                                        <Setter Property="Foreground" Value="#757575"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Cell" Binding="{Binding CellLabel}" Width="130"/>
+                            <DataGridTextColumn Header="Profile" Binding="{Binding ProfileDisplay}" Width="170"/>
+                            <DataGridTextColumn Header="Vials" Binding="{Binding VialCount}" Width="45"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding StatusDisplay}" Width="70"/>
+                            <DataGridTextColumn Header="Expires" Binding="{Binding ExpirationDate}" Width="80"/>
+                            <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="90"/>
+                            <DataGridTextColumn Header="Source / lot" Binding="{Binding LotNumber}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Expander>
             <DataGrid x:Name="PanelList"
                       ItemsSource="{Binding Panels}"
                       SelectedItem="{Binding SelectedPanel}"
