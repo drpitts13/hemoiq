@@ -57,6 +57,15 @@ namespace HemoIQ.ViewModels
         public ReauthenticationGate Reauth { get; }
         public ICommand? ShowCommandPaletteCommand { get; set; }
 
+        public ICommand? ShowLisMessageLogCommand { get; set; }
+        public ICommand? CheckForUpdatesCommand { get; set; }
+
+        /// <summary>Writes the final identification to the LIS outbound folder (HL7 v2.5 ORU^R01).</summary>
+        public Services.Lis.LisExportService Lis { get; }
+
+        /// <summary>The opt-in check for a newer signed release.</summary>
+        public Services.Updates.UpdateCheckService Updates { get; }
+
         // ── Status-bar alert: expiring/expired lots, expired-reagent use, data issues ──
         private ExpiryAlert _alert = ExpiryAlerts.Summarize(Array.Empty<WorklistItem>(), 14);
         public string AlertText => _alert.Text;
@@ -276,7 +285,8 @@ namespace HemoIQ.ViewModels
         /// owner (navigation and the status bar); they receive the same injected services.
         /// </summary>
         public MainViewModel(DatabaseService database, AntibodyAnalyzer analyzer, ReportService reports,
-            ISettingsProvider settings, ISessionContext session, ReauthenticationGate? reauth = null)
+            ISettingsProvider settings, ISessionContext session, ReauthenticationGate? reauth = null,
+            Services.Lis.LisExportService? lis = null, Services.Updates.UpdateCheckService? updates = null)
         {
             Database = database ?? throw new ArgumentNullException(nameof(database));
             Analyzer = analyzer ?? throw new ArgumentNullException(nameof(analyzer));
@@ -285,13 +295,15 @@ namespace HemoIQ.ViewModels
             Session = session ?? throw new ArgumentNullException(nameof(session));
             Reauth = reauth ?? new ReauthenticationGate(new WindowsReauthenticator(), Settings);
             _session = session.Info;
+            Lis = lis ?? new Services.Lis.LisExportService(Database, Settings);
+            Updates = updates ?? new Services.Updates.UpdateCheckService(Settings);
 
             WorklistVM = new WorklistViewModel(Database, this, Session);
             SpecimensVM = new SpecimensViewModel(Database, this, Session);
             PanelsVM = new PanelsViewModel(Database, this, Session);
             ReactionsVM = new ReactionsViewModel(Database, Analyzer, this, Session);
             AnalysisVM = new AnalysisViewModel(Database, Analyzer, this, Session);
-            ReportsVM = new ReportsViewModel(Database, this, Reports);
+            ReportsVM = new ReportsViewModel(Database, this, Reports, Lis);
             AnalyticsVM = new AnalyticsViewModel(Database, this);
             SearchVM = new SearchViewModel(Database, this, Session);
             RulesVM = new RulesViewModel(Database, this, Session);
@@ -450,6 +462,8 @@ namespace HemoIQ.ViewModels
         {
             if (Settings != null)
                 Settings.Changed -= OnSettingsChanged;
+            Lis?.Dispose();
+            Updates?.Dispose();
             Database?.Dispose();
         }
     }

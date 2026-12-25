@@ -54,6 +54,8 @@ namespace HemoIQ
             vm.ExportDeidentifiedCommand = new RelayCommand(ExportDeidentified);
             vm.ShowCommandPaletteCommand = new RelayCommand(OpenPalette, () => !_lock.IsLocked);
             BuildPaletteRegistry();
+            vm.ShowLisMessageLogCommand = new RelayCommand(ShowLisMessageLog);
+            vm.CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
 
             // Inactivity lock and the barcode-scan listener see all input to this window.
             InputManager.Current.PreProcessInput += OnPreProcessInput;
@@ -101,6 +103,7 @@ namespace HemoIQ
             if (ViewModel.SessionViewOnly)
                 ViewModel.SetStatus(ViewModel.SessionText + ". Commands that change laboratory data are disabled.");
             ViewModel.ReactionsVM.OfferDraftRecovery();
+            _ = CheckForUpdatesAtStartupAsync();
             _lastScheduledCheck = System.DateTime.Now;
             await RunScheduledChecksOnceAsync();
             _housekeeping.Start();
@@ -782,6 +785,39 @@ namespace HemoIQ
 
         // A click inside the panel must not reach the backdrop, which closes the palette.
         private void PalettePanel_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
+
+        private void ShowLisMessageLog()
+        {
+            var dlg = new Views.Dialogs.LisMessageLogDialog(ViewModel.Database, ViewModel.Settings) { Owner = this };
+            dlg.ShowDialog();
+        }
+
+        /// <summary>The opt-in startup check: at most once a day, never blocks, failures only logged.</summary>
+        private async Task CheckForUpdatesAtStartupAsync()
+        {
+            try
+            {
+                var result = await ViewModel.Updates.CheckAtStartupAsync();
+                if (result.Outcome is Services.Updates.UpdateCheckOutcome.Disabled or Services.Updates.UpdateCheckOutcome.NotDue)
+                    return;
+                SettingsService.Save(); // records when the check ran
+                if (result.UpdateAvailable)
+                    ViewModel.SetStatus($"HemoIQ {result.Manifest!.Version} is available. Help > Check for Updates shows the details.");
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                AppLog.Error("Startup update check", ex);
+            }
+        }
+
+        private async Task CheckForUpdatesAsync()
+        {
+            ViewModel.SetStatus("Checking for updates...");
+            var result = await ViewModel.Updates.CheckAsync();
+            ViewModel.SetStatus(result.UpdateAvailable ? $"HemoIQ {result.Manifest!.Version} is available." : result.Message);
+            MessageBox.Show(result.Message, "Check for Updates", MessageBoxButton.OK,
+                result.Outcome == Services.Updates.UpdateCheckOutcome.Failed ? MessageBoxImage.Warning : MessageBoxImage.Information);
+        }
 
         private void ShowAbout()
         {

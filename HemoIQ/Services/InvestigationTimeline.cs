@@ -298,6 +298,9 @@ namespace HemoIQ.Services
                 "set_specimen_active" => Prop(a.AfterJson, "isActive") == "true" ? "Specimen marked active" : "Specimen marked inactive",
                 "cancel_investigation" => $"Investigation cancelled; reason: {a.Reason}",
                 "reinstate_investigation" => $"Investigation reinstated; reason: {a.Reason}",
+                Lis.LisExportService.SentAction => $"Result sent to the LIS: HL7 message {Prop(a.AfterJson, "controlId")}" +
+                    (Prop(a.AfterJson, "resultStatus") is string rs ? $", status {rs}" : ""),
+                Lis.LisExportService.FailedAction => $"LIS message {Prop(a.AfterJson, "controlId")} NOT sent: {a.Reason}",
                 "link_eluate" => Prop(a.AfterJson, "source") is string src
                     ? $"Linked as eluate of {src}"
                     : "Eluate link removed",

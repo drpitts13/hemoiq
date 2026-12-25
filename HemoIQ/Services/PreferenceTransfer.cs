@@ -116,6 +116,22 @@ namespace HemoIQ.Services
             Text("reportSections", 300, s => s.ReportSections,
                 (s, v) => s.ReportSections = ReportTemplate.Format(ReportTemplate.Parse(v)),
                 v => ReportTemplate.TryParse(v, out _, out var problem) ? null : problem),
+            Text("lisOutboundFolder", 260, s => s.LisOutboundFolder, (s, v) => s.LisOutboundFolder = v),
+            Text("lisSendingApplication", Lis.Hl7Settings.MaxNameLength, s => s.LisSendingApplication, (s, v) => s.LisSendingApplication = v,
+                v => v.Length == 0 ? "cannot be blank" : Lis.Hl7Settings.CleanName(v, "") != v ? "must not contain | ^ ~ \\ &" : null),
+            Text("lisSendingFacility", Lis.Hl7Settings.MaxNameLength, s => s.LisSendingFacility, (s, v) => s.LisSendingFacility = v,
+                v => Lis.Hl7Settings.CleanName(v, "") != v ? "must not contain | ^ ~ \\ &" : null),
+            Text("lisReceivingApplication", Lis.Hl7Settings.MaxNameLength, s => s.LisReceivingApplication, (s, v) => s.LisReceivingApplication = v,
+                v => Lis.Hl7Settings.CleanName(v, "") != v ? "must not contain | ^ ~ \\ &" : null),
+            Text("lisReceivingFacility", Lis.Hl7Settings.MaxNameLength, s => s.LisReceivingFacility, (s, v) => s.LisReceivingFacility = v,
+                v => Lis.Hl7Settings.CleanName(v, "") != v ? "must not contain | ^ ~ \\ &" : null),
+            Text("lisProcessingId", 1, s => s.LisProcessingId, (s, v) => s.LisProcessingId = v,
+                v => v is "P" or "T" ? null : "must be P (production) or T (training)"),
+            Text("lisEncoding", 5, s => s.LisEncoding, (s, v) => s.LisEncoding = v,
+                v => v is "UTF-8" or "ASCII" ? null : "must be UTF-8 or ASCII"),
+            Bool("checkForUpdatesAtStartup", s => s.CheckForUpdatesAtStartup, (s, v) => s.CheckForUpdatesAtStartup = v),
+            Text("updateManifestUrl", 400, s => s.UpdateManifestUrl, (s, v) => s.UpdateManifestUrl = v,
+                v => Updates.UpdateCheckService.IsAcceptableManifestUrl(v) ? null : "must be an https address without a query string"),
         };
 
         public static string Export(LabSettings settings, DateTime now)

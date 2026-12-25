@@ -58,6 +58,8 @@
                           ToolTip="Choose which role may do what (Administrators only). Changes need a reason and are audited."/>
                 <MenuItem Header="Export De-identified Ca_ses..." Command="{Binding ExportDeidentifiedCommand}"
                           ToolTip="Export one specimen or a date range of confirmed investigations with patient and operator identifiers removed, for teaching or external review"/>
+                <MenuItem Header="_LIS Message Log..." Command="{Binding ShowLisMessageLogCommand}"
+                          ToolTip="Recent HL7 result messages written to the LIS outbound folder, and any that failed"/>
                 <Separator/>
                 <MenuItem Header="E_xport Lab Configuration..." Command="{Binding ExportConfigurationCommand}"
                           ToolTip="Save the rules and laboratory-wide Preferences together, so another workstation reaches the same rule-outs"/>
@@ -73,6 +75,8 @@
                 <Separator/>
                 <MenuItem Header="Keyboard _Shortcuts" Command="{Binding ShowShortcutsCommand}"/>
                 <Separator/>
+                <MenuItem Header="Check for _Updates..." Command="{Binding CheckForUpdatesCommand}"
+                          ToolTip="Look for a newer signed HemoIQ release. Nothing is downloaded or installed."/>
                 <MenuItem Header="_About" Command="{Binding ShowAboutCommand}"/>
             </MenuItem>
         </Menu>

@@ -1,0 +1,23 @@
+{
+    "schema":  "hemoiq-release-manifest",
+    "schemaVersion":  1,
+    "product":  "HemoIQ",
+    "version":  "9.9.9",
+    "tag":  "v9.9.9",
+    "date":  "2026-12-25T05:06:02Z",
+    "commit":  "",
+    "releaseNotesUrl":  "",
+    "installer":  "HemoIQ-Setup-9.9.9.exe",
+    "files":  [
+                  {
+                      "name":  "HemoIQ-Setup-9.9.9.exe",
+                      "size":  17,
+                      "sha256":  "39a9971a976312384611cd72148998f216266bcedac9805a53622171799ac06c"
+                  },
+                  {
+                      "name":  "HemoIQ-9.9.9-win-x64.zip",
+                      "size":  11,
+                      "sha256":  "5e18eb3d338227adc1614461372e02a7bace463b37ca52b2ec705a051b5e17a9"
+                  }
+              ]
+}

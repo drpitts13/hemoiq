@@ -60,6 +60,12 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="32"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -210,6 +216,58 @@
                       Content="Open on the Home tab at startup"
                       VerticalAlignment="Center" Margin="4,0,0,0"
                       ToolTip="Show the Home dashboard (work waiting, today's investigations, alerts) when HemoIQ starts. This workstation only."/>
+
+            <Label Content="HL7 outbound folder:" Grid.Row="32" VerticalAlignment="Center"
+                   ToolTip="Folder your interface engine watches. When set, HemoIQ writes an HL7 v2.5 ORU^R01 message there each time an identification is confirmed or cleared, and from Reports > Send to LIS. Blank = LIS export off."/>
+            <TextBox x:Name="LisFolderBox" Grid.Row="32" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="HL7 outbound folder"/>
+
+            <Label Content="HL7 sender (app / facility):" Grid.Row="33" VerticalAlignment="Center"
+                   ToolTip="MSH-3 sending application (default HemoIQ) and MSH-4 sending facility, as agreed with the LIS interface team."/>
+            <Grid Grid.Row="33" Grid.Column="1" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="LisSendAppBox" Margin="0,2" MaxLength="50" AutomationProperties.Name="HL7 sending application"/>
+                <TextBox x:Name="LisSendFacBox" Grid.Column="2" Margin="0,2" MaxLength="50" AutomationProperties.Name="HL7 sending facility"/>
+            </Grid>
+
+            <Label Content="HL7 receiver (app / facility):" Grid.Row="34" VerticalAlignment="Center"
+                   ToolTip="MSH-5 receiving application and MSH-6 receiving facility (the LIS)."/>
+            <Grid Grid.Row="34" Grid.Column="1" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="LisRecvAppBox" Margin="0,2" MaxLength="50" AutomationProperties.Name="HL7 receiving application"/>
+                <TextBox x:Name="LisRecvFacBox" Grid.Column="2" Margin="0,2" MaxLength="50" AutomationProperties.Name="HL7 receiving facility"/>
+            </Grid>
+
+            <Label Content="HL7 processing / charset:" Grid.Row="35" VerticalAlignment="Center"
+                   ToolTip="MSH-11 processing id: P (production) or T (training/test). File character set: UTF-8, or ASCII for interface engines that need it (accents are removed)."/>
+            <Grid Grid.Row="35" Grid.Column="1" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="LisProcessingBox" Margin="0,2" AutomationProperties.Name="HL7 processing id"/>
+                <ComboBox x:Name="LisEncodingBox" Grid.Column="2" Margin="0,2" AutomationProperties.Name="HL7 character set"/>
+            </Grid>
+
+            <CheckBox x:Name="UpdateCheckBox"
+                      Grid.Row="36" Grid.Column="0" Grid.ColumnSpan="2"
+                      Content="Check for updates at startup (at most once a day)"
+                      VerticalAlignment="Center" Margin="4,0,0,0"
+                      ToolTip="Reads the signed release manifest and shows a notice when a newer version exists. Nothing is downloaded or installed, and no patient data or identifiers are sent."/>
+
+            <Label Content="Update manifest URL:" Grid.Row="37" VerticalAlignment="Center"
+                   ToolTip="https address of release-manifest.json. Its signature is read from the same address with .sig added."/>
+            <TextBox x:Name="UpdateUrlBox" Grid.Row="37" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="Update manifest URL"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

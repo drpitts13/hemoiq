@@ -154,3 +154,24 @@ comparisons, the import schema check, and Final ID entries.
 - Coverage of `HemoIQ.Services` must stay at or above the minimum in the workflow
   (`build/Check-Coverage.ps1`). Run it locally with
   `dotnet test HemoIQ.slnx --filter "Category!=Network" --collect:"XPlat Code Coverage" --settings coverage.runsettings`.
+
+## Releases
+
+- Releases are built only by `.github/workflows/release.yml`, from a `v*` tag or a manual run. The
+  version comes from the tag and is set as `Version`, `FileVersion` and `AssemblyVersion` on the
+  build command line. `HemoIQ.csproj` keeps a development default. Do not hand-edit version numbers
+  for a release.
+- The workflow tests, publishes self-contained win-x64, builds the Inno Setup installer
+  (`installer/HemoIQ.iss`), signs with `build/Sign-File.ps1` when `SIGNING_CERT_PFX_BASE64` and
+  `SIGNING_CERT_PASSWORD` exist, writes and signs `release-manifest.json`
+  (`build/Write-ReleaseManifest.ps1`, `MANIFEST_SIGNING_KEY`), checks it with
+  `build/Verify-Release.ps1`, and attaches everything to a **draft** release. A person publishes it.
+- Secrets reach tools only through environment variables. Never put one on a command line, in a
+  file in the repository, or in a log. No private key or certificate is ever committed.
+  `UpdateCheckTests.ShippedBuild_EmbedsNoPrivateKeyMaterial` checks `HemoIQ/` and `build/`.
+- The update check trusts only manifests signed by the key whose public half is in
+  `HemoIQ/Services/Updates/ReleaseSigningKey.cs`. Tests make their own key pair at run time. The
+  release fixtures in `HemoIQ.Tests/TestData/SignedManifest` hold only a throwaway public key, and
+  `.gitattributes` keeps their bytes unchanged.
+- Step by step, including the secrets the owner must add: [RELEASING.md](RELEASING.md).
+

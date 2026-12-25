@@ -18,3 +18,9 @@ The status line under the vendor list tells you whether the catalog loaded. If a
 **Close** leaves the dialog. **Help** opens this chapter.
 
 A downloaded antigram is still source material. Compare it with the lot sheet before you activate the panel and use it for a workup.
+
+## Barcode check
+
+When you import a vendor PDF with **Import file…**, HemoIQ also reads any barcodes or QR/DataMatrix codes in the PDF's images. It compares their lot and expiry with the ones read from the sheet's text. If the text has no lot or expiry, the barcode's value is used. If they disagree, a **Barcode mismatch** warning lists both values and asks whether to import anyway, and the import review repeats the warning. HemoIQ never replaces the text's value with the barcode's. A PDF with no embedded image says that no barcode could be read.
+
+Scanning a panel box's GS1 barcode into **Go to** (or anywhere outside a text box) finds the panel by the lot in the barcode.

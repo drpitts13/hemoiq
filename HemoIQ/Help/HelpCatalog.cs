@@ -27,7 +27,7 @@ public static class HelpCatalog
         "specimen-dialog", "select-panel", "panel-dialog", "download-vendor",
         "import-review", "artifact-viewer", "panel-compare", "warehouse-antigen",
         "panel-run", "reason-dialog", "rule-dialog", "preferences", "purge",
-        "archive", "audit-log"
+        "archive", "audit-log", "lis-messages"
     ];
 
     private static readonly (string Id, string Title, string? ParentId)[] Definitions =
@@ -69,6 +69,7 @@ public static class HelpCatalog
         ("archive", "Open archive", null),
         ("audit-log", "Audit log", null),
         ("security-records", "Security, backups and de-identified export", null),
+        ("lis-messages", "LIS message log", "reports"),
         ("demo-data", "Demo data", null),
         ("shortcuts", "Keyboard shortcuts", null)
     ];

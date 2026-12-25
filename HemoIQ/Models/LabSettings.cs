@@ -116,6 +116,31 @@ namespace HemoIQ.Models
         /// <summary>Logo image file name in the data folder (copied there from Preferences), or blank. Per workstation.</summary>
         public string ReportLogoFile { get; set; } = "";
 
+        /// <summary>
+        /// Folder an interface engine watches for HL7 v2.5 ORU^R01 result messages (the final
+        /// identification). Blank turns LIS export off. See <see cref="Services.Lis.LisExportService"/>.
+        /// </summary>
+        public string LisOutboundFolder { get; set; } = "";
+        /// <summary>MSH-3 sending application.</summary>
+        public string LisSendingApplication { get; set; } = "HemoIQ";
+        /// <summary>MSH-4 sending facility.</summary>
+        public string LisSendingFacility { get; set; } = "";
+        /// <summary>MSH-5 receiving application.</summary>
+        public string LisReceivingApplication { get; set; } = "";
+        /// <summary>MSH-6 receiving facility.</summary>
+        public string LisReceivingFacility { get; set; } = "";
+        /// <summary>MSH-11 processing id: P (production) or T (training/test).</summary>
+        public string LisProcessingId { get; set; } = "P";
+        /// <summary>Character set of the message file: UTF-8 or ASCII.</summary>
+        public string LisEncoding { get; set; } = "UTF-8";
+
+        /// <summary>When true, look for a newer signed release at most once a day at startup. Never downloads or installs.</summary>
+        public bool CheckForUpdatesAtStartup { get; set; }
+        /// <summary>HTTPS address of release-manifest.json; its detached signature is the same address + ".sig".</summary>
+        public string UpdateManifestUrl { get; set; } = Services.Updates.UpdateCheckService.DefaultManifestUrl;
+        /// <summary>When the last automatic update check ran (UTC, ISO 8601). Bookkeeping, not a preference.</summary>
+        public string? LastUpdateCheckUtc { get; set; }
+
         public string IdentificationRuleLabel =>
             $"{IdentificationCellCount} + {IdentificationCellCount}";
 
@@ -165,6 +190,15 @@ namespace HemoIQ.Models
             _ = AntigenConstants.TryParseAcsAdditions(AcsAdditionalAntigens, out var acsAdditions, out _);
             AcsAdditionalAntigens = acsAdditions;
             ReportTemplate.Clamp(this);
+            LisOutboundFolder = (LisOutboundFolder ?? "").Trim();
+            LisSendingApplication = Services.Lis.Hl7Settings.CleanName(LisSendingApplication, "HemoIQ");
+            LisSendingFacility = Services.Lis.Hl7Settings.CleanName(LisSendingFacility, "");
+            LisReceivingApplication = Services.Lis.Hl7Settings.CleanName(LisReceivingApplication, "");
+            LisReceivingFacility = Services.Lis.Hl7Settings.CleanName(LisReceivingFacility, "");
+            if (LisProcessingId is not ("P" or "T")) LisProcessingId = "P";
+            if (LisEncoding is not ("UTF-8" or "ASCII")) LisEncoding = "UTF-8";
+            if (!Services.Updates.UpdateCheckService.IsAcceptableManifestUrl(UpdateManifestUrl))
+                UpdateManifestUrl = Services.Updates.UpdateCheckService.DefaultManifestUrl;
         }
 
         /// <summary>

@@ -51,6 +51,17 @@ namespace HemoIQ.Views.Dialogs
             BackupKeepBox.Text = s.BackupKeepCount.ToString(CultureInfo.InvariantCulture);
             BackupFolderBox.Text = s.BackupFolder;
             BackupStatusText.Text = db == null ? "" : BackupService.Status(db, s, DateTime.UtcNow).Text;
+            LisFolderBox.Text = s.LisOutboundFolder;
+            LisSendAppBox.Text = s.LisSendingApplication;
+            LisSendFacBox.Text = s.LisSendingFacility;
+            LisRecvAppBox.Text = s.LisReceivingApplication;
+            LisRecvFacBox.Text = s.LisReceivingFacility;
+            LisProcessingBox.ItemsSource = new[] { "P", "T" };
+            LisProcessingBox.SelectedItem = s.LisProcessingId == "T" ? "T" : "P";
+            LisEncodingBox.ItemsSource = new[] { "UTF-8", "ASCII" };
+            LisEncodingBox.SelectedItem = s.LisEncoding == "ASCII" ? "ASCII" : "UTF-8";
+            UpdateCheckBox.IsChecked = s.CheckForUpdatesAtStartup;
+            UpdateUrlBox.Text = s.UpdateManifestUrl;
             SyncSuggestedChecks();
             OpenHomeCheck.IsChecked = s.OpenHomeOnStartup;
             _template = CopyOf(s);
@@ -177,6 +188,12 @@ namespace HemoIQ.Views.Dialogs
             SettingsService.Save();
             DialogResult = true;
         }
+
+        private static string InterfaceSnapshot(LabSettings s) => JsonSerializer.Serialize(new
+        {
+            s.LisOutboundFolder, s.LisSendingApplication, s.LisSendingFacility, s.LisReceivingApplication,
+            s.LisReceivingFacility, s.LisProcessingId, s.LisEncoding, s.CheckForUpdatesAtStartup, s.UpdateManifestUrl,
+        });
 
         private void UsersClick(object sender, RoutedEventArgs e)
         {
@@ -325,6 +342,32 @@ namespace HemoIQ.Views.Dialogs
                 return;
             }
 
+            var lisFolder = LisFolderBox.Text.Trim();
+            if (lisFolder.Length > 0 && lisFolder != AppSettings.Current.LisOutboundFolder && !System.IO.Directory.Exists(lisFolder))
+            {
+                MessageBox.Show("The HL7 outbound folder does not exist or cannot be reached. Create it (or connect the share) first, or leave it blank to turn LIS export off.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                LisFolderBox.Focus();
+                return;
+            }
+            foreach (var box in new[] { LisSendAppBox, LisSendFacBox, LisRecvAppBox, LisRecvFacBox })
+            {
+                if (Services.Lis.Hl7Settings.CleanName(box.Text, "") == box.Text.Trim()) continue;
+                MessageBox.Show("HL7 application and facility names cannot contain | ^ ~ \\ or &.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                box.Focus();
+                return;
+            }
+            var updateUrl = UpdateUrlBox.Text.Trim();
+            if (!Services.Updates.UpdateCheckService.IsAcceptableManifestUrl(updateUrl))
+            {
+                MessageBox.Show("The update manifest URL must be an https address without a query string.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                UpdateUrlBox.Focus();
+                return;
+            }
+            var interfaceBefore = InterfaceSnapshot(AppSettings.Current);
+
             var before = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             var templateBefore = ReportTemplate.SnapshotJson(AppSettings.Current);
             AppSettings.Current.LabName = LabNameBox.Text.Trim();
@@ -364,6 +407,16 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.BackupKeepCount = backupKeep;
             AppSettings.Current.BackupFolder = backupFolder;
             var backupAfter = JsonSerializer.Serialize(new { AppSettings.Current.BackupIntervalHours, AppSettings.Current.BackupKeepCount, AppSettings.Current.BackupFolder });
+            AppSettings.Current.LisOutboundFolder = lisFolder;
+            AppSettings.Current.LisSendingApplication = Services.Lis.Hl7Settings.CleanName(LisSendAppBox.Text, "HemoIQ");
+            AppSettings.Current.LisSendingFacility = LisSendFacBox.Text.Trim();
+            AppSettings.Current.LisReceivingApplication = LisRecvAppBox.Text.Trim();
+            AppSettings.Current.LisReceivingFacility = LisRecvFacBox.Text.Trim();
+            AppSettings.Current.LisProcessingId = LisProcessingBox.SelectedItem as string ?? "P";
+            AppSettings.Current.LisEncoding = LisEncodingBox.SelectedItem as string ?? "UTF-8";
+            AppSettings.Current.CheckForUpdatesAtStartup = UpdateCheckBox.IsChecked == true;
+            AppSettings.Current.UpdateManifestUrl = updateUrl;
+            var interfaceAfter = InterfaceSnapshot(AppSettings.Current);
             SettingsService.Save();
             // Security safeguards: changing them is audited even though they do not affect analysis.
             if (_db != null && reauthChanged)
@@ -372,6 +425,9 @@ namespace HemoIQ.Views.Dialogs
                     JsonSerializer.Serialize(new { RequireReauthentication = requireReauth }));
             if (_db != null && backupBefore != backupAfter)
                 _db.AppendAudit("update_backup_settings", "settings", "lab", null, backupBefore, backupAfter);
+            // Where results are sent, and where the software looks for updates, are audited.
+            if (_db != null && interfaceBefore != interfaceAfter)
+                _db.AppendAudit("update_interface_settings", "settings", "lab", null, interfaceBefore, interfaceAfter);
             // A security safeguard: changing it is audited even though it does not affect analysis.
             if (_db != null && lockChanged)
                 _db.AppendAudit("update_session_lock", "settings", "lab", null, lockBefore,
