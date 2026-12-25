@@ -11,7 +11,7 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | # | Improvement | Why | Effort |
 |---|---|---|---|
 | 1 | Split `DatabaseService` (4,823 lines, 138 public members) into repositories for specimens, panels, reactions, audit, rules and settings | One class owns all persistence, so it is hard to review and test | L · **Done** |
-| 2 | Restructure `AntibodyAnalyzer` (2,066 lines) as a pipeline of stages (rule-out, scoring, dosage, patterns, phenotype) with a trace for each stage | Makes each clinical step testable and explainable on its own | L |
+| 2 | Restructure `AntibodyAnalyzer` (2,066 lines) as a pipeline of stages (rule-out, scoring, dosage, patterns, phenotype) with a trace for each stage | Makes each clinical step testable and explainable on its own | L · **Done** |
 | 3 | Versioned schema migrations (`PRAGMA user_version` plus numbered steps) to replace the ad-hoc `ALTER TABLE` checks | Gives a safe, auditable upgrade path for every database | M · **Done** |
 | 4 | Dependency injection for services and view models; remove mutable statics such as `AccessControl.CurrentLogin` | Cleaner tests and no hidden global state | M |
 | 5 | Move database and analysis work off the UI thread (there is no `async` or `Task.Run` today), with busy indicators | Keeps the UI responsive on large databases | M |

@@ -22,11 +22,62 @@ flowchart LR
 
 ## Safety-related modules
 
-- Identification engine: [AntibodyAnalyzer.cs](../../HemoIQ/Services/AntibodyAnalyzer.cs)
+- Identification engine: [AntibodyAnalyzer.cs](../../HemoIQ/Services/AntibodyAnalyzer.cs), which runs the
+  stages in [Services/Analysis](../../HemoIQ/Services/Analysis) (see the identification pipeline below)
 - Confirmation / lock: [DatabaseService.Specimens.cs](../../HemoIQ/Data/DatabaseService.Specimens.cs), [AnalysisViewModel.cs](../../HemoIQ/ViewModels/AnalysisViewModel.cs)
 - Audit log: [DatabaseService.Audit.cs](../../HemoIQ/Data/DatabaseService.Audit.cs)
 - Schema migrations: [DatabaseService.Schema.cs](../../HemoIQ/Data/DatabaseService.Schema.cs)
 - Labeling: [SoftwareIdentity.cs](../../HemoIQ/Services/SoftwareIdentity.cs), [ReportService.cs](../../HemoIQ/Services/ReportService.cs)
+
+## Identification pipeline
+
+`AntibodyAnalyzer.AnalyzeSpecimen` is a thin orchestrator. It creates one `AnalysisContext`
+(specimen, reactions, runs and their treatment contexts, panel cells and names, rules, settings)
+and runs the stages of `AnalysisPipeline.Stages` in order. Each stage implements
+`IAnalysisStage` (`Name`, `Execute(context)`), reads the inputs and earlier outputs on the
+context, adds its own outputs, and returns a one-line summary. The runner times each stage and
+records an `AnalysisStageTrace` (order, stage, elapsed milliseconds, suspected antibodies before
+and after, ruled-out count, summary) in `AnalysisResult.StageTrace`. The trace is diagnostic: it
+is not serialized and is not part of the stored analysis snapshot.
+
+Run-level evidence gates are shared on the context: `ExcludedFromOrdinaryScores` leaves a run out
+of a specificity's scores (panreactive untreated run beside adsorption, prewarmed run for a cold
+antibody, adsorbed aliquot expected to remove the antibody) and records why. Stages that only read
+the assembled inputs (rule-out, scoring, second pass, identification rule, pattern, evidence,
+combination, phase, dosage, treatment inference) can run on a hand-built context without a
+database; the others read the specimen, patient and inventory from `DatabaseService`.
+
+The pipeline was split out of the former 2,066-line analyzer without changing any result: the full
+output of all 406 study scenarios and every seeded demo, clinical and workflow specimen was
+compared byte for byte before and after. `AnalysisPipelineTests` checks that the stage order below
+matches `AnalysisPipeline.Stages`.
+
+| # | Stage | What it does |
+|---|---|---|
+| 1 | `InputAssembly` | Reads reactions, runs, panel typing and rules; builds each run's treatment context and the analyzed antigens. No reactions: empty result, pipeline stops. |
+| 2 | `AdsorptionPairing` | Marks panreactive untreated runs paired with an adsorbed aliquot, so ordinary scores leave them out. |
+| 3 | `RuleOut` | Counts nonreactive antigen-positive cells with the prewarm, serum-removal and destroyed-antigen gates and the dosage rule; builds rule-out evaluations with conflicting reactive cells. |
+| 4 | `CandidateScoring` | Fisher exact and pattern scores per antigen; suspected list and 3 + 3 cell counts. |
+| 5 | `ResidualAntibodies` | Second pass on the cells the leading antibody cannot explain; adds up to three antibodies. |
+| 6 | `IdentificationRule` | Fails the identification rule when an antigen-positive cell that should react did not. |
+| 7 | `PatternMatching` | Matches and mismatches of reactive cells for antibodies not ruled out. |
+| 8 | `SuspectedEvidence` | Supporting and conflicting reactive cells for each suspected antibody. |
+| 9 | `AntibodyCombinations` | Pairs of suspected antibodies that together explain the reactive cells. |
+| 10 | `PhaseProbabilities` | Fisher and pattern score per interpretable phase. |
+| 11 | `DosageEffects` | Homozygous versus heterozygous reaction strength. |
+| 12 | `TreatmentInferences` | Reactivity lost on enzyme- or DTT-treated cells, consistent with a suspected antibody. |
+| 13 | `LockCheck` | A storing run refuses a locked specimen (`RecordLockedException`). |
+| 14 | `Coverage` | Clinically significant antigens not typed, and specificities the panels cannot type. |
+| 15 | `AcsEvaluation` | All clinically significant antibodies ruled out, with exceptions. |
+| 16 | `ResultAssembly` | Creates the `AnalysisResult` with the rule engine version, rule note and operator. |
+| 17 | `PatientHistory` | Phenotype and history evidence: transfusion and transplant context, patient typing, earlier phenotype, prior antibodies, review notes. |
+| 18 | `SpecialReactionNotes` | Weak, mixed-field and hemolysis grades, mixed-field autocontrol or DAT, eluate evidence. |
+| 19 | `ReactionPatterns` | Panreactive, autoantibody, HTLA and similar patterns; HTLA titration and neutralization notes. |
+| 20 | `MultipleAntibodySeparation` | Separation criterion for antibodies that meet the identification rule. |
+| 21 | `SelectedCells` | Inventory cells that would resolve remaining candidates or fill a separation shortfall. |
+| 22 | `TreatmentComparisons` | Enzyme, DTT and adsorption comparisons; the sorted score-exclusion notes. |
+| 23 | `Explanations` | Candidate explanations and the ordered suggestion list. |
+| 24 | `Persist` | Storing run only: rule-outs, suspected antibodies and the analysis snapshot. |
 
 ## Data stores
 
