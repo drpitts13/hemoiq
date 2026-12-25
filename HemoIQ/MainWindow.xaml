@@ -68,6 +68,11 @@
                 <Separator/>
                 <MenuItem Header="Load _Demo Data" Command="{Binding LoadDemoDataCommand}"
                           ToolTip="Seeds seven real-world scenarios for testing"/>
+                <Separator/>
+                <MenuItem Header="_Training Mode..." Command="{Binding ShowTrainingModeCommand}"
+                          ToolTip="Switch to a separate training workspace of known-answer cases (never patient data) for a competency session"/>
+                <MenuItem Header="Competency _Results..." Command="{Binding ShowCompetencyResultsCommand}"
+                          ToolTip="Supervisors: results of training-mode competency sessions, with export to CSV"/>
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Header="_User Manual" Command="{Binding ShowManualCommand}"/>
@@ -81,6 +86,20 @@
             </MenuItem>
         </Menu>
         </DockPanel>
+
+        <!-- Training mode banner: shown only in the training window, which never opens the laboratory database. -->
+        <Border DockPanel.Dock="Top" Background="#6A1B9A" Padding="10,6"
+                Visibility="{Binding IsTrainingMode, Converter={StaticResource AlertVisibility}}"
+                AutomationProperties.Name="Training mode banner">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Leave training mode" Padding="8,2" Margin="6,0,0,0"
+                        Command="{Binding LeaveTrainingCommand}"/>
+                <Button DockPanel.Dock="Right" Content="Training cases…" Padding="8,2"
+                        Command="{Binding ShowTrainingCasesCommand}"/>
+                <TextBlock Text="{Binding TrainingBannerText}" Foreground="White" FontWeight="Bold" FontSize="14"
+                           VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
 
         <!-- Status bar -->
         <StatusBar DockPanel.Dock="Bottom">

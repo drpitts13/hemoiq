@@ -57,6 +57,12 @@ namespace HemoIQ.Data
                 db => db.MigrateAuditHashChain()),
             new Migration(3, "Medical Director role and configurable role permissions: rebuild users for the new role, add role_permissions with the default grants",
                 db => db.MigrateRolePermissions()),
+            new Migration(4, "Titer results per specimen and antibody (specimen_titers)",
+                db => db.MigrateTiterResults()),
+            new Migration(5, "Prenatal records for the HDFN assessment (prenatal_records)",
+                db => db.MigratePrenatalRecords()),
+            new Migration(6, "Competency results from training mode (competency_records)",
+                db => db.MigrateCompetencyRecords()),
         };
 
         /// <summary>

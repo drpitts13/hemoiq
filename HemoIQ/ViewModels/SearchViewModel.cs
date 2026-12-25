@@ -25,6 +25,8 @@ namespace HemoIQ.ViewModels
         public ObservableCollection<Services.InvestigationSearchRow> InvestigationResults { get; } = new();
         public ICommand InvestigationSearchCommand { get; }
         public ICommand OpenInvestigationCommand { get; }
+        /// <summary>Opens the read-only side-by-side comparison of the selected investigation's patient.</summary>
+        public ICommand CompareInvestigationCommand { get; }
 
         // ── Saved investigation searches (per login) ──────────────────
         public ObservableCollection<Services.SavedSearch> SavedSearches { get; } = new();
@@ -242,6 +244,11 @@ namespace HemoIQ.ViewModels
             SearchCommand = new RelayCommand(RunSearch);
             InvestigationSearchCommand = new AsyncRelayCommand(RunInvestigationSearchAsync, () => IsNotBusy);
             OpenInvestigationCommand = new RelayCommand(OpenInvestigation, () => SelectedInvestigation != null);
+            CompareInvestigationCommand = new RelayCommand(() =>
+            {
+                if (SelectedInvestigation is { } row && _db.GetSpecimen(row.Accession) is { } s)
+                    SpecimensViewModel.OpenComparison(_db, s);
+            }, () => SelectedInvestigation != null);
             OpenCommand = new RelayCommand(OpenSelected, () => SelectedResult != null);
             ClearCommand = new RelayCommand(ClearCriteria);
             SaveSearchCommand = new RelayCommand(SaveSearch);

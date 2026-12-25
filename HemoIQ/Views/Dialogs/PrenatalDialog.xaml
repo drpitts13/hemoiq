@@ -1,0 +1,60 @@
+<Window x:Class="HemoIQ.Views.Dialogs.PrenatalDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:help="clr-namespace:HemoIQ.Help"
+        help:Help.Topic="titers-prenatal"
+        Title="Prenatal details" SizeToContent="Height" Width="640"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <StackPanel Margin="16,12">
+        <TextBlock x:Name="HeaderText" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="32"/>
+            </Grid.RowDefinitions>
+            <Label Content="Gestational age at collection:" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBox x:Name="WeeksBox" Width="50" AutomationProperties.Name="Gestational age weeks"
+                         ToolTip="Completed weeks (0–44). Leave blank to compute from the EDD."/>
+                <TextBlock Text=" weeks + " VerticalAlignment="Center"/>
+                <TextBox x:Name="DaysBox" Width="40" AutomationProperties.Name="Gestational age days"
+                         ToolTip="Days beyond the completed weeks (0–6)."/>
+                <TextBlock Text=" days" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Label Content="or EDD:" Grid.Row="1" VerticalAlignment="Center"/>
+            <DatePicker x:Name="EddPicker" Grid.Row="1" Grid.Column="1" Width="160" HorizontalAlignment="Left"
+                        VerticalAlignment="Center" AutomationProperties.Name="Estimated delivery date"
+                        ToolTip="Estimated date of delivery. The gestational age is computed from it (280 days) when weeks are blank."/>
+            <Label Content="RhIG given:" Grid.Row="2" VerticalAlignment="Center"/>
+            <ComboBox x:Name="RhigGivenBox" Grid.Row="2" Grid.Column="1" Width="160" HorizontalAlignment="Left"
+                      VerticalAlignment="Center" AutomationProperties.Name="RhIG given"
+                      ToolTip="Whether Rh immune globulin was given in this pregnancy. Anti-D found within the lab's RhIG window may be passive."/>
+            <Label Content="RhIG date:" Grid.Row="3" VerticalAlignment="Center"/>
+            <DatePicker x:Name="RhigDatePicker" Grid.Row="3" Grid.Column="1" Width="160" HorizontalAlignment="Left"
+                        VerticalAlignment="Center" AutomationProperties.Name="RhIG date"/>
+        </Grid>
+        <GroupBox Header="Father of baby antigen typing (optional)" Margin="0,8,0,0" Padding="6">
+            <StackPanel>
+                <TextBlock TextWrapping="Wrap" Foreground="#546E7A" FontSize="11" Margin="0,0,0,4"
+                           Text="Record only antigens typed on the partner. Zygosity predicts the fetal antigen: heterozygous 50%, homozygous 100%, negative 0% (if paternity is certain)."/>
+                <UniformGrid x:Name="PartnerGrid" Columns="2"/>
+            </StackPanel>
+        </GroupBox>
+        <Label Content="Notes:" Margin="0,4,0,0"/>
+        <TextBox x:Name="NotesBox" MinHeight="40" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Prenatal notes"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Help" Width="84" Margin="0,0,8,0"
+                    Command="{x:Static help:HelpCommands.ShowContext}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
+                    ToolTip="Open help for this section (F1)"/>
+            <Button Content="Save" Width="84" Margin="0,0,8,0" IsDefault="True" Click="OkClick"/>
+            <Button Content="Cancel" Width="84" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

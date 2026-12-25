@@ -24,6 +24,9 @@ public class RepositoryInterfaceTests
         (typeof(IAuditLog), new[] { "DatabaseService.Audit.cs" }),
         (typeof(IUserRepository), new[] { "DatabaseService.Users.cs" }),
         (typeof(IDatabaseMaintenance), new[] { "DatabaseService.Maintenance.cs" }),
+        (typeof(ITiterRepository), new[] { "DatabaseService.Titers.cs" }),
+        (typeof(IPrenatalRepository), new[] { "DatabaseService.Prenatal.cs" }),
+        (typeof(ICompetencyRepository), new[] { "DatabaseService.Competency.cs" }),
     };
 
     [Fact]

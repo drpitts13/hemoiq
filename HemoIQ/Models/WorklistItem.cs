@@ -19,7 +19,9 @@ namespace HemoIQ.Models
         /// <summary>Stored reactions that disagree with the specimen or panel (see DataConsistencyCheck).</summary>
         DataInconsistency,
         /// <summary>The last database backup failed, or none was verified within the interval (see BackupService).</summary>
-        BackupProblem
+        BackupProblem,
+        /// <summary>A titer at or above the lab's critical titer for that antibody (see TiterHistory).</summary>
+        CriticalTiter
     }
 
     public class WorklistItem

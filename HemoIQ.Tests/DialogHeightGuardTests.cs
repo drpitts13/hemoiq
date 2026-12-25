@@ -66,6 +66,11 @@ public class DialogHeightGuardTests
             ("De-identified export", () => new DeidentifiedExportDialog(iso.Db, "S-1"), false),
             ("Report template", () => new ReportTemplateDialog(HemoIQ.Models.LabSettings.CreateDefault()), false),
             ("LIS message log", () => new LisMessageLogDialog(iso.Db), false),
+            ("Record titer", () => new TiterDialog("ACC-1", new[] { "anti-D" }), false),
+            ("Prenatal details", () => new PrenatalDialog("ACC-1", null), false),
+            ("Start training", () => new TrainingStartDialog(HemoIQ.Services.TrainingCaseLibrary.LoadEmbedded(), "trainee"), false),
+            ("Competency results", () => new CompetencyResultsDialog(Array.Empty<CompetencyRecord>()), false),
+            ("Compare investigations", () => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" }), false),
         };
         var tooTall = new List<string>();
         foreach (var (name, make, caps) in dialogs)

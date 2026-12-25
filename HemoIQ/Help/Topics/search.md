@@ -8,7 +8,7 @@ Type into the search box and press Enter or select **Search**. It matches access
 
 **From** and **To** limit results to specimens received in that range, including both end dates. A date range can be used without search text. An empty search is refused.
 
-Results are newest first and show the encounter, the derived investigation status, and the panels tested (name, manufacturer and lot). Double-click a row or select **Open** to go to that specimen on the Specimens tab.
+Results are newest first and show the encounter, the derived investigation status, and the panels tested (name, manufacturer and lot). Double-click a row or select **Open** to go to that specimen on the Specimens tab. **Compare…** opens a read-only side-by-side comparison of the selected patient's investigations (see Compare investigations).
 
 ## Reagent cells by antigen
 

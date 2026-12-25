@@ -66,6 +66,20 @@ namespace HemoIQ.ViewModels
         /// <summary>The opt-in check for a newer signed release.</summary>
         public Services.Updates.UpdateCheckService Updates { get; }
 
+        public ICommand? ShowTrainingModeCommand { get; set; }
+        public ICommand? ShowCompetencyResultsCommand { get; set; }
+        public ICommand? ShowTrainingCasesCommand { get; set; }
+        public ICommand? LeaveTrainingCommand { get; set; }
+
+        /// <summary>The competency session when this is the training window; null for the laboratory database.</summary>
+        public TrainingSession? Training { get; }
+
+        /// <summary>True in the training window: the database is a training workspace, never patient data.</summary>
+        public bool IsTrainingMode => Training != null;
+
+        public string TrainingBannerText => Training == null ? string.Empty
+            : $"TRAINING MODE: not patient data. Known-answer cases for {Training.TraineeLogin}; nothing here is saved to patient records.";
+
         // ── Status-bar alert: expiring/expired lots, expired-reagent use, data issues ──
         private ExpiryAlert _alert = ExpiryAlerts.Summarize(Array.Empty<WorklistItem>(), 14);
         public string AlertText => _alert.Text;
@@ -286,8 +300,12 @@ namespace HemoIQ.ViewModels
         /// </summary>
         public MainViewModel(DatabaseService database, AntibodyAnalyzer analyzer, ReportService reports,
             ISettingsProvider settings, ISessionContext session, ReauthenticationGate? reauth = null,
-            Services.Lis.LisExportService? lis = null, Services.Updates.UpdateCheckService? updates = null)
+            Services.Lis.LisExportService? lis = null, Services.Updates.UpdateCheckService? updates = null,
+            TrainingSession? training = null)
         {
+            Training = training;
+            if (training != null && !database.IsTrainingDatabase)
+                throw new InvalidOperationException("Training mode must run on a training workspace database.");
             Database = database ?? throw new ArgumentNullException(nameof(database));
             Analyzer = analyzer ?? throw new ArgumentNullException(nameof(analyzer));
             Reports = reports ?? throw new ArgumentNullException(nameof(reports));

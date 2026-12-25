@@ -132,6 +132,13 @@ namespace HemoIQ.Services
             Bool("checkForUpdatesAtStartup", s => s.CheckForUpdatesAtStartup, (s, v) => s.CheckForUpdatesAtStartup = v),
             Text("updateManifestUrl", 400, s => s.UpdateManifestUrl, (s, v) => s.UpdateManifestUrl = v,
                 v => Updates.UpdateCheckService.IsAcceptableManifestUrl(v) ? null : "must be an https address without a query string"),
+            Text("criticalTiters", 400, s => s.CriticalTiters,
+                (s, v) => s.CriticalTiters = CriticalTiterTable.From(v).Format(),
+                v => CriticalTiterTable.TryParse(v, out _, out var problem) ? null : problem),
+            Text("prenatalFollowUpBelowCritical", LabSettings.MaxFollowUpLength, s => s.PrenatalFollowUpBelowCritical,
+                (s, v) => s.PrenatalFollowUpBelowCritical = v, v => v.Length == 0 ? "cannot be blank" : null),
+            Text("prenatalFollowUpAtCritical", LabSettings.MaxFollowUpLength, s => s.PrenatalFollowUpAtCritical,
+                (s, v) => s.PrenatalFollowUpAtCritical = v, v => v.Length == 0 ? "cannot be blank" : null),
         };
 
         public static string Export(LabSettings settings, DateTime now)

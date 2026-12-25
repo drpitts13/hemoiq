@@ -252,7 +252,8 @@ public class LabUxFeatureTests
             WorklistShowStale = true,
             WorklistShowExpiring = false,
             WorklistShowExpired = false,
-            WorklistShowReview = false
+            WorklistShowReview = false,
+            WorklistShowTiter = false
         };
         Assert.True(isolated.IsWorklistCategoryIsolated("Stale"));
         Assert.False(isolated.IsWorklistCategoryIsolated("Incomplete"));

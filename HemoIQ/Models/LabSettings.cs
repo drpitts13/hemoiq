@@ -141,6 +141,24 @@ namespace HemoIQ.Models
         /// <summary>When the last automatic update check ran (UTC, ISO 8601). Bookkeeping, not a preference.</summary>
         public string? LastUpdateCheckUtc { get; set; }
 
+        /// <summary>
+        /// Critical titer per antibody, "anti-D=16; anti-K=8" (see <see cref="Services.CriticalTiterTable"/>).
+        /// A titer at or above it raises a Worklist alert and a specimen banner. Antibodies not listed have none.
+        /// </summary>
+        public string CriticalTiters { get; set; } = Services.CriticalTiterTable.Default;
+        /// <summary>Prenatal assessment follow-up note when the titers are below the critical titer.</summary>
+        public string PrenatalFollowUpBelowCritical { get; set; } = DefaultPrenatalFollowUpBelowCritical;
+        /// <summary>Prenatal assessment follow-up note when a titer is at or above the critical titer.</summary>
+        public string PrenatalFollowUpAtCritical { get; set; } = DefaultPrenatalFollowUpAtCritical;
+        /// <summary>Worklist: show the Titer category (critical titers).</summary>
+        public bool WorklistShowTiter { get; set; } = true;
+
+        public const string DefaultPrenatalFollowUpBelowCritical =
+            "Repeat the antibody titer in 4 weeks (every 2 to 4 weeks after 24 weeks' gestation), per laboratory protocol.";
+        public const string DefaultPrenatalFollowUpAtCritical =
+            "At or above the critical titer: notify the obstetric provider; fetal assessment (for example MCA Doppler) per protocol.";
+        public const int MaxFollowUpLength = 300;
+
         public string IdentificationRuleLabel =>
             $"{IdentificationCellCount} + {IdentificationCellCount}";
 
@@ -199,6 +217,17 @@ namespace HemoIQ.Models
             if (LisEncoding is not ("UTF-8" or "ASCII")) LisEncoding = "UTF-8";
             if (!Services.Updates.UpdateCheckService.IsAcceptableManifestUrl(UpdateManifestUrl))
                 UpdateManifestUrl = Services.Updates.UpdateCheckService.DefaultManifestUrl;
+            CriticalTiters = Services.CriticalTiterTable.TryParse(CriticalTiters, out var critical, out _)
+                ? critical.Format() : Services.CriticalTiterTable.Default;
+            PrenatalFollowUpBelowCritical = ClampNote(PrenatalFollowUpBelowCritical, DefaultPrenatalFollowUpBelowCritical);
+            PrenatalFollowUpAtCritical = ClampNote(PrenatalFollowUpAtCritical, DefaultPrenatalFollowUpAtCritical);
+        }
+
+        private static string ClampNote(string? note, string fallback)
+        {
+            if (note == null) return fallback;
+            var t = note.Trim();
+            return t.Length <= MaxFollowUpLength ? t : t[..MaxFollowUpLength];
         }
 
         /// <summary>
@@ -229,7 +258,7 @@ namespace HemoIQ.Models
         }
 
         /// <summary>The Worklist count cards, in display order.</summary>
-        public static readonly string[] WorklistCategories = { "Incomplete", "Stale", "Expiring", "Expired", "Review" };
+        public static readonly string[] WorklistCategories = { "Incomplete", "Stale", "Expiring", "Expired", "Review", "Titer" };
 
         /// <summary>The count card a Worklist kind belongs to. Every kind belongs to exactly one.</summary>
         public static string WorklistCategory(WorklistKind kind) => kind switch
@@ -238,6 +267,7 @@ namespace HemoIQ.Models
             WorklistKind.StaleAnalysis => "Stale",
             WorklistKind.ExpiringSpecimen or WorklistKind.ExpiringPanel => "Expiring",
             WorklistKind.ExpiredSpecimen or WorklistKind.ExpiredPanel => "Expired",
+            WorklistKind.CriticalTiter => "Titer",
             _ => "Review"
         };
 
@@ -248,6 +278,7 @@ namespace HemoIQ.Models
             "Expiring" => WorklistShowExpiring,
             "Expired" => WorklistShowExpired,
             "Review" => WorklistShowReview,
+            "Titer" => WorklistShowTiter,
             _ => true
         };
 
@@ -260,6 +291,7 @@ namespace HemoIQ.Models
                 case "Expiring": WorklistShowExpiring = show; break;
                 case "Expired": WorklistShowExpired = show; break;
                 case "Review": WorklistShowReview = show; break;
+                case "Titer": WorklistShowTiter = show; break;
             }
         }
 
@@ -310,6 +342,7 @@ namespace HemoIQ.Models
             IsWorklistCategoryIsolated("Expiring") ? "Showing only items nearing expiration." :
             IsWorklistCategoryIsolated("Expired") ? "Showing only expired specimens and panels." :
             IsWorklistCategoryIsolated("Review") ? "Showing only items to review." :
+            IsWorklistCategoryIsolated("Titer") ? "Showing only critical titers." :
             "";
     }
 }

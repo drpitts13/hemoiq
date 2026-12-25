@@ -57,6 +57,8 @@ namespace HemoIQ
             vm.ShowLisMessageLogCommand = new RelayCommand(ShowLisMessageLog);
             vm.CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
 
+            WireTrainingCommands(vm);
+
             // Inactivity lock and the barcode-scan listener see all input to this window.
             InputManager.Current.PreProcessInput += OnPreProcessInput;
             PreviewTextInput += OnScanTextInput;
@@ -67,6 +69,11 @@ namespace HemoIQ
 
             Closing += (s, e) =>
             {
+                if (vm.IsTrainingMode)
+                {
+                    ConfirmLeaveTraining(vm, e);
+                    return;
+                }
                 var unsaved = UnsavedWorkGuard.QuitWarning(
                     vm.ReactionsVM.UnsavedGradesDescription,
                     vm.PanelsVM.IsEditingAntigens ? vm.PanelsVM.SelectedPanel?.Name ?? "(selected panel)" : null);
@@ -91,6 +98,11 @@ namespace HemoIQ
         // async void: a WPF event handler. An exception reaches the dispatcher's unhandled-exception handler.
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            if (ViewModel.IsTrainingMode)
+            {
+                await TrainingWindowLoadedAsync();
+                return;
+            }
             // At startup, not in the constructor: selecting a tab starts its background refresh.
             if (ViewModel.Settings.Current.OpenHomeOnStartup)
                 ViewModel.SelectedTabIndex = MainTabs.Home;

@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "source": "Known-answer cases built from the HemoIQ antibody identification study scenarios (HemoIQ.Tests/AntibodyStudy). Synthetic training data, not patient data.",
+  "panels": [
+    {
+      "key": "A",
+      "name": "Training Panel A (11-cell)",
+      "lot": "TRN-A-0001",
+      "cells": [
+        { "rh": "R1w R1", "others": "Jka Fya Leb M S Xga P1" },
+        { "rh": "R1 R1", "others": "K Jkb Fya Fyb Lea M N s" },
+        { "rh": "R2 R2", "others": "Jka Jkb Fyb Leb N s Xga P1" },
+        { "rh": "r' r", "others": "Jka Fyb Leb M N S s Xga P1" },
+        { "rh": "r\" r", "others": "Jkb Fya Leb M s P1" },
+        { "rh": "r r", "others": "K Jka Fyb Lea N S Xga" },
+        { "rh": "r r", "others": "Jkb Fya Fyb Leb M S Lua Xga P1" },
+        { "rh": "r r", "others": "Jka Jkb Fya Leb N s P1" },
+        { "rh": "R0V r", "others": "Jsa Jka M N s Xga P1" },
+        { "rh": "r r", "others": "Kpa Jkb Fyb Lea M N S s Xga" },
+        { "rh": "R1 R2", "others": "Jka Jkb Fya Fyb Leb N s Xga P1" }
+      ]
+    },
+    {
+      "key": "B",
+      "name": "Training Panel B (11-cell)",
+      "lot": "TRN-B-0001",
+      "cells": [
+        { "rh": "R1w R1", "others": "Jkb Fyb Leb N s Xga P1" },
+        { "rh": "R1 R1", "others": "Jka Fya Lea M S Xga" },
+        { "rh": "R2 R2", "others": "K Jka Fya Fyb Leb M N S s P1" },
+        { "rh": "r' r", "others": "Jkb Fya Leb N s Xga P1" },
+        { "rh": "r\" r", "others": "Jka Jkb Fyb Lea M N S Xga P1" },
+        { "rh": "r r", "others": "Jkb Fya Leb M s Xga P1" },
+        { "rh": "r r", "others": "K Jka Jkb Fyb Leb N S s P1" },
+        { "rh": "r r", "others": "Jka Fyb Lea M N s Xga" },
+        { "rh": "R0 r", "others": "Jka Jkb Leb M S s P1" },
+        { "rh": "r r", "others": "Jkb Fya Fyb Leb M N s Lua Xga P1" },
+        { "rh": "R2 r", "others": "Jka Fyb Leb N S Xga P1" }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "T01", "title": "Prenatal screen, D-negative woman",
+      "scenario": "D-negative multiparous woman at 28 weeks; no RhIG in this pregnancy. Antibody screen positive at AHG.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "D", "class": "IgG", "homo": "3+" } ],
+      "expected": ["anti-D"],
+      "explanation": "Every D+ cell reacts at AHG and every D- cell is nonreactive: anti-D. Anti-C and anti-E are ruled out on D- cells that carry C or E. With no RhIG given, this is immune anti-D."
+    },
+    {
+      "id": "T02", "title": "Transfused R1R1 patient",
+      "scenario": "Patient with a history of transfusion, phenotype R1R1 (E-negative). Reactions at AHG with variable strength.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "E", "class": "IgG", "homo": "3+", "het": "2+" } ],
+      "expected": ["anti-E"],
+      "explanation": "The E+ cells react, stronger on E+e- (R2R2) than on E+e+ cells: anti-E showing dosage. Rule out the others on E- cells, using homozygous cells where your lab requires them."
+    },
+    {
+      "id": "T03", "title": "Post-transfusion workup",
+      "scenario": "R1R1 patient, two weeks after transfusion. AHG reactions, some 3+ and some 2+.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "c", "class": "IgG", "homo": "3+", "het": "2+" } ],
+      "expected": ["anti-c"],
+      "explanation": "Every c+ cell reacts and the R1R1 (c-) cells do not: anti-c, stronger on c+C- (homozygous) cells. Anti-c often accompanies anti-E; check whether anti-E can be ruled out."
+    },
+    {
+      "id": "T04", "title": "Sickle cell disease, multiply transfused",
+      "scenario": "Chronically transfused patient with sickle cell disease. Two cells react at AHG.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "K", "class": "IgG", "homo": "3+" } ],
+      "expected": ["anti-K"],
+      "explanation": "Only the two K+ cells react: anti-K. Two reactive cells do not meet 3 + 3 on one panel; test additional K+ cells to complete the identification."
+    },
+    {
+      "id": "T05", "title": "Preoperative type and screen",
+      "scenario": "Previously transfused patient scheduled for surgery. AHG reactivity, varying strength.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "Fya", "class": "IgG", "homo": "3+", "het": "2+" } ],
+      "expected": ["anti-Fya"],
+      "explanation": "Fy(a+) cells react, Fy(a+b-) more strongly than Fy(a+b+): anti-Fya with dosage. Duffy antigens are destroyed by ficin or papain, which can confirm it."
+    },
+    {
+      "id": "T06", "title": "Suspected delayed hemolytic transfusion reaction",
+      "scenario": "Falling hemoglobin and positive DAT one week after transfusion. Weak, variable AHG reactions.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "Jka", "class": "IgG", "homo": "2+", "het": "w+" } ],
+      "expected": ["anti-Jka"],
+      "explanation": "Jk(a+b-) cells react 2+ and Jk(a+b+) cells only weakly: anti-Jka with marked dosage. Do not rule out anti-Jka on heterozygous Jk(a+b+) cells; Kidd antibodies are evanescent and dangerous."
+    },
+    {
+      "id": "T07", "title": "Pediatric patient, cold reactivity",
+      "scenario": "Child with an unexpected reaction at immediate spin only; AHG negative.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "M", "class": "IgM", "homo": "2+", "het": "w+" } ],
+      "expected": ["anti-M"],
+      "explanation": "M+ cells react at IS, stronger on M+N- cells, and nothing reacts at AHG: a cold anti-M. It is usually clinically insignificant if it does not react at 37 °C or AHG."
+    },
+    {
+      "id": "T08", "title": "Antenatal patient, AHG reactivity",
+      "scenario": "Pregnant patient; reactions at 37 °C and AHG.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "S", "class": "IgG37", "homo": "2+", "het": "1+" } ],
+      "expected": ["anti-S"],
+      "explanation": "The S+ cells react at 37 °C and AHG, stronger on S+s-: anti-S. Anti-S can cause HDFN and hemolytic transfusion reactions."
+    },
+    {
+      "id": "T09", "title": "Two antibodies, two panels",
+      "scenario": "Multiply transfused patient; most cells react at AHG. Two panels were tested.",
+      "panels": ["A", "B"],
+      "antibodies": [
+        { "antigen": "E", "class": "IgG", "homo": "3+", "het": "2+" },
+        { "antigen": "K", "class": "IgG", "homo": "2+" }
+      ],
+      "expected": ["anti-E", "anti-K"],
+      "explanation": "E+ cells and K+ cells react; the E-K- cells do not. Anti-E explains most reactions and anti-K the E- K+ cells: two antibodies. Separate them with cells positive for one antigen and negative for the other."
+    },
+    {
+      "id": "T10", "title": "D-negative woman, anti-D with another Rh antibody",
+      "scenario": "D-negative woman after delivery; no RhIG documented. Strong AHG reactions with weaker ones on some D- cells.",
+      "panels": ["A"],
+      "antibodies": [
+        { "antigen": "D", "class": "IgG", "homo": "3+" },
+        { "antigen": "C", "class": "IgG", "homo": "2+", "het": "1+" }
+      ],
+      "expected": ["anti-D", "anti-C"],
+      "explanation": "D+ cells react strongly, and the r'r cell (D- C+) also reacts: anti-D with anti-C (consider anti-G, which needs adsorption and elution studies to resolve)."
+    },
+    {
+      "id": "T11", "title": "Weak AHG reactivity with dosage",
+      "scenario": "Transfused patient; weak to moderate AHG reactions.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "Fyb", "class": "IgG", "homo": "2+", "het": "1+" } ],
+      "expected": ["anti-Fyb"],
+      "explanation": "Fy(b+) cells react, Fy(a-b+) more strongly: anti-Fyb. Rule out anti-Fya on Fy(a+b-) cells."
+    },
+    {
+      "id": "T12", "title": "Pregnant patient, Lewis-type reactivity",
+      "scenario": "Le(a-b-) pregnant patient; reactions at IS carrying weakly to AHG.",
+      "panels": ["A"],
+      "antibodies": [ { "antigen": "Lea", "class": "IgMIgG", "homo": "2+" } ],
+      "expected": ["anti-Lea"],
+      "explanation": "Le(a+) cells react at IS and weakly at AHG: anti-Lea, common in pregnancy and in Le(a-b-) people. Lewis antibodies do not cause HDFN."
+    }
+  ]
+}

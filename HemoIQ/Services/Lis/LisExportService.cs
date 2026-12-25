@@ -53,10 +53,17 @@ namespace HemoIQ.Services.Lis
             _db = db ?? throw new ArgumentNullException(nameof(db));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _clock = clock ?? (() => DateTime.Now);
+            _isTraining = db.IsTrainingDatabase;
             _db.FinalIdentificationChanged += OnFinalIdentificationChanged;
         }
 
-        public bool IsEnabled => !string.IsNullOrWhiteSpace(_settings.Current.LisOutboundFolder);
+        private readonly bool _isTraining;
+
+        /// <summary>
+        /// True when an outbound folder is set. Never in training mode: known-answer training cases
+        /// must not reach the laboratory information system.
+        /// </summary>
+        public bool IsEnabled => !_isTraining && !string.IsNullOrWhiteSpace(_settings.Current.LisOutboundFolder);
 
         /// <summary>The most recent send (automatic or manual) on this workstation, for the status bar.</summary>
         public LisSendResult? LastResult { get; private set; }

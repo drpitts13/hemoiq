@@ -220,6 +220,8 @@ namespace HemoIQ.Data
         public RestoreResult RestoreArchive(string archivePath)
         {
             EnsureCanRecord();
+            if (IsTrainingDatabase)
+                throw new InvalidOperationException("Archives hold patient data and cannot be restored into the training workspace.");
             var path = ResolveArchivePath(archivePath);
             using (var probe = OpenArchiveReadOnly(path))
                 EnsureArchiveSpecimensTable(probe);
@@ -277,6 +279,14 @@ namespace HemoIQ.Data
                     CopyFromArchive(
                         "analysis_snapshots",
                         "specimen_id NOT IN (SELECT accession_number FROM restore_skip)");
+                if (AttachedTableExists("specimen_titers"))
+                    CopyFromArchive(
+                        "specimen_titers",
+                        "specimen_id NOT IN (SELECT accession_number FROM restore_skip)");
+                if (AttachedTableExists("prenatal_records"))
+                    CopyFromArchive(
+                        "prenatal_records",
+                        "specimen_id NOT IN (SELECT accession_number FROM restore_skip)");
             }
             finally
             {
@@ -293,6 +303,7 @@ namespace HemoIQ.Data
             BumpSequence("panel_runs", "run_id");
             BumpSequence("reactions", "reaction_id");
             BumpSequence("analysis_snapshots", "id");
+            BumpSequence("specimen_titers", "id");
 
             AppendAudit("restore", "archive", path, null,
                 afterJson: JsonSerializer.Serialize(new { restored, skipped = archiveSpecimenCount - restored }));
@@ -547,6 +558,14 @@ namespace HemoIQ.Data
                 ExecNonQuery(@"
                     INSERT INTO archive.analysis_snapshots
                     SELECT * FROM analysis_snapshots
+                    WHERE specimen_id IN (SELECT accession_number FROM archive.specimens)");
+                ExecNonQuery(@"
+                    INSERT INTO archive.specimen_titers
+                    SELECT * FROM specimen_titers
+                    WHERE specimen_id IN (SELECT accession_number FROM archive.specimens)");
+                ExecNonQuery(@"
+                    INSERT INTO archive.prenatal_records
+                    SELECT * FROM prenatal_records
                     WHERE specimen_id IN (SELECT accession_number FROM archive.specimens)");
             }
             finally

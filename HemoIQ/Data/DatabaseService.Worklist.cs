@@ -176,6 +176,10 @@ namespace HemoIQ.Data
                     panelId: null, lotNumber: null);
             }
 
+            items.AddRange(Services.TiterHistory.WorklistItems(this,
+                GetAllSpecimens().Where(s => s.IsActive && !s.IsCancelled).ToList(),
+                Services.CriticalTiterTable.From(Settings.Current.CriticalTiters)));
+
             foreach (var (panel, antigen, cells) in FindUnverifiedAllNegativeExtraAntigens())
                 items.Add(new WorklistItem
                 {

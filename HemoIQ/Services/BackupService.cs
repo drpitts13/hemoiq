@@ -74,6 +74,11 @@ namespace HemoIQ.Services
             ArgumentNullException.ThrowIfNull(db);
             ArgumentNullException.ThrowIfNull(settings);
             if (!scheduled) AccessControl.Demand(db, Permission.RecordResults);
+            // A training workspace holds known-answer cases only and is deleted afterwards: never back it up
+            // (its copies would sit beside, and count against, the laboratory database's backups).
+            if (db.IsTrainingDatabase)
+                return new BackupResult(false, null, 0, 0, new Dictionary<string, long>(), [],
+                    "Training mode: the training workspace is not backed up.");
             string? path = null;
             try
             {
@@ -269,6 +274,7 @@ namespace HemoIQ.Services
         {
             ArgumentNullException.ThrowIfNull(db);
             ArgumentNullException.ThrowIfNull(settings);
+            if (db.IsTrainingDatabase) return null;
             if (!IsDue(Status(db, settings, nowUtc), nowUtc, settings.BackupIntervalHours)) return null;
             return RunBackup(db, settings, nowUtc.ToLocalTime(), scheduled: true);
         }
