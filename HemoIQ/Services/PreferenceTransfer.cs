@@ -102,6 +102,9 @@ namespace HemoIQ.Services
             Int("sessionLockMinutes", 0, InactivityLock.MaxMinutes, s => s.SessionLockMinutes, (s, v) => s.SessionLockMinutes = v),
             Bool("sessionLockLocksWindows", s => s.SessionLockLocksWindows, (s, v) => s.SessionLockLocksWindows = v),
             Text("extraPhases", 400, s => s.ExtraPhases, (s, v) => s.ExtraPhases = ExtraPhaseParser.NormalizeList(v)),
+            Int("likelihoodFalsePositivePercent", 1, 20, s => s.LikelihoodFalsePositivePercent, (s, v) => s.LikelihoodFalsePositivePercent = v),
+            Int("likelihoodFalseNegativePercent", 1, 30, s => s.LikelihoodFalseNegativePercent, (s, v) => s.LikelihoodFalseNegativePercent = v),
+            Int("likelihoodHeterozygousFalseNegativePercent", 1, 50, s => s.LikelihoodHeterozygousFalseNegativePercent, (s, v) => s.LikelihoodHeterozygousFalseNegativePercent = v),
         };
 
         public static string Export(LabSettings settings, DateTime now)

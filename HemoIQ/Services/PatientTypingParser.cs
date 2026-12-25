@@ -228,13 +228,26 @@ namespace HemoIQ.Services
             return TransfusionHints.Any(h => lower.Contains(h));
         }
 
-        private static void ApplyGenotype(string? genotype, Dictionary<string, string> predicted)
+        /// <summary>
+        /// The antigens a genotype text predicts: the pattern rules, then (with <paramref name="useCatalog"/>)
+        /// named ISBT catalog alleles for antigens the rules did not predict.
+        /// </summary>
+        public static Dictionary<string, string> PredictFromGenotype(string? genotype, bool useCatalog = true)
+        {
+            var predicted = new Dictionary<string, string>(StringComparer.Ordinal);
+            ApplyGenotype(genotype, predicted, useCatalog);
+            return predicted;
+        }
+
+        private static void ApplyGenotype(string? genotype, Dictionary<string, string> predicted, bool useCatalog = true)
         {
             if (string.IsNullOrWhiteSpace(genotype)) return;
             ApplyWeiner(genotype, predicted);
             ApplySystemPairs(genotype, predicted);
             ApplyLooseAntigens(genotype, predicted);
             ApplyAlleles(genotype, predicted);
+            // Named ISBT alleles from the data catalog fill only antigens the rules above did not predict.
+            if (useCatalog) IsbtAlleleCatalog.Default.FillPredictions(genotype, predicted);
         }
 
         private static void ApplyAlleles(string? genotype, Dictionary<string, string> predicted)

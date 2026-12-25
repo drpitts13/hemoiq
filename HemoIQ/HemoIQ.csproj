@@ -18,6 +18,9 @@
     <EmbeddedResource Include="Help\Topics\*.md">
       <LogicalName>HemoIQ.Help.Topics.%(Filename).md</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Data\*.json">
+      <LogicalName>HemoIQ.Data.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>

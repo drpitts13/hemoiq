@@ -1,0 +1,30 @@
+{
+  "format": "hemoiq-antibody-priors",
+  "version": 1,
+  "description": "Prior probability of each alloantibody specificity, used only for the supporting likelihood-ratio / posterior line on the Analysis tab. Each value is the approximate share of that specificity among identified red cell alloantibodies in large hospital transfusion-service surveys, rounded. It is a population starting point, not a property of this patient, and it never changes which antibodies are suspected or ruled out.",
+  "source": "Approximate, rounded relative frequencies of alloantibody specificities as reported in large single- and multi-center surveys of transfused and pregnant patients (for example Hoeltge GA et al., Arch Pathol Lab Med 1995; Winters JL et al., Transfusion 2001; Tormey CA et al., Transfusion 2008). Frequencies differ between populations and with RhIG prophylaxis; a laboratory may replace this table with its own experience.",
+  "defaultPrior": 0.005,
+  "priors": [
+    { "antibody": "anti-E",   "prior": 0.25 },
+    { "antibody": "anti-K",   "prior": 0.20 },
+    { "antibody": "anti-D",   "prior": 0.15 },
+    { "antibody": "anti-c",   "prior": 0.07 },
+    { "antibody": "anti-Jka", "prior": 0.06 },
+    { "antibody": "anti-Fya", "prior": 0.06 },
+    { "antibody": "anti-Lea", "prior": 0.05 },
+    { "antibody": "anti-C",   "prior": 0.04 },
+    { "antibody": "anti-M",   "prior": 0.04 },
+    { "antibody": "anti-S",   "prior": 0.03 },
+    { "antibody": "anti-Jkb", "prior": 0.02 },
+    { "antibody": "anti-Leb", "prior": 0.02 },
+    { "antibody": "anti-P1",  "prior": 0.02 },
+    { "antibody": "anti-e",   "prior": 0.01 },
+    { "antibody": "anti-Cw",  "prior": 0.01 },
+    { "antibody": "anti-Kpa", "prior": 0.005 },
+    { "antibody": "anti-Fyb", "prior": 0.005 },
+    { "antibody": "anti-N",   "prior": 0.005 },
+    { "antibody": "anti-s",   "prior": 0.005 },
+    { "antibody": "anti-Lua", "prior": 0.005 },
+    { "antibody": "anti-k",   "prior": 0.001 }
+  ]
+}

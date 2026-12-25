@@ -22,5 +22,15 @@ namespace HemoIQ.Data.Repositories
         /// final call because it spans the patient's specimens.
         /// </summary>
         void SavePatient(Patient patient);
+
+        /// <summary>The patient's structured molecular genotype, one entry per gene, in gene order.</summary>
+        List<PatientGenotypeEntry> GetPatientGenotype(string? mrn);
+
+        /// <summary>
+        /// Stores the genes of one confirmed molecular genotyping report for a patient in one transaction,
+        /// replacing earlier entries for the same genes. Requires RecordResults; audited with before and
+        /// after values. Genes not in the report are kept.
+        /// </summary>
+        void SavePatientGenotype(string mrn, string sampleId, string sourceFile, IReadOnlyList<PatientGenotypeEntry> entries);
     }
 }

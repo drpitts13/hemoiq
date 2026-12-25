@@ -83,6 +83,16 @@ namespace HemoIQ.Models
         /// </summary>
         public string ExtraPhases { get; set; } = "";
 
+        /// <summary>
+        /// Error model of the supporting likelihood ratio (Analysis tab), in percent: the chance that an
+        /// antigen-negative cell reacts although the antibody is present (1–20).
+        /// </summary>
+        public int LikelihoodFalsePositivePercent { get; set; } = 2;
+        /// <summary>Chance that a full-expression antigen-positive cell does not react with the antibody (1–30).</summary>
+        public int LikelihoodFalseNegativePercent { get; set; } = 5;
+        /// <summary>Chance that a heterozygous cell of a dosage antigen does not react with the antibody (1–50).</summary>
+        public int LikelihoodHeterozygousFalseNegativePercent { get; set; } = 20;
+
         public string IdentificationRuleLabel =>
             $"{IdentificationCellCount} + {IdentificationCellCount}";
 
@@ -115,6 +125,9 @@ namespace HemoIQ.Models
             if (SessionLockMinutes < 0) SessionLockMinutes = 0;
             if (SessionLockMinutes > Services.InactivityLock.MaxMinutes) SessionLockMinutes = Services.InactivityLock.MaxMinutes;
             if (MaxDatabaseSizeMb < 50) MaxDatabaseSizeMb = 50;
+            LikelihoodFalsePositivePercent = Math.Clamp(LikelihoodFalsePositivePercent, 1, 20);
+            LikelihoodFalseNegativePercent = Math.Clamp(LikelihoodFalseNegativePercent, 1, 30);
+            LikelihoodHeterozygousFalseNegativePercent = Math.Clamp(LikelihoodHeterozygousFalseNegativePercent, 1, 50);
             if (MaxDatabaseSizeMb > 10240) MaxDatabaseSizeMb = 10240;
             if (string.IsNullOrWhiteSpace(LabName))
                 LabName = "Immunohematology Laboratory";

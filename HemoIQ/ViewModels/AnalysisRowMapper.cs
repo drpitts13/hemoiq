@@ -17,6 +17,7 @@ namespace HemoIQ.ViewModels
             {
                 result.SuspectedStatistics.TryGetValue(ab, out var stats);
                 var sep = result.SeparationEvaluations.FirstOrDefault(e => e.Antibody == ab);
+                result.Likelihoods.TryGetValue(ab, out var lr);
                 rows.Add(new SuspectedRow
                 {
                     Antibody = ab,
@@ -31,6 +32,10 @@ namespace HemoIQ.ViewModels
                     MeetsIdentificationRule = stats?.MeetsIdentificationRule ?? false,
                     Separation = sep?.Display ?? "-",
                     SeparationShort = sep != null && !sep.MeetsCriterion,
+                    LikelihoodRatio = lr?.LikelihoodRatioDisplay ?? "-",
+                    Posterior = lr?.PosteriorDisplay ?? "-",
+                    LikelihoodDetail = lr?.Summary ?? "Not computed.",
+                    RuleStatus = stats != null ? Services.Analysis.LikelihoodScoringStage.CheckRule(stats).Status : "-",
                 });
             }
             return rows;
@@ -90,6 +95,23 @@ namespace HemoIQ.ViewModels
                 Antibody = inf.Antibody,
                 Observation = inf.Observation,
             }).ToList();
+
+        /// <summary>Matched cell pairs of every cross-panel treatment comparison.</summary>
+        public static List<CrossPanelPairRow> CrossPanelPairRows(AnalysisResult result) =>
+            result.CrossPanelTreatmentComparisons.SelectMany(c => c.Pairs.Select(p => new CrossPanelPairRow
+            {
+                Comparison = $"{c.TreatedLabel} vs {c.UntreatedLabel}",
+                UntreatedCell = $"{c.UntreatedPanelName} {p.UntreatedCell}",
+                TreatedCell = $"{c.TreatedPanelName} {p.TreatedCell}",
+                MatchQuality = p.MatchQuality,
+                Disagreeing = p.DisagreeingAntigens.Count == 0 ? "none" : string.Join(", ", p.DisagreeingAntigens),
+                Change = p.Change,
+            })).ToList();
+
+        /// <summary>Each cross-panel summary followed by its per-antigen effects.</summary>
+        public static string CrossPanelText(AnalysisResult result) =>
+            string.Join(Environment.NewLine, result.CrossPanelTreatmentComparisons.SelectMany(c =>
+                new[] { c.Summary }.Concat(c.AntigenEffects.Select(e => "  " + e.Explanation))));
 
         /// <summary>The treatment-comparison note: one reaction-pattern explanation per line.</summary>
         public static string TreatmentComparisonText(AnalysisResult result) =>

@@ -148,6 +148,8 @@ public sealed class AnalysisContext
     public Dictionary<string, Dictionary<string, double>> PhaseProbabilities { get; set; } = new();
     public List<DosageEffect> DosageEffects { get; set; } = new();
     public List<TreatmentInference> TreatmentInferences { get; set; } = new();
+    /// <summary>Treated runs with no same-panel untreated run, paired with another panel by antigen profile (keyed by treated run id).</summary>
+    public Dictionary<int, CrossPanelTreatmentComparison> CrossPanelComparisons { get; set; } = new();
 
     // ── Coverage and result ───────────────────────────────────────────────
 

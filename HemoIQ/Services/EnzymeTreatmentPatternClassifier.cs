@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HemoIQ.Models;
+using HemoIQ.Services.Analysis;
 
 namespace HemoIQ.Services
 {
@@ -23,7 +24,8 @@ namespace HemoIQ.Services
             AnalysisResult result,
             Dictionary<int, List<Reaction>> byRun,
             Dictionary<int, RunContext> contexts,
-            IReadOnlyDictionary<int, List<PanelCell>> cellsByPanel)
+            IReadOnlyDictionary<int, List<PanelCell>> cellsByPanel,
+            IReadOnlyDictionary<int, CrossPanelTreatmentComparison>? crossPanel = null)
         {
             var untreated = contexts.Values.Where(c => c.Run.IsUntreated).ToList();
             var enzyme = contexts.Values.Where(c => IsEnzyme(c.Run.CellTreatment)).ToList();
@@ -37,19 +39,38 @@ namespace HemoIQ.Services
                     continue;
                 }
                 var untreatedCtx = untreated.FirstOrDefault(c => c.Run.PanelId == treatedCtx.Run.PanelId);
+                CrossPanelTreatmentComparison? cross = null;
+                Dictionary<string, Reaction> untreatedByCell;
+                List<PanelCell>? cells;
                 if (untreatedCtx == null
+                    && crossPanel != null
+                    && crossPanel.TryGetValue(treatedCtx.Run.RunId, out cross)
+                    && contexts.TryGetValue(cross.UntreatedRunId, out untreatedCtx)
+                    && byRun.TryGetValue(cross.UntreatedRunId, out var crossRxns)
+                    && cellsByPanel.TryGetValue(treatedCtx.Run.PanelId, out cells))
+                {
+                    // Cells of a different panel, matched by antigen profile and re-keyed by treated cell number.
+                    untreatedByCell = CrossPanelTreatmentPairing.UntreatedByTreatedCell(cross, crossRxns);
+                }
+                else if (untreatedCtx == null
                     || !byRun.TryGetValue(untreatedCtx.Run.RunId, out var untreatedRxns)
-                    || !cellsByPanel.TryGetValue(treatedCtx.Run.PanelId, out var cells))
+                    || !cellsByPanel.TryGetValue(treatedCtx.Run.PanelId, out cells))
                 {
                     AddUnpaired(result, treatedCtx, untreated);
                     continue;
                 }
+                else
+                {
+                    cross = null;
+                    untreatedByCell = untreatedRxns.ToDictionary(r => r.CellNumber, StringComparer.OrdinalIgnoreCase);
+                }
+                var notesBefore = result.ReactionPatterns.Count;
 
                 var cellDict = cells.ToDictionary(c => c.CellNumber, StringComparer.OrdinalIgnoreCase);
                 var treatedByCell = treatedRxns.ToDictionary(r => r.CellNumber, StringComparer.OrdinalIgnoreCase);
-                var untreatedByCell = untreatedRxns.ToDictionary(r => r.CellNumber, StringComparer.OrdinalIgnoreCase);
                 var onlyUntreated = CellsOnlyOn(untreatedByCell, treatedByCell);
-                var onlyTreated = CellsOnlyOn(treatedByCell, untreatedByCell);
+                // Across panels, unmatched treated cells are listed by the pairing summary instead.
+                var onlyTreated = cross == null ? CellsOnlyOn(treatedByCell, untreatedByCell) : new List<string>();
                 var notOnPanel = CellsNotOnPanel(untreatedByCell, treatedByCell, cellDict);
                 var bothNonreactive = new List<string>();
 
@@ -98,6 +119,7 @@ namespace HemoIQ.Services
                 if (paired < MinimumPairedCells)
                 {
                     AddIncomplete(result, treatedCtx, paired, lost, gained, persisted, onlyUntreated, onlyTreated, notOnPanel, bothNonreactive);
+                    CrossPanelTreatmentPairing.Annotate(result.ReactionPatterns, notesBefore, cross);
                     continue;
                 }
 
@@ -173,6 +195,7 @@ namespace HemoIQ.Services
 
                 if (!assigned)
                     AddNoFit(result, treatedCtx, paired, lost, gained, persisted, onlyUntreated, onlyTreated, notOnPanel, bothNonreactive);
+                CrossPanelTreatmentPairing.Annotate(result.ReactionPatterns, notesBefore, cross);
             }
         }
 

@@ -1,0 +1,64 @@
+{
+  "format": "hemoiq-isbt-allele-catalog",
+  "version": 1,
+  "isbtTableVersion": "ISBT Red Cell Immunogenetics and Blood Group Terminology allele tables (system tables current in 2024). Only long-established allele names are listed; check new entries against the current ISBT table before adding them.",
+  "source": "International Society of Blood Transfusion (ISBT) Working Party on Red Cell Immunogenetics and Blood Group Terminology, blood group allele tables (www.isbtweb.org); predicted phenotypes as given in those tables and in Reid ME, Lomas-Francis C, Olsson ML, The Blood Group Antigen FactsBook, 3rd ed. Predicted phenotypes are evidence for review, not a serologic type.",
+  "genes": [
+    { "prefix": "RHD",  "system": "RH",   "antigens": [ "D" ] },
+    { "prefix": "RHCE", "system": "RH",   "antigens": [ "C", "c", "E", "e" ] },
+    { "prefix": "KEL",  "system": "KEL",  "antigens": [ "K", "k", "Kpa", "Kpb", "Jsa", "Jsb" ] },
+    { "prefix": "FY",   "system": "FY",   "antigens": [ "Fya", "Fyb" ] },
+    { "prefix": "JK",   "system": "JK",   "antigens": [ "Jka", "Jkb" ] },
+    { "prefix": "GYPA", "system": "MNS",  "antigens": [ "M", "N" ] },
+    { "prefix": "GYPB", "system": "MNS",  "antigens": [ "S", "s", "U" ] },
+    { "prefix": "DI",   "system": "DI",   "antigens": [ "Dia", "Dib" ] },
+    { "prefix": "DO",   "system": "DO",   "antigens": [ "Doa", "Dob" ] },
+    { "prefix": "CO",   "system": "CO",   "antigens": [ "Coa", "Cob" ] },
+    { "prefix": "LU",   "system": "LU",   "antigens": [ "Lua", "Lub" ] }
+  ],
+  "alleles": [
+    { "allele": "RHD*01",       "expressed": [ "D" ], "category": "reference", "note": "RhD present." },
+    { "allele": "RHD*01N.01",   "expressed": [],      "category": "null",      "note": "RHD whole-gene deletion; no D." },
+    { "allele": "RHD*08N.01",   "expressed": [],      "category": "null",      "note": "RHD pseudogene (RHDψ), common in people of African ancestry; no D." },
+    { "allele": "RHD*01W.1",    "expressed": [ "D" ], "category": "weak",      "note": "Weak D type 1." },
+    { "allele": "RHD*01W.2",    "expressed": [ "D" ], "category": "weak",      "note": "Weak D type 2." },
+    { "allele": "RHD*01W.3",    "expressed": [ "D" ], "category": "weak",      "note": "Weak D type 3." },
+    { "allele": "RHD*01EL.01",  "expressed": [ "D" ], "category": "del",       "note": "DEL (very weak D, often typed D-); D is not predicted." },
+
+    { "allele": "RHCE*01",      "expressed": [ "c", "e" ], "category": "reference", "note": "ce haplotype." },
+    { "allele": "RHCE*02",      "expressed": [ "C", "e" ], "category": "reference", "note": "Ce haplotype." },
+    { "allele": "RHCE*03",      "expressed": [ "c", "E" ], "category": "reference", "note": "cE haplotype." },
+    { "allele": "RHCE*04",      "expressed": [ "C", "E" ], "category": "reference", "note": "CE haplotype." },
+
+    { "allele": "KEL*01.01",    "expressed": [ "K", "Kpb", "Jsb" ], "category": "reference", "note": "K (KEL1)." },
+    { "allele": "KEL*02",       "expressed": [ "k", "Kpb", "Jsb" ], "category": "reference", "note": "k (KEL2)." },
+    { "allele": "KEL*02.03",    "expressed": [ "k", "Kpa", "Jsb" ], "category": "reference", "note": "Kpa (KEL3) on a k allele." },
+    { "allele": "KEL*02.06",    "expressed": [ "k", "Kpb", "Jsa" ], "category": "reference", "note": "Jsa (KEL6) on a k allele." },
+
+    { "allele": "FY*01",        "expressed": [ "Fya" ], "category": "reference", "note": "Fya." },
+    { "allele": "FY*02",        "expressed": [ "Fyb" ], "category": "reference", "note": "Fyb." },
+    { "allele": "FY*02M.01",    "expressed": [ "Fyb" ], "category": "weak",      "note": "Fyx: weak Fyb (c.265C>T)." },
+    { "allele": "FY*01N.01",    "expressed": [],        "category": "null",      "note": "GATA promoter variant on FY*01: no Fya on red cells (tissue Fya present)." },
+    { "allele": "FY*02N.01",    "expressed": [],        "category": "null",      "note": "GATA promoter variant on FY*02: no Fyb on red cells (tissue Fyb present)." },
+
+    { "allele": "JK*01",        "expressed": [ "Jka" ], "category": "reference", "note": "Jka." },
+    { "allele": "JK*02",        "expressed": [ "Jkb" ], "category": "reference", "note": "Jkb." },
+    { "allele": "JK*01W.01",    "expressed": [ "Jka" ], "category": "weak",      "note": "Weak Jka (c.130G>A)." },
+    { "allele": "JK*02N.01",    "expressed": [],        "category": "null",      "note": "Jk null (c.342-1G>A splice site), most often in Polynesians." },
+
+    { "allele": "GYPA*01",      "expressed": [ "M" ], "category": "reference", "note": "M." },
+    { "allele": "GYPA*02",      "expressed": [ "N" ], "category": "reference", "note": "N." },
+    { "allele": "GYPB*03",      "expressed": [ "S", "U" ], "category": "reference", "note": "S." },
+    { "allele": "GYPB*04",      "expressed": [ "s", "U" ], "category": "reference", "note": "s." },
+    { "allele": "GYPB*01N",     "expressed": [],           "category": "null",      "note": "GYPB deletion: no S, s or U." },
+
+    { "allele": "DI*01",        "expressed": [ "Dia" ], "category": "reference", "note": "Dia." },
+    { "allele": "DI*02",        "expressed": [ "Dib" ], "category": "reference", "note": "Dib." },
+    { "allele": "DO*01",        "expressed": [ "Doa" ], "category": "reference", "note": "Doa." },
+    { "allele": "DO*02",        "expressed": [ "Dob" ], "category": "reference", "note": "Dob." },
+    { "allele": "CO*01.01",     "expressed": [ "Coa" ], "category": "reference", "note": "Coa." },
+    { "allele": "CO*02",        "expressed": [ "Cob" ], "category": "reference", "note": "Cob." },
+    { "allele": "LU*01",        "expressed": [ "Lua" ], "category": "reference", "note": "Lua." },
+    { "allele": "LU*02",        "expressed": [ "Lub" ], "category": "reference", "note": "Lub." }
+  ]
+}

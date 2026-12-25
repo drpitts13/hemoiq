@@ -1,0 +1,37 @@
+{
+  "format": "hemoiq-antigen-frequencies",
+  "version": 1,
+  "description": "Share of donors NEGATIVE for each antigen, by population, used to estimate how many donor units must be screened to find antigen-negative units. A value of null means no reliable figure is listed; the calculator then says the frequency is unknown.",
+  "source": "Antigen prevalence tables of the AABB Technical Manual and Reid ME, Lomas-Francis C, Olsson ML, The Blood Group Antigen FactsBook, 3rd ed. (Academic Press, 2012). Values are rounded antigen-negative fractions (1 − prevalence); local donor populations differ.",
+  "populations": [
+    { "key": "white", "label": "White (European ancestry) donors" },
+    { "key": "black", "label": "Black (African ancestry) donors" }
+  ],
+  "antigens": [
+    { "antigen": "D",   "system": "RH",  "negative": { "white": 0.15,  "black": 0.08 } },
+    { "antigen": "C",   "system": "RH",  "negative": { "white": 0.32,  "black": 0.73 } },
+    { "antigen": "c",   "system": "RH",  "negative": { "white": 0.20,  "black": 0.04 } },
+    { "antigen": "E",   "system": "RH",  "negative": { "white": 0.70,  "black": 0.78 } },
+    { "antigen": "e",   "system": "RH",  "negative": { "white": 0.02,  "black": 0.02 } },
+    { "antigen": "Cw",  "system": "RH",  "negative": { "white": 0.98,  "black": 0.99 } },
+    { "antigen": "K",   "system": "KEL", "negative": { "white": 0.91,  "black": 0.98 } },
+    { "antigen": "k",   "system": "KEL", "negative": { "white": 0.002, "black": null } },
+    { "antigen": "Kpa", "system": "KEL", "negative": { "white": 0.98,  "black": null } },
+    { "antigen": "Kpb", "system": "KEL", "negative": { "white": null,  "black": null } },
+    { "antigen": "Jsa", "system": "KEL", "negative": { "white": null,  "black": 0.80 } },
+    { "antigen": "Jsb", "system": "KEL", "negative": { "white": null,  "black": 0.01 } },
+    { "antigen": "Fya", "system": "FY",  "negative": { "white": 0.34,  "black": 0.90 } },
+    { "antigen": "Fyb", "system": "FY",  "negative": { "white": 0.17,  "black": 0.77 } },
+    { "antigen": "Jka", "system": "JK",  "negative": { "white": 0.23,  "black": 0.09 } },
+    { "antigen": "Jkb", "system": "JK",  "negative": { "white": 0.26,  "black": 0.57 } },
+    { "antigen": "M",   "system": "MNS", "negative": { "white": 0.22,  "black": 0.26 } },
+    { "antigen": "N",   "system": "MNS", "negative": { "white": 0.28,  "black": 0.25 } },
+    { "antigen": "S",   "system": "MNS", "negative": { "white": 0.45,  "black": 0.69 } },
+    { "antigen": "s",   "system": "MNS", "negative": { "white": 0.11,  "black": 0.03 } },
+    { "antigen": "Lea", "system": "LE",  "negative": { "white": 0.78,  "black": 0.77 } },
+    { "antigen": "Leb", "system": "LE",  "negative": { "white": 0.28,  "black": 0.45 } },
+    { "antigen": "P1",  "system": "P1PK","negative": { "white": 0.21,  "black": 0.06 } },
+    { "antigen": "Lua", "system": "LU",  "negative": { "white": 0.92,  "black": 0.95 } },
+    { "antigen": "Lub", "system": "LU",  "negative": { "white": 0.002, "black": null } }
+  ]
+}

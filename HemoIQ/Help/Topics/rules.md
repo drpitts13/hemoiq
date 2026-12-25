@@ -34,3 +34,7 @@ The right pane is read-only. It shows the name, antibody, exception antigen, whe
 **Min Ruleout Count** replaces the default count for this antibody only. The Ruled Out tab shows that number in the **Needed** column and explains when the custom rule was used.
 
 Rules apply the next time you run analysis. They do not rewrite a final ID you have already confirmed.
+
+## Sandbox
+
+**Sandbox…** (Supervisor or Administrator) runs an edited copy of the rules against past cases and compares the results with the current rules without saving anything. See **Rule sandbox**.

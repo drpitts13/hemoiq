@@ -61,6 +61,8 @@ public class DialogHeightGuardTests
             ("Rule", () => new RuleDialog(), false),
             ("Reason", () => new ReasonDialog("Enter the reason for this change."), false),
             ("Purge database", () => new PurgeDatabaseDialog(iso.Db), false),
+            ("Genotype import", () => new GenotypeImportDialog(iso.Db, "MRN-1"), false),
+            ("Antigen-negative units", () => new AntigenNegativeCalculatorDialog("anti-K; anti-E"), false),
             ("Preferences", () => new SettingsDialog(), true),
         };
         var tooTall = new List<string>();

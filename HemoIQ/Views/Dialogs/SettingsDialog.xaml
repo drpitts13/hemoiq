@@ -53,6 +53,7 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -169,6 +170,17 @@
                       Content="When the session locks, also lock Windows"
                       VerticalAlignment="Center" Margin="4,0,0,0"
                       ToolTip="Unlocking then needs the Windows password, so the lock screen cannot simply be dismissed by someone else."/>
+
+            <Label Content="Likelihood errors (%):" Grid.Row="25" VerticalAlignment="Center"
+                   ToolTip="Error model of the supporting likelihood ratio on the Analysis tab: false-positive (Ag− cell reacts, 1–20), false-negative (Ag+ cell does not react, 1–30) and heterozygous false-negative (1–50). Changes no verdict."/>
+            <StackPanel Grid.Row="25" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="FP" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBox x:Name="LikelihoodFpBox" Width="40" Margin="0,2"/>
+                <TextBlock Text="FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox x:Name="LikelihoodFnBox" Width="40" Margin="0,2"/>
+                <TextBlock Text="Het FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox x:Name="LikelihoodHetFnBox" Width="40" Margin="0,2"/>
+            </StackPanel>
         </Grid>
         </ScrollViewer>
     </DockPanel>

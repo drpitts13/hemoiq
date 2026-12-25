@@ -27,7 +27,7 @@ public static class HelpCatalog
         "specimen-dialog", "select-panel", "panel-dialog", "download-vendor",
         "import-review", "artifact-viewer", "panel-compare", "warehouse-antigen",
         "panel-run", "reason-dialog", "rule-dialog", "preferences", "purge",
-        "archive", "audit-log"
+        "archive", "audit-log", "genotype-import", "antigen-negative-calculator", "rule-sandbox"
     ];
 
     private static readonly (string Id, string Title, string? ParentId)[] Definitions =
@@ -63,10 +63,13 @@ public static class HelpCatalog
         ("search", "Search", null),
         ("rules", "Rules", null),
         ("rule-dialog", "Rule editor", "rules"),
+        ("rule-sandbox", "Rule sandbox", "rules"),
         ("preferences", "Preferences", null),
         ("purge", "Purge database", null),
         ("archive", "Open archive", null),
         ("audit-log", "Audit log", null),
+        ("genotype-import", "Import a molecular genotype report", null),
+        ("antigen-negative-calculator", "Antigen-negative unit calculator", null),
         ("demo-data", "Demo data", null),
         ("shortcuts", "Keyboard shortcuts", null)
     ];

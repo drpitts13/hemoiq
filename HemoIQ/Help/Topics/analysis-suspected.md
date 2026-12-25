@@ -31,3 +31,13 @@ Green rows meet that rule. Yellow rows do not. Double-click a row to add it to *
 - **Clear** removes a confirmed ID. You must enter a reason. The reason is written to the audit log.
 
 Confirm only after you agree with the evidence. The software does not confirm an identification for you.
+
+## Supporting likelihood ratio and rule status
+
+Three more columns sit beside the Fisher score. They are supporting evidence and change nothing that is suspected or ruled out.
+
+- **LR (supporting)** is a likelihood ratio: how much more likely the reactions are if the antibody is present than if they are unrelated to the antigen. With the antibody present, an antigen-positive cell is expected to react except for a small false-negative rate (higher for a heterozygous cell of a dosage antigen) and an antigen-negative cell is expected not to react except for a small false-positive rate. Without it, every cell reacts at the panel's overall reactive rate. The rates are set in Preferences (**Likelihood errors**). Each counted reaction is treated as independent, which overstates the evidence when the same cell is tested in several runs.
+- **Posterior (model)** combines the likelihood ratio with a prior: the approximate share of that specificity among identified alloantibodies, from the embedded table antibody-priors.json, which names its sources. Specificities not in the table get a small default prior. The tooltip shows the counts, the error rates and the prior.
+- **Rule status** states the identification rule in words: **Meets 3 + 3**; **Meets lab rule 2 + 2 with 2 + 3 cells; 3 + 3 not met (…)** when Preferences uses a smaller rule; or **Not met (3 + 3): needs 1 more antigen-negative nonreactive cell**, including antigen-positive cells that should have reacted and did not. It always agrees with the green or yellow row colour.
+
+The same sentences appear in the candidate's explanation on the Explain tab. A model-based probability is not a diagnosis.

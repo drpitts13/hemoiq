@@ -34,6 +34,8 @@ namespace HemoIQ.ViewModels
         public ICommand RefreshCommand { get; }
         public ICommand ExportCommand { get; }
         public ICommand ImportCommand { get; }
+        /// <summary>Opens the rule sandbox (Supervisor or Administrator): proposed rules run against past cases, nothing saved.</summary>
+        public ICommand SandboxCommand { get; }
 
         /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
         private readonly ISessionContext _session;
@@ -50,6 +52,7 @@ namespace HemoIQ.ViewModels
             RefreshCommand = new RelayCommand(Refresh);
             ExportCommand = new RelayCommand(ExportRules, () => Rules.Count > 0);
             ImportCommand = new RelayCommand(ImportRules, () => _session.CanRecord);
+            SandboxCommand = new RelayCommand(OpenSandbox);
             Refresh();
         }
 
@@ -62,6 +65,12 @@ namespace HemoIQ.ViewModels
             Rules.Clear();
             foreach (var r in _db.GetAllRules()) Rules.Add(r);
             SelectedRule = Rules.FirstOrDefault(r => r.RuleId == sid) ?? Rules.FirstOrDefault();
+        }
+
+        private void OpenSandbox()
+        {
+            if (!CanConfigure()) return;
+            new Views.Dialogs.RuleSandboxDialog(_db) { Owner = Application.Current?.MainWindow }.ShowDialog();
         }
 
         /// <summary>Rules change rule-outs, so they need the supervisor or administrator role once users are registered.</summary>

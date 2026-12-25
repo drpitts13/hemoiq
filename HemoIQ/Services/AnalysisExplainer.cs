@@ -222,7 +222,12 @@ namespace HemoIQ.Services
                 : "No selected-cell recommendation currently names this antibody.";
 
             if (result.SuspectedStatistics.TryGetValue(antibody, out var stats))
+            {
                 exp.IdentificationNote = stats.IdentificationDetail;
+                exp.RuleStatusNote = "Identification rule: " + Analysis.LikelihoodScoringStage.CheckRule(stats).Status;
+            }
+            if (result.Likelihoods.TryGetValue(antibody, out var likelihood))
+                exp.LikelihoodNote = likelihood.Summary;
             var residual = result.ResidualFindings.FirstOrDefault(f =>
                 string.Equals(f.Antibody, antibody, StringComparison.Ordinal));
             if (residual != null)
@@ -345,6 +350,10 @@ namespace HemoIQ.Services
                 sb.Append(" Combined analytical score ").Append((score * 100).ToString("F1")).Append("%.");
             if (!string.IsNullOrWhiteSpace(exp.IdentificationNote))
                 sb.Append(' ').Append(exp.IdentificationNote).Append('.');
+            if (!string.IsNullOrWhiteSpace(exp.RuleStatusNote))
+                sb.Append(' ').Append(exp.RuleStatusNote).Append('.');
+            if (!string.IsNullOrWhiteSpace(exp.LikelihoodNote))
+                sb.Append(' ').Append(exp.LikelihoodNote).Append('.');
             if (!string.IsNullOrWhiteSpace(exp.ResidualNote))
                 sb.Append(" Found on the second pass: ").Append(exp.ResidualNote);
             sb.Append(' ').Append(exp.RuleoutCriteria);

@@ -44,6 +44,10 @@
                           ToolTip="Read or restore a previously saved specimen archive"/>
                 <MenuItem Header="_Audit Log..." Command="{Binding ShowAuditLogCommand}"
                           ToolTip="View the append-only clinical audit trail"/>
+                <MenuItem Header="Import _Molecular Genotype Report..." Command="{Binding ImportGenotypeReportCommand}"
+                          ToolTip="Preview a CSV or TSV genotyping report for one patient (unknown alleles, conflicts with serology), confirm the patient, then import"/>
+                <MenuItem Header="Antigen-_Negative Unit Calculator..." Command="{Binding ShowAntigenNegativeCalculatorCommand}"
+                          ToolTip="Estimate the share of donor units negative for selected antigens and how many to screen (population frequencies)"/>
                 <MenuItem Header="Data _Consistency Report..." Command="{Binding ShowConsistencyReportCommand}"
                           ToolTip="Check stored reactions against their specimens and panels now, and view or save the report. The check also runs automatically once a day."/>
                 <Separator/>

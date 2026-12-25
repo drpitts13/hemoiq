@@ -13,8 +13,11 @@ public sealed class TreatmentComparisonStage : IAnalysisStage
     {
         var result = context.RequireResult();
         var cellsByPanel = context.CellListsByPanel();
-        EnzymeTreatmentPatternClassifier.Apply(result, context.ByRun, context.Contexts, cellsByPanel);
-        DttTreatmentPatternClassifier.Apply(result, context.ByRun, context.Contexts, cellsByPanel);
+        EnzymeTreatmentPatternClassifier.Apply(result, context.ByRun, context.Contexts, cellsByPanel, context.CrossPanelComparisons);
+        DttTreatmentPatternClassifier.Apply(result, context.ByRun, context.Contexts, cellsByPanel, context.CrossPanelComparisons);
+        result.CrossPanelTreatmentComparisons = context.CrossPanelComparisons.Values
+            .OrderBy(c => c.TreatedRunId)
+            .ToList();
         AbsorptionPatternClassifier.Apply(result, context.ByRun, context.Contexts, cellsByPanel);
         result.AdsorptionScoreExclusions = context.ScoreExclusions
             .OrderBy(s => s, StringComparer.Ordinal)

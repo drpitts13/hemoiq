@@ -27,6 +27,8 @@ namespace HemoIQ.ViewModels
         public ObservableCollection<CombinationRow> CombinationRows { get; } = new();
         public ObservableCollection<GatedRuleoutRow> GatedRuleoutRows { get; } = new();
         public ObservableCollection<TreatmentInferenceRow> TreatmentInferenceRows { get; } = new();
+        /// <summary>Cells of a treated run matched with an untreated run on another panel by antigen profile.</summary>
+        public ObservableCollection<CrossPanelPairRow> CrossPanelPairRows { get; } = new();
         public ObservableCollection<AbsorptionConclusionRow> AbsorptionConclusionRows { get; } = new();
         public ObservableCollection<EvidenceCellRow> SupportingCells { get; } = new();
         public ObservableCollection<EvidenceCellRow> ConflictingCells { get; } = new();
@@ -149,6 +151,14 @@ namespace HemoIQ.ViewModels
         {
             get => _treatmentComparisonText;
             private set => SetField(ref _treatmentComparisonText, value);
+        }
+
+        private string _crossPanelText = "";
+        /// <summary>Cross-panel comparison summaries and per-antigen treatment effects, one per line.</summary>
+        public string CrossPanelText
+        {
+            get => _crossPanelText;
+            private set => SetField(ref _crossPanelText, value);
         }
 
         private string _adsorptionScoreExclusionText = "";
@@ -312,6 +322,8 @@ namespace HemoIQ.ViewModels
             AbsorptionConclusionRows.Clear();
             AdsorptionScoreExclusionText = "";
             TreatmentComparisonText = "";
+            CrossPanelPairRows.Clear();
+            CrossPanelText = "";
             SupportingCells.Clear();
             ConflictingCells.Clear();
             RuleoutDetailRows.Clear();
@@ -343,6 +355,8 @@ namespace HemoIQ.ViewModels
             Fill(GatedRuleoutRows, AnalysisRowMapper.GatedRuleoutRows(result));
             Fill(TreatmentInferenceRows, AnalysisRowMapper.TreatmentInferenceRows(result));
             TreatmentComparisonText = AnalysisRowMapper.TreatmentComparisonText(result);
+            Fill(CrossPanelPairRows, AnalysisRowMapper.CrossPanelPairRows(result));
+            CrossPanelText = AnalysisRowMapper.CrossPanelText(result);
             AdsorptionScoreExclusionText = AnalysisRowMapper.AdsorptionScoreExclusionText(result);
             Fill(AbsorptionConclusionRows, AnalysisRowMapper.AbsorptionConclusionRows(result));
             Fill(DosageRows, AnalysisRowMapper.DosageRows(result));
