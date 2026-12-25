@@ -35,13 +35,13 @@ namespace HemoIQ.Views
             _title = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2), TextWrapping = TextWrapping.Wrap };
             _note = new TextBlock
             {
-                Foreground = new SolidColorBrush(Color.FromRgb(84, 110, 122)),
                 FontSize = 11,
                 Margin = new Thickness(0, 0, 0, 6),
                 TextWrapping = TextWrapping.Wrap,
                 Text = "Read-only view of the Reactions tab: grades shown are as entered, saved or not. " +
                        "Slashes mark antigens a nonreactive cell can rule out. Evidence for review, not a diagnosis.",
             };
+            _note.SetResourceReference(TextBlock.ForegroundProperty, "SubtleText");
             Grid = new DataGrid
             {
                 IsReadOnly = true,

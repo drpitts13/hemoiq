@@ -57,13 +57,13 @@ namespace HemoIQ.Views
                 X2 = 1,
                 Y2 = 0,
                 Stretch = Stretch.Fill,
-                Stroke = new SolidColorBrush(Color.FromRgb(33, 33, 33)),
                 StrokeThickness = 1.4,
                 IsHitTestVisible = false,
                 SnapsToDevicePixels = true,
                 Margin = new Thickness(1),
                 Visibility = Visibility.Collapsed
             };
+            _slash.SetResourceReference(Shape.StrokeProperty, "SlashStroke");
             Children.Add(_slash);
         }
 

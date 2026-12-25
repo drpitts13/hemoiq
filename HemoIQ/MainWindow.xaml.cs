@@ -4,6 +4,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using HemoIQ.Help;
 using HemoIQ.Models;
+using HemoIQ.Resources;
 using HemoIQ.Services;
 using HemoIQ.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -539,11 +540,11 @@ namespace HemoIQ
             _lock.Lock();
             ClosePalette(restoreFocus: false);
             var minutes = AppSettings.Current.SessionLockMinutes;
-            LockMessage.Text = $"Locked after {minutes} minute(s) without activity to protect patient information. " +
-                               "Unsaved reaction grades are kept. " +
+            var loc = HemoIQ.Localization.LocalizedStrings.Instance;
+            LockMessage.Text = loc.Format(nameof(HemoIQ.Resources.Strings.Main_LockMessage), minutes) +
                                (AppSettings.Current.SessionLockLocksWindows
-                                   ? "Windows was locked too; sign in to Windows, then choose Unlock."
-                                   : "Choose Unlock to continue.");
+                                   ? HemoIQ.Resources.Strings.Main_LockWindowsToo
+                                   : HemoIQ.Resources.Strings.Main_LockChooseUnlock);
             RootContent.Visibility = Visibility.Hidden; // hidden, not covered: screen readers cannot read it either
             LockOverlay.Visibility = Visibility.Visible;
             UnlockButton.Focus();
@@ -622,6 +623,8 @@ namespace HemoIQ
             return null;
         }
 
+        private static HemoIQ.Localization.LocalizedStrings Loc => HemoIQ.Localization.LocalizedStrings.Instance;
+
         private void BuildPaletteRegistry()
         {
             var vm = ViewModel;
@@ -632,19 +635,19 @@ namespace HemoIQ
             foreach (var (header, index) in MainTabControl.Items.OfType<TabItem>().Select((t, i) => (t.Header as string, i)))
             {
                 if (header == null) continue;
-                Palette.Add(new PaletteCommand($"Show the {header} tab", "Tab", () => vm.SelectedTabIndex = index,
+                Palette.Add(new PaletteCommand(Loc.Format(nameof(Strings.Main_PaletteShowTab), header), Strings.Main_PaletteCategoryTab, () => vm.SelectedTabIndex = index,
                     keywords: [header, "tab", "screen", "open"]));
             }
 
-            Palette.Add(new PaletteCommand("New specimen", "Action", vm.StartNewSpecimen, () => vm.Session.CanRecord,
-                ["add", "accession", "investigation"], disabledReason: () => "view only: needs the Record results permission"));
-            Palette.Add(new PaletteCommand("Import panel antigram", "Action", vm.StartPanelImport, () => vm.Session.CanRecord,
-                ["panel", "lot", "csv", "xlsx", "antigram", "import"], disabledReason: () => "view only: needs the Record results permission"));
+            Palette.Add(new PaletteCommand(Strings.Main_PaletteNewSpecimen, Strings.Main_PaletteCategoryAction, vm.StartNewSpecimen, () => vm.Session.CanRecord,
+                ["add", "accession", "investigation"], disabledReason: () => Strings.Main_PaletteViewOnlyReason));
+            Palette.Add(new PaletteCommand(Strings.Main_PaletteImportPanel, Strings.Main_PaletteCategoryAction, vm.StartPanelImport, () => vm.Session.CanRecord,
+                ["panel", "lot", "csv", "xlsx", "antigram", "import"], disabledReason: () => Strings.Main_PaletteViewOnlyReason));
 
             foreach (var topic in HelpCatalog.All)
             {
                 var id = topic.Id;
-                Palette.Add(new PaletteCommand($"Help: {topic.Title}", "Help topic", () => HelpService.Show(id),
+                Palette.Add(new PaletteCommand(Loc.Format(nameof(Strings.Main_PaletteHelpTopic), topic.Title), Strings.Main_PaletteCategoryHelp, () => HelpService.Show(id),
                     keywords: ["help", "manual", id]));
             }
 
@@ -654,7 +657,7 @@ namespace HemoIQ
                 if (query.Length < 2) return [];
                 var target = BarcodeLookup.Resolve(vm.Database, query);
                 if (target.Kind == BarcodeTargetKind.None) return [];
-                return [(new PaletteCommand($"Go to {target.Description}", "Go to", () => vm.GoTo(query),
+                return [(new PaletteCommand(Loc.Format(nameof(Strings.Main_PaletteGoTo), target.Description), Strings.Main_PaletteCategoryGoTo, () => vm.GoTo(query),
                     keywords: [query], shortcut: "Ctrl+G"), 1000)];
             });
         }
@@ -670,13 +673,13 @@ namespace HemoIQ
                 var parameter = item.CommandParameter;
                 var permission = PermissionFor(command);
                 var db = ViewModel.Database;
-                Palette.Add(new PaletteCommand(path, "Menu", () => command.Execute(parameter),
+                Palette.Add(new PaletteCommand(path, Strings.Main_PaletteCategoryMenu, () => command.Execute(parameter),
                     () => command.CanExecute(parameter) && (permission is not Permission p || AccessControl.Can(db, p)),
                     keywords: path.Split('>', StringSplitOptions.TrimEntries),
                     shortcut: string.IsNullOrEmpty(item.InputGestureText) ? null : item.InputGestureText,
                     disabledReason: () => permission is Permission p && !AccessControl.Can(db, p)
-                        ? "needs permission: " + AccessControl.Describe(p)
-                        : "not available now"));
+                        ? Loc.Format(nameof(Strings.Main_PaletteNeedsPermission), AccessControl.Describe(p))
+                        : Strings.Main_PaletteNotAvailable));
             }
             foreach (var child in item.Items.OfType<MenuItem>())
                 AddMenuCommands(child, path + " > " + MenuText(child.Header));

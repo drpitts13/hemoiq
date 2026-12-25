@@ -12,9 +12,14 @@ namespace HemoIQ.Views
     {
         private SpecimensViewModel? _vm;
 
+        /// <summary>Follows the theme's chart background so the titer chart re-renders on a theme switch (#31).</summary>
+        private static readonly System.Windows.DependencyProperty ChartThemeProperty =
+            Themes.ChartTheme.RegisterTrackTheme<SpecimensView>((d, _) => ((SpecimensView)d).DrawTiterChart());
+
         public SpecimensView()
         {
             InitializeComponent();
+            SetResourceReference(ChartThemeProperty, Themes.ChartTheme.TrackThemeProperty);
             DataContextChanged += (_, _) =>
             {
                 if (_vm != null) _vm.TiterHistoryChanged -= OnTiterHistoryChanged;
@@ -38,6 +43,7 @@ namespace HemoIQ.Views
             if (TiterPlot == null) return;
             var plot = TiterPlot.Plot;
             plot.Clear();
+            Themes.ChartTheme.Apply(plot, this);
             var history = _vm?.TiterHistory.ToList() ?? new();
             if (history.Count == 0)
             {
@@ -58,7 +64,7 @@ namespace HemoIQ.Views
                 {
                     var h = plot.Add.HorizontalLine(System.Math.Log2(c));
                     h.LinePattern = LinePattern.Dashed;
-                    h.Color = Colors.Red.WithAlpha(0.6);
+                    h.Color = Themes.ChartTheme.Get(this, "ChartCritical", Colors.Red.WithAlpha(0.6));
                 }
             }
             var xTicks = new NumericManual();

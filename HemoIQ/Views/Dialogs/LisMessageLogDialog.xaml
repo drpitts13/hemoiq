@@ -1,6 +1,7 @@
 <Window x:Class="HemoIQ.Views.Dialogs.LisMessageLogDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="lis-messages"
         Title="LIS message log" Height="460" Width="900"
@@ -9,12 +10,12 @@
         <TextBlock x:Name="HeaderText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,8"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
             <TextBlock x:Name="CountText" VerticalAlignment="Center" Margin="0,0,12,0"/>
-            <Button Content="Help" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
-                    ToolTip="Open help for this section (F1)"/>
-            <Button Content="Refresh" Width="84" Margin="0,0,8,0" Click="RefreshClick"/>
-            <Button Content="Close" Width="84" IsCancel="True" IsDefault="True"/>
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
+            <Button Content="{loc:Str Common_Refresh}" Width="84" Margin="0,0,8,0" Click="RefreshClick"/>
+            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" IsDefault="True"/>
         </StackPanel>
         <DataGrid x:Name="MessagesGrid" IsReadOnly="True" AutoGenerateColumns="False"
                   GridLinesVisibility="Horizontal" HeadersVisibility="Column">

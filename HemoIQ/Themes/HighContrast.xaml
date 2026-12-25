@@ -1,0 +1,193 @@
+﻿<!--
+  HemoIQ theme: HighContrast. GENERATED from one table (see docs/developer-conventions.md, "Themes"):
+  every theme defines the same brush keys. Views use them with DynamicResource so the theme can be
+  switched at run time. Clinical meaning never depends on colour alone (symbols, text, tooltips).
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/HemoIQ;component/Themes/ControlStyles.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+    <sys:String x:Key="ThemeName">HighContrast</sys:String>
+    <!-- Windows colours used inside the standard control templates (text boxes, grids, lists, check boxes). -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#FF000000"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#FF000000"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.GrayTextBrushKey}" Color="#FF00FF00"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#FFFFFF00"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FF000000"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#FF333333"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InfoBrushKey}" Color="#FF000000"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InfoTextBrushKey}" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightBrushKey}" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlDarkBrushKey}" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="WindowBackground" Color="#FF000000"/>  <!-- Window and dialog background -->
+    <SolidColorBrush x:Key="Text" Color="#FFFFFFFF"/>  <!-- Default text -->
+    <SolidColorBrush x:Key="PanelBackground" Color="#FF000000"/>  <!-- Home cards and grouped panels -->
+    <SolidColorBrush x:Key="NeutralBackground" Color="#FF000000"/>  <!-- Neutral cards and status strips -->
+    <SolidColorBrush x:Key="PopupBackground" Color="#FF000000"/>  <!-- Command palette and pop-ups -->
+    <SolidColorBrush x:Key="PopupBorder" Color="#FFFFFFFF"/>  <!-- Command palette border -->
+    <SolidColorBrush x:Key="OverlayScrim" Color="#CC000000"/>  <!-- Dims the window behind the command palette -->
+    <SolidColorBrush x:Key="HeadingText" Color="#FFFFFFFF"/>  <!-- Card labels and headings -->
+    <SolidColorBrush x:Key="SubtleText" Color="#FFFFFFFF"/>  <!-- Hints and field captions -->
+    <SolidColorBrush x:Key="FaintText" Color="#FFFFFFFF"/>  <!-- Time stamps and shortcuts (secondary) -->
+    <SolidColorBrush x:Key="SecondaryText" Color="#FFFFFFFF"/>  <!-- Italic explanations -->
+    <SolidColorBrush x:Key="BodyText" Color="#FFFFFFFF"/>  <!-- Body text -->
+    <SolidColorBrush x:Key="DimText" Color="#FFFFFFFF"/>  <!-- Dialog introductions -->
+    <SolidColorBrush x:Key="MutedText" Color="#FFFFFFFF"/>  <!-- Notes under options -->
+    <SolidColorBrush x:Key="InactiveText" Color="#FFC0C0C0"/>  <!-- Out-of-stock and inactive rows -->
+    <SolidColorBrush x:Key="Border" Color="#FFFFFFFF"/>  <!-- Card and box borders -->
+    <SolidColorBrush x:Key="StrongBorder" Color="#FFFFFFFF"/>  <!-- Chart and dashboard card borders -->
+    <SolidColorBrush x:Key="GridLine" Color="#FFFFFFFF"/>  <!-- Heat map cell lines -->
+    <SolidColorBrush x:Key="LightBorder" Color="#FFFFFFFF"/>  <!-- Light borders -->
+    <SolidColorBrush x:Key="Accent" Color="#FFFFFF00"/>  <!-- Accent text and counts -->
+    <SolidColorBrush x:Key="SelectedRow" Color="#FF00264D"/>  <!-- Row found by a search -->
+    <SolidColorBrush x:Key="SelectedCellBackground" Color="#FFFFFF00"/>  <!-- Cell found by a search -->
+    <SolidColorBrush x:Key="SelectedCellText" Color="#FF000000"/>  <!-- Text on the found cell -->
+    <SolidColorBrush x:Key="Info" Color="#FF00FFFF"/>  <!-- Treatment banner text -->
+    <SolidColorBrush x:Key="InfoBackground" Color="#FF000000"/>  <!-- Treatment banner -->
+    <SolidColorBrush x:Key="InfoBorder" Color="#FF00FFFF"/>  <!-- Treatment banner border -->
+    <SolidColorBrush x:Key="Danger" Color="#FFFF8080"/>  <!-- Danger text -->
+    <SolidColorBrush x:Key="DangerStrong" Color="#FFFF8080"/>  <!-- Critical titer banner text -->
+    <SolidColorBrush x:Key="DangerBorder" Color="#FFFF8080"/>  <!-- Critical titer banner border -->
+    <SolidColorBrush x:Key="DangerBackground" Color="#FF4D0000"/>  <!-- Untyped panel or inconsistent status rows -->
+    <SolidColorBrush x:Key="DangerBannerBackground" Color="#FF000000"/>  <!-- Critical titer banner -->
+    <SolidColorBrush x:Key="ErrorText" Color="#FFFF8080"/>  <!-- Validation messages -->
+    <SolidColorBrush x:Key="Warning" Color="#FFFFFF00"/>  <!-- Separation short and typing issues (darkened from #B26A00 for 4.5:1) -->
+    <SolidColorBrush x:Key="WarningStrong" Color="#FFFFFF00"/>  <!-- Stale-analysis warning -->
+    <SolidColorBrush x:Key="WarningBackground" Color="#FF000000"/>  <!-- Warning banners -->
+    <SolidColorBrush x:Key="WarningBorder" Color="#FFFFFF00"/>  <!-- Warning banner border -->
+    <SolidColorBrush x:Key="AlertWarningBackground" Color="#FF3D3D00"/>  <!-- Status-bar alert and view-only session -->
+    <SolidColorBrush x:Key="AlertWarningBorder" Color="#FFFFFF00"/>  <!-- Status-bar alert border -->
+    <SolidColorBrush x:Key="AlertDangerBackground" Color="#FF4D0000"/>  <!-- Urgent alert -->
+    <SolidColorBrush x:Key="AlertDangerBorder" Color="#FFFF8080"/>  <!-- Urgent alert border -->
+    <SolidColorBrush x:Key="Success" Color="#FF00FF00"/>  <!-- Success text -->
+    <SolidColorBrush x:Key="SuccessBackground" Color="#FF002B00"/>  <!-- Success banner -->
+    <SolidColorBrush x:Key="SuccessBorder" Color="#FF00FF00"/>  <!-- Success banner border -->
+    <SolidColorBrush x:Key="SaveFailedBackground" Color="#FF800000"/>  <!-- Save & Analyze failed banner -->
+    <SolidColorBrush x:Key="SaveSucceededBackground" Color="#FF004000"/>  <!-- Save & Analyze succeeded banner -->
+    <SolidColorBrush x:Key="OnStatusText" Color="#FFFFFFFF"/>  <!-- Text on the save banners -->
+    <SolidColorBrush x:Key="RuledOutText" Color="#FFFF8080"/>  <!-- Ruled-out antigen header (also bold, with a tooltip) -->
+    <SolidColorBrush x:Key="RuledOutNoteText" Color="#FF00FF00"/>  <!-- Ruled Out column on the Reactions grid -->
+    <SolidColorBrush x:Key="RuledOutRowBackground" Color="#FF002B00"/>  <!-- Reactions row that ruled something out -->
+    <SolidColorBrush x:Key="DestroyedText" Color="#FFC0C0C0"/>  <!-- Antigen destroyed by treatment (also struck through) -->
+    <SolidColorBrush x:Key="IncompleteRowBackground" Color="#FF00264D"/>  <!-- Reactions row with no grades yet -->
+    <SolidColorBrush x:Key="ChangedBackground" Color="#FF3D3D00"/>  <!-- Changed row in a comparison -->
+    <SolidColorBrush x:Key="MeetsRuleBackground" Color="#FF002B00"/>  <!-- Suspected antibody that meets the identification rule -->
+    <SolidColorBrush x:Key="RuleNotMetBackground" Color="#FF3D3D00"/>  <!-- Suspected antibody that does not yet meet the rule -->
+    <SolidColorBrush x:Key="InvalidBackground" Color="#FF4D0000"/>  <!-- Invalid check cell -->
+    <SolidColorBrush x:Key="ExpiredBackground" Color="#FF4D0000"/>  <!-- Expired specimen or panel lot -->
+    <SolidColorBrush x:Key="ExpiringBackground" Color="#FF3D3D00"/>  <!-- Expiring specimen or panel lot -->
+    <SolidColorBrush x:Key="FinalCallBackground" Color="#FF002B00"/>  <!-- Specimen with a confirmed identification -->
+    <SolidColorBrush x:Key="AntigenPositiveBackground" Color="#FF002B00"/>  <!-- Antigen-positive typing cell -->
+    <SolidColorBrush x:Key="AntigenNegativeBackground" Color="#FF000000"/>  <!-- Antigen-negative typing cell -->
+    <SolidColorBrush x:Key="AntigenCellText" Color="#FFFFFFFF"/>  <!-- Typing cell text -->
+    <SolidColorBrush x:Key="AntigenSelectedBorder" Color="#FFFFFF00"/>  <!-- Selected typing cell -->
+    <SolidColorBrush x:Key="SlashStroke" Color="#FFFFFFFF"/>  <!-- Rule-out slash over an antigen -->
+    <SolidColorBrush x:Key="GradeZeroBackground" Color="#FF000000"/>  <!-- Grade 0 (non-reactive) -->
+    <SolidColorBrush x:Key="GradeZeroText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GradeWeakBackground" Color="#FF000000"/>  <!-- Grade w+ -->
+    <SolidColorBrush x:Key="GradeWeakText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GradeOneBackground" Color="#FF000000"/>  <!-- Grade 1+ -->
+    <SolidColorBrush x:Key="GradeOneText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GradeTwoBackground" Color="#FF3D3D00"/>  <!-- Grade 2+ -->
+    <SolidColorBrush x:Key="GradeTwoText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GradeThreeBackground" Color="#FF800000"/>  <!-- Grade 3+ (darkened from #E53935 for 4.5:1 with white text) -->
+    <SolidColorBrush x:Key="GradeThreeText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GradeFourBackground" Color="#FF800000"/>  <!-- Grade 4+ -->
+    <SolidColorBrush x:Key="GradeFourText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GradeMixedFieldBackground" Color="#FF2B0040"/>  <!-- Grade MF -->
+    <SolidColorBrush x:Key="GradeMixedFieldText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GradeHemolysisBackground" Color="#FF4D0026"/>  <!-- Grade H -->
+    <SolidColorBrush x:Key="GradeHemolysisText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GradeNotTestedBackground" Color="#FF000000"/>  <!-- Grade NT -->
+    <SolidColorBrush x:Key="GradeNotTestedText" Color="#FFC0C0C0"/>
+    <SolidColorBrush x:Key="HeatRuledOutStrongBackground" Color="#FF004000"/>  <!-- Ruled out, homozygous -->
+    <SolidColorBrush x:Key="HeatRuledOutBackground" Color="#FF002B00"/>  <!-- Ruled out, heterozygous -->
+    <SolidColorBrush x:Key="HeatConsistentStrongBackground" Color="#FF003366"/>  <!-- Consistent with a suspect (suspected), homozygous -->
+    <SolidColorBrush x:Key="HeatConsistentBackground" Color="#FF00264D"/>  <!-- Consistent with a suspect (suspected) -->
+    <SolidColorBrush x:Key="HeatConflictingStrongBackground" Color="#FF4D1A00"/>  <!-- Conflicting, homozygous -->
+    <SolidColorBrush x:Key="HeatConflictingBackground" Color="#FF330F00"/>  <!-- Conflicting -->
+    <SolidColorBrush x:Key="HeatNotEvaluableBackground" Color="#FF262626"/>  <!-- Not evaluable -->
+    <SolidColorBrush x:Key="HeatNeutralStrongBackground" Color="#FF000000"/>  <!-- No role, homozygous -->
+    <SolidColorBrush x:Key="HeatNeutralBackground" Color="#FF000000"/>  <!-- No role -->
+    <SolidColorBrush x:Key="HeatText" Color="#FFFFFFFF"/>  <!-- Heat map text -->
+    <SolidColorBrush x:Key="TrainingBannerBackground" Color="#FF800080"/>  <!-- Training mode banner -->
+    <SolidColorBrush x:Key="TrainingBannerText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="LockOverlayBackground" Color="#FF000000"/>  <!-- Inactivity lock screen -->
+    <SolidColorBrush x:Key="LockOverlayText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="LockOverlaySubtleText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="StatCardLabel" Color="#FFFFFFFF"/>  <!-- Worklist card labels -->
+    <SolidColorBrush x:Key="StatusIncomplete" Color="#FFFFFF00"/>  <!-- Incomplete reactions -->
+    <SolidColorBrush x:Key="StatusIncompleteBackground" Color="#FF3D3D00"/>
+    <SolidColorBrush x:Key="StatusStale" Color="#FFFFFF00"/>  <!-- Stale analysis -->
+    <SolidColorBrush x:Key="StatusStaleBackground" Color="#FF3D2600"/>
+    <SolidColorBrush x:Key="StatusExpiring" Color="#FFFFFF00"/>  <!-- Expiring -->
+    <SolidColorBrush x:Key="StatusExpiringBackground" Color="#FF3D3D00"/>
+    <SolidColorBrush x:Key="StatusExpired" Color="#FFFF8080"/>  <!-- Expired -->
+    <SolidColorBrush x:Key="StatusExpiredBackground" Color="#FF4D0000"/>
+    <SolidColorBrush x:Key="StatusReview" Color="#FF00FFFF"/>  <!-- Awaiting review -->
+    <SolidColorBrush x:Key="StatusReviewBackground" Color="#FF00264D"/>
+    <SolidColorBrush x:Key="StatusTiter" Color="#FFFF80FF"/>  <!-- Critical titer -->
+    <SolidColorBrush x:Key="StatusTiterBackground" Color="#FF2B0040"/>
+    <SolidColorBrush x:Key="StatBlue" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="StatBlueBackground" Color="#FF000000"/>
+    <SolidColorBrush x:Key="StatBlueBorder" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="StatCyan" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="StatCyanBackground" Color="#FF000000"/>
+    <SolidColorBrush x:Key="StatCyanBorder" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="StatGreen" Color="#FF00FF00"/>
+    <SolidColorBrush x:Key="StatGreenBackground" Color="#FF000000"/>
+    <SolidColorBrush x:Key="StatGreenBorder" Color="#FF00FF00"/>
+    <SolidColorBrush x:Key="StatOrange" Color="#FFFFFF00"/>
+    <SolidColorBrush x:Key="StatDeepOrange" Color="#FFFFFF00"/>
+    <SolidColorBrush x:Key="StatOrangeBackground" Color="#FF000000"/>
+    <SolidColorBrush x:Key="StatOrangeBorder" Color="#FFFFFF00"/>
+    <SolidColorBrush x:Key="StatPurple" Color="#FFFF80FF"/>
+    <SolidColorBrush x:Key="StatPurpleBackground" Color="#FF000000"/>
+    <SolidColorBrush x:Key="StatPurpleBorder" Color="#FFFF80FF"/>
+    <SolidColorBrush x:Key="StatRed" Color="#FFFF8080"/>
+    <SolidColorBrush x:Key="StatRedBackground" Color="#FF000000"/>
+    <SolidColorBrush x:Key="StatRedBorder" Color="#FFFF8080"/>
+    <SolidColorBrush x:Key="ChipBackground" Color="#FF000000"/>  <!-- Any -->
+    <SolidColorBrush x:Key="ChipText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ChipBorder" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ChipPositiveBackground" Color="#FF002B00"/>  <!-- Antigen + -->
+    <SolidColorBrush x:Key="ChipPositiveText" Color="#FF00FF00"/>
+    <SolidColorBrush x:Key="ChipPositiveBorder" Color="#FF00FF00"/>
+    <SolidColorBrush x:Key="ChipNegativeText" Color="#FFFFFFFF"/>  <!-- Antigen − -->
+    <SolidColorBrush x:Key="ChipNegativeBorder" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ChartBackground" Color="#FF000000"/>  <!-- Chart figure -->
+    <SolidColorBrush x:Key="ChartText" Color="#FFFFFFFF"/>  <!-- Chart axes, ticks and titles -->
+    <SolidColorBrush x:Key="ChartGrid" Color="#80FFFFFF"/>  <!-- Chart grid lines -->
+    <SolidColorBrush x:Key="ChartSeries0" Color="#FFFFFF00"/>  <!-- Chart series colours -->
+    <SolidColorBrush x:Key="ChartSeries1" Color="#FFFF8080"/>
+    <SolidColorBrush x:Key="ChartSeries2" Color="#FF00FF00"/>
+    <SolidColorBrush x:Key="ChartSeries3" Color="#FFFFA500"/>
+    <SolidColorBrush x:Key="ChartSeries4" Color="#FFFF80FF"/>
+    <SolidColorBrush x:Key="ChartSeries5" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="ChartSeries6" Color="#FFFFC0CB"/>
+    <SolidColorBrush x:Key="ChartSeries7" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ChartSeries8" Color="#FFC0C0C0"/>
+    <SolidColorBrush x:Key="ChartSeries9" Color="#FF80FF80"/>
+    <SolidColorBrush x:Key="ChartCritical" Color="#FFFF0000"/>  <!-- Critical titer line -->
+    <SolidColorBrush x:Key="ControlBackground" Color="#FF000000"/>  <!-- Buttons, combo boxes, headers -->
+    <SolidColorBrush x:Key="ControlHoverBackground" Color="#FF1A1A1A"/>
+    <SolidColorBrush x:Key="ControlPressedBackground" Color="#FF333333"/>
+    <SolidColorBrush x:Key="ControlBorder" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ControlHoverBorder" Color="#FFFFFF00"/>
+    <SolidColorBrush x:Key="ControlText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ControlDisabledText" Color="#FF00FF00"/>  <!-- Disabled controls (green in high contrast, as Windows does) -->
+    <SolidColorBrush x:Key="ControlDisabledBackground" Color="#FF000000"/>
+    <SolidColorBrush x:Key="InputBackground" Color="#FF000000"/>  <!-- Text boxes and lists -->
+    <SolidColorBrush x:Key="HeaderBackground" Color="#FF000000"/>  <!-- Grid column headers and tabs -->
+    <SolidColorBrush x:Key="TabSelectedBackground" Color="#FF000000"/>  <!-- Selected tab -->
+    <SolidColorBrush x:Key="FocusBorder" Color="#FFFFFF00"/>  <!-- Keyboard focus outline -->
+    <SolidColorBrush x:Key="SelectionBackground" Color="#FFFFFF00"/>  <!-- Selected rows and list items -->
+    <SolidColorBrush x:Key="SelectionText" Color="#FF000000"/>
+    <SolidColorBrush x:Key="InactiveSelectionBackground" Color="#FF333333"/>  <!-- Selected row when the grid has no focus -->
+    <SolidColorBrush x:Key="InactiveSelectionText" Color="#FFFFFFFF"/>
+</ResourceDictionary>

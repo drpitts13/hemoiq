@@ -77,9 +77,35 @@ namespace HemoIQ
             base.OnStartup(e);
 
             _services = AppServices.Build();
+            ApplyDisplayPreferences(_services.GetRequiredService<ISettingsProvider>());
             var window = _services.GetRequiredService<MainWindow>();
             MainWindow = window;
             window.Show();
+        }
+
+        /// <summary>
+        /// Theme (#31) and UI language (#40), per workstation: applied now, again whenever Preferences are
+        /// saved, and when Windows high contrast or the Windows app mode changes. No restart is needed.
+        /// </summary>
+        private void ApplyDisplayPreferences(ISettingsProvider settings)
+        {
+            Themes.ThemeManager.RegisterWindowDefaults();
+            void Apply()
+            {
+                Themes.ThemeManager.ApplySetting(Resources, settings.Current.Theme);
+                Localization.LocalizedStrings.Instance.SetLanguage(settings.Current.UiLanguage);
+            }
+            Apply();
+            settings.Changed += (_, _) => Dispatcher.BeginInvoke(Apply);
+            SystemParameters.StaticPropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(SystemParameters.HighContrast)) Dispatcher.BeginInvoke(Apply);
+            };
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, args) =>
+            {
+                if (args.Category is Microsoft.Win32.UserPreferenceCategory.General or Microsoft.Win32.UserPreferenceCategory.Color)
+                    Dispatcher.BeginInvoke(Apply);
+            };
         }
 
         protected override void OnExit(ExitEventArgs e)

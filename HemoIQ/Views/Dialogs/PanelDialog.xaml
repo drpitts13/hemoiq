@@ -1,6 +1,7 @@
 <Window x:Class="HemoIQ.Views.Dialogs.PanelDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="panel-dialog"
         Title="Panel" SizeToContent="WidthAndHeight" Width="420"
@@ -66,7 +67,7 @@
             <CheckBox x:Name="EnzymeCheck" Grid.Row="10" Grid.Column="1"
                       VerticalAlignment="Center" Margin="0,2"/>
         </Grid>
-        <TextBlock x:Name="ArtifactHint" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#546E7A"
+        <TextBlock x:Name="ArtifactHint" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SubtleText}"
                    Visibility="Collapsed"/>
         <TextBlock x:Name="BarcodeText" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="380"
                    HorizontalAlignment="Left" Visibility="Collapsed"
@@ -75,12 +76,12 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button x:Name="BarcodeButton" Content="Read barcode…" Width="100" Margin="0,0,8,0" Click="ReadBarcodeClick"
                     ToolTip="Read the barcodes or QR/DataMatrix codes on a scanned antigram sheet or panel box (PNG, JPEG, TIFF or a scanned PDF). A blank lot or expiry is filled in; a different one is flagged, never replaced."/>
-            <Button Content="Help" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
-                    ToolTip="Open help for this section (F1)"/>
-            <Button Content="Save" Width="84" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
-            <Button Content="Cancel" Width="84" IsCancel="True"/>
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
+            <Button Content="{loc:Str Common_Save}" Width="84" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

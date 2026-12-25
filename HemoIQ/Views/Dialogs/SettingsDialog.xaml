@@ -1,6 +1,7 @@
 <Window x:Class="HemoIQ.Views.Dialogs.SettingsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="preferences"
         Title="Lab Preferences" SizeToContent="WidthAndHeight" Width="460"
@@ -14,12 +15,12 @@
                     ToolTip="Read a Preferences file, preview each change, and confirm before anything is applied. Out-of-range values are refused."/>
             <Button Content="Users &amp; roles…" Width="110" Margin="0,0,8,0" Click="UsersClick"
                     ToolTip="Register users by Windows login and assign Technologist, Supervisor, or Administrator roles."/>
-            <Button Content="Help" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
-                    ToolTip="Open help for this section (F1)"/>
-            <Button x:Name="SaveButton" Content="Save" Width="84" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
-            <Button Content="Cancel" Width="84" IsCancel="True"/>
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
+            <Button x:Name="SaveButton" Content="{loc:Str Common_Save}" Width="84" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
         </StackPanel>
         <ScrollViewer x:Name="FieldsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="0,0,4,0">
@@ -71,6 +72,9 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <!-- Display (#31, #40): per workstation, not transferred -->
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
@@ -209,7 +213,7 @@
             <TextBox x:Name="BackupFolderBox" Grid.Row="28" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <TextBlock x:Name="BackupStatusText" Grid.Row="29" Grid.Column="0" Grid.ColumnSpan="2"
-                       TextWrapping="Wrap" Foreground="DimGray" Margin="4,2,0,4"/>
+                       TextWrapping="Wrap" Foreground="{DynamicResource DimText}" Margin="4,2,0,4"/>
             <Label Content="Report template:" Grid.Row="30" VerticalAlignment="Center"
                    ToolTip="Header lines, logo, footer and the sections of the Clinical Identification report, with a preview."/>
             <DockPanel Grid.Row="30" Grid.Column="1" VerticalAlignment="Center" Margin="0,2">
@@ -313,6 +317,17 @@
                 <TextBlock Text="Het FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
                 <TextBox x:Name="LikelihoodHetFnBox" Width="40" Margin="0,2"/>
             </StackPanel>
+
+            <Label Content="{loc:Str Prefs_Theme}" Grid.Row="45" VerticalAlignment="Center" Target="{Binding ElementName=ThemeBox}"
+                   ToolTip="{loc:Str Prefs_ThemeTip}"/>
+            <ComboBox x:Name="ThemeBox" Grid.Row="45" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                      DisplayMemberPath="Display" SelectedValuePath="Name"
+                      AutomationProperties.Name="Theme" ToolTip="{loc:Str Prefs_ThemeTip}"/>
+            <Label Content="{loc:Str Prefs_Language}" Grid.Row="46" VerticalAlignment="Center" Target="{Binding ElementName=LanguageBox}"
+                   ToolTip="{loc:Str Prefs_LanguageTip}"/>
+            <ComboBox x:Name="LanguageBox" Grid.Row="46" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                      DisplayMemberPath="Display" SelectedValuePath="Name"
+                      AutomationProperties.Name="Language" ToolTip="{loc:Str Prefs_LanguageTip}"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

@@ -1,13 +1,14 @@
 <Window x:Class="HemoIQ.Views.Dialogs.TrainingStartDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="training"
         Title="Start training mode" SizeToContent="Height" Width="520"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <StackPanel Margin="16,12">
-        <Border Background="#6A1B9A" Padding="8,6" Margin="0,0,0,10">
-            <TextBlock Foreground="White" FontWeight="Bold" Text="TRAINING MODE: not patient data"/>
+        <Border Background="{DynamicResource TrainingBannerBackground}" Padding="8,6" Margin="0,0,0,10">
+            <TextBlock Foreground="{DynamicResource TrainingBannerText}" FontWeight="Bold" Text="TRAINING MODE: not patient data"/>
         </Border>
         <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
                    Text="HemoIQ switches to a separate training workspace loaded with known-answer cases. The laboratory database is not shown and nothing done in training is saved to patient records. The training workspace is deleted when you leave training mode."/>
@@ -18,15 +19,15 @@
             <CheckBox x:Name="RandomCheck" Content="Random order" IsChecked="True" Margin="12,0,0,0" VerticalAlignment="Center"
                       ToolTip="Pick the cases at random from the library; otherwise the first cases in order."/>
         </StackPanel>
-        <TextBlock TextWrapping="Wrap" Foreground="#546E7A" FontSize="11"
+        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SubtleText}" FontSize="11"
                    Text="Work each case as usual (Analysis, Confirm ID), then score it from Training cases. When every case is scored, Finish session records your result (login, date, cases and score only) in the laboratory database for supervisors."/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Help" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
-                    ToolTip="Open help for this section (F1)"/>
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
             <Button Content="Start" Width="84" Margin="0,0,8,0" IsDefault="True" Click="StartClick"/>
-            <Button Content="Cancel" Width="84" IsCancel="True"/>
+            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

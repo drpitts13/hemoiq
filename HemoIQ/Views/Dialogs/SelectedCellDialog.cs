@@ -15,11 +15,12 @@ namespace HemoIQ.Views.Dialogs
         private readonly SelectedCellVial _vial;
         private readonly TextBox _label = new(), _profile = new(), _special = new(), _source = new(), _lot = new(),
             _expires = new(), _vials = new(), _location = new(), _notes = new();
-        private readonly TextBlock _parsed = new() { Foreground = System.Windows.Media.Brushes.DimGray, TextWrapping = TextWrapping.Wrap };
+        private readonly TextBlock _parsed = new() { TextWrapping = TextWrapping.Wrap };
 
         public SelectedCellDialog(SelectedCellVial vial)
         {
             _vial = vial;
+            _parsed.SetResourceReference(TextBlock.ForegroundProperty, "DimText");
             Title = vial.Id == 0 ? "Add selected cell" : $"Edit selected cell {vial.CellLabel}";
             Width = 520;
             SizeToContent = SizeToContent.Height;

@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HemoIQ user-interface strings (#40), neutral English. Keys are Area_Name (Main = main window, Worklist,
+  Home, Common = shared buttons, Alert = status-bar alert, Prefs = Preferences). An underscore in a value marks
+  the access key (Alt+letter); {0} is a placeholder. After editing, run python build/generate_strings.py.
+  A translation is Strings.<culture>.resx with the same keys (docs/developer-conventions.md, "Localization").
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Alert_BackupProblem" xml:space="preserve"><value>backup failed or overdue</value></data>
+  <data name="Alert_DataIssueMany" xml:space="preserve"><value>{0} data issues</value></data>
+  <data name="Alert_DataIssueOne" xml:space="preserve"><value>{0} data issue</value></data>
+  <data name="Alert_DetailClick" xml:space="preserve"><value>Click to open the Worklist.</value></data>
+  <data name="Alert_DetailMore" xml:space="preserve"><value>…and more on the Worklist.</value></data>
+  <data name="Alert_ExpiredLotMany" xml:space="preserve"><value>{0} expired lots</value></data>
+  <data name="Alert_ExpiredLotOne" xml:space="preserve"><value>{0} expired lot</value></data>
+  <data name="Alert_ExpiredReagentUse" xml:space="preserve"><value>{0} expired-reagent use</value></data>
+  <data name="Alert_ExpiringLotMany" xml:space="preserve"><value>{0} lots expiring ≤{1}d</value></data>
+  <data name="Alert_ExpiringLotOne" xml:space="preserve"><value>{0} lot expiring ≤{1}d</value></data>
+  <data name="Alert_ExpiringSpecimenMany" xml:space="preserve"><value>{0} specimens expiring</value></data>
+  <data name="Alert_ExpiringSpecimenOne" xml:space="preserve"><value>{0} specimen expiring</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common_Help" xml:space="preserve"><value>Help</value></data>
+  <data name="Common_HelpToolTip" xml:space="preserve"><value>Open help for this section (F1)</value></data>
+  <data name="Common_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Common_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Home_Accession" xml:space="preserve"><value>Accession</value></data>
+  <data name="Home_Alerts" xml:space="preserve"><value>Alerts</value></data>
+  <data name="Home_AlertsName" xml:space="preserve"><value>Alerts</value></data>
+  <data name="Home_AwaitingReview" xml:space="preserve"><value>Awaiting review</value></data>
+  <data name="Home_Confirmed" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="Home_CtrlKOpensTheCommand" xml:space="preserve"><value>Ctrl+K opens the command palette from anywhere.</value></data>
+  <data name="Home_FinalID" xml:space="preserve"><value>Final ID</value></data>
+  <data name="Home_ImportPanel" xml:space="preserve"><value>Import panel…</value></data>
+  <data name="Home_Investigations" xml:space="preserve"><value>Investigations</value></data>
+  <data name="Home_InvestigationsTodayAndThisWeekName" xml:space="preserve"><value>Investigations today and this week</value></data>
+  <data name="Home_NewSpecimen" xml:space="preserve"><value>New specimen…</value></data>
+  <data name="Home_NothingYetSpecimensYouAdd" xml:space="preserve"><value>Nothing yet: specimens you add or change appear here.</value></data>
+  <data name="Home_OpenTheMatchingWorklistItemsTip" xml:space="preserve"><value>Open the matching Worklist items.</value></data>
+  <data name="Home_OpenThePanelsTabAndTip" xml:space="preserve"><value>Open the Panels tab and import a panel antigram file.</value></data>
+  <data name="Home_OpenTheSearchTabTip" xml:space="preserve"><value>Open the Search tab.</value></data>
+  <data name="Home_OpenTheSpecimensTabAndTip" xml:space="preserve"><value>Open the Specimens tab and add a specimen.</value></data>
+  <data name="Home_OpenTheWorklistShowingOnlyTip" xml:space="preserve"><value>Open the Worklist showing only this category.</value></data>
+  <data name="Home_Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Home_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Home_SpecimensYouChangedMostRecentlyTip" xml:space="preserve"><value>Specimens you changed most recently (from the audit log). Double-click or Open to show one on the Specimens tab.</value></data>
+  <data name="Home_Started" xml:space="preserve"><value>Started</value></data>
+  <data name="Home_StartedReceivedOrCreatedInTip" xml:space="preserve"><value>Started: received (or created) in the period. Confirmed: final identification confirmed in the period. Cancelled investigations are not counted. The week starts on Monday.</value></data>
+  <data name="Home_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Home_WorkWaitingByWorklistCategoryName" xml:space="preserve"><value>Work waiting by Worklist category</value></data>
+  <data name="Home_WorkWaitingWorklist" xml:space="preserve"><value>Work waiting (Worklist)</value></data>
+  <data name="Home_YourRecentSpecimens" xml:space="preserve"><value>Your recent specimens</value></data>
+  <data name="Home_YourRecentSpecimensName" xml:space="preserve"><value>Your recent specimens</value></data>
+  <data name="Main_About" xml:space="preserve"><value>_About</value></data>
+  <data name="Main_Analysis" xml:space="preserve"><value>Analysis</value></data>
+  <data name="Main_Analytics" xml:space="preserve"><value>Analytics</value></data>
+  <data name="Main_AntigenNegativeUnitCalculator" xml:space="preserve"><value>Antigen-_Negative Unit Calculator...</value></data>
+  <data name="Main_AuditLog" xml:space="preserve"><value>_Audit Log...</value></data>
+  <data name="Main_BackUpNow" xml:space="preserve"><value>_Back Up Now</value></data>
+  <data name="Main_BackgroundWorkInProgressName" xml:space="preserve"><value>Background work in progress</value></data>
+  <data name="Main_CheckForUpdates" xml:space="preserve"><value>Check for _Updates...</value></data>
+  <data name="Main_CheckStoredReactionsAgainstTheirTip" xml:space="preserve"><value>Check stored reactions against their specimens and panels now, and view or save the report. The check also runs automatically once a day.</value></data>
+  <data name="Main_CheckTheAuditLogSTip" xml:space="preserve"><value>Check the audit log's hash chain: shows whether any entry was edited, deleted or inserted outside HemoIQ. The check is recorded in the audit log.</value></data>
+  <data name="Main_ChooseWhichRoleMayDoTip" xml:space="preserve"><value>Choose which role may do what (Administrators only). Changes need a reason and are audited.</value></data>
+  <data name="Main_CommandPalette" xml:space="preserve"><value>Command _Palette...</value></data>
+  <data name="Main_CommandPaletteTypeACommandName" xml:space="preserve"><value>Command palette: type a command, tab, help topic, accession, panel lot or MRN</value></data>
+  <data name="Main_CompetencyResults" xml:space="preserve"><value>Competency _Results...</value></data>
+  <data name="Main_DataConsistencyReport" xml:space="preserve"><value>Data _Consistency Report...</value></data>
+  <data name="Main_Edit" xml:space="preserve"><value>_Edit</value></data>
+  <data name="Main_EstimateTheShareOfDonorTip" xml:space="preserve"><value>Estimate the share of donor units negative for selected antigens and how many to screen (population frequencies)</value></data>
+  <data name="Main_Exit" xml:space="preserve"><value>_Exit</value></data>
+  <data name="Main_ExportDeIdentifiedCases" xml:space="preserve"><value>Export De-identified Ca_ses...</value></data>
+  <data name="Main_ExportLabConfiguration" xml:space="preserve"><value>E_xport Lab Configuration...</value></data>
+  <data name="Main_ExportOneSpecimenOrATip" xml:space="preserve"><value>Export one specimen or a date range of confirmed investigations with patient and operator identifiers removed, for teaching or external review</value></data>
+  <data name="Main_File" xml:space="preserve"><value>_File</value></data>
+  <data name="Main_GoTo" xml:space="preserve"><value>Go to:</value></data>
+  <data name="Main_GoToAccessionPanelLotName" xml:space="preserve"><value>Go to accession, panel lot or MRN</value></data>
+  <data name="Main_Help" xml:space="preserve"><value>_Help</value></data>
+  <data name="Main_HemoIQIsLocked" xml:space="preserve"><value>HemoIQ is locked</value></data>
+  <data name="Main_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Main_ImportLabConfiguration" xml:space="preserve"><value>_Import Lab Configuration...</value></data>
+  <data name="Main_ImportMolecularGenotypeReport" xml:space="preserve"><value>Import _Molecular Genotype Report...</value></data>
+  <data name="Main_KeyboardShortcuts" xml:space="preserve"><value>Keyboard _Shortcuts</value></data>
+  <data name="Main_LISMessageLog" xml:space="preserve"><value>_LIS Message Log...</value></data>
+  <data name="Main_LeaveTrainingMode" xml:space="preserve"><value>Leave training mode</value></data>
+  <data name="Main_LoadDemoData" xml:space="preserve"><value>Load _Demo Data</value></data>
+  <data name="Main_LockChooseUnlock" xml:space="preserve"><value>Choose Unlock to continue.</value></data>
+  <data name="Main_LockMessage" xml:space="preserve"><value>Locked after {0} minute(s) without activity to protect patient information. Unsaved reaction grades are kept. </value></data>
+  <data name="Main_LockWindowsToo" xml:space="preserve"><value>Windows was locked too; sign in to Windows, then choose Unlock.</value></data>
+  <data name="Main_LookForANewerSignedTip" xml:space="preserve"><value>Look for a newer signed HemoIQ release. Nothing is downloaded or installed.</value></data>
+  <data name="Main_MatchingCommandsName" xml:space="preserve"><value>Matching commands</value></data>
+  <data name="Main_NewItem" xml:space="preserve"><value>_New Item</value></data>
+  <data name="Main_OpenAlertsOnTheWorklistName" xml:space="preserve"><value>Open alerts on the Worklist</value></data>
+  <data name="Main_OpenArchive" xml:space="preserve"><value>_Open Archive...</value></data>
+  <data name="Main_PaletteCategoryAction" xml:space="preserve"><value>Action</value></data>
+  <data name="Main_PaletteCategoryGoTo" xml:space="preserve"><value>Go to</value></data>
+  <data name="Main_PaletteCategoryHelp" xml:space="preserve"><value>Help topic</value></data>
+  <data name="Main_PaletteCategoryMenu" xml:space="preserve"><value>Menu</value></data>
+  <data name="Main_PaletteCategoryTab" xml:space="preserve"><value>Tab</value></data>
+  <data name="Main_PaletteGoTo" xml:space="preserve"><value>Go to {0}</value></data>
+  <data name="Main_PaletteHelpTopic" xml:space="preserve"><value>Help: {0}</value></data>
+  <data name="Main_PaletteImportPanel" xml:space="preserve"><value>Import panel antigram</value></data>
+  <data name="Main_PaletteNeedsPermission" xml:space="preserve"><value>needs permission: {0}</value></data>
+  <data name="Main_PaletteNewSpecimen" xml:space="preserve"><value>New specimen</value></data>
+  <data name="Main_PaletteNotAvailable" xml:space="preserve"><value>not available now</value></data>
+  <data name="Main_PaletteShowTab" xml:space="preserve"><value>Show the {0} tab</value></data>
+  <data name="Main_PaletteViewOnlyReason" xml:space="preserve"><value>view only: needs the Record results permission</value></data>
+  <data name="Main_Panels" xml:space="preserve"><value>Panels</value></data>
+  <data name="Main_Preferences" xml:space="preserve"><value>_Preferences...</value></data>
+  <data name="Main_PreviewACSVOrTSVTip" xml:space="preserve"><value>Preview a CSV or TSV genotyping report for one patient (unknown alleles, conflicts with serology), confirm the patient, then import</value></data>
+  <data name="Main_PreviewAConfigurationFileSTip" xml:space="preserve"><value>Preview a configuration file's rules and Preferences, then apply them together in one step</value></data>
+  <data name="Main_PurgeDatabase" xml:space="preserve"><value>_Purge Database...</value></data>
+  <data name="Main_Reactions" xml:space="preserve"><value>Reactions</value></data>
+  <data name="Main_ReadOrRestoreAPreviouslyTip" xml:space="preserve"><value>Read or restore a previously saved specimen archive</value></data>
+  <data name="Main_RecentHL7ResultMessagesWrittenTip" xml:space="preserve"><value>Recent HL7 result messages written to the LIS outbound folder, and any that failed</value></data>
+  <data name="Main_RefreshAll" xml:space="preserve"><value>_Refresh All</value></data>
+  <data name="Main_RemoveOldSpecimensToReclaimTip" xml:space="preserve"><value>Remove old specimens to reclaim database space</value></data>
+  <data name="Main_Reports" xml:space="preserve"><value>Reports</value></data>
+  <data name="Main_RolesAndPermissions" xml:space="preserve"><value>_Roles and Permissions...</value></data>
+  <data name="Main_Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="Main_Save" xml:space="preserve"><value>_Save</value></data>
+  <data name="Main_SaveTheRulesAndLaboratoryTip" xml:space="preserve"><value>Save the rules and laboratory-wide Preferences together, so another workstation reaches the same rule-outs</value></data>
+  <data name="Main_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Main_SearchEveryCommandTabHelpTip" xml:space="preserve"><value>Search every command, tab, help topic and recent specimen, or type an accession, panel lot or MRN to go to it</value></data>
+  <data name="Main_SeedsSevenRealWorldScenariosTip" xml:space="preserve"><value>Seeds seven real-world scenarios for testing</value></data>
+  <data name="Main_Specimens" xml:space="preserve"><value>Specimens</value></data>
+  <data name="Main_SupervisorsResultsOfTrainingModeTip" xml:space="preserve"><value>Supervisors: results of training-mode competency sessions, with export to CSV</value></data>
+  <data name="Main_SwitchToASeparateTrainingTip" xml:space="preserve"><value>Switch to a separate training workspace of known-answer cases (never patient data) for a competency session</value></data>
+  <data name="Main_Tools" xml:space="preserve"><value>_Tools</value></data>
+  <data name="Main_Topics" xml:space="preserve"><value>_Topics</value></data>
+  <data name="Main_TrainingBanner" xml:space="preserve"><value>TRAINING MODE: not patient data. Known-answer cases for {0}; nothing here is saved to patient records.</value></data>
+  <data name="Main_TrainingCases" xml:space="preserve"><value>Training cases…</value></data>
+  <data name="Main_TrainingMode" xml:space="preserve"><value>_Training Mode...</value></data>
+  <data name="Main_TrainingModeBannerName" xml:space="preserve"><value>Training mode banner</value></data>
+  <data name="Main_TypeOrScanAnAccessionTip" xml:space="preserve"><value>Type or scan an accession number, panel lot or patient MRN, then press Enter (Ctrl+G). A barcode scanned while no text box has focus opens the same way.</value></data>
+  <data name="Main_Unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="Main_UnlockHemoIQName" xml:space="preserve"><value>Unlock HemoIQ</value></data>
+  <data name="Main_UpAndDownToChoose" xml:space="preserve"><value>Up and Down to choose, Enter to run, Esc to close. Greyed-out commands are not available now.</value></data>
+  <data name="Main_UserManual" xml:space="preserve"><value>_User Manual</value></data>
+  <data name="Main_VerifyAuditLog" xml:space="preserve"><value>_Verify Audit Log...</value></data>
+  <data name="Main_ViewTheAppendOnlyClinicalTip" xml:space="preserve"><value>View the append-only clinical audit trail</value></data>
+  <data name="Main_Worklist" xml:space="preserve"><value>Worklist</value></data>
+  <data name="Prefs_Language" xml:space="preserve"><value>Language:</value></data>
+  <data name="Prefs_LanguageTip" xml:space="preserve"><value>Language of menus, tabs and buttons on this workstation (English; Pseudo-localization is for testing translations). Clinical and analysis text stays in English. Applies at once. Not transferred.</value></data>
+  <data name="Prefs_Theme" xml:space="preserve"><value>Theme:</value></data>
+  <data name="Prefs_ThemeTip" xml:space="preserve"><value>Colours on this workstation: System follows Windows (dark mode, and high contrast when it is on), or choose Light, Dark or High contrast. Applies at once. Not transferred with the Preferences.</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Theme_HighContrast" xml:space="preserve"><value>High contrast</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>System (follow Windows)</value></data>
+  <data name="Worklist_ClickToShowOnlyExpiredTip" xml:space="preserve"><value>Click to show only expired specimens and panels. Click again to show all.</value></data>
+  <data name="Worklist_ClickToShowOnlyIncompleteTip" xml:space="preserve"><value>Click to show only incomplete work. Click again to show all.</value></data>
+  <data name="Worklist_ClickToShowOnlyItemsTip" xml:space="preserve"><value>Click to show only items nearing expiration. Click again to show all.</value></data>
+  <data name="Worklist_ClickToShowOnlyStaleTip" xml:space="preserve"><value>Click to show only stale analyses. Click again to show all.</value></data>
+  <data name="Worklist_CriticalTiter" xml:space="preserve"><value>Critical titer</value></data>
+  <data name="Worklist_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Worklist_DeleteTheChosenSavedViewTip" xml:space="preserve"><value>Delete the chosen saved view</value></data>
+  <data name="Worklist_Detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="Worklist_Expired" xml:space="preserve"><value>Expired</value></data>
+  <data name="Worklist_Expiring" xml:space="preserve"><value>Expiring</value></data>
+  <data name="Worklist_FilterByAccessionPanelNameTip" xml:space="preserve"><value>Filter by accession, panel name, kind, urgency, or detail</value></data>
+  <data name="Worklist_Find" xml:space="preserve"><value>Find:</value></data>
+  <data name="Worklist_ForACheckTypingItemTip" xml:space="preserve"><value>For a Check typing item: record that the all-negative extra-antigen column matches the antigram. Needs a supervisor once users are registered.</value></data>
+  <data name="Worklist_Incomplete" xml:space="preserve"><value>Incomplete</value></data>
+  <data name="Worklist_IncompleteReactionsAndStaleAnalyses" xml:space="preserve"><value>Incomplete reactions and stale analyses for specimens that do not yet have a confirmed antibody ID, specimens or panels that are expired or nearing expiration, and items to review. Click a count card to filter. Double-click or press Enter on a row to open it.</value></data>
+  <data name="Worklist_Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Worklist_Kind" xml:space="preserve"><value>Kind</value></data>
+  <data name="Worklist_MarkTypingVerified" xml:space="preserve"><value>Mark typing verified</value></data>
+  <data name="Worklist_OpenSpecimensWithAnAntibodyTip" xml:space="preserve"><value>Open specimens with an antibody titer at or above the lab's critical titer (Preferences). Notify per laboratory protocol. Click to show only these. Click again to show all.</value></data>
+  <data name="Worklist_OverdueTestingSupervisorReviewExpiredTip" xml:space="preserve"><value>Overdue testing, supervisor review, expired reagent use, untyped cells, typing checks, duplicate lots, rule problems and inconsistent status. Click to show only these. Click again to show all.</value></data>
+  <data name="Worklist_Review" xml:space="preserve"><value>Review</value></data>
+  <data name="Worklist_SaveTheCategoriesShownAndTip" xml:space="preserve"><value>Save the categories shown and the Find text as a named view for your login</value></data>
+  <data name="Worklist_SaveView" xml:space="preserve"><value>Save view…</value></data>
+  <data name="Worklist_SavedWorklistViewsName" xml:space="preserve"><value>Saved Worklist views</value></data>
+  <data name="Worklist_Show" xml:space="preserve"><value>Show:</value></data>
+  <data name="Worklist_ShowAll" xml:space="preserve"><value>Show all</value></data>
+  <data name="Worklist_ShowEveryWorklistCategoryTip" xml:space="preserve"><value>Show every worklist category</value></data>
+  <data name="Worklist_StaleAnalysis" xml:space="preserve"><value>Stale analysis</value></data>
+  <data name="Worklist_Urgency" xml:space="preserve"><value>Urgency</value></data>
+  <data name="Worklist_View" xml:space="preserve"><value>View:</value></data>
+  <data name="Worklist_Worklist" xml:space="preserve"><value>Worklist</value></data>
+  <data name="Worklist_YourSavedWorklistViewsCategoriesTip" xml:space="preserve"><value>Your saved Worklist views (categories and Find text). Choose one to apply it.</value></data>
+</root>

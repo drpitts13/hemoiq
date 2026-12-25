@@ -234,7 +234,7 @@ namespace HemoIQ.Views
         /// <summary>A read-only antigen column: the typing with its rule-out slash, green when antigen-positive.</summary>
         internal static DataGridTemplateColumn CreateAntigenColumn(string antigen, object header, DataTemplate? headerTemplate)
         {
-            var positiveBg = new SolidColorBrush(Color.FromRgb(200, 230, 201));
+            var positiveBg = Themes.ThemeBrush.Ref("AntigenPositiveBackground");
             var cellStyle = new Style(typeof(DataGridCell));
             foreach (var mark in new[] { "+", "++", "+/?" })
             {
@@ -282,8 +282,7 @@ namespace HemoIQ.Views
             _ruledOutColumnAdded = true;
 
             var ruledOutStyle = new Style(typeof(TextBlock));
-            ruledOutStyle.Setters.Add(new Setter(TextBlock.ForegroundProperty,
-                new SolidColorBrush(Color.FromRgb(46, 125, 50))));
+            ruledOutStyle.Setters.Add(new Setter(TextBlock.ForegroundProperty, Themes.ThemeBrush.Ref("RuledOutNoteText")));
             ruledOutStyle.Setters.Add(new Setter(TextBlock.FontWeightProperty, FontWeights.SemiBold));
             ruledOutStyle.Setters.Add(new Setter(TextBlock.FontSizeProperty, 13.75));
 
@@ -469,30 +468,31 @@ namespace HemoIQ.Views
         internal static Style CreateGradeCellStyle(string property, bool ccColumn = false)
         {
             var style = new Style(typeof(DataGridCell));
-            AddGrade(style, property, "0", Color.FromRgb(255, 255, 255), Colors.Black);
-            AddGrade(style, property, "w+", Color.FromRgb(255, 253, 231), Colors.Black);
-            AddGrade(style, property, "1+", Color.FromRgb(255, 249, 196), Colors.Black);
-            AddGrade(style, property, "2+", Color.FromRgb(255, 183, 77), Colors.Black);
-            AddGrade(style, property, "3+", Color.FromRgb(229, 57, 53), Colors.White);
-            AddGrade(style, property, "4+", Color.FromRgb(183, 28, 28), Colors.White);
-            AddGrade(style, property, "MF", Color.FromRgb(225, 190, 231), Colors.Black);
-            AddGrade(style, property, "H", Color.FromRgb(136, 14, 79), Colors.White);
-            AddGrade(style, property, "NT", Color.FromRgb(238, 238, 238), Color.FromRgb(97, 97, 97));
+            // Theme brushes (#31); the grade text is always shown, so the colour is never the only cue.
+            foreach (var (grade, key) in GradeBrushKeys)
+                AddGrade(style, property, grade, key);
             if (ccColumn)
             {
                 var invalid = new DataTrigger { Binding = new Binding("IsCcInvalid"), Value = true };
-                invalid.Setters.Add(new Setter(BackgroundProperty, new SolidColorBrush(Color.FromRgb(255, 205, 210))));
+                invalid.Setters.Add(new Setter(BackgroundProperty, Themes.ThemeBrush.Ref("InvalidBackground")));
                 invalid.Setters.Add(new Setter(ToolTipProperty, "Check cells should react when AHG is 0"));
                 style.Triggers.Add(invalid);
             }
             return style;
         }
 
-        private static void AddGrade(Style style, string property, string grade, Color bg, Color fg)
+        /// <summary>Each grade and the theme key prefix of its colours (Background and Text).</summary>
+        public static IReadOnlyList<(string Grade, string Key)> GradeBrushKeys { get; } = new[]
+        {
+            ("0", "GradeZero"), ("w+", "GradeWeak"), ("1+", "GradeOne"), ("2+", "GradeTwo"), ("3+", "GradeThree"),
+            ("4+", "GradeFour"), ("MF", "GradeMixedField"), ("H", "GradeHemolysis"), ("NT", "GradeNotTested"),
+        };
+
+        private static void AddGrade(Style style, string property, string grade, string key)
         {
             var trigger = new DataTrigger { Binding = new Binding(property), Value = grade };
-            trigger.Setters.Add(new Setter(BackgroundProperty, new SolidColorBrush(bg)));
-            trigger.Setters.Add(new Setter(ForegroundProperty, new SolidColorBrush(fg)));
+            trigger.Setters.Add(new Setter(BackgroundProperty, Themes.ThemeBrush.Ref(key + "Background")));
+            trigger.Setters.Add(new Setter(ForegroundProperty, Themes.ThemeBrush.Ref(key + "Text")));
             trigger.Setters.Add(new Setter(FontWeightProperty, FontWeights.SemiBold));
             style.Triggers.Add(trigger);
         }

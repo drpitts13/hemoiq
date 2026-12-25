@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using HemoIQ.Localization;
 using HemoIQ.Models;
+using HemoIQ.Resources;
 
 namespace HemoIQ.Services
 {
@@ -36,13 +38,17 @@ namespace HemoIQ.Services
             var dataIssues = Count(WorklistKind.DataInconsistency);
             var backupProblems = Count(WorklistKind.BackupProblem);
 
+            // User-interface strings (#40): Resources/Strings.resx, Alert_*.
+            var loc = LocalizedStrings.Instance;
+            string Counted(int n, string one, string many, params object[] more) =>
+                loc.Format(n == 1 ? one : many, new object[] { n }.Concat(more).ToArray());
             var parts = new List<string>();
-            if (expiredPanels > 0) parts.Add($"{expiredPanels} expired lot{Plural(expiredPanels)}");
-            if (expiringPanels > 0) parts.Add($"{expiringPanels} lot{Plural(expiringPanels)} expiring ≤{warningDays}d");
-            if (reagentUse > 0) parts.Add($"{reagentUse} expired-reagent use");
-            if (expiringSpecimens > 0) parts.Add($"{expiringSpecimens} specimen{Plural(expiringSpecimens)} expiring");
-            if (dataIssues > 0) parts.Add($"{dataIssues} data issue{Plural(dataIssues)}");
-            if (backupProblems > 0) parts.Add("backup failed or overdue");
+            if (expiredPanels > 0) parts.Add(Counted(expiredPanels, nameof(Strings.Alert_ExpiredLotOne), nameof(Strings.Alert_ExpiredLotMany)));
+            if (expiringPanels > 0) parts.Add(Counted(expiringPanels, nameof(Strings.Alert_ExpiringLotOne), nameof(Strings.Alert_ExpiringLotMany), warningDays));
+            if (reagentUse > 0) parts.Add(loc.Format(nameof(Strings.Alert_ExpiredReagentUse), reagentUse));
+            if (expiringSpecimens > 0) parts.Add(Counted(expiringSpecimens, nameof(Strings.Alert_ExpiringSpecimenOne), nameof(Strings.Alert_ExpiringSpecimenMany)));
+            if (dataIssues > 0) parts.Add(Counted(dataIssues, nameof(Strings.Alert_DataIssueOne), nameof(Strings.Alert_DataIssueMany)));
+            if (backupProblems > 0) parts.Add(Strings.Alert_BackupProblem);
             var text = parts.Count == 0 ? "" : "⚠ " + string.Join(" · ", parts);
 
             var detailLines = items
@@ -52,11 +58,10 @@ namespace HemoIQ.Services
                 .Take(12)
                 .Select(i => $"{i.KindLabel}: {i.Title} — {i.Detail}")
                 .ToList();
-            var more = detailLines.Count == 12 ? "\n…and more on the Worklist." : "";
-            var detail = detailLines.Count == 0 ? "" : string.Join("\n", detailLines) + more + "\nClick to open the Worklist.";
+            var more = detailLines.Count == 12 ? "\n" + Strings.Alert_DetailMore : "";
+            var detail = detailLines.Count == 0 ? "" : string.Join("\n", detailLines) + more + "\n" + Strings.Alert_DetailClick;
             return new ExpiryAlert(expiredPanels, expiringPanels, expiringSpecimens, reagentUse, dataIssues, text, detail, backupProblems);
         }
 
-        private static string Plural(int n) => n == 1 ? "" : "s";
     }
 }

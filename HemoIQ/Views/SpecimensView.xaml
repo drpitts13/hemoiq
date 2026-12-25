@@ -1,6 +1,7 @@
 <UserControl x:Class="HemoIQ.Views.SpecimensView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:HemoIQ.Localization"
              xmlns:help="clr-namespace:HemoIQ.Help"
              xmlns:scottplot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
              help:Help.Topic="specimens">
@@ -18,7 +19,7 @@
         <DockPanel Grid.Column="0" Margin="6">
             <TextBlock DockPanel.Dock="Top" Text="Specimens" FontWeight="Bold" FontSize="14" Margin="0,0,0,6"/>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#546E7A"/>
+                <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
                 <TextBox Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="Filter by accession, type, phenotype, previous antibodies, notes, DAT, or final ID"/>
             </DockPanel>
@@ -26,7 +27,7 @@
                 <Button Content="Add" Command="{Binding AddCommand}" Width="60" Margin="0,0,4,0"/>
                 <Button Content="Edit" Command="{Binding EditCommand}" Width="60" Margin="0,0,4,0"/>
                 <Button Content="Delete" Command="{Binding DeleteCommand}" Width="60" Margin="0,0,4,0"/>
-                <Button Content="Refresh" Command="{Binding RefreshCommand}" Width="65" Margin="0,0,8,0"/>
+                <Button Content="{loc:Str Common_Refresh}" Command="{Binding RefreshCommand}" Width="65" Margin="0,0,8,0"/>
                 <CheckBox Content="Show Inactive" IsChecked="{Binding ShowInactive}" VerticalAlignment="Center"/>
             </StackPanel>
             <DataGrid ItemsSource="{Binding Specimens}"
@@ -39,15 +40,15 @@
                     <Style TargetType="DataGridRow">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding HasFinalCall}" Value="True">
-                                <Setter Property="Background" Value="#E8F5E9"/>
+                                <Setter Property="Background" Value="{DynamicResource FinalCallBackground}"/>
                                 <Setter Property="ToolTip" Value="{Binding FinalAntibodies, StringFormat='Confirmed: {0}'}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsExpiringSoon}" Value="True">
-                                <Setter Property="Background" Value="#FFF9C4"/>
+                                <Setter Property="Background" Value="{DynamicResource ExpiringBackground}"/>
                                 <Setter Property="ToolTip" Value="Specimen is nearing expiration"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsExpired}" Value="True">
-                                <Setter Property="Background" Value="#FFCDD2"/>
+                                <Setter Property="Background" Value="{DynamicResource ExpiredBackground}"/>
                                 <Setter Property="ToolTip" Value="Specimen is expired"/>
                             </DataTrigger>
                         </Style.Triggers>
@@ -85,21 +86,21 @@
                 <Button Content="Compare…" Command="{Binding CompareInvestigationsCommand}"
                         Padding="8,2" Margin="0,0,6,0"
                         ToolTip="Compare two to four of this patient's investigations side by side (read-only)"/>
-                <Button Content="Help" Padding="8,2"
+                <Button Content="{loc:Str Common_Help}" Padding="8,2"
                         Command="{x:Static help:HelpCommands.ShowContext}"
                         CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
-                        ToolTip="Open help for this section (F1)"/>
+                        ToolTip="{loc:Str Common_HelpToolTip}"/>
             </StackPanel>
 
             <!-- Critical titer banner (decision support) -->
-            <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,6" Background="#FDECEA" BorderBrush="#C62828"
+            <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,6" Background="{DynamicResource DangerBannerBackground}" BorderBrush="{DynamicResource DangerBorder}"
                     BorderThickness="1" CornerRadius="3" AutomationProperties.Name="Critical titer alert"
                     Visibility="{Binding HasTiterBanner, Converter={StaticResource BoolVisibility}}">
-                <TextBlock Text="{Binding TiterBanner}" TextWrapping="Wrap" Foreground="#B71C1C" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding TiterBanner}" TextWrapping="Wrap" Foreground="{DynamicResource DangerStrong}" FontWeight="SemiBold"/>
             </Border>
 
             <!-- Linked Panels -->
-            <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,6" Background="#ECEFF1" CornerRadius="3"
+            <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,6" Background="{DynamicResource NeutralBackground}" CornerRadius="3"
                     ToolTip="Derived from recorded work: panels, reaction grades, analysis time, final call, and the audit log.">
                 <StackPanel>
                     <TextBlock FontWeight="SemiBold">
@@ -107,8 +108,8 @@
                         <Run Text="{Binding Status.Label, Mode=OneWay}"/>
                     </TextBlock>
                     <TextBlock Text="{Binding Status.StepsDisplay, Mode=OneWay}" Margin="0,2,0,0" FontFamily="Segoe UI Symbol"/>
-                    <TextBlock Text="{Binding Status.NextAction, Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="#37474F"/>
-                    <TextBlock Margin="0,2,0,0" Foreground="#37474F"
+                    <TextBlock Text="{Binding Status.NextAction, Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource HeadingText}"
                                Text="{Binding SelectedSpecimen.ReviewedBy, StringFormat='Supervisor reviewed by {0}', Mode=OneWay}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                         <Button Content="Supervisor Review…" Padding="8,2" Margin="0,0,6,0"
@@ -131,10 +132,10 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock TextWrapping="Wrap">
-                                <Run Text="{Binding WhenDisplay, Mode=OneWay}" FontFamily="Consolas" Foreground="#546E7A"/>
+                                <Run Text="{Binding WhenDisplay, Mode=OneWay}" FontFamily="Consolas" Foreground="{DynamicResource SubtleText}"/>
                                 <Run Text="  "/>
                                 <Run Text="{Binding What, Mode=OneWay}"/>
-                                <Run Text="{Binding WhoDisplay, Mode=OneWay}" Foreground="#78909C"/>
+                                <Run Text="{Binding WhoDisplay, Mode=OneWay}" Foreground="{DynamicResource FaintText}"/>
                             </TextBlock>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -182,7 +183,7 @@
                             <Style TargetType="TextBlock">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding ReceiptIncomplete}" Value="True">
-                                        <Setter Property="Background" Value="#FFF3CD"/>
+                                        <Setter Property="Background" Value="{DynamicResource AlertWarningBackground}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -264,7 +265,7 @@
                             <Style TargetType="DataGridRow">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsFlagged}" Value="True">
-                                        <Setter Property="Background" Value="#FFF3CD"/>
+                                        <Setter Property="Background" Value="{DynamicResource AlertWarningBackground}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -310,7 +311,7 @@
             <GroupBox Header="Ruled-out Antibodies" Padding="6">
                 <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="{Binding RuleoutNote}" TextWrapping="Wrap"
-                           Margin="0,0,0,4" Foreground="#546E7A"/>
+                           Margin="0,0,0,4" Foreground="{DynamicResource SubtleText}"/>
                 <DataGrid ItemsSource="{Binding Ruleouts}" IsReadOnly="True"
                           AutoGenerateColumns="False"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal">

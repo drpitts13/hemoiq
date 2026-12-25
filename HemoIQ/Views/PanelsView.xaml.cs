@@ -241,32 +241,30 @@ namespace HemoIQ.Views
             var style = new Style(typeof(DataGridCell));
             style.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Center));
             style.Setters.Add(new Setter(VerticalContentAlignmentProperty, VerticalAlignment.Center));
-            style.Setters.Add(new Setter(ForegroundProperty, Brush("AntigenCellTextBrush")));
+            style.Setters.Add(new Setter(ForegroundProperty, Themes.ThemeBrush.Ref("AntigenCellText")));
             style.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(0)));
             style.Setters.Add(new Setter(PaddingProperty, new Thickness(0)));
             style.Setters.Add(new Setter(FocusVisualStyleProperty, null));
 
             var plus = new DataTrigger { Binding = new Binding(path), Value = "+" };
-            plus.Setters.Add(new Setter(BackgroundProperty, Brush("AntigenPositiveBrush")));
+            plus.Setters.Add(new Setter(BackgroundProperty, Themes.ThemeBrush.Ref("AntigenPositiveBackground")));
             style.Triggers.Add(plus);
 
             var homo = new DataTrigger { Binding = new Binding(path), Value = AntigenConstants.AntigenHomozygous };
-            homo.Setters.Add(new Setter(BackgroundProperty, Brush("AntigenPositiveBrush")));
+            homo.Setters.Add(new Setter(BackgroundProperty, Themes.ThemeBrush.Ref("AntigenPositiveBackground")));
             style.Triggers.Add(homo);
 
             var minus = new DataTrigger { Binding = new Binding(path), Value = "-" };
-            minus.Setters.Add(new Setter(BackgroundProperty, Brush("AntigenNegativeBrush")));
+            minus.Setters.Add(new Setter(BackgroundProperty, Themes.ThemeBrush.Ref("AntigenNegativeBackground")));
             style.Triggers.Add(minus);
 
             var selected = new Trigger { Property = DataGridCell.IsSelectedProperty, Value = true };
-            selected.Setters.Add(new Setter(BorderBrushProperty, Brush("AntigenSelectedBorderBrush")));
+            selected.Setters.Add(new Setter(BorderBrushProperty, Themes.ThemeBrush.Ref("AntigenSelectedBorder")));
             selected.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(1)));
             style.Triggers.Add(selected);
 
             return style;
         }
-
-        private Brush Brush(string key) => (Brush)FindResource(key);
 
         private void AntigenGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {

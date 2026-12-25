@@ -15,14 +15,17 @@ namespace HemoIQ.ViewModels
             Text = cell.Text;
             Why = cell.Why;
             Background = ExclusionMatrixPalette.Background(cell.Role, cell.Zygosity == MatrixZygosity.Homozygous);
+            BackgroundKey = ExclusionMatrixPalette.Key(cell.Role, cell.Zygosity == MatrixZygosity.Homozygous);
             IsRuledOut = cell.Role == MatrixRole.RuledOut;
             IsBold = cell.Zygosity == MatrixZygosity.Homozygous || cell.Role == MatrixRole.Conflicting;
         }
 
         public string Text { get; }
         public string Why { get; }
-        /// <summary>A colour name or #RRGGBB, converted to a brush by the binding.</summary>
+        /// <summary>The Light theme colour, #RRGGBB.</summary>
         public string Background { get; }
+        /// <summary>The theme brush key of the role (follows the theme).</summary>
+        public string BackgroundKey { get; }
         public bool IsRuledOut { get; }
         public bool IsBold { get; }
     }
@@ -38,6 +41,7 @@ namespace HemoIQ.ViewModels
             Reactivity = row.Reactivity;
             ReactivityWhy = row.ReactivityWhy;
             ReactivityBackground = ExclusionMatrixPalette.Background(row.ReactivityRole, false);
+            ReactivityBackgroundKey = ExclusionMatrixPalette.Key(row.ReactivityRole, false);
             Cells = row.Cells.Select(c => new HeatMapCellView(c)).ToList();
         }
 
@@ -47,6 +51,7 @@ namespace HemoIQ.ViewModels
         public string Reactivity { get; }
         public string ReactivityWhy { get; }
         public string ReactivityBackground { get; }
+        public string ReactivityBackgroundKey { get; }
         public IReadOnlyList<HeatMapCellView> Cells { get; }
     }
 
@@ -60,6 +65,16 @@ namespace HemoIQ.ViewModels
             MatrixRole.Conflicting => homozygous ? "#FF8A65" : "#FFCCBC",
             MatrixRole.NotEvaluable => "#E0E0E0",
             _ => homozygous ? "#F5F5F5" : "#FFFFFF",
+        };
+
+        /// <summary>The theme brush key of a role (Themes/*.xaml); <see cref="Background"/> is its Light value.</summary>
+        public static string Key(MatrixRole role, bool homozygous) => role switch
+        {
+            MatrixRole.RuledOut => homozygous ? "HeatRuledOutStrongBackground" : "HeatRuledOutBackground",
+            MatrixRole.Consistent => homozygous ? "HeatConsistentStrongBackground" : "HeatConsistentBackground",
+            MatrixRole.Conflicting => homozygous ? "HeatConflictingStrongBackground" : "HeatConflictingBackground",
+            MatrixRole.NotEvaluable => "HeatNotEvaluableBackground",
+            _ => homozygous ? "HeatNeutralStrongBackground" : "HeatNeutralBackground",
         };
     }
 

@@ -80,7 +80,7 @@ namespace HemoIQ.ViewModels
         public bool IsTrainingMode => Training != null;
 
         public string TrainingBannerText => Training == null ? string.Empty
-            : $"TRAINING MODE: not patient data. Known-answer cases for {Training.TraineeLogin}; nothing here is saved to patient records.";
+            : HemoIQ.Localization.LocalizedStrings.Instance.Format(nameof(HemoIQ.Resources.Strings.Main_TrainingBanner), Training.TraineeLogin);
 
         // ── Status-bar alert: expiring/expired lots, expired-reagent use, data issues ──
         private ExpiryAlert _alert = ExpiryAlerts.Summarize(Array.Empty<WorklistItem>(), 14);

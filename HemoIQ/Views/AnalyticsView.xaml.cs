@@ -12,9 +12,14 @@ namespace HemoIQ.Views
     {
         private AnalyticsViewModel? _vm;
 
+        /// <summary>Follows the theme's chart background so the charts re-render on a theme switch (#31).</summary>
+        private static readonly DependencyProperty ChartThemeProperty =
+            Themes.ChartTheme.RegisterTrackTheme<AnalyticsView>((d, _) => ((AnalyticsView)d).RefreshPlots());
+
         public AnalyticsView()
         {
             InitializeComponent();
+            SetResourceReference(ChartThemeProperty, Themes.ChartTheme.TrackThemeProperty);
             DataContextChanged += OnDataContextChanged;
             Loaded += (_, _) => RefreshPlots();
             Unloaded += (_, _) => UnhookVm();
@@ -58,7 +63,7 @@ namespace HemoIQ.Views
             RenderPrevalenceChart();
         }
 
-        /// <summary>Distinguishable line colors for the selected antibodies (repeats after ten).</summary>
+        /// <summary>Distinguishable line colors for the selected antibodies (repeats after ten); the theme's ChartSeries0–9.</summary>
         private static readonly string[] SeriesColors =
             ["#1565C0", "#C62828", "#2E7D32", "#EF6C00", "#6A1B9A", "#00838F", "#AD1457", "#5D4037", "#455A64", "#9E9D24"];
 
@@ -67,7 +72,7 @@ namespace HemoIQ.Views
             if (PrevalencePlot == null) return;
             var plot = PrevalencePlot.Plot;
             plot.Clear();
-            plot.FigureBackground.Color = Colors.White;
+            Themes.ChartTheme.Apply(plot, this);
             var percent = _vm?.PrevalenceShowPercent == true;
             plot.Title(percent ? "Antibody prevalence (% of patients investigated)" : "Patients with each antibody by month");
             plot.Axes.Left.Label.Text = percent ? "% of patients" : "Patients";
@@ -91,7 +96,8 @@ namespace HemoIQ.Views
                 var ys = percent ? series.Percents.ToArray() : series.Counts.Select(c => (double)c).ToArray();
                 var line = plot.Add.Scatter(xs, ys);
                 line.LegendText = antibody;
-                line.Color = Color.FromHex(SeriesColors[colorIndex++ % SeriesColors.Length]);
+                line.Color = Themes.ChartTheme.Series(this, colorIndex, SeriesColors[colorIndex % SeriesColors.Length]);
+                colorIndex++;
                 line.LineWidth = 2;
                 line.MarkerSize = 5;
             }
@@ -112,7 +118,7 @@ namespace HemoIQ.Views
             plot.Clear();
             plot.Title("Count by antibody");
             plot.Axes.Bottom.Label.Text = "Count";
-            plot.FigureBackground.Color = Colors.White;
+            Themes.ChartTheme.Apply(plot, this);
 
             var rows = _vm?.Rows.ToList() ?? new();
             if (rows.Count == 0)
@@ -126,7 +132,7 @@ namespace HemoIQ.Views
             {
                 Position = rows.Count - 1 - i,
                 Value = row.Count,
-                FillColor = Color.FromHex("#1565C0")
+                FillColor = Themes.ChartTheme.Series(this, 0, "#1565C0")
             }).ToList();
             var barPlot = plot.Add.Bars(bars);
             barPlot.Horizontal = true;
@@ -146,7 +152,7 @@ namespace HemoIQ.Views
             plot.Clear();
             plot.Title("Confirmed specimens by month");
             plot.Axes.Left.Label.Text = "Specimens";
-            plot.FigureBackground.Color = Colors.White;
+            Themes.ChartTheme.Apply(plot, this);
 
             var points = _vm?.Trend.ToList() ?? new();
             if (points.Count == 0)
@@ -160,7 +166,7 @@ namespace HemoIQ.Views
             {
                 Position = i,
                 Value = p.SpecimenCount,
-                FillColor = Color.FromHex("#00838F")
+                FillColor = Themes.ChartTheme.Series(this, 5, "#00838F")
             }).ToList();
             plot.Add.Bars(bars);
 

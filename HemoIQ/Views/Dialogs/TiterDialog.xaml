@@ -1,6 +1,7 @@
 <Window x:Class="HemoIQ.Views.Dialogs.TiterDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="titers-prenatal"
         Title="Record titer" SizeToContent="Height" Width="460"
@@ -43,15 +44,15 @@
             <TextBox x:Name="NotesBox" Grid.Row="5" Grid.Column="1" MinHeight="48" AcceptsReturn="True"
                      TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.Name="Titer notes"/>
         </Grid>
-        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#546E7A" FontSize="11"
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SubtleText}" FontSize="11"
                    Text="Recording a titer is audited. It does not change the identification; titers at or above the lab's critical titer are flagged for review."/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Help" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
-                    ToolTip="Open help for this section (F1)"/>
-            <Button Content="Save" Width="84" Margin="0,0,8,0" IsDefault="True" Click="OkClick"/>
-            <Button Content="Cancel" Width="84" IsCancel="True"/>
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
+            <Button Content="{loc:Str Common_Save}" Width="84" Margin="0,0,8,0" IsDefault="True" Click="OkClick"/>
+            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

@@ -73,8 +73,33 @@ namespace HemoIQ.Views.Dialogs
             MethodNamesBox.Text = s.MethodNames;
             SyncSuggestedChecks();
             OpenHomeCheck.IsChecked = s.OpenHomeOnStartup;
+            LoadDisplayChoices(s);
             _template = CopyOf(s);
             ShowTemplateSummary();
+        }
+
+        // ── Display (#31 theme, #40 language): per workstation, not transferred, applied when saved ──
+
+        private sealed record DisplayChoice(string Name, string Display);
+
+        private void LoadDisplayChoices(LabSettings s)
+        {
+            ThemeBox.ItemsSource = new[]
+            {
+                new DisplayChoice(nameof(Themes.ThemeChoice.System), HemoIQ.Resources.Strings.Theme_System),
+                new DisplayChoice(nameof(Themes.ThemeChoice.Light), HemoIQ.Resources.Strings.Theme_Light),
+                new DisplayChoice(nameof(Themes.ThemeChoice.Dark), HemoIQ.Resources.Strings.Theme_Dark),
+                new DisplayChoice(nameof(Themes.ThemeChoice.HighContrast), HemoIQ.Resources.Strings.Theme_HighContrast),
+            };
+            ThemeBox.SelectedValue = Themes.ThemeManager.Normalize(s.Theme);
+            LanguageBox.ItemsSource = Localization.UiLanguages.All.Select(l => new DisplayChoice(l.Name, l.Display)).ToList();
+            LanguageBox.SelectedValue = Localization.UiLanguages.Normalize(s.UiLanguage);
+        }
+
+        private void SaveDisplayChoices(LabSettings s)
+        {
+            s.Theme = Themes.ThemeManager.Normalize(ThemeBox.SelectedValue as string);
+            s.UiLanguage = Localization.UiLanguages.Normalize(LanguageBox.SelectedValue as string);
         }
 
         // ── Report template (#37): edited on a copy, saved and audited with the Preferences ──
@@ -468,6 +493,7 @@ namespace HemoIQ.Views.Dialogs
             var lockBefore = JsonSerializer.Serialize(new { AppSettings.Current.SessionLockMinutes, AppSettings.Current.SessionLockLocksWindows });
             ApplyTemplate(_template, AppSettings.Current);
             AppSettings.Current.OpenHomeOnStartup = OpenHomeCheck.IsChecked == true;
+            SaveDisplayChoices(AppSettings.Current);
             AppSettings.Current.SessionLockMinutes = lockMinutes;
             AppSettings.Current.SessionLockLocksWindows = lockWindows;
             var backupBefore = JsonSerializer.Serialize(new { AppSettings.Current.BackupIntervalHours, AppSettings.Current.BackupKeepCount, AppSettings.Current.BackupFolder });

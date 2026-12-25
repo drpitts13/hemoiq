@@ -1,6 +1,7 @@
 <UserControl x:Class="HemoIQ.Views.ReactionsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:HemoIQ.Localization"
              xmlns:local="clr-namespace:HemoIQ.ViewModels"
              xmlns:views="clr-namespace:HemoIQ.Views"
              xmlns:help="clr-namespace:HemoIQ.Help"
@@ -15,12 +16,12 @@
                     <Style TargetType="TextBlock">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsRuledOut}" Value="True">
-                                <Setter Property="Foreground" Value="#C62828"/>
+                                <Setter Property="Foreground" Value="{DynamicResource RuledOutText}"/>
                                 <Setter Property="FontWeight" Value="Bold"/>
                                 <Setter Property="ToolTip" Value="Ruled out for this specimen"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsDestroyed}" Value="True">
-                                <Setter Property="Foreground" Value="#9E9E9E"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DestroyedText}"/>
                                 <Setter Property="TextDecorations" Value="Strikethrough"/>
                                 <Setter Property="ToolTip" Value="Antigen destroyed by cell treatment"/>
                             </DataTrigger>
@@ -110,7 +111,7 @@
             </StackPanel>
             <Button Grid.Column="5" Content="Load Reactions" Command="{Binding LoadCommand}"
                     Margin="4,0,4,0" Padding="8,2"/>
-            <Button Grid.Column="6" Content="Save" Command="{Binding SaveCommand}"
+            <Button Grid.Column="6" Content="{loc:Str Common_Save}" Command="{Binding SaveCommand}"
                     Margin="0,0,4,0" Padding="8,2"
                     ToolTip="Save grades without running analysis (Ctrl+S)"/>
             <Button Grid.Column="7" Content="Save &amp; Analyze" Command="{Binding SaveAnalyzeCommand}"
@@ -119,19 +120,19 @@
                     Margin="0,0,4,0" Padding="8,2"
                     ToolTip="Set remaining NT phases to 0. Check cells become 2+ when AHG is 0. Does not overwrite grades already entered."/>
             <Button Grid.Column="9" Content="Clear" Command="{Binding ClearCommand}" Padding="8,2"/>
-            <Button Grid.Column="10" Content="Help" Margin="8,0,0,0" Padding="8,2"
+            <Button Grid.Column="10" Content="{loc:Str Common_Help}" Margin="8,0,0,0" Padding="8,2"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
-                    ToolTip="Open help for this section (F1)"/>
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
         </Grid>
 
         <!-- Treatment banner (visible only for special runs) -->
         <Border DockPanel.Dock="Top"
                 Visibility="{Binding TreatmentBannerVisibility}"
-                Background="#E3F2FD" BorderBrush="#1565C0" BorderThickness="0,0,0,2"
+                Background="{DynamicResource InfoBackground}" BorderBrush="{DynamicResource InfoBorder}" BorderThickness="0,0,0,2"
                 CornerRadius="3" Padding="10,5" Margin="0,0,0,5">
             <TextBlock Text="{Binding TreatmentBannerText}"
-                       Foreground="#0D47A1" FontStyle="Italic" FontSize="11"
+                       Foreground="{DynamicResource Info}" FontStyle="Italic" FontSize="11"
                        TextWrapping="Wrap"/>
         </Border>
 
@@ -141,16 +142,16 @@
                 CornerRadius="4" Padding="10,6" Margin="0,0,0,6">
             <Border.Style>
                 <Style TargetType="Border">
-                    <Setter Property="Background" Value="#B71C1C"/>
+                    <Setter Property="Background" Value="{DynamicResource SaveFailedBackground}"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding SaveStatusIsSuccess}" Value="True">
-                            <Setter Property="Background" Value="#1B5E20"/>
+                            <Setter Property="Background" Value="{DynamicResource SaveSucceededBackground}"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
             <StackPanel Orientation="Horizontal">
-                <TextBlock FontWeight="Bold" Foreground="White" FontSize="13" Margin="0,0,8,0">
+                <TextBlock FontWeight="Bold" Foreground="{DynamicResource OnStatusText}" FontSize="13" Margin="0,0,8,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Text" Value="&#x2717;"/>
@@ -162,7 +163,7 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <TextBlock Text="{Binding SaveStatusMessage}" Foreground="White"
+                <TextBlock Text="{Binding SaveStatusMessage}" Foreground="{DynamicResource OnStatusText}"
                            FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
@@ -192,7 +193,7 @@
                       VerticalAlignment="Center"
                       ToolTip="Reorder the visible rows. Does not change stored cell numbers."/>
             <TextBlock Grid.Column="6" Margin="12,0,0,0" VerticalAlignment="Center"
-                       Foreground="#546E7A" TextWrapping="Wrap"
+                       Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap"
                        Text="{Binding Filter.FilterExplanation}"/>
         </Grid>
 
@@ -226,11 +227,11 @@
                 <Style TargetType="DataGridRow">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsIncomplete}" Value="True">
-                            <Setter Property="Background" Value="#BBDEFB"/>
+                            <Setter Property="Background" Value="{DynamicResource IncompleteRowBackground}"/>
                             <Setter Property="ToolTip" Value="No grades entered yet"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding HasRuleout}" Value="True">
-                            <Setter Property="Background" Value="#DCEDC8"/>
+                            <Setter Property="Background" Value="{DynamicResource RuledOutRowBackground}"/>
                             <Setter Property="ToolTip" Value="{Binding RuledOutNote}"/>
                         </DataTrigger>
                     </Style.Triggers>
@@ -263,7 +264,7 @@
                 <!-- Ruled Out column appended after antigens in code-behind -->
             </DataGrid.Columns>
         </DataGrid>
-            <TextBlock Grid.Row="1" Margin="0,4,0,2" Foreground="#546E7A" FontSize="11"
+            <TextBlock Grid.Row="1" Margin="0,4,0,2" Foreground="{DynamicResource SubtleText}" FontSize="11"
                        TextWrapping="Wrap">
                 <Run Text="{Binding EntryProgressText, Mode=OneWay}"/>
                 <Run Text="  Grades load when you pick a specimen, panel, or run. Keys: 0–4 = grade, W = w+, M = MF, H = hemolysis, N = NT, Delete = NT, Enter = next phase; Ctrl+Z / Ctrl+Y undo and redo unsaved edits (right-click to clear a cell's or all grades). Grades offered, synonyms and method names are set in Lab Preferences. Extra phases (RT, PEG, Gel) are configured in Lab Preferences. Compare runs includes those extra columns. Colors: incomplete blue, w+/1+ yellow, 2+ orange, 3+/4+/H red, MF purple. Pink CC = invalid when AHG is 0. Extra-phase reactivity and w+/MF/H cannot rule out."/>
@@ -279,7 +280,7 @@
                     <Style TargetType="DataGridRow">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding AnyChanged}" Value="True">
-                                <Setter Property="Background" Value="#FFF8E1"/>
+                                <Setter Property="Background" Value="{DynamicResource ChangedBackground}"/>
                                 <Setter Property="ToolTip" Value="{Binding Explanation}"/>
                             </DataTrigger>
                         </Style.Triggers>

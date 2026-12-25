@@ -173,6 +173,10 @@ namespace HemoIQ.Models
         public string MethodNames { get; set; } = "";
         /// <summary>Pop-out antigram window position and size on this workstation, "left,top,width,height" (blank = default).</summary>
         public string AntigramWindowBounds { get; set; } = "";
+        /// <summary>Colour theme on this workstation (#31): System, Light, Dark or HighContrast. Per workstation; not transferred.</summary>
+        public string Theme { get; set; } = "System";
+        /// <summary>User-interface language on this workstation (#40), a culture name such as "en". Per workstation; not transferred.</summary>
+        public string UiLanguage { get; set; } = "en";
 
         /// <summary>
         /// Error model of the supporting likelihood ratio (Analysis tab), in percent: the chance that an
@@ -236,6 +240,8 @@ namespace HemoIQ.Models
             ReactionGradeSynonyms = (ReactionGradeSynonyms ?? "").Trim();
             MethodNames = (MethodNames ?? "").Trim();
             AntigramWindowBounds = (AntigramWindowBounds ?? "").Trim();
+            Theme = Themes.ThemeManager.Normalize(Theme);
+            UiLanguage = Localization.UiLanguages.Normalize(UiLanguage);
             // Keep the known antigens and drop unknown names from a hand-edited settings file.
             _ = AntigenConstants.TryParseAcsAdditions(AcsAdditionalAntigens, out var acsAdditions, out _);
             AcsAdditionalAntigens = acsAdditions;

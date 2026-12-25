@@ -66,7 +66,7 @@ namespace HemoIQ.Views.Dialogs
             if (open.ShowDialog(this) != true) return;
             BarcodeButton.IsEnabled = false;
             BarcodeText.Visibility = Visibility.Visible;
-            BarcodeText.Foreground = System.Windows.Media.Brushes.DimGray;
+            BarcodeText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "DimText");
             BarcodeText.Text = "Reading barcodes…";
             try
             {
@@ -98,9 +98,8 @@ namespace HemoIQ.Views.Dialogs
                 ExpirationPicker.SelectedDate = expiry;
             BarcodeFindings = findings;
             BarcodeText.Visibility = Visibility.Visible;
-            BarcodeText.Foreground = findings.HasMismatch
-                ? System.Windows.Media.Brushes.Firebrick
-                : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x54, 0x6E, 0x7A));
+            BarcodeText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
+                findings.HasMismatch ? "ErrorText" : "SubtleText");
             BarcodeText.FontWeight = findings.HasMismatch ? FontWeights.SemiBold : FontWeights.Normal;
             var summary = findings.Summary();
             BarcodeText.Text = summary.Length == 0 ? "No barcode was found." : summary;

@@ -1,20 +1,21 @@
 <Window x:Class="HemoIQ.Views.Dialogs.CompetencyResultsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="training"
         Title="Competency results" Height="520" Width="980" MinHeight="300" MinWidth="600"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="10">
-        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="#546E7A"
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource SubtleText}"
                    Text="Results of training-mode competency sessions, newest first. Each record holds the trainee, date, case ids and scores only; no training case data. Recording a result is audited."/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
             <Button Content="Export CSV…" Width="100" Margin="0,0,8,0" Click="ExportClick"/>
-            <Button Content="Help" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
-                    ToolTip="Open help for this section (F1)"/>
-            <Button Content="Close" Width="84" IsCancel="True" Click="CloseClick"/>
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
+            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" Click="CloseClick"/>
         </StackPanel>
         <TextBox x:Name="DetailBox" DockPanel.Dock="Bottom" Height="110" IsReadOnly="True" TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto" Margin="0,6,0,0" AutomationProperties.Name="Case detail"/>
