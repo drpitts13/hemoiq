@@ -17,7 +17,7 @@
             <Button Content="{loc:Str Common_Refresh}" Width="84" Margin="0,0,8,0" Click="RefreshClick"/>
             <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" IsDefault="True"/>
         </StackPanel>
-        <DataGrid x:Name="MessagesGrid" IsReadOnly="True" AutoGenerateColumns="False"
+        <DataGrid AutomationProperties.Name="Messages" x:Name="MessagesGrid" IsReadOnly="True" AutoGenerateColumns="False"
                   GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="When" Binding="{Binding At}" Width="140"/>

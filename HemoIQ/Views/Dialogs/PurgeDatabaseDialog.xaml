@@ -15,7 +15,7 @@
                              Checked="CutoffChanged" Margin="0,2,0,6">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Keep specimens from the last" VerticalAlignment="Center"/>
-                        <TextBox x:Name="KeepDaysBox" Width="64" Margin="8,0" VerticalAlignment="Center"
+                        <TextBox AutomationProperties.Name="Keep specimens from the last" x:Name="KeepDaysBox" Width="64" Margin="8,0" VerticalAlignment="Center"
                                  Text="365" TextChanged="CutoffTextChanged" GotFocus="KeepDaysBox_GotFocus"/>
                         <TextBlock Text="days" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -23,7 +23,7 @@
                 <RadioButton x:Name="BeforeDateRadio" Checked="CutoffChanged" Margin="0,2">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Delete specimens created before" VerticalAlignment="Center"/>
-                        <DatePicker x:Name="BeforeDatePicker" Width="160" Margin="8,0"
+                        <DatePicker AutomationProperties.Name="Delete specimens created before" x:Name="BeforeDatePicker" Width="160" Margin="8,0"
                                     VerticalAlignment="Center"
                                     SelectedDateChanged="CutoffDateChanged"
                                     GotFocus="BeforeDatePicker_GotFocus"/>

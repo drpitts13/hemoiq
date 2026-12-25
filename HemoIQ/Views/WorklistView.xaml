@@ -45,7 +45,7 @@
                 <Button Content="{loc:Str Worklist_Delete}" Command="{Binding DeleteViewCommand}" Padding="8,2" Margin="0,0,12,0"
                         ToolTip="{loc:Str Worklist_DeleteTheChosenSavedViewTip}"/>
                 <TextBlock Text="{loc:Str Worklist_Find}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
-                <TextBox Width="180" Margin="0,0,12,0" VerticalAlignment="Center"
+                <TextBox AutomationProperties.Name="{loc:Str Worklist_FindName}" Width="180" Margin="0,0,12,0" VerticalAlignment="Center"
                          Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="{loc:Str Worklist_FilterByAccessionPanelNameTip}"/>
                 <Button Content="{loc:Str Worklist_ShowAll}" Command="{Binding ShowAllCommand}" Padding="10,2" Margin="0,0,8,0"
@@ -187,7 +187,7 @@
                    Visibility="{Binding HasIsolatedKind, Converter={x:Static local:BoolToVisibilityConverter.Instance}}"/>
         <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap"
                    Text="{loc:Str Worklist_IncompleteReactionsAndStaleAnalyses}"/>
-        <DataGrid ItemsSource="{Binding Items}"
+        <DataGrid AutomationProperties.Name="{loc:Str Worklist_ItemsName}" ItemsSource="{Binding Items}"
                   SelectedItem="{Binding SelectedItem}"
                   AutoGenerateColumns="False" IsReadOnly="True"
                   SelectionMode="Single" GridLinesVisibility="Horizontal"

@@ -21,7 +21,7 @@
             <TextBlock DockPanel.Dock="Top" Text="Panels" FontWeight="Bold" FontSize="14" Margin="0,0,0,6"/>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                 <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
-                <TextBox Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}"
+                <TextBox AutomationProperties.Name="Find" Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}"
                          IsEnabled="{Binding IsEditingAntigens, Converter={x:Static views:InverseBoolConverter.Instance}}"
                          ToolTip="Filter by name, lot, vendor, or expiration date"/>
             </DockPanel>
@@ -65,7 +65,7 @@
                         <CheckBox DockPanel.Dock="Right" Content="In stock only" IsChecked="{Binding InStockOnly}"
                                   VerticalAlignment="Center" Margin="6,0,0,0"/>
                         <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
-                        <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox AutomationProperties.Name="Find panel inventory" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
                                  ToolTip="A profile such as Jk(a-b-) K- or Lu(b-), or words in the label, source, lot, location or notes"/>
                     </DockPanel>
                     <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
@@ -77,7 +77,7 @@
                         <Button Content="Mark expired" Command="{Binding MarkExpiredCommand}" Margin="0,0,4,4" Padding="8,2"/>
                         <Button Content="Reactivate" Command="{Binding ReactivateCommand}" Margin="0,0,4,4" Padding="8,2"/>
                     </WrapPanel>
-                    <DataGrid x:Name="InventoryGrid" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                    <DataGrid AutomationProperties.Name="Panel inventory" x:Name="InventoryGrid" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
                               AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="200">
                         <DataGrid.RowStyle>
@@ -101,7 +101,7 @@
                     </DataGrid>
                 </DockPanel>
             </Expander>
-            <DataGrid x:Name="PanelList"
+            <DataGrid AutomationProperties.Name="Panels" x:Name="PanelList"
                       ItemsSource="{Binding Panels}"
                       SelectedItem="{Binding SelectedPanel}"
                       AutoGenerateColumns="False" IsReadOnly="True"
@@ -198,7 +198,7 @@
                 </TextBlock.Style>
             </TextBlock>
 
-            <DataGrid x:Name="AntigenGrid"
+            <DataGrid AutomationProperties.Name="Antigram" x:Name="AntigenGrid"
                           ItemsSource="{Binding CellRows}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"

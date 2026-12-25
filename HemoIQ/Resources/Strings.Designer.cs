@@ -316,6 +316,8 @@ namespace HemoIQ.Resources
         public static string Worklist_FilterByAccessionPanelNameTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Worklist_FilterByAccessionPanelNameTip));
         /// <summary>Find:</summary>
         public static string Worklist_Find => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Worklist_Find));
+        /// <summary>Find in the worklist</summary>
+        public static string Worklist_FindName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Worklist_FindName));
         /// <summary>For a Check typing item: record that the all-negative extra-antigen column matches the antigram. Needs a su...</summary>
         public static string Worklist_ForACheckTypingItemTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Worklist_ForACheckTypingItemTip));
         /// <summary>Incomplete</summary>
@@ -324,6 +326,8 @@ namespace HemoIQ.Resources
         public static string Worklist_IncompleteReactionsAndStaleAnalyses => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Worklist_IncompleteReactionsAndStaleAnalyses));
         /// <summary>Item</summary>
         public static string Worklist_Item => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Worklist_Item));
+        /// <summary>Worklist items</summary>
+        public static string Worklist_ItemsName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Worklist_ItemsName));
         /// <summary>Kind</summary>
         public static string Worklist_Kind => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Worklist_Kind));
         /// <summary>Mark typing verified</summary>

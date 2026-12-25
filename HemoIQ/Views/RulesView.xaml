@@ -30,7 +30,7 @@
                         CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                         ToolTip="{loc:Str Common_HelpToolTip}"/>
             </StackPanel>
-            <DataGrid ItemsSource="{Binding Rules}"
+            <DataGrid AutomationProperties.Name="Rules" ItemsSource="{Binding Rules}"
                       SelectedItem="{Binding SelectedRule}"
                       AutoGenerateColumns="False" IsReadOnly="True"
                       SelectionMode="Single" GridLinesVisibility="Horizontal"
@@ -79,7 +79,7 @@
                                VerticalAlignment="Center"/>
 
                     <Label Content="Heterozygous OK:" Grid.Row="3" VerticalAlignment="Center"/>
-                    <CheckBox Grid.Row="3" Grid.Column="1" IsChecked="{Binding SelectedRule.HeterozygousOk, Mode=OneWay}"
+                    <CheckBox AutomationProperties.Name="Heterozygous OK" Grid.Row="3" Grid.Column="1" IsChecked="{Binding SelectedRule.HeterozygousOk, Mode=OneWay}"
                               IsEnabled="False" VerticalAlignment="Center" Margin="0,6"/>
 
                     <Label Content="Min Ruleout Count:" Grid.Row="4" VerticalAlignment="Center"/>

@@ -144,3 +144,18 @@ HemoIQ checks the manifest's signature with a key built into the program, and ig
 ## Likelihood errors
 
 **Likelihood errors (%)** sets the error model of the supporting likelihood ratio on the Suspected Antibodies tab: **FP**, the chance that an antigen-negative cell reacts although the antibody is present (1–20, default 2); **FN**, the chance that a full-expression antigen-positive cell does not react (1–30, default 5); and **Het FN**, the same for a heterozygous cell of a dosage antigen (1–50, default 20). These figures change only the supporting likelihood ratio and posterior, never which antibodies are suspected or ruled out, so changing them does not mark analyses out of date. Changes are written to the audit log (update_likelihood_model) and are included in the Preferences export.
+
+## Theme and language
+
+These two settings belong to this workstation. They are not part of the Preferences export, and they apply as soon as you choose **Save**, without restarting.
+
+**Theme:**
+- **System (follow Windows)** is the default. It uses Dark when Windows apps are set to dark mode, and Light otherwise.
+- **Light**, **Dark** and **High contrast** fix the colours. Dark suits a dim bench. High contrast is black with white, yellow and green text.
+- When Windows high contrast is turned on (**Settings > Accessibility > Contrast themes**), HemoIQ always uses the Windows colours, whatever is chosen here.
+- Charts follow the theme.
+- Colour never carries meaning alone. Grades, rule-outs, heat-map boxes and worklist categories are also shown in text or symbols.
+
+**Language** sets the language of menus, tabs, buttons and the status bar. **English** is the only translation so far. **Pseudo-localization** is for testing translations: it shows accented, lengthened text in brackets. Clinical text stays in English in every language, so it matches the validated wording and the printed record. This covers antigen and antibody names, grades, analysis and Explain text, reports, LIS messages and the audit log. The language never changes how dates and numbers are read or stored.
+
+HemoIQ also follows the Windows **Text size** setting (**Settings > Accessibility > Text size**). See **Keyboard shortcuts** for keyboard and screen-reader use.

@@ -133,6 +133,84 @@ comparisons, the import schema check, and Final ID entries.
 - `AntibodyAnalyzer` is not thread-safe; call it from screens through `AnalyzerCalls`.
 - Do not swallow background exceptions: let them reach the await, where they are shown as before.
 
+## Themes and colours
+
+- Colours live only in `HemoIQ/Themes/Light.xaml`, `Dark.xaml` and `HighContrast.xaml`, which are
+  generated from one table in `build/generate_themes.py`. To add or change a colour:
+  1. Edit the table: key, role, Light, Dark and High contrast values.
+  2. Run `python build/generate_themes.py HemoIQ/Themes`.
+  3. Commit the regenerated files.
+  The role (`BrushRole`) maps the key to a Windows system colour when Windows high contrast is on.
+- In XAML use `{DynamicResource Key}`, never a colour literal. In code use
+  `element.SetResourceReference(property, "Key")` or `Themes.ThemeBrush.Ref("Key")`. A view model
+  that picks a colour exposes the key and the view binds it with `theme:ThemeBrush.Background`.
+  `ThemeTests` fails on a literal in XAML or a fixed brush in view code. `Transparent` and the
+  theme files are the only exceptions.
+- Name keys by meaning (`Danger`, `RuledOutRowBackground`, `GradeFourBackground`), not by colour.
+- Never let colour alone carry meaning. Pair it with text, a symbol or a tool tip.
+- Text and background pairs must reach 4.5:1 in every theme. Add new pairs to `ContrastPairs` in
+  `ThemeTests`.
+- Light must look exactly as before. Dark and High contrast also merge `Themes/ControlStyles.xaml`,
+  which re-templates buttons, combo boxes, tabs and grid headers, because the Windows templates fix
+  light colours.
+- Charts: call `Themes.ChartTheme.Apply(plot, this)` and take series colours from
+  `ChartTheme.Series`. Re-render when the theme changes (`ChartTheme.RegisterTrackTheme`).
+
+## Localization
+
+- User interface strings are in `HemoIQ/Resources/Strings.resx` (neutral English). Name the key
+  after where the string appears: `Main_`, `Worklist_`, `Home_`, `Common_`, `Alert_`, `Prefs_`.
+- In XAML use `{loc:Str Key}`, with `xmlns:loc="clr-namespace:HemoIQ.Localization"`. In code use
+  `Resources.Strings.Key`, or `LocalizedStrings.Instance.Format("Key", args)` for a string with
+  `{0}` placeholders.
+- After editing the resx, run `python build/generate_strings.py` to regenerate
+  `Strings.Designer.cs`. `LocalizationTests` fails if the two disagree. The MSBuild resx
+  generator does not run in the WPF markup pass, so the accessor is committed.
+- Keep the access-key underscore (`_File`) and placeholders in every translation. Write plurals as
+  two keys (`..._One`, `..._Many`).
+- To add a language:
+  1. Copy `Strings.resx` to `Strings.<culture>.resx`, for example `Strings.de.resx`, and translate the values.
+  2. Add the culture to `UiLanguages.All`.
+  3. Run the tests.
+  The language is chosen in Preferences, per workstation, and applies without a restart.
+- Check layout with the pseudo-language **qps-ploc** (Preferences > Language > Pseudo-localization).
+  - It adds accents, brackets and about 30 % length, so untranslated or clipped text shows at once.
+  - `LocalizationTests` checks that every key changes under pseudo-localization and keeps its
+    placeholders and access key.
+- `MainWindow.xaml`, `WorklistView.xaml` and `HomeView.xaml` are fully migrated. `LocalizationTests`
+  fails on a literal `Content=`, `Header=`, `Text=`, `ToolTip=`, `Title=` or automation name in
+  them. The only reviewed exception is the product name. Common dialog buttons (OK, Cancel, Save,
+  Close, Help) use `Common_` keys everywhere.
+- **Clinical text stays English**, whatever the UI language:
+  - antigen and antibody names;
+  - grades;
+  - rule-out reasons;
+  - the Explain and Summary text;
+  - reports;
+  - HL7 messages;
+  - audit entries;
+  - help topics.
+  These are regulated, case-sensitive terms (K is not k) that are checked against the validated
+  English wording, printed in the patient record and exchanged with the LIS. A translation would need
+  its own clinical review and validation. The UI language also never changes how dates and numbers
+  are stored or parsed. That is `AppCulture`, which is separate.
+
+## Accessibility
+
+- Every focusable input, list and grid needs an accessible name. Give each input a label and set
+  `AutomationProperties.Name` (or `LabeledBy`) to the label text. Name a grid after what it lists.
+  `AccessibilityGuardTests` walks every tab and dialog and fails on an unnamed control. When adding
+  a dialog, add it to the list there, as for `DialogHeightGuardTests`.
+- Every menu item needs an access key (`_`).
+- No action may be mouse-only. A list or grid that opens a row on double-click sets
+  `a11y:KeyboardActivation.EnterOpens="True"`
+  (`xmlns:a11y="clr-namespace:HemoIQ.Accessibility"`).
+- Text that changes to report progress or results is a live region:
+  `Text="{Binding X, NotifyOnTargetUpdated=True}" a11y:LiveRegion.Setting="Polite"`.
+- Prefer the inherited font size to a fixed `FontSize`, so the Windows text size applies
+  (`Accessibility.TextScale`).
+- See `docs/ACCESSIBILITY.md` for the keyboard map and the known gaps.
+
 ## Tests
 
 - Use `IsolatedDatabase` for anything that touches the database. To act as a user, set the

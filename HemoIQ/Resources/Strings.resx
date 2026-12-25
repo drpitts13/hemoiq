@@ -166,6 +166,8 @@
   <data name="Worklist_Expiring" xml:space="preserve"><value>Expiring</value></data>
   <data name="Worklist_FilterByAccessionPanelNameTip" xml:space="preserve"><value>Filter by accession, panel name, kind, urgency, or detail</value></data>
   <data name="Worklist_Find" xml:space="preserve"><value>Find:</value></data>
+  <data name="Worklist_FindName" xml:space="preserve"><value>Find in the worklist</value></data>
+  <data name="Worklist_ItemsName" xml:space="preserve"><value>Worklist items</value></data>
   <data name="Worklist_ForACheckTypingItemTip" xml:space="preserve"><value>For a Check typing item: record that the all-negative extra-antigen column matches the antigram. Needs a supervisor once users are registered.</value></data>
   <data name="Worklist_Incomplete" xml:space="preserve"><value>Incomplete</value></data>
   <data name="Worklist_IncompleteReactionsAndStaleAnalyses" xml:space="preserve"><value>Incomplete reactions and stale analyses for specimens that do not yet have a confirmed antibody ID, specimens or panels that are expired or nearing expiration, and items to review. Click a count card to filter. Double-click or press Enter on a row to open it.</value></data>

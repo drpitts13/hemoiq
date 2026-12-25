@@ -12,7 +12,7 @@
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0"/>
             <TextBlock x:Name="CountText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"/>
-            <TextBox x:Name="FindBox" VerticalAlignment="Center"
+            <TextBox AutomationProperties.Name="Find" x:Name="FindBox" VerticalAlignment="Center"
                      ToolTip="Filter by accession, action, Windows login, record type, or reason"
                      TextChanged="FindChanged"/>
         </DockPanel>
@@ -24,7 +24,7 @@
             <Button Content="Export CSV..." Width="120" Margin="0,0,8,0" Click="ExportClick"/>
             <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" IsDefault="True"/>
         </StackPanel>
-        <DataGrid x:Name="EventsGrid" IsReadOnly="True" AutoGenerateColumns="False"
+        <DataGrid AutomationProperties.Name="Events" x:Name="EventsGrid" IsReadOnly="True" AutoGenerateColumns="False"
                   GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="UTC" Binding="{Binding OccurredAtUtc}" Width="160"/>

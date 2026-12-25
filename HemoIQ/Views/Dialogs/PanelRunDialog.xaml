@@ -19,15 +19,15 @@
             </Grid.RowDefinitions>
 
             <Label Content="Cell Treatment:" Grid.Row="0" VerticalAlignment="Center"/>
-            <ComboBox x:Name="CellTreatmentBox" Grid.Row="0" Grid.Column="1"
+            <ComboBox AutomationProperties.Name="Cell Treatment" x:Name="CellTreatmentBox" Grid.Row="0" Grid.Column="1"
                       VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Serum Treatment:" Grid.Row="1" VerticalAlignment="Center"/>
-            <ComboBox x:Name="SerumTreatmentBox" Grid.Row="1" Grid.Column="1"
+            <ComboBox AutomationProperties.Name="Serum Treatment" x:Name="SerumTreatmentBox" Grid.Row="1" Grid.Column="1"
                       VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Label (optional):" Grid.Row="2" VerticalAlignment="Center"/>
-            <TextBox x:Name="LabelBox" Grid.Row="2" Grid.Column="1"
+            <TextBox AutomationProperties.Name="Label (optional)" x:Name="LabelBox" Grid.Row="2" Grid.Column="1"
                      VerticalAlignment="Center" Margin="0,2"
                      ToolTip="Leave blank to auto-generate from selected treatments"/>
         </Grid>

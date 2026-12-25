@@ -60,7 +60,7 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 31 | Dark and high-contrast themes | Bench lighting, accessibility | M |
+| 31 | Dark and high-contrast themes | Bench lighting, accessibility | M · **Done** |
 | 32 | Barcode-scanner input for accession, MRN and panel lot | Fewer transcription errors | S · **Done** |
 | 33 | Command palette (Ctrl+K) to jump to any specimen, panel, tab or command | Speed | M · **Done** |
 | 34 | Home dashboard: open investigations, overdue work, expiring lots, pending reviews | One-glance status | M · **Done** |
@@ -69,8 +69,8 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | 37 | Customizable report templates (lab header, logo, sections) | Labs need their own letterhead | M · **Done** |
 | 38 | Pop-out antigram window for a second monitor | Bench ergonomics | M · **Done** |
 | 39 | Undo/redo for unsaved reaction-grid edits | Fewer entry mistakes | M · **Done** |
-| 40 | Localization infrastructure (resx) for UI strings | International labs | L |
-| 41 | Accessibility pass: automation properties, focus order, font scaling | Screen readers, Section 508 | M |
+| 40 | Localization infrastructure (resx) for UI strings | International labs | L · **Done** |
+| 41 | Accessibility pass: automation properties, focus order, font scaling | Screen readers, Section 508 | M · **Partial** |
 | 42 | Saved searches and worklist filters per user | Repeated daily queries | S · **Done** |
 
 ## F. Integration and data

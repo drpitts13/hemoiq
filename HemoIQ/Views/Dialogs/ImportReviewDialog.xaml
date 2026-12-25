@@ -11,7 +11,7 @@
                    Text="Imported panels stay inactive until a qualified user reviews them."/>
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource SecondaryText}"
                    Text="Scores and rule-outs are analytical evidence, not a diagnosis. Activate only after you confirm the antigram and lot metadata."/>
-        <TextBox x:Name="ReviewBox" DockPanel.Dock="Top" MinHeight="140" MaxHeight="260"
+        <TextBox AutomationProperties.Name="Import review" x:Name="ReviewBox" DockPanel.Dock="Top" MinHeight="140" MaxHeight="260"
                  IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                  Margin="0,0,0,12" FontFamily="Segoe UI" FontSize="13"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right">

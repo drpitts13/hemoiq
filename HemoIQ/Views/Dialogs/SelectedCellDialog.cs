@@ -42,6 +42,8 @@ namespace HemoIQ.Views.Dialogs
                 Grid.SetColumn(field, 1);
                 field.Margin = new Thickness(0, 3, 0, 3);
                 if (tip != null) field.ToolTip = tip;
+                // Screen readers read the caption as the field's name (#41).
+                if (caption.Length > 0) System.Windows.Automation.AutomationProperties.SetName(field, caption.TrimEnd(':'));
                 grid.Children.Add(l);
                 grid.Children.Add(field);
                 row++;

@@ -24,14 +24,14 @@
                 <RowDefinition Height="40"/>
             </Grid.RowDefinitions>
             <Label Content="Windows login:" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"/>
-            <TextBox x:Name="LoginBox" Grid.Row="0" Grid.Column="1" Margin="0,2,8,2" VerticalContentAlignment="Center"/>
+            <TextBox AutomationProperties.Name="Windows login" x:Name="LoginBox" Grid.Row="0" Grid.Column="1" Margin="0,2,8,2" VerticalContentAlignment="Center"/>
             <Label Content="Initials:" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center"/>
-            <TextBox x:Name="InitialsBox" Grid.Row="0" Grid.Column="3" Margin="0,2" MaxLength="12" VerticalContentAlignment="Center"/>
+            <TextBox AutomationProperties.Name="Initials" x:Name="InitialsBox" Grid.Row="0" Grid.Column="3" Margin="0,2" MaxLength="12" VerticalContentAlignment="Center"/>
             <Label Content="Name:" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center"/>
-            <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Margin="0,2,8,2" VerticalContentAlignment="Center"/>
+            <TextBox AutomationProperties.Name="Name" x:Name="NameBox" Grid.Row="1" Grid.Column="1" Margin="0,2,8,2" VerticalContentAlignment="Center"/>
             <Label Content="Role:" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center"/>
             <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal">
-                <ComboBox x:Name="RoleBox" Width="140" Margin="0,2" DisplayMemberPath="Label"/>
+                <ComboBox AutomationProperties.Name="Role" x:Name="RoleBox" Width="140" Margin="0,2" DisplayMemberPath="Label"/>
                 <CheckBox x:Name="ActiveCheck" Content="Active" IsChecked="True" Margin="10,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
             <StackPanel Grid.Row="2" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
@@ -41,7 +41,7 @@
             </StackPanel>
         </Grid>
 
-        <DataGrid x:Name="UsersGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+        <DataGrid AutomationProperties.Name="Users" x:Name="UsersGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                   SelectionChanged="UsersGrid_SelectionChanged">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Login" Binding="{Binding Login}" Width="140"/>

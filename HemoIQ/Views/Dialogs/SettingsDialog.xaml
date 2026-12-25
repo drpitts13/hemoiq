@@ -80,56 +80,56 @@
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
-            <TextBox x:Name="LabNameBox" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Lab name" x:Name="LabNameBox" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Department:" Grid.Row="1" VerticalAlignment="Center"/>
-            <TextBox x:Name="DepartmentBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Department" x:Name="DepartmentBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Score threshold:" Grid.Row="2" VerticalAlignment="Center"
                    ToolTip="Minimum combined score to list an antibody as suspected (0.30–0.95)."/>
-            <TextBox x:Name="ThresholdBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Score threshold" x:Name="ThresholdBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="ID cell rule:" Grid.Row="3" VerticalAlignment="Center"
                    ToolTip="Minimum antigen-positive reactive cells and antigen-negative nonreactive cells required to identify an antibody (AABB 3 + 3 is the usual standard)."/>
-            <ComboBox x:Name="IdRuleBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <ComboBox AutomationProperties.Name="ID cell rule" x:Name="IdRuleBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Multiple-Ab separation:" Grid.Row="4" VerticalAlignment="Center"
                    ToolTip="Suggested criterion when two or more antibodies are called: reactive cells each antibody needs that are negative for the other called antigens (0–5, 0 = off). Patient history or a rule on the Rules tab can exempt an antibody. Warns only."/>
-            <TextBox x:Name="SeparationBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Multiple-Ab separation" x:Name="SeparationBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="ACS rule-outs:" Grid.Row="5" VerticalAlignment="Center"
                    ToolTip="Minimum times each clinically significant antibody must be ruled out before suggesting All Clinically Significant Antibodies Ruled Out (1–5)."/>
-            <TextBox x:Name="AcsRuleoutBox" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="ACS rule-outs" x:Name="AcsRuleoutBox" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="ACS antigens added:" Grid.Row="6" VerticalAlignment="Center"
                    ToolTip="Antigens added to the fixed ACS core (D, C, c, E, e, K, k, Fya, Fyb, Jka, Jkb, S, s). An antibody to each listed antigen must also be ruled out before All Clinically Significant Antibodies Ruled Out is suggested. Default: Lea, Leb, M, N. Case-sensitive names, comma-separated; blank = core only."/>
-            <TextBox x:Name="AcsAntigensBox" Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="ACS antigens added" x:Name="AcsAntigensBox" Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Default rule-outs:" Grid.Row="7" VerticalAlignment="Center"
                    ToolTip="Minimum qualifying antigen-positive nonreactive cells required to rule out an antibody when no per-antibody rule exists (1–5). A rule on the Rules tab overrides this for that antibody."/>
-            <TextBox x:Name="DefaultRuleoutBox" Grid.Row="7" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Default rule-outs" x:Name="DefaultRuleoutBox" Grid.Row="7" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Default specimen type:" Grid.Row="8" VerticalAlignment="Center"/>
-            <ComboBox x:Name="DefaultTypeBox" Grid.Row="8" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <ComboBox AutomationProperties.Name="Default specimen type" x:Name="DefaultTypeBox" Grid.Row="8" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Specimen dating (days):" Grid.Row="9" VerticalAlignment="Center"
                    ToolTip="Pre-fill expiration when adding a specimen. 0 = leave blank. Typical antibody workup dating is 3 days."/>
-            <TextBox x:Name="DatingDaysBox" Grid.Row="9" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Specimen dating (days)" x:Name="DatingDaysBox" Grid.Row="9" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Expiration warning (days):" Grid.Row="10" VerticalAlignment="Center"/>
-            <TextBox x:Name="ExpiryDaysBox" Grid.Row="10" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Expiration warning (days)" x:Name="ExpiryDaysBox" Grid.Row="10" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Recent transfusion (days):" Grid.Row="11" VerticalAlignment="Center"
                    ToolTip="A specimen recorded as Transfused with a last transfusion this many days or fewer before the specimen date has its serologic phenotype treated as uninterpretable (possible donor cells). Allowed range: 1–365."/>
-            <TextBox x:Name="TransfusionWindowBox" Grid.Row="11" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Recent transfusion (days)" x:Name="TransfusionWindowBox" Grid.Row="11" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Max database size (MB):" Grid.Row="12" VerticalAlignment="Center"
                    ToolTip="Warn when the database file reaches 80% of this size. Allowed range: 50–10240 MB."/>
-            <TextBox x:Name="MaxDbSizeBox" Grid.Row="12" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Max database size (MB)" x:Name="MaxDbSizeBox" Grid.Row="12" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Default initials:" Grid.Row="13" VerticalAlignment="Center"
                    ToolTip="Pre-filled on Confirm ID. Updated automatically when you confirm an identification."/>
-            <TextBox x:Name="InitialsBox" Grid.Row="13" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+            <TextBox AutomationProperties.Name="Default initials" x:Name="InitialsBox" Grid.Row="13" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                      MaxLength="12"/>
 
             <CheckBox x:Name="ShowInactiveCheck" Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2"
@@ -142,7 +142,7 @@
 
             <Label Content="Extra phases:" Grid.Row="16" VerticalAlignment="Center"
                    ToolTip="Optional extra reaction columns. Leave blank for the classic IS / 37°C / AHG / CC grid. Gel, Solid, and PEG count as IAT-like evidence. Dil1–Dil128 are serial-dilution titer columns, not identification phases."/>
-            <TextBox x:Name="ExtraPhasesBox" Grid.Row="16" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+            <TextBox AutomationProperties.Name="Extra phases" x:Name="ExtraPhasesBox" Grid.Row="16" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                      ToolTip="Suggested: RT, PEG, Gel, Solid, and optional Dil1–Dil128. Custom names are kept. Dilution columns are not IAT."
                      TextChanged="ExtraPhasesBox_TextChanged"/>
 
@@ -174,19 +174,19 @@
 
             <Label Content="Turnaround threshold (days):" Grid.Row="20" VerticalAlignment="Center"
                    ToolTip="Open investigations older than this are listed as overdue on Analytics (1–60)."/>
-            <TextBox x:Name="TurnaroundBox" Grid.Row="20" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Turnaround threshold (days)" x:Name="TurnaroundBox" Grid.Row="20" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Dating look-back (days):" Grid.Row="21" VerticalAlignment="Center"
                    ToolTip="If the patient was transfused this many days or fewer before collection, specimen dating is checked against collection + Specimen dating days (1–365, default 90)."/>
-            <TextBox x:Name="DatingLookbackBox" Grid.Row="21" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Dating look-back (days)" x:Name="DatingLookbackBox" Grid.Row="21" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="RhIG passive window (days):" Grid.Row="22" VerticalAlignment="Center"
                    ToolTip="Anti-D found within this many days after Rh immune globulin is flagged as possibly passive (1–365, default 84 = 12 weeks)."/>
-            <TextBox x:Name="RhigWindowBox" Grid.Row="22" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="RhIG passive window (days)" x:Name="RhigWindowBox" Grid.Row="22" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Lock after idle (minutes):" Grid.Row="23" VerticalAlignment="Center"
                    ToolTip="Hide patient data behind a lock screen after this many minutes without keyboard or mouse input (0 = never, up to 240). Unsaved grades are kept."/>
-            <TextBox x:Name="SessionLockBox" Grid.Row="23" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Lock after idle (minutes)" x:Name="SessionLockBox" Grid.Row="23" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <CheckBox x:Name="SessionLockWindowsCheck"
                       Grid.Row="24" Grid.Column="0" Grid.ColumnSpan="2"
@@ -202,15 +202,15 @@
 
             <Label Content="Back up every (hours):" Grid.Row="26" VerticalAlignment="Center"
                    ToolTip="Automatic backup with a test restore: 0 = off, 24 = daily, up to 168 (weekly)."/>
-            <TextBox x:Name="BackupIntervalBox" Grid.Row="26" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Back up every (hours)" x:Name="BackupIntervalBox" Grid.Row="26" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Backups to keep:" Grid.Row="27" VerticalAlignment="Center"
                    ToolTip="After a verified backup, older backups of this database in the backup folder are deleted beyond this number (1–365, default 14)."/>
-            <TextBox x:Name="BackupKeepBox" Grid.Row="27" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Backups to keep" x:Name="BackupKeepBox" Grid.Row="27" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Backup folder:" Grid.Row="28" VerticalAlignment="Center"
                    ToolTip="Where backups are written. Blank = the HemoIQ data folder's backups subfolder. A folder on another disk or a network share protects against disk failure."/>
-            <TextBox x:Name="BackupFolderBox" Grid.Row="28" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Backup folder" x:Name="BackupFolderBox" Grid.Row="28" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <TextBlock x:Name="BackupStatusText" Grid.Row="29" Grid.Column="0" Grid.ColumnSpan="2"
                        TextWrapping="Wrap" Foreground="{DynamicResource DimText}" Margin="4,2,0,4"/>
@@ -297,25 +297,25 @@
 
             <Label Content="Grade scale:" Grid.Row="41" VerticalAlignment="Center"
                    ToolTip="Reaction grades offered on the Reactions grid, in order, comma-separated. Blank = 0, w+, 1+, 2+, 3+, 4+, MF, H, NT. Each must be a built-in grade; 0 and NT are always kept, and a grade used in saved reactions cannot be removed. Entry only: the analysis reads the built-in grades."/>
-            <TextBox x:Name="GradeScaleBox" Grid.Row="41" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Grade scale" x:Name="GradeScaleBox" Grid.Row="41" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Grade synonyms:" Grid.Row="42" VerticalAlignment="Center"
                    ToolTip="Extra words accepted when typing or pasting a grade, as word = grade separated by semicolons, e.g. neg = 0; +/- = w+; P = 1+. A one-letter synonym also works as a grid key. A word that already means another grade (W, H, N, M, 0–4) is refused."/>
-            <TextBox x:Name="GradeSynonymsBox" Grid.Row="42" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Grade synonyms" x:Name="GradeSynonymsBox" Grid.Row="42" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Method names:" Grid.Row="43" VerticalAlignment="Center"
                    ToolTip="Your lab's names for built-in phases and treatments, as name = built-in separated by semicolons, e.g. LISS-IAT = AHG; Ficin panel = Ficin. Built-ins: IS, C37, AHG, CC, RT, PEG, Gel, Solid, Ficin, Papain, DTT, Prewarmed, AlloAdsorptionR1R1, AlloAdsorptionR2R2, AlloAdsorptionRr, AutoAdsorption. Shown as column headers and run choices; grades and runs are still stored, and analyzed, as the built-in."/>
-            <TextBox x:Name="MethodNamesBox" Grid.Row="43" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox AutomationProperties.Name="Method names" x:Name="MethodNamesBox" Grid.Row="43" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Likelihood errors (%):" Grid.Row="44" VerticalAlignment="Center"
                    ToolTip="Error model of the supporting likelihood ratio on the Analysis tab: false-positive (Ag− cell reacts, 1–20), false-negative (Ag+ cell does not react, 1–30) and heterozygous false-negative (1–50). Changes no verdict."/>
             <StackPanel Grid.Row="44" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="FP" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBox x:Name="LikelihoodFpBox" Width="40" Margin="0,2"/>
+                <TextBox AutomationProperties.Name="Likelihood false-positive error (%)" x:Name="LikelihoodFpBox" Width="40" Margin="0,2"/>
                 <TextBlock Text="FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                <TextBox x:Name="LikelihoodFnBox" Width="40" Margin="0,2"/>
+                <TextBox AutomationProperties.Name="Likelihood false-negative error (%)" x:Name="LikelihoodFnBox" Width="40" Margin="0,2"/>
                 <TextBlock Text="Het FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                <TextBox x:Name="LikelihoodHetFnBox" Width="40" Margin="0,2"/>
+                <TextBox AutomationProperties.Name="Likelihood heterozygous false-negative error (%)" x:Name="LikelihoodHetFnBox" Width="40" Margin="0,2"/>
             </StackPanel>
 
             <Label Content="{loc:Str Prefs_Theme}" Grid.Row="45" VerticalAlignment="Center" Target="{Binding ElementName=ThemeBox}"

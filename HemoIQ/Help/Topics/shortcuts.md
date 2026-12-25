@@ -38,3 +38,12 @@ Use **From** and **To**, or the **30 days**, **90 days**, **12 months**, and **A
 - Click a cell, or press **Enter** or **Space**, to cycle NT, +, ++, and −. Antigens without an antithetical pair skip ++.
 - Green means the antigen is present (+ or ++). Light gray means it is absent (−).
 - **Save** or **Cancel** leaves edit mode. Ctrl+S saves.
+
+## Keyboard only and screen readers
+
+- **Alt** or **F10** moves to the menu bar. Every menu item has an underlined letter, for example **Alt+T, P** for Tools > Preferences.
+- **Tab** and **Shift+Tab** move between controls. **Ctrl+Tab** moves between tabs when a tab has focus. Ctrl+K and "Show the … tab" reach any tab.
+- **Enter** opens the selected row in any list or grid that opens on a double-click: Specimens, Home, Analysis suspected antibodies, Analytics, Search, Select panel and Training cases.
+- **Shift+F10** or the **Menu** key opens a context menu, such as the Reactions grid menu.
+- Screen readers (Narrator, NVDA, JAWS) read each field by its label and each grid by what it lists. Changes to the status bar, the alert button and the busy indicator are read out without moving focus.
+- HemoIQ follows the Windows **Text size** setting and Windows high contrast. See **Preferences > Theme and language**.

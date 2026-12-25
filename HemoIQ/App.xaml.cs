@@ -84,16 +84,18 @@ namespace HemoIQ
         }
 
         /// <summary>
-        /// Theme (#31) and UI language (#40), per workstation: applied now, again whenever Preferences are
+        /// Theme (#31), UI language (#40) and the Windows text size (#41), per workstation: applied now, again whenever Preferences are
         /// saved, and when Windows high contrast or the Windows app mode changes. No restart is needed.
         /// </summary>
         private void ApplyDisplayPreferences(ISettingsProvider settings)
         {
             Themes.ThemeManager.RegisterWindowDefaults();
+            Accessibility.TextScale.RegisterWindowDefaults();
             void Apply()
             {
                 Themes.ThemeManager.ApplySetting(Resources, settings.Current.Theme);
                 Localization.LocalizedStrings.Instance.SetLanguage(settings.Current.UiLanguage);
+                Accessibility.TextScale.Apply(Resources, Accessibility.TextScale.WindowsFactor());
             }
             Apply();
             settings.Changed += (_, _) => Dispatcher.BeginInvoke(Apply);
@@ -103,7 +105,8 @@ namespace HemoIQ
             };
             Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, args) =>
             {
-                if (args.Category is Microsoft.Win32.UserPreferenceCategory.General or Microsoft.Win32.UserPreferenceCategory.Color)
+                if (args.Category is Microsoft.Win32.UserPreferenceCategory.General or Microsoft.Win32.UserPreferenceCategory.Color
+                    or Microsoft.Win32.UserPreferenceCategory.Accessibility or Microsoft.Win32.UserPreferenceCategory.Window)
                     Dispatcher.BeginInvoke(Apply);
             };
         }

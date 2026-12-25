@@ -26,7 +26,7 @@
             <DockPanel Grid.Column="0">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,8,8">
                     <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
-                    <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged"
+                    <TextBox AutomationProperties.Name="Find" x:Name="SearchBox" TextChanged="SearchBox_TextChanged"
                              ToolTip="Filter topics by title or text"/>
                 </DockPanel>
                 <TreeView x:Name="TopicTree"

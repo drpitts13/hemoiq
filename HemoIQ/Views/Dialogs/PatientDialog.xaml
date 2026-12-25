@@ -25,46 +25,46 @@
             </Grid.RowDefinitions>
 
             <Label Content="MRN:" Grid.Row="0" VerticalAlignment="Center"/>
-            <TextBox x:Name="MrnBox" Grid.Row="0" Grid.Column="1" IsEnabled="False" Opacity="0.6"
+            <TextBox AutomationProperties.Name="MRN" x:Name="MrnBox" Grid.Row="0" Grid.Column="1" IsEnabled="False" Opacity="0.6"
                      VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Name:" Grid.Row="1" VerticalAlignment="Center"/>
-            <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" MaxLength="128"
+            <TextBox AutomationProperties.Name="Name" x:Name="NameBox" Grid.Row="1" Grid.Column="1" MaxLength="128"
                      VerticalAlignment="Center" Margin="0,2"/>
 
             <Label Content="Date of birth:" Grid.Row="2" VerticalAlignment="Center"/>
             <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <DatePicker x:Name="DobPicker" Width="150" Margin="0,2"/>
+                <DatePicker AutomationProperties.Name="Date of birth" x:Name="DobPicker" Width="150" Margin="0,2"/>
                 <TextBlock Text="Sex:" VerticalAlignment="Center" Margin="12,0,6,0"/>
-                <ComboBox x:Name="SexBox" Width="120" Margin="0,2" DisplayMemberPath="Label"
+                <ComboBox AutomationProperties.Name="Sex" x:Name="SexBox" Width="120" Margin="0,2" DisplayMemberPath="Label"
                           ToolTip="Recorded sex. A pregnancy recorded on a specimen for a patient recorded as male is flagged for review."/>
             </StackPanel>
 
             <Label Content="Antigen-negative units:" Grid.Row="3" VerticalAlignment="Center"/>
-            <TextBox x:Name="AntigenNegativeBox" Grid.Row="3" Grid.Column="1" MaxLength="200"
+            <TextBox AutomationProperties.Name="Antigen-negative units" x:Name="AntigenNegativeBox" Grid.Row="3" Grid.Column="1" MaxLength="200"
                      VerticalAlignment="Center" Margin="0,2"
                      ToolTip="Antigens the patient's red cell units must lack, e.g. E, K, Fya or Fy(a-). Case matters for C/c, E/e, K/k, S/s. Analysis checks known antibodies against this list."/>
 
             <Label Content="HPC transplant:" Grid.Row="4" VerticalAlignment="Center"/>
             <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <ComboBox x:Name="TransplantBox" Width="150" Margin="0,2,8,2" SelectionChanged="TransplantChanged"
+                <ComboBox AutomationProperties.Name="HPC transplant" x:Name="TransplantBox" Width="150" Margin="0,2,8,2" SelectionChanged="TransplantChanged"
                           ToolTip="Stem-cell or marrow transplant. After an allogeneic transplant, specimens collected on or after the transplant date have their serologic phenotype treated as unreliable and the genotype flagged as possibly the donor's.">
                     <ComboBoxItem Content="None" Tag="none"/>
                     <ComboBoxItem Content="Autologous" Tag="autologous"/>
                     <ComboBoxItem Content="Allogeneic" Tag="allogeneic"/>
                 </ComboBox>
                 <TextBlock Text="Date:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <DatePicker x:Name="TransplantDatePicker" Width="130" Margin="0,2"/>
+                <DatePicker AutomationProperties.Name="Date" x:Name="TransplantDatePicker" Width="130" Margin="0,2"/>
             </StackPanel>
 
             <Label Content="Transfusion requirements:" Grid.Row="5" VerticalAlignment="Top" Margin="0,4,0,0"/>
-            <TextBox x:Name="RequirementsBox" Grid.Row="5" Grid.Column="1"
+            <TextBox AutomationProperties.Name="Transfusion requirements" x:Name="RequirementsBox" Grid.Row="5" Grid.Column="1"
                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                      Height="70" Margin="0,2"
                      ToolTip="Other standing requirements, e.g. irradiated, CMV-safe, washed. Put antigen-negative requirements in Antigen-negative units."/>
 
             <Label Content="Blood bank comments:" Grid.Row="6" VerticalAlignment="Top" Margin="0,4,0,0"/>
-            <TextBox x:Name="CommentsBox" Grid.Row="6" Grid.Column="1"
+            <TextBox AutomationProperties.Name="Blood bank comments" x:Name="CommentsBox" Grid.Row="6" Grid.Column="1"
                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                      Height="70" Margin="0,2"/>
         </Grid>

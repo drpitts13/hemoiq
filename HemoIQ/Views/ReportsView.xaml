@@ -31,13 +31,13 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Label Content="Report:" VerticalAlignment="Center"/>
-            <ComboBox Grid.Column="1" ItemsSource="{Binding ReportTypes}"
+            <ComboBox AutomationProperties.Name="Report type" Grid.Column="1" ItemsSource="{Binding ReportTypes}"
                       SelectedItem="{Binding SelectedReportType}"/>
 
             <Label Grid.Column="3" Content="Find:"
                    Visibility="{Binding NeedsSpecimen, Converter={StaticResource BoolToVis}}"
                    VerticalAlignment="Center"/>
-            <TextBox Grid.Column="4"
+            <TextBox AutomationProperties.Name="Find" Grid.Column="4"
                      Text="{Binding SpecimenFilter, UpdateSourceTrigger=PropertyChanged}"
                      Visibility="{Binding NeedsSpecimen, Converter={StaticResource BoolToVis}}"
                      VerticalAlignment="Center" Margin="0,2"
@@ -46,7 +46,7 @@
             <Label Grid.Column="6" Content="Specimen:"
                    Visibility="{Binding NeedsSpecimen, Converter={StaticResource BoolToVis}}"
                    VerticalAlignment="Center"/>
-            <ComboBox Grid.Column="7" ItemsSource="{Binding Specimens}"
+            <ComboBox AutomationProperties.Name="Specimen" Grid.Column="7" ItemsSource="{Binding Specimens}"
                       SelectedItem="{Binding SelectedSpecimen}"
                       DisplayMemberPath="ListDisplay"
                       IsEditable="True" IsTextSearchEnabled="True"
@@ -55,7 +55,7 @@
             <Label Grid.Column="9" Content="Panel:"
                    Visibility="{Binding NeedsPanel, Converter={StaticResource BoolToVis}}"
                    VerticalAlignment="Center"/>
-            <ComboBox Grid.Column="10" ItemsSource="{Binding Panels}"
+            <ComboBox AutomationProperties.Name="Panel" Grid.Column="10" ItemsSource="{Binding Panels}"
                       SelectedItem="{Binding SelectedPanel}"
                       DisplayMemberPath="ListDisplay"
                       Visibility="{Binding NeedsPanel, Converter={StaticResource BoolToVis}}"/>
@@ -88,7 +88,7 @@
         </Grid>
 
         <ScrollViewer HorizontalScrollBarVisibility="Auto">
-            <TextBox Text="{Binding PreviewText, Mode=OneWay}"
+            <TextBox AutomationProperties.Name="Report preview" Text="{Binding PreviewText, Mode=OneWay}"
                      IsReadOnly="True" FontFamily="Consolas" FontSize="12"
                      TextWrapping="NoWrap" AcceptsReturn="True"/>
         </ScrollViewer>

@@ -1,6 +1,6 @@
 <UserControl x:Class="HemoIQ.Views.AnalysisView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:a11y="clr-namespace:HemoIQ.Accessibility"
              xmlns:loc="clr-namespace:HemoIQ.Localization"
              xmlns:local="clr-namespace:HemoIQ.Views"
              xmlns:help="clr-namespace:HemoIQ.Help"
@@ -22,11 +22,11 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Label Content="Find:" VerticalAlignment="Center"/>
-            <TextBox Grid.Column="1" Text="{Binding SpecimenFilter, UpdateSourceTrigger=PropertyChanged}"
+            <TextBox AutomationProperties.Name="Find" Grid.Column="1" Text="{Binding SpecimenFilter, UpdateSourceTrigger=PropertyChanged}"
                      VerticalAlignment="Center" Margin="0,2"
                      ToolTip="Filter specimens by accession, type, phenotype, previous antibodies, notes, or final ID"/>
             <Label Grid.Column="3" Content="Specimen:" VerticalAlignment="Center"/>
-            <ComboBox Grid.Column="4" ItemsSource="{Binding Specimens}"
+            <ComboBox AutomationProperties.Name="Specimen" Grid.Column="4" ItemsSource="{Binding Specimens}"
                       SelectedItem="{Binding SelectedSpecimen}"
                       DisplayMemberPath="ListDisplay"
                       IsEnabled="{Binding IsNotBusy}"
@@ -97,7 +97,7 @@
                         <TextBlock DockPanel.Dock="Top" Margin="4,2,4,4"
                                    Text="Every candidate below has reviewable evidence. Scores and rule-outs are analytical, not a diagnosis."
                                    TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
-                        <DataGrid ItemsSource="{Binding ExplanationRows}"
+                        <DataGrid AutomationProperties.Name="Candidate explanations" ItemsSource="{Binding ExplanationRows}"
                                   SelectedItem="{Binding SelectedExplanation}"
                                   IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
@@ -121,7 +121,7 @@
                         </DataGrid>
                     </DockPanel>
                     <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
-                    <TextBox Grid.Row="2" Text="{Binding ExplainNarrative, Mode=OneWay}"
+                    <TextBox AutomationProperties.Name="Evidence for the selected candidate" Grid.Row="2" Text="{Binding ExplainNarrative, Mode=OneWay}"
                              IsReadOnly="True" TextWrapping="Wrap" Margin="6"
                              FontFamily="Segoe UI" FontSize="13"
                              VerticalScrollBarVisibility="Auto"/>
@@ -135,12 +135,12 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <DataGrid ItemsSource="{Binding SuspectedRows}"
+                    <DataGrid AutomationProperties.Name="Suspected antibodies" ItemsSource="{Binding SuspectedRows}"
                               SelectedItem="{Binding SelectedSuspected}"
                               IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column"
-                              MouseDoubleClick="SuspectedGrid_MouseDoubleClick">
+                              MouseDoubleClick="SuspectedGrid_MouseDoubleClick" a11y:KeyboardActivation.EnterOpens="True">
                         <DataGrid.RowStyle>
                             <Style TargetType="DataGridRow">
                                 <Style.Triggers>
@@ -204,7 +204,7 @@
                         </Grid.ColumnDefinitions>
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="Supporting cells" FontWeight="SemiBold" Margin="4,2"/>
-                            <DataGrid ItemsSource="{Binding SupportingCells}" IsReadOnly="True"
+                            <DataGrid AutomationProperties.Name="Supporting cells" ItemsSource="{Binding SupportingCells}" IsReadOnly="True"
                                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                       HeadersVisibility="Column">
                                 <DataGrid.Columns>
@@ -222,7 +222,7 @@
                         <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch"/>
                         <DockPanel Grid.Column="2">
                             <TextBlock DockPanel.Dock="Top" Text="Conflicting cells (Ag− but reactive)" FontWeight="SemiBold" Margin="4,2"/>
-                            <DataGrid ItemsSource="{Binding ConflictingCells}" IsReadOnly="True"
+                            <DataGrid AutomationProperties.Name="Conflicting cells" ItemsSource="{Binding ConflictingCells}" IsReadOnly="True"
                                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                       HeadersVisibility="Column">
                                 <DataGrid.Columns>
@@ -263,14 +263,14 @@
                                     Content="Antigen-negative units..." Click="AntigenNegativeUnits_Click"
                                     ToolTip="Estimate how many donor units to screen for units negative for the Final ID antigens (population frequencies; planning estimate only)"/>
                             <Label Grid.Row="1" Content="Final ID:" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FinalId.FinalAntibodiesText, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox AutomationProperties.Name="Final ID" Grid.Row="1" Grid.Column="1" Text="{Binding FinalId.FinalAntibodiesText, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"
                                      ToolTip="Confirmed antibody identification, e.g. anti-E; anti-K. Green suspected rows are pre-filled when they meet the ID rule."/>
                             <Label Grid.Row="1" Grid.Column="2" Content="Comment:" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding FinalId.FinalComment, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox AutomationProperties.Name="Comment" Grid.Row="1" Grid.Column="3" Text="{Binding FinalId.FinalComment, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"/>
                             <Label Grid.Row="1" Grid.Column="4" Content="Initials:" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="1" Grid.Column="5" Text="{Binding FinalId.IdentifiedBy, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox AutomationProperties.Name="Initials" Grid.Row="1" Grid.Column="5" Text="{Binding FinalId.IdentifiedBy, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"/>
                             <Button Grid.Row="1" Grid.Column="6" Content="Add selected" Command="{Binding AddSelectedToFinalIdCommand}"
                                     Margin="0,0,6,0"
@@ -290,7 +290,7 @@
                         <RowDefinition Height="6"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DataGrid ItemsSource="{Binding RuleoutRows}"
+                    <DataGrid AutomationProperties.Name="Ruled-out antibodies" ItemsSource="{Binding RuleoutRows}"
                               SelectedItem="{Binding SelectedRuleout}"
                               IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
@@ -320,7 +320,7 @@
                     <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
                     <DockPanel Grid.Row="2">
                         <TextBlock DockPanel.Dock="Top" Text="Nonreactive antigen-positive cells for this rule-out (Counted: No = left out for dosage)" FontWeight="SemiBold" Margin="4,2"/>
-                        <DataGrid ItemsSource="{Binding RuleoutDetailRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="Rule-out detail" ItemsSource="{Binding RuleoutDetailRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column">
                             <DataGrid.Columns>
@@ -352,7 +352,7 @@
             </TabItem>
 
             <TabItem Header="Pattern Matches" help:Help.Topic="analysis-patterns">
-                <DataGrid ItemsSource="{Binding PatternRows}" IsReadOnly="True"
+                <DataGrid AutomationProperties.Name="Pattern matches" ItemsSource="{Binding PatternRows}" IsReadOnly="True"
                           AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                           HeadersVisibility="Column">
                     <DataGrid.Columns>
@@ -369,7 +369,7 @@
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,4"
                                Text="Antibody pairs where the combination score exceeds 50% — suggesting both antibodies may be present together."
                                TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
-                    <DataGrid ItemsSource="{Binding CombinationRows}" IsReadOnly="True"
+                    <DataGrid AutomationProperties.Name="Antibody combinations" ItemsSource="{Binding CombinationRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
@@ -390,7 +390,7 @@
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,4"
                                Text="Homozygous vs heterozygous reaction strength for suspected antibodies."
                                TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
-                    <DataGrid ItemsSource="{Binding DosageRows}" IsReadOnly="True"
+                    <DataGrid AutomationProperties.Name="Dosage" ItemsSource="{Binding DosageRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
@@ -420,7 +420,7 @@
                         <TextBlock Text="When the treated run has no untreated run on its own panel, cells of an untreated run on another panel (another lot or vendor) are matched by antigen profile. Match quality is the number of antigens typed on both cells that agree; matched cells are different donors. Evidence, not a diagnosis."
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding CrossPanelText}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                        <DataGrid ItemsSource="{Binding CrossPanelPairRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="Cross-panel pairs" ItemsSource="{Binding CrossPanelPairRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="180" Margin="0,0,0,14">
                             <DataGrid.Columns>
@@ -436,7 +436,7 @@
                                    Margin="0,0,0,4"/>
                         <TextBlock Text="These rule-outs were suppressed because the antigen is destroyed by the cell treatment used."
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                        <DataGrid ItemsSource="{Binding GatedRuleoutRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="Gated rule-outs" ItemsSource="{Binding GatedRuleoutRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="180" Margin="0,0,0,14">
                             <DataGrid.Columns>
@@ -450,7 +450,7 @@
                                    Margin="0,0,0,4"/>
                         <TextBlock Text="Clinical interpretations derived from comparing treated vs untreated runs."
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                        <DataGrid ItemsSource="{Binding TreatmentInferenceRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="Treatment inference" ItemsSource="{Binding TreatmentInferenceRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="180" Margin="0,0,0,14">
                             <DataGrid.Columns>
@@ -466,7 +466,7 @@
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding AdsorptionScoreExclusionText}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource BodyText}" Margin="0,0,0,8"/>
-                        <DataGrid ItemsSource="{Binding AbsorptionConclusionRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="Absorption conclusions" ItemsSource="{Binding AbsorptionConclusionRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="260">
                             <DataGrid.Columns>
@@ -488,7 +488,7 @@
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,4"
                                Text="Patient phenotype and historical antibodies are shown as evidence for or against a candidate. Recent transfusion (the specimen transfusion status and date, within the Preferences window) makes phenotype uninterpretable. This is not a diagnosis."
                                TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
-                    <DataGrid ItemsSource="{Binding PatientTypingRows}" IsReadOnly="True"
+                    <DataGrid AutomationProperties.Name="Patient typing" ItemsSource="{Binding PatientTypingRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
@@ -523,7 +523,7 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <DataGrid x:Name="InventoryMatchGrid" ItemsSource="{Binding InventoryMatchRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="Selected cell inventory matches" x:Name="InventoryMatchGrid" ItemsSource="{Binding InventoryMatchRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="180">
                             <DataGrid.Columns>
@@ -537,7 +537,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
-                    <DataGrid ItemsSource="{Binding SelectedCellRows}" IsReadOnly="True"
+                    <DataGrid AutomationProperties.Name="Selected cells" ItemsSource="{Binding SelectedCellRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
@@ -621,7 +621,7 @@
 
             <TabItem Header="Summary" help:Help.Topic="analysis-summary">
                 <ScrollViewer>
-                    <TextBox Text="{Binding SummaryText, Mode=OneWay}"
+                    <TextBox AutomationProperties.Name="Analysis summary" Text="{Binding SummaryText, Mode=OneWay}"
                              IsReadOnly="True" FontFamily="Consolas" FontSize="13"
                              TextWrapping="Wrap" Margin="6"/>
                 </ScrollViewer>

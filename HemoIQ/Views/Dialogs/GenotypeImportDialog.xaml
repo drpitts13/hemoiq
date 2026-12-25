@@ -21,14 +21,14 @@
                 <RowDefinition Height="32"/>
             </Grid.RowDefinitions>
             <Label Content="Report file:" VerticalAlignment="Center"/>
-            <TextBox x:Name="FileBox" Grid.Column="1" IsReadOnly="True" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="Report file" x:Name="FileBox" Grid.Column="1" IsReadOnly="True" VerticalAlignment="Center"/>
             <Button Grid.Column="2" Content="Browse..." Width="84" Margin="8,0,0,0" Click="BrowseClick"/>
             <Label Content="Patient MRN:" Grid.Row="1" VerticalAlignment="Center"/>
-            <TextBox x:Name="MrnBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" LostFocus="RefreshPreview"/>
+            <TextBox AutomationProperties.Name="Patient MRN" x:Name="MrnBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" LostFocus="RefreshPreview"/>
             <Label Content="Sample:" Grid.Row="2" VerticalAlignment="Center"/>
-            <ComboBox x:Name="SampleBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="RefreshPreview"/>
+            <ComboBox AutomationProperties.Name="Sample" x:Name="SampleBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="RefreshPreview"/>
         </Grid>
-        <DataGrid x:Name="PreviewGrid" Height="240" Margin="0,8,0,0" IsReadOnly="True" AutoGenerateColumns="False"
+        <DataGrid AutomationProperties.Name="Genotype preview" x:Name="PreviewGrid" Height="240" Margin="0,8,0,0" IsReadOnly="True" AutoGenerateColumns="False"
                   HeadersVisibility="Column" GridLinesVisibility="Horizontal">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Gene" Binding="{Binding Gene}" Width="60"/>

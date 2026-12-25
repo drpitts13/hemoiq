@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <StackPanel Margin="16,12">
         <TextBlock x:Name="PromptText" TextWrapping="Wrap" Margin="0,0,0,8"/>
-        <TextBox x:Name="ReasonBox" MinHeight="64" AcceptsReturn="True" TextWrapping="Wrap"
+        <TextBox AutomationProperties.Name="Reason" x:Name="ReasonBox" MinHeight="64" AcceptsReturn="True" TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"

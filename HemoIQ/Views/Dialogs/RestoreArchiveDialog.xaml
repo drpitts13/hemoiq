@@ -14,7 +14,7 @@
             <DockPanel Margin="0,0,0,8">
                 <Button DockPanel.Dock="Right" Content="Browse..." Width="88" Margin="8,0,0,0"
                         Click="BrowseClick"/>
-                <TextBox x:Name="PathBox" IsReadOnly="True" VerticalAlignment="Center"/>
+                <TextBox AutomationProperties.Name="Archive path" x:Name="PathBox" IsReadOnly="True" VerticalAlignment="Center"/>
             </DockPanel>
             <TextBlock x:Name="SummaryText" TextWrapping="Wrap" Margin="0,0,0,10"/>
         </StackPanel>
@@ -29,7 +29,7 @@
             <Button Content="{loc:Str Common_Close}" Width="88" IsCancel="True"/>
         </StackPanel>
 
-        <DataGrid x:Name="SpecimenGrid" AutoGenerateColumns="False" IsReadOnly="True"
+        <DataGrid AutomationProperties.Name="Archived specimens" x:Name="SpecimenGrid" AutoGenerateColumns="False" IsReadOnly="True"
                   CanUserAddRows="False" HeadersVisibility="Column"
                   SelectionMode="Single">
             <DataGrid.Columns>
