@@ -225,6 +225,28 @@ namespace HemoIQ.Data
             return list;
         }
 
+        /// <summary>
+        /// Accessions of the specimens <paramref name="login"/> most recently changed (any audited
+        /// specimen action), newest first. Read only; for the Home tab and the command palette.
+        /// </summary>
+        public List<string> GetRecentSpecimensForOperator(string login, int limit = 10)
+        {
+            var list = new List<string>();
+            if (string.IsNullOrWhiteSpace(login) || limit <= 0) return list;
+            using var cmd = CreateCommand();
+            cmd.CommandText = @"
+                SELECT entity_id FROM audit_events
+                WHERE operator = $op AND entity_type = 'specimen' AND entity_id IS NOT NULL AND entity_id <> ''
+                GROUP BY entity_id
+                ORDER BY MAX(id) DESC
+                LIMIT $limit";
+            cmd.Parameters.AddWithValue("$op", login);
+            cmd.Parameters.AddWithValue("$limit", limit);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) list.Add(r.GetString(0));
+            return list;
+        }
+
         public List<AuditEvent> GetAuditEvents(int limit = 500)
         {
             var list = new List<AuditEvent>();

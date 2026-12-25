@@ -13,6 +13,7 @@
         <KeyBinding Key="R" Modifiers="Ctrl" Command="{Binding RefreshAllCommand}"/>
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding NewItemCommand}"/>
         <KeyBinding Key="G" Modifiers="Ctrl" Command="{Binding GoToCommand}"/>
+        <KeyBinding Key="K" Modifiers="Ctrl" Command="{Binding ShowCommandPaletteCommand}"/>
     </Window.InputBindings>
 
     <Grid>
@@ -27,7 +28,7 @@
                      AutomationProperties.Name="Go to accession, panel lot or MRN"
                      ToolTip="Type or scan an accession number, panel lot or patient MRN, then press Enter (Ctrl+G). A barcode scanned while no text box has focus opens the same way."/>
         </StackPanel>
-        <Menu>
+        <Menu x:Name="MainMenu">
             <MenuItem Header="_File">
                 <MenuItem Header="_Exit" Command="{Binding ExitCommand}" InputGestureText="Alt+F4"/>
             </MenuItem>
@@ -35,6 +36,9 @@
                 <MenuItem Header="_Save" Command="{Binding SaveCurrentCommand}" InputGestureText="Ctrl+S"/>
                 <MenuItem Header="_Refresh All" Command="{Binding RefreshAllCommand}" InputGestureText="Ctrl+R"/>
                 <MenuItem Header="_New Item" Command="{Binding NewItemCommand}" InputGestureText="Ctrl+N"/>
+                <Separator/>
+                <MenuItem Header="Command _Palette..." Command="{Binding ShowCommandPaletteCommand}" InputGestureText="Ctrl+K"
+                          ToolTip="Search every command, tab, help topic and recent specimen, or type an accession, panel lot or MRN to go to it"/>
             </MenuItem>
             <MenuItem Header="_Tools">
                 <MenuItem Header="_Preferences..." Command="{Binding ShowSettingsCommand}"/>
@@ -154,8 +158,51 @@
             <TabItem Header="Rules">
                 <views:RulesView DataContext="{Binding RulesVM}"/>
             </TabItem>
+            <!-- Added last so the indexes of the other tabs (MainTabs) did not change. -->
+            <TabItem Header="Home">
+                <views:HomeView DataContext="{Binding HomeVM}"/>
+            </TabItem>
         </TabControl>
     </DockPanel>
+
+    <!-- Command palette (Ctrl+K): search commands, tabs, help topics and recent specimens, or go to a label. -->
+    <Border x:Name="PaletteOverlay" Visibility="Collapsed" Background="#66000000"
+            MouseLeftButtonDown="PaletteBackdrop_MouseLeftButtonDown">
+        <Border Background="White" Width="620" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0"
+                CornerRadius="4" Padding="8" BorderBrush="#90A4AE" BorderThickness="1"
+                MouseLeftButtonDown="PalettePanel_MouseLeftButtonDown">
+            <DockPanel>
+                <TextBox x:Name="PaletteBox" DockPanel.Dock="Top" FontSize="14" Padding="4,3"
+                         TextChanged="PaletteBox_TextChanged" PreviewKeyDown="PaletteBox_PreviewKeyDown"
+                         AutomationProperties.Name="Command palette: type a command, tab, help topic, accession, panel lot or MRN"/>
+                <TextBlock DockPanel.Dock="Bottom" Foreground="#78909C" Margin="2,6,0,0" FontSize="11"
+                           Text="Up and Down to choose, Enter to run, Esc to close. Greyed-out commands are not available now."/>
+                <ListBox x:Name="PaletteList" MaxHeight="400" Margin="0,6,0,0" BorderThickness="0"
+                         MouseDoubleClick="PaletteList_MouseDoubleClick" PreviewKeyDown="PaletteBox_PreviewKeyDown"
+                         AutomationProperties.Name="Matching commands">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="2,1">
+                                <DockPanel.Style>
+                                    <Style TargetType="DockPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Enabled}" Value="False">
+                                                <Setter Property="Opacity" Value="0.45"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DockPanel.Style>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Shortcut}" Foreground="#78909C" Margin="12,0,0,0"/>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Foreground="#78909C" Margin="12,0,0,0"
+                                           MaxWidth="240" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+    </Border>
 
     <!-- Inactivity lock: patient data is hidden (not just covered) while this shows. -->
     <Border x:Name="LockOverlay" Visibility="Collapsed" Background="#263238">

@@ -64,6 +64,7 @@ public class DialogHeightGuardTests
             ("Preferences", () => new SettingsDialog(), true),
             ("Roles and permissions", () => new RolePermissionsDialog(iso.Db), false),
             ("De-identified export", () => new DeidentifiedExportDialog(iso.Db, "S-1"), false),
+            ("Report template", () => new ReportTemplateDialog(HemoIQ.Models.LabSettings.CreateDefault()), false),
         };
         var tooTall = new List<string>();
         foreach (var (name, make, caps) in dialogs)

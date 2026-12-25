@@ -47,6 +47,7 @@
                 <RowDefinition Height="32"/>
                 <RowDefinition Height="32"/>
                 <RowDefinition Height="32"/>
+                <RowDefinition Height="32"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
@@ -58,6 +59,7 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="32"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -195,6 +197,19 @@
 
             <TextBlock x:Name="BackupStatusText" Grid.Row="29" Grid.Column="0" Grid.ColumnSpan="2"
                        TextWrapping="Wrap" Foreground="DimGray" Margin="4,2,0,4"/>
+            <Label Content="Report template:" Grid.Row="30" VerticalAlignment="Center"
+                   ToolTip="Header lines, logo, footer and the sections of the Clinical Identification report, with a preview."/>
+            <DockPanel Grid.Row="30" Grid.Column="1" VerticalAlignment="Center" Margin="0,2">
+                <Button x:Name="ReportTemplateButton" DockPanel.Dock="Right" Content="Edit…" Width="70" Click="ReportTemplateClick"
+                        AutomationProperties.Name="Edit report template"/>
+                <TextBlock x:Name="ReportTemplateText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+            </DockPanel>
+
+            <CheckBox x:Name="OpenHomeCheck"
+                      Grid.Row="31" Grid.Column="0" Grid.ColumnSpan="2"
+                      Content="Open on the Home tab at startup"
+                      VerticalAlignment="Center" Margin="4,0,0,0"
+                      ToolTip="Show the Home dashboard (work waiting, today's investigations, alerts) when HemoIQ starts. This workstation only."/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

@@ -1,0 +1,84 @@
+<Window x:Class="HemoIQ.Views.Dialogs.ReportTemplateDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:help="clr-namespace:HemoIQ.Help"
+        help:Help.Topic="preferences"
+        Title="Report Template" Width="900" Height="640"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip" ShowInTaskbar="False">
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="Restore defaults" Width="120" Margin="0,0,8,0" Click="DefaultsClick"
+                    ToolTip="Default section order with every section printed. Header, footer and logo are kept."/>
+            <Button Content="OK" Width="84" Margin="0,0,8,0" Click="OkClick" IsDefault="True"
+                    ToolTip="Keep these choices. They are saved (and audited) when you choose Save in Preferences."/>
+            <Button Content="Cancel" Width="84" IsCancel="True"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="#546E7A" Margin="0,0,0,8"
+                   Text="Layout of the Clinical Identification report (preview, print and PDF). Patient identifiers, the final identification with who confirmed and reviewed it, the decision-support statement, and the report version and amendment status are always printed."/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="400"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                <Label Content="Address (one line per row):" Padding="0,0,0,2"/>
+                <TextBox x:Name="AddressBox" Height="52" AcceptsReturn="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" TextChanged="FieldChanged"
+                         AutomationProperties.Name="Report address"/>
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="140"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <Label Content="CLIA / accreditation number:" Padding="0,0,0,2"/>
+                        <TextBox x:Name="AccreditationBox" TextChanged="FieldChanged"
+                                 AutomationProperties.Name="CLIA or accreditation number"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <Label Content="Phone:" Padding="0,0,0,2"/>
+                        <TextBox x:Name="PhoneBox" TextChanged="FieldChanged" AutomationProperties.Name="Report phone"/>
+                    </StackPanel>
+                </Grid>
+                <Label Content="Footer text:" Padding="0,6,0,2"/>
+                <TextBox x:Name="FooterBox" Height="40" AcceptsReturn="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" TextChanged="FieldChanged"
+                         AutomationProperties.Name="Report footer"/>
+                <Label Content="Logo (PNG or JPEG, up to 512 KB):" Padding="0,6,0,2"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Remove" Width="70" Margin="6,0,0,0" Click="RemoveLogoClick"/>
+                    <Button DockPanel.Dock="Right" Content="Choose…" Width="70" Margin="6,0,0,0" Click="ChooseLogoClick"
+                            ToolTip="The image is copied into the HemoIQ data folder; the original file is not needed afterwards."/>
+                    <TextBlock x:Name="LogoText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+                <Label Content="Sections (printed in this order):" Padding="0,8,0,2"/>
+                <DockPanel Height="230">
+                    <StackPanel DockPanel.Dock="Right" Margin="6,0,0,0">
+                        <Button Content="Move up" Width="80" Margin="0,0,0,6" Click="MoveUpClick"/>
+                        <Button Content="Move down" Width="80" Click="MoveDownClick"/>
+                    </StackPanel>
+                    <ListBox x:Name="SectionList" AutomationProperties.Name="Report sections">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Enabled}" IsEnabled="{Binding CanTurnOff}"
+                                          Checked="SectionToggled" Unchecked="SectionToggled">
+                                    <TextBlock Text="{Binding Display}"/>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </StackPanel>
+            <GroupBox Grid.Column="1" Header="Preview">
+                <DockPanel>
+                    <Image x:Name="LogoPreview" DockPanel.Dock="Top" Height="48" HorizontalAlignment="Right"
+                           Stretch="Uniform" Margin="0,4,4,4" Visibility="Collapsed"/>
+                    <TextBox x:Name="PreviewBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Report template preview"/>
+                </DockPanel>
+            </GroupBox>
+        </Grid>
+    </DockPanel>
+</Window>

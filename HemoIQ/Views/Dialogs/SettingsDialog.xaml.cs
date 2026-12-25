@@ -52,6 +52,46 @@ namespace HemoIQ.Views.Dialogs
             BackupFolderBox.Text = s.BackupFolder;
             BackupStatusText.Text = db == null ? "" : BackupService.Status(db, s, DateTime.UtcNow).Text;
             SyncSuggestedChecks();
+            OpenHomeCheck.IsChecked = s.OpenHomeOnStartup;
+            _template = CopyOf(s);
+            ShowTemplateSummary();
+        }
+
+        // ── Report template (#37): edited on a copy, saved and audited with the Preferences ──
+
+        private LabSettings _template = new();
+
+        private static LabSettings CopyOf(LabSettings s) =>
+            JsonSerializer.Deserialize<LabSettings>(JsonSerializer.Serialize(s)) ?? new LabSettings();
+
+        private void ShowTemplateSummary()
+        {
+            var printed = ReportTemplate.PrintedSections(_template).Count;
+            ReportTemplateText.Text = $"{ReportTemplate.Version(_template)}: {printed} of {Enum.GetValues<ReportSection>().Length} sections" +
+                                      (string.IsNullOrWhiteSpace(_template.ReportLogoFile) ? "" : ", logo");
+        }
+
+        private void ReportTemplateClick(object sender, RoutedEventArgs e)
+        {
+            // The lab name and department typed here are part of the previewed header.
+            var working = CopyOf(_template);
+            working.LabName = string.IsNullOrWhiteSpace(LabNameBox.Text) ? working.LabName : LabNameBox.Text.Trim();
+            working.Department = DepartmentBox.Text.Trim();
+            var dlg = new ReportTemplateDialog(working) { Owner = this };
+            if (dlg.ShowDialog() != true) return;
+            _template = dlg.Result;
+            ShowTemplateSummary();
+        }
+
+        /// <summary>Copies the report-template values of <paramref name="from"/> onto <paramref name="to"/>.</summary>
+        public static void ApplyTemplate(LabSettings from, LabSettings to)
+        {
+            to.ReportAddress = from.ReportAddress;
+            to.ReportAccreditation = from.ReportAccreditation;
+            to.ReportPhone = from.ReportPhone;
+            to.ReportFooter = from.ReportFooter;
+            to.ReportSections = from.ReportSections;
+            to.ReportLogoFile = from.ReportLogoFile;
         }
 
         private bool _syncingPhases;
@@ -286,6 +326,7 @@ namespace HemoIQ.Views.Dialogs
             }
 
             var before = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
+            var templateBefore = ReportTemplate.SnapshotJson(AppSettings.Current);
             AppSettings.Current.LabName = LabNameBox.Text.Trim();
             AppSettings.Current.Department = DepartmentBox.Text.Trim();
             AppSettings.Current.ProbabilityThreshold = threshold;
@@ -313,6 +354,8 @@ namespace HemoIQ.Views.Dialogs
             var lockChanged = AppSettings.Current.SessionLockMinutes != lockMinutes ||
                               AppSettings.Current.SessionLockLocksWindows != lockWindows;
             var lockBefore = JsonSerializer.Serialize(new { AppSettings.Current.SessionLockMinutes, AppSettings.Current.SessionLockLocksWindows });
+            ApplyTemplate(_template, AppSettings.Current);
+            AppSettings.Current.OpenHomeOnStartup = OpenHomeCheck.IsChecked == true;
             AppSettings.Current.SessionLockMinutes = lockMinutes;
             AppSettings.Current.SessionLockLocksWindows = lockWindows;
             var backupBefore = JsonSerializer.Serialize(new { AppSettings.Current.BackupIntervalHours, AppSettings.Current.BackupKeepCount, AppSettings.Current.BackupFolder });
@@ -333,6 +376,11 @@ namespace HemoIQ.Views.Dialogs
             if (_db != null && lockChanged)
                 _db.AppendAudit("update_session_lock", "settings", "lab", null, lockBefore,
                     JsonSerializer.Serialize(new { SessionLockMinutes = lockMinutes, SessionLockLocksWindows = lockWindows }));
+            // The report layout is recorded with every issued report, so a change to it is audited.
+            var templateAfter = ReportTemplate.SnapshotJson(AppSettings.Current);
+            if (_db != null && templateBefore != templateAfter)
+                _db.AppendAudit(ReportTemplate.AuditAction, "settings", "report_template",
+                    "Layout " + ReportTemplate.Version(AppSettings.Current), templateBefore, templateAfter);
             var after = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             if (_db != null && before != after)
                 _db.AppendAudit("update_settings", "settings", "lab", null, before, after);

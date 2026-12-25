@@ -25,7 +25,10 @@ namespace HemoIQ.Views
             UnhookVm();
             _vm = DataContext as AnalyticsViewModel;
             if (_vm != null)
+            {
                 _vm.ChartDataChanged += OnChartDataChanged;
+                _vm.PrevalenceChanged += OnPrevalenceChanged;
+            }
             RefreshPlots();
         }
 
@@ -33,10 +36,13 @@ namespace HemoIQ.Views
         {
             if (_vm == null) return;
             _vm.ChartDataChanged -= OnChartDataChanged;
+            _vm.PrevalenceChanged -= OnPrevalenceChanged;
             _vm = null;
         }
 
         private void OnChartDataChanged(object? sender, EventArgs e) => RefreshPlots();
+
+        private void OnPrevalenceChanged(object? sender, EventArgs e) => RenderPrevalenceChart();
 
         private void DrillCases_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
@@ -49,6 +55,55 @@ namespace HemoIQ.Views
             if (BarPlot == null || TrendPlot == null) return;
             RenderBarChart();
             RenderTrendChart();
+            RenderPrevalenceChart();
+        }
+
+        /// <summary>Distinguishable line colors for the selected antibodies (repeats after ten).</summary>
+        private static readonly string[] SeriesColors =
+            ["#1565C0", "#C62828", "#2E7D32", "#EF6C00", "#6A1B9A", "#00838F", "#AD1457", "#5D4037", "#455A64", "#9E9D24"];
+
+        private void RenderPrevalenceChart()
+        {
+            if (PrevalencePlot == null) return;
+            var plot = PrevalencePlot.Plot;
+            plot.Clear();
+            plot.FigureBackground.Color = Colors.White;
+            var percent = _vm?.PrevalenceShowPercent == true;
+            plot.Title(percent ? "Antibody prevalence (% of patients investigated)" : "Patients with each antibody by month");
+            plot.Axes.Left.Label.Text = percent ? "% of patients" : "Patients";
+
+            var result = _vm?.Prevalence;
+            var selected = _vm?.SelectedPrevalenceAntibodies ?? Array.Empty<string>();
+            if (result == null || result.Months.Count == 0 || selected.Count == 0)
+            {
+                ShowEmptyChart(plot, result == null || result.Months.Count == 0
+                    ? "No confirmed identifications in this range"
+                    : "Check one or more antibodies");
+                PrevalencePlot.Refresh();
+                return;
+            }
+
+            var xs = Enumerable.Range(0, result.Months.Count).Select(i => (double)i).ToArray();
+            var colorIndex = 0;
+            foreach (var antibody in selected)
+            {
+                if (result.SeriesFor(antibody) is not { } series) continue;
+                var ys = percent ? series.Percents.ToArray() : series.Counts.Select(c => (double)c).ToArray();
+                var line = plot.Add.Scatter(xs, ys);
+                line.LegendText = antibody;
+                line.Color = Color.FromHex(SeriesColors[colorIndex++ % SeriesColors.Length]);
+                line.LineWidth = 2;
+                line.MarkerSize = 5;
+            }
+            plot.ShowLegend(Alignment.UpperLeft);
+            var ticks = result.Months.Select((m, i) => new Tick(i, m.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture))).ToArray();
+            plot.Axes.Bottom.TickGenerator = new NumericManual(ticks);
+            plot.Axes.Bottom.TickLabelStyle.Rotation = 45;
+            plot.Axes.Bottom.TickLabelStyle.Alignment = Alignment.UpperRight;
+            plot.Axes.AutoScale();
+            plot.Axes.Left.Min = 0;
+            plot.Axes.Margins(left: 0.05, right: 0.05, bottom: 0.2, top: 0.1);
+            PrevalencePlot.Refresh();
         }
 
         private void RenderBarChart()

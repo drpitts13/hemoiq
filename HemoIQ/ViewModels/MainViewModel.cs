@@ -29,6 +29,7 @@ namespace HemoIQ.ViewModels
         public AnalyticsViewModel AnalyticsVM { get; }
         public SearchViewModel SearchVM { get; }
         public RulesViewModel RulesVM { get; }
+        public HomeViewModel HomeVM { get; }
 
         // Set by MainWindow after construction
         public ICommand? ExitCommand { get; set; }
@@ -54,6 +55,7 @@ namespace HemoIQ.ViewModels
 
         /// <summary>Asks for the Windows password at Confirm ID and supervisor review when the lab requires it (#14).</summary>
         public ReauthenticationGate Reauth { get; }
+        public ICommand? ShowCommandPaletteCommand { get; set; }
 
         // ── Status-bar alert: expiring/expired lots, expired-reagent use, data issues ──
         private ExpiryAlert _alert = ExpiryAlerts.Summarize(Array.Empty<WorklistItem>(), 14);
@@ -69,6 +71,56 @@ namespace HemoIQ.ViewModels
             OnPropertyChanged(nameof(AlertDetail));
             OnPropertyChanged(nameof(HasAlerts));
             OnPropertyChanged(nameof(AlertUrgent));
+            // Home summarizes the Worklist: refresh it after each Worklist refresh while it is showing.
+            if (HomeVM != null && SelectedTabIndex == MainTabs.Home)
+                RefreshHomeInBackground();
+        }
+
+        // async void: started from a synchronous notification; failures are logged, never lost.
+        private async void RefreshHomeInBackground()
+        {
+            // The background refresh returns to the UI thread through its synchronization context;
+            // without one (a window built but never shown) refresh on this thread instead.
+            if (System.Threading.SynchronizationContext.Current == null)
+            {
+                HomeVM.Refresh();
+                return;
+            }
+            try
+            {
+                await HomeVM.RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Home refresh failed", ex);
+            }
+        }
+
+        /// <summary>Opens the Worklist showing only <paramref name="category"/> (Incomplete, Stale, Expiring, Expired, Review).</summary>
+        public void OpenWorklistCategory(string category)
+        {
+            WorklistVM.ShowOnlyCategory(category);
+            SelectedTabIndex = MainTabs.Worklist;
+        }
+
+        public void OpenSpecimen(string accession)
+        {
+            SelectedTabIndex = MainTabs.Specimens;
+            SpecimensVM.SelectSpecimen(accession);
+        }
+
+        /// <summary>Opens the Specimens tab and its New specimen dialog.</summary>
+        public void StartNewSpecimen()
+        {
+            SelectedTabIndex = MainTabs.Specimens;
+            if (SpecimensVM.AddCommand.CanExecute(null)) SpecimensVM.AddCommand.Execute(null);
+        }
+
+        /// <summary>Opens the Panels tab and its panel import.</summary>
+        public void StartPanelImport()
+        {
+            SelectedTabIndex = MainTabs.Panels;
+            if (PanelsVM.ImportCsvCommand.CanExecute(null)) PanelsVM.ImportCsvCommand.Execute(null);
         }
 
         /// <summary>
@@ -183,15 +235,15 @@ namespace HemoIQ.ViewModels
             switch (target.Kind)
             {
                 case BarcodeTargetKind.Specimen:
-                    SelectedTabIndex = 1;
+                    SelectedTabIndex = MainTabs.Specimens;
                     SpecimensVM.SelectSpecimen(target.Value);
                     break;
                 case BarcodeTargetKind.Panel:
-                    SelectedTabIndex = 2;
+                    SelectedTabIndex = MainTabs.Panels;
                     PanelsVM.SelectPanel(target.PanelId!.Value);
                     break;
                 case BarcodeTargetKind.Patient:
-                    SelectedTabIndex = 7;
+                    SelectedTabIndex = MainTabs.Search;
                     SearchVM.InvestigationQuery = target.Value;
                     SearchVM.FromDate = null;
                     SearchVM.ToDate = null;
@@ -243,6 +295,7 @@ namespace HemoIQ.ViewModels
             AnalyticsVM = new AnalyticsViewModel(Database, this);
             SearchVM = new SearchViewModel(Database, this, Session);
             RulesVM = new RulesViewModel(Database, this, Session);
+            HomeVM = new HomeViewModel(Database, this, Session);
 
             SpecimensVM.ShowInactive = Settings.Current.ShowInactiveByDefault;
             PanelsVM.ShowInactive = Settings.Current.ShowInactiveByDefault;
@@ -317,6 +370,7 @@ namespace HemoIQ.ViewModels
                 case "Analytics": AnalyticsVM.AnnounceStatus(); break;
                 case "Search": SearchVM.AnnounceStatus(); break;
                 case "Rules": RulesVM.AnnounceStatus(); break;
+                case "Home": HomeVM.AnnounceStatus(); break;
             }
         }
 
@@ -331,6 +385,7 @@ namespace HemoIQ.ViewModels
             ReportsVM.Refresh();
             AnalyticsVM.Refresh();
             RulesVM.Refresh();
+            HomeVM.Refresh();
             SetStatus("All tabs refreshed");
         }
 
@@ -345,15 +400,15 @@ namespace HemoIQ.ViewModels
                     OpenSpecimenAnalysis(item.AccessionNumber);
                     break;
                 case "Panels":
-                    SelectedTabIndex = 2;
+                    SelectedTabIndex = MainTabs.Panels;
                     if (item.PanelId is int pid)
                         PanelsVM.SelectPanel(pid);
                     break;
                 case "Rules":
-                    SelectedTabIndex = 8;
+                    SelectedTabIndex = MainTabs.Rules;
                     break;
                 default:
-                    SelectedTabIndex = 1;
+                    SelectedTabIndex = MainTabs.Specimens;
                     if (item.AccessionNumber != null)
                         SpecimensVM.SelectSpecimen(item.AccessionNumber);
                     break;
@@ -362,21 +417,21 @@ namespace HemoIQ.ViewModels
 
         public void OpenSpecimenReactions(string? accessionNumber)
         {
-            SelectedTabIndex = 3;
+            SelectedTabIndex = MainTabs.Reactions;
             if (accessionNumber != null)
                 ReactionsVM.SelectSpecimen(accessionNumber);
         }
 
         public void OpenSpecimenAnalysis(string? accessionNumber)
         {
-            SelectedTabIndex = 4;
+            SelectedTabIndex = MainTabs.Analysis;
             if (accessionNumber != null)
                 AnalysisVM.SelectSpecimen(accessionNumber);
         }
 
         public void OpenSpecimenReport(string? accessionNumber, string reportType = "Clinical Identification")
         {
-            SelectedTabIndex = 5;
+            SelectedTabIndex = MainTabs.Reports;
             if (accessionNumber != null)
                 ReportsVM.SelectSpecimen(accessionNumber, reportType);
         }
@@ -387,7 +442,7 @@ namespace HemoIQ.ViewModels
             string? antigen = null,
             IReadOnlyList<string>? searchAntigens = null)
         {
-            SelectedTabIndex = 2;
+            SelectedTabIndex = MainTabs.Panels;
             PanelsVM.SelectPanel(panelId, cellNumber, antigen, searchAntigens);
         }
 

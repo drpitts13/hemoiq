@@ -108,6 +108,14 @@ namespace HemoIQ.Services
             Bool(ReauthenticationSetting, s => s.RequireReauthentication, (s, v) => s.RequireReauthentication = v),
             Int("backupIntervalHours", 0, LabSettings.MaxBackupIntervalHours, s => s.BackupIntervalHours, (s, v) => s.BackupIntervalHours = v),
             Int("backupKeepCount", 1, LabSettings.MaxBackupKeepCount, s => s.BackupKeepCount, (s, v) => s.BackupKeepCount = v),
+            // Report template (#37). The logo is a file on this workstation and is not transferred.
+            Text("reportAddress", ReportTemplate.MaxAddressLength, s => s.ReportAddress, (s, v) => s.ReportAddress = v),
+            Text("reportAccreditation", ReportTemplate.MaxAccreditationLength, s => s.ReportAccreditation, (s, v) => s.ReportAccreditation = v),
+            Text("reportPhone", ReportTemplate.MaxPhoneLength, s => s.ReportPhone, (s, v) => s.ReportPhone = v),
+            Text("reportFooter", ReportTemplate.MaxFooterLength, s => s.ReportFooter, (s, v) => s.ReportFooter = v),
+            Text("reportSections", 300, s => s.ReportSections,
+                (s, v) => s.ReportSections = ReportTemplate.Format(ReportTemplate.Parse(v)),
+                v => ReportTemplate.TryParse(v, out _, out var problem) ? null : problem),
         };
 
         public static string Export(LabSettings settings, DateTime now)
@@ -182,12 +190,18 @@ namespace HemoIQ.Services
             if (preview.Changes.Any(c => c.Name == ReauthenticationSetting))
                 AccessControl.DemandAdministrator(db, "change whether a Windows password is required to confirm and review identifications");
             var clinicalBefore = JsonSerializer.Serialize(settings.ClinicalSnapshot());
+            var templateBefore = ReportTemplate.SnapshotJson(settings);
             var before = preview.Changes.ToDictionary(c => c.Name, c => c.Before);
             foreach (var change in preview.Changes) change.Set(settings);
             var clinicalAfter = JsonSerializer.Serialize(settings.ClinicalSnapshot());
             if (clinicalBefore != clinicalAfter)
                 db.AppendAudit("update_settings", "settings", "lab", "Imported from " + (fileName ?? "a Preferences file"),
                     clinicalBefore, clinicalAfter);
+            var templateAfter = ReportTemplate.SnapshotJson(settings);
+            if (templateBefore != templateAfter)
+                db.AppendAudit(ReportTemplate.AuditAction, "settings", "report_template",
+                    "Imported from " + (fileName ?? "a Preferences file") + "; layout " + ReportTemplate.Version(settings),
+                    templateBefore, templateAfter);
             db.AppendAudit("import_preferences", "settings", "lab", fileName,
                 JsonSerializer.Serialize(before), JsonSerializer.Serialize(preview.Changes.ToDictionary(c => c.Name, c => c.After)));
         }

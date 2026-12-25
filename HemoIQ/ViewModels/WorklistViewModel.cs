@@ -296,7 +296,7 @@ namespace HemoIQ.ViewModels
 
             // A refresh while another screen is open must not replace that
             // screen's status. Opening Worklist announces on its own.
-            if (_main.SelectedTabIndex == 0)
+            if (_main.SelectedTabIndex == MainTabs.Worklist)
                 AnnounceStatus();
         }
 
@@ -340,6 +340,16 @@ namespace HemoIQ.ViewModels
             }
 
             foreach (var c in LabSettings.WorklistCategories) s.SetWorklistCategory(c, true);
+            NotifyFilterProperties();
+            PersistFilters();
+        }
+
+        /// <summary>Shows only <paramref name="category"/> (from the Home tab); the choice is saved like the filter buttons.</summary>
+        public void ShowOnlyCategory(string category)
+        {
+            if (System.Array.IndexOf(LabSettings.WorklistCategories, category) < 0) return;
+            var s = AppSettings.Current;
+            foreach (var c in LabSettings.WorklistCategories) s.SetWorklistCategory(c, c == category);
             NotifyFilterProperties();
             PersistFilters();
         }

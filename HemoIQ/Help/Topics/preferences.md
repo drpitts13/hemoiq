@@ -102,3 +102,20 @@ Analysis rules are exported and imported separately, on the Rules tab, or togeth
 **Back up every (hours)** (0 = off, 24 = daily, the default), **Backups to keep** (default 14) and **Backup folder** (blank = the HemoIQ data folder's backups subfolder) control automatic backups. The line below them shows the last backup and whether it was verified. Changes are audited (`update_backup_settings`). The interval, the number to keep and the password setting transfer with the Preferences export; the folder does not. See **Security, backups and de-identified export**.
 
 **Users & roles…** also offers the Medical Director role. Which role may do what is set in **Tools > Roles and Permissions…**.
+
+## Report template
+
+**Report template: Edit…** sets the layout of the **Clinical Identification** report (the preview, the printed copy and the PDF):
+
+- **Address**, **CLIA / accreditation number** and **Phone** are printed under the lab name and department.
+- **Footer text** is printed at the end of the report and, in the PDF, at the bottom of every page with the page number and the layout version.
+- **Logo**: choose a PNG or JPEG of up to 512 KB. It is copied into the HemoIQ data folder, so the original file is not needed afterwards, and is drawn at the top right of the first page of the PDF and the printed copy. **Remove** stops printing it.
+- **Sections**: tick the sections to print and use **Move up** and **Move down** to set their order: patient identifiers and record, specimen details, comments, panels used, reactions, final identification, analysis, patient history and timeline, and signature lines. **Restore defaults** returns to the standard order with every section printed.
+
+Some content is always printed and cannot be turned off: the patient identifiers (accession and MRN), the final identification with who confirmed and reviewed it, the intended-use and decision-support statement, the software version, and the report version and amendment status (AMENDED REPORT or PREVIOUS IDENTIFICATION WITHDRAWN). The Patient and Final identification sections can be moved but not removed.
+
+The preview on the right shows the header, the footer, the logo and the sections in order with sample text. Changes take effect when you choose **Save** in Preferences. A changed layout is recorded in the audit log (`update_report_template`) with the values before and after. Each layout has a short version such as `T-1A2B3C4D`; it is printed in the report header and recorded with every printed or exported report, so you can tell which layout an issued copy used. The address, accreditation number, phone, footer and sections transfer with the Preferences export; the logo is a file on this workstation and does not.
+
+## Home tab
+
+**Open on the Home tab at startup** (on by default) selects the Home tab when HemoIQ starts. Clear it to start on the Worklist. This setting belongs to this workstation and is not transferred.

@@ -268,7 +268,8 @@ namespace HemoIQ.ViewModels
                 if (dialog.ShowDialog() != true) return;
                 var width = dialog.PrintableAreaWidth > 0 ? dialog.PrintableAreaWidth : 816;
                 var height = dialog.PrintableAreaHeight > 0 ? dialog.PrintableAreaHeight : 1056;
-                var doc = BuildPrintDocument(SelectedReportType, PreviewText, width, height);
+                var logo = GetReportType() == ReportType.ClinicalIdentification ? ReportLogo.Resolve(AppSettings.Current) : null;
+                var doc = BuildPrintDocument(SelectedReportType, PreviewText, width, height, logo);
                 dialog.PrintDocument(((IDocumentPaginatorSource)doc).DocumentPaginator,
                     $"{SelectedReportType} report");
                 _reportService.RecordPrint(GetReportType(), SelectedSpecimen?.AccessionNumber,
@@ -282,7 +283,8 @@ namespace HemoIQ.ViewModels
             }
         }
 
-        public static FlowDocument BuildPrintDocument(string title, string body, double pageWidth, double pageHeight)
+        public static FlowDocument BuildPrintDocument(string title, string body, double pageWidth, double pageHeight,
+            string? logoPath = null)
         {
             var doc = new FlowDocument
             {
@@ -293,6 +295,29 @@ namespace HemoIQ.ViewModels
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 11
             };
+            // The report template's logo (#37), top right of the first page.
+            if (logoPath != null)
+            {
+                try
+                {
+                    var image = new System.Windows.Media.Imaging.BitmapImage();
+                    image.BeginInit();
+                    image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    image.UriSource = new Uri(logoPath);
+                    image.EndInit();
+                    doc.Blocks.Add(new BlockUIContainer(new System.Windows.Controls.Image
+                    {
+                        Source = image,
+                        Height = ReportLogo.DrawHeightPoints * 96 / 72,
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        Stretch = Stretch.Uniform,
+                    }));
+                }
+                catch (Exception ex) when (ex is System.IO.IOException or NotSupportedException or InvalidOperationException or ArgumentException)
+                {
+                    AppLog.Info($"Report logo not printed: {ex.Message}");
+                }
+            }
             doc.Blocks.Add(new Paragraph(new Run(title))
             {
                 FontWeight = FontWeights.Bold,

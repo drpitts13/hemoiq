@@ -33,5 +33,7 @@ namespace HemoIQ.Data.Repositories
 
         /// <summary>The highest audit id ever issued (SQLite's AUTOINCREMENT counter), 0 when none.</summary>
         long GetAuditSequence();
+        /// <summary>Accessions of the specimens a login most recently changed, newest first.</summary>
+        List<string> GetRecentSpecimensForOperator(string login, int limit = 10);
     }
 }

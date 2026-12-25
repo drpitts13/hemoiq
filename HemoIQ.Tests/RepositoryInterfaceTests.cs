@@ -76,5 +76,7 @@ public class RepositoryInterfaceTests
         public List<AuditEvent> GetAuditEvents(int limit = 500) => Events.Take(limit).ToList();
         public List<AuditChainEntry> GetAuditChain() => new();
         public long GetAuditSequence() => Events.Count;
+        public List<string> GetRecentSpecimensForOperator(string login, int limit = 10) =>
+            Events.Where(e => e.Operator == login && e.EntityType == "specimen" && e.EntityId != null).Reverse().Select(e => e.EntityId!).Distinct().Take(limit).ToList();
     }
 }

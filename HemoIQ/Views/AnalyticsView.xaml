@@ -179,6 +179,19 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 </TabItem>
+                <TabItem Header="Monthly prevalence"
+                         ToolTip="{Binding PrevalenceRule}">
+                <DataGrid ItemsSource="{Binding PrevalenceRows}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" AutomationProperties.Name="Monthly antibody prevalence">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Month" Binding="{Binding MonthLabel}" Width="70"/>
+                        <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="*"/>
+                        <DataGridTextColumn Header="Patients" Binding="{Binding Patients}" Width="65"/>
+                        <DataGridTextColumn Header="Investigated" Binding="{Binding PatientsInvestigated}" Width="85"/>
+                        <DataGridTextColumn Header="%" Binding="{Binding PercentDisplay}" Width="60"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                </TabItem>
             </TabControl>
         </Grid>
 
@@ -190,9 +203,42 @@
             <Border Grid.Column="0" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,8,0">
                 <scottplot:WpfPlot x:Name="BarPlot"/>
             </Border>
-            <Border Grid.Column="1" BorderBrush="#B0BEC5" BorderThickness="1">
-                <scottplot:WpfPlot x:Name="TrendPlot"/>
-            </Border>
+            <TabControl Grid.Column="1" x:Name="TrendTabs">
+                <TabItem Header="Specimens by month">
+                    <Border BorderBrush="#B0BEC5" BorderThickness="1">
+                        <scottplot:WpfPlot x:Name="TrendPlot"/>
+                    </Border>
+                </TabItem>
+                <TabItem Header="Antibody prevalence by month"
+                         ToolTip="{Binding PrevalenceRule}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Left" Width="170" Margin="0,0,6,0">
+                            <StackPanel DockPanel.Dock="Top">
+                                <RadioButton Content="Patients" IsChecked="{Binding PrevalenceShowCounts}" Margin="0,0,0,2"
+                                             ToolTip="Patients with the antibody confirmed that month (each patient once per antibody per month)."/>
+                                <RadioButton Content="% of patients investigated" IsChecked="{Binding PrevalenceShowPercent}" Margin="0,0,0,4"
+                                             ToolTip="Patients with the antibody / distinct patients with a confirmed investigation that month."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <Button Content="Top 5" Command="{Binding SelectTopPrevalenceCommand}" Padding="6,0" Margin="0,0,4,0"
+                                            ToolTip="Show only the five most frequent antibodies in the range."/>
+                                    <Button Content="Export Excel" Command="{Binding ExportPrevalenceCommand}" Padding="6,0"
+                                            ToolTip="Save the monthly counts and percentages of the checked antibodies, and the de-duplicated per-patient counts behind them, as an .xlsx workbook."/>
+                                </StackPanel>
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding PrevalenceChoices}" AutomationProperties.Name="Antibodies shown on the prevalence chart">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsSelected}" Content="{Binding Display}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                        <Border BorderBrush="#B0BEC5" BorderThickness="1">
+                            <scottplot:WpfPlot x:Name="PrevalencePlot"/>
+                        </Border>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
         </Grid>
 
         <Grid>

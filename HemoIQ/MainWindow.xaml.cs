@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using HemoIQ.Help;
 using HemoIQ.Models;
@@ -51,6 +52,8 @@ namespace HemoIQ
             vm.BackUpNowCommand = new AsyncRelayCommand(BackUpNowAsync);
             vm.ShowRolePermissionsCommand = new RelayCommand(ShowRolePermissions);
             vm.ExportDeidentifiedCommand = new RelayCommand(ExportDeidentified);
+            vm.ShowCommandPaletteCommand = new RelayCommand(OpenPalette, () => !_lock.IsLocked);
+            BuildPaletteRegistry();
 
             // Inactivity lock and the barcode-scan listener see all input to this window.
             InputManager.Current.PreProcessInput += OnPreProcessInput;
@@ -86,6 +89,9 @@ namespace HemoIQ
         // async void: a WPF event handler. An exception reaches the dispatcher's unhandled-exception handler.
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            // At startup, not in the constructor: selecting a tab starts its background refresh.
+            if (ViewModel.Settings.Current.OpenHomeOnStartup)
+                ViewModel.SelectedTabIndex = MainTabs.Home;
             E2EWorkflowSeeder.RepairBlanketNegatives(ViewModel.Database);
             DemoDataSeeder.AnalyzeIfNeverAnalyzed(ViewModel.Database, ViewModel.Analyzer);
             ViewModel.PanelsVM.Refresh();
@@ -166,6 +172,8 @@ namespace HemoIQ
             ViewModel.AnnounceScreen(header);
             if (header == "Worklist")
                 await ViewModel.WorklistVM.RefreshAsync(); // announces the refreshed counts when it finishes
+            else if (header == "Home" && IsLoaded) // before the window is shown, Loaded refreshes everything
+                await ViewModel.WorklistVM.RefreshAsync(); // Home refreshes itself after the Worklist does
         }
 
         private void SaveCurrent()
@@ -387,7 +395,7 @@ namespace HemoIQ
 
         private async void AlertClick(object sender, RoutedEventArgs e)
         {
-            ViewModel.SelectedTabIndex = 0;
+            ViewModel.SelectedTabIndex = MainTabs.Worklist;
             await ViewModel.WorklistVM.RefreshAsync();
         }
 
@@ -510,6 +518,7 @@ namespace HemoIQ
         {
             if (_lock.IsLocked) return;
             _lock.Lock();
+            ClosePalette(restoreFocus: false);
             var minutes = AppSettings.Current.SessionLockMinutes;
             LockMessage.Text = $"Locked after {minutes} minute(s) without activity to protect patient information. " +
                                "Unsaved reaction grades are kept. " +
@@ -574,6 +583,205 @@ namespace HemoIQ
             if (target.Kind != BarcodeTargetKind.None) ViewModel.GoToText = string.Empty;
             else GoToBox.SelectAll();
         }
+
+        // ── Command palette (#33) ────────────────────────────────────────────
+
+        /// <summary>The palette's commands: built once from the menus, tabs and help topics; recent specimens are re-read on each open.</summary>
+        public CommandRegistry Palette { get; } = new();
+
+        public const string RecentCategory = "Recent specimen";
+
+        private IInputElement? _focusBeforePalette;
+
+        /// <summary>Commands that need a permission beyond opening a dialog, so the palette can say why they are greyed out.</summary>
+        private Permission? PermissionFor(ICommand command)
+        {
+            var vm = ViewModel;
+            if (ReferenceEquals(command, vm.ShowPurgeDatabaseCommand)) return Permission.PurgeData;
+            if (ReferenceEquals(command, vm.ImportConfigurationCommand)) return Permission.ConfigurePreferences;
+            if (ReferenceEquals(command, vm.LoadDemoDataCommand)) return Permission.RecordResults;
+            return null;
+        }
+
+        private void BuildPaletteRegistry()
+        {
+            var vm = ViewModel;
+            Palette.Clear();
+            foreach (var item in MainMenu.Items.OfType<MenuItem>())
+                AddMenuCommands(item, MenuText(item.Header));
+
+            foreach (var (header, index) in MainTabControl.Items.OfType<TabItem>().Select((t, i) => (t.Header as string, i)))
+            {
+                if (header == null) continue;
+                Palette.Add(new PaletteCommand($"Show the {header} tab", "Tab", () => vm.SelectedTabIndex = index,
+                    keywords: [header, "tab", "screen", "open"]));
+            }
+
+            Palette.Add(new PaletteCommand("New specimen", "Action", vm.StartNewSpecimen, () => vm.Session.CanRecord,
+                ["add", "accession", "investigation"], disabledReason: () => "view only: needs the Record results permission"));
+            Palette.Add(new PaletteCommand("Import panel antigram", "Action", vm.StartPanelImport, () => vm.Session.CanRecord,
+                ["panel", "lot", "csv", "xlsx", "antigram", "import"], disabledReason: () => "view only: needs the Record results permission"));
+
+            foreach (var topic in HelpCatalog.All)
+            {
+                var id = topic.Id;
+                Palette.Add(new PaletteCommand($"Help: {topic.Title}", "Help topic", () => HelpService.Show(id),
+                    keywords: ["help", "manual", id]));
+            }
+
+            // Type or paste an accession, panel lot or MRN: the Go to box's resolver decides what it is.
+            Palette.AddProvider(query =>
+            {
+                if (query.Length < 2) return [];
+                var target = BarcodeLookup.Resolve(vm.Database, query);
+                if (target.Kind == BarcodeTargetKind.None) return [];
+                return [(new PaletteCommand($"Go to {target.Description}", "Go to", () => vm.GoTo(query),
+                    keywords: [query], shortcut: "Ctrl+G"), 1000)];
+            });
+        }
+
+        private static string MenuText(object? header) =>
+            (header as string ?? "").Replace("__", "\u0001").Replace("_", "").Replace("\u0001", "_").Replace("...", "…").Trim();
+
+        private void AddMenuCommands(MenuItem item, string path)
+        {
+            if (item == HelpTopicsMenu) return; // help topics are added one by one
+            if (MenuCommand(item) is ICommand command && !ReferenceEquals(command, ViewModel.ShowCommandPaletteCommand))
+            {
+                var parameter = item.CommandParameter;
+                var permission = PermissionFor(command);
+                var db = ViewModel.Database;
+                Palette.Add(new PaletteCommand(path, "Menu", () => command.Execute(parameter),
+                    () => command.CanExecute(parameter) && (permission is not Permission p || AccessControl.Can(db, p)),
+                    keywords: path.Split('>', StringSplitOptions.TrimEntries),
+                    shortcut: string.IsNullOrEmpty(item.InputGestureText) ? null : item.InputGestureText,
+                    disabledReason: () => permission is Permission p && !AccessControl.Can(db, p)
+                        ? "needs permission: " + AccessControl.Describe(p)
+                        : "not available now"));
+            }
+            foreach (var child in item.Items.OfType<MenuItem>())
+                AddMenuCommands(child, path + " > " + MenuText(child.Header));
+        }
+
+        /// <summary>
+        /// The menu item's command. While the window is being built its Command binding may not have
+        /// read the view model yet, so the bound property is read from the view model directly.
+        /// </summary>
+        private ICommand? MenuCommand(MenuItem item)
+        {
+            if (item.Command != null) return item.Command;
+            var path = BindingOperations.GetBinding(item, MenuItem.CommandProperty)?.Path?.Path;
+            return string.IsNullOrEmpty(path) ? null : typeof(MainViewModel).GetProperty(path)?.GetValue(ViewModel) as ICommand;
+        }
+
+        private void RefreshRecentPaletteEntries()
+        {
+            var vm = ViewModel;
+            Palette.RemoveCategory(RecentCategory);
+            List<string> recent;
+            try { recent = vm.Database.GetRecentSpecimensForOperator(vm.Session.CurrentLogin, 10); }
+            catch (Microsoft.Data.Sqlite.SqliteException ex)
+            {
+                AppLog.Error("Recent specimens for the command palette could not be read", ex);
+                return;
+            }
+            foreach (var accession in recent)
+            {
+                var a = accession;
+                Palette.Add(new PaletteCommand($"Open specimen {a}", RecentCategory, () => vm.OpenSpecimen(a),
+                    keywords: [a, "specimen", "recent"]));
+            }
+        }
+
+        /// <summary>Opens the palette (Ctrl+K). Never while the inactivity lock is showing.</summary>
+        public void OpenPalette()
+        {
+            if (_lock.IsLocked) return;
+            if (PaletteOverlay.Visibility == Visibility.Visible)
+            {
+                ClosePalette();
+                return;
+            }
+            _focusBeforePalette = Keyboard.FocusedElement;
+            RefreshRecentPaletteEntries();
+            PaletteBox.Text = string.Empty;
+            UpdatePaletteResults();
+            PaletteOverlay.Visibility = Visibility.Visible;
+            PaletteBox.Focus();
+        }
+
+        public bool IsPaletteOpen => PaletteOverlay.Visibility == Visibility.Visible;
+
+        public void ClosePalette(bool restoreFocus = true)
+        {
+            if (PaletteOverlay.Visibility != Visibility.Visible) return;
+            PaletteOverlay.Visibility = Visibility.Collapsed;
+            if (restoreFocus && _focusBeforePalette is IInputElement previous) Keyboard.Focus(previous);
+            _focusBeforePalette = null;
+        }
+
+        /// <summary>Sets the palette query (as if typed) and lists the matches.</summary>
+        public IReadOnlyList<PaletteMatch> SetPaletteQuery(string query)
+        {
+            PaletteBox.Text = query;
+            UpdatePaletteResults();
+            return PaletteList.Items.OfType<PaletteMatch>().ToList();
+        }
+
+        private void UpdatePaletteResults()
+        {
+            var matches = Palette.Search(PaletteBox.Text, max: 40);
+            PaletteList.ItemsSource = matches;
+            PaletteList.SelectedIndex = matches.Count > 0 ? 0 : -1;
+        }
+
+        /// <summary>Runs the selected match. A greyed-out command is not run; the status line says why.</summary>
+        public void RunSelectedPaletteCommand()
+        {
+            if (PaletteList.SelectedItem is not PaletteMatch match) return;
+            if (!match.Command.CanExecute())
+            {
+                ViewModel.SetStatus($"{match.Title}: {match.DisabledReason ?? "not available now"}.");
+                return;
+            }
+            ClosePalette(restoreFocus: false);
+            // After the overlay is gone, so a dialog the command opens gets the focus.
+            Dispatcher.BeginInvoke(() => CommandRegistry.Run(match), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void PaletteBox_TextChanged(object sender, TextChangedEventArgs e) => UpdatePaletteResults();
+
+        private void PaletteBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            switch (e.Key)
+            {
+                case Key.Escape:
+                    ClosePalette();
+                    e.Handled = true;
+                    break;
+                case Key.Enter:
+                    RunSelectedPaletteCommand();
+                    e.Handled = true;
+                    break;
+                case Key.Down:
+                case Key.Up:
+                    var count = PaletteList.Items.Count;
+                    if (count == 0) break;
+                    var next = PaletteList.SelectedIndex + (e.Key == Key.Down ? 1 : -1);
+                    PaletteList.SelectedIndex = Math.Clamp(next, 0, count - 1);
+                    PaletteList.ScrollIntoView(PaletteList.SelectedItem);
+                    if (!PaletteBox.IsKeyboardFocused) PaletteBox.Focus();
+                    e.Handled = true;
+                    break;
+            }
+        }
+
+        private void PaletteList_MouseDoubleClick(object sender, MouseButtonEventArgs e) => RunSelectedPaletteCommand();
+
+        private void PaletteBackdrop_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => ClosePalette();
+
+        // A click inside the panel must not reach the backdrop, which closes the palette.
+        private void PalettePanel_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
         private void ShowAbout()
         {
