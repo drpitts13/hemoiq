@@ -17,6 +17,8 @@ This file is the same text as **Help → User Manual**. Chapters follow the topi
 - Specimens
     - Specimen record
     - Attach a panel
+    - Titers and prenatal assessment
+    - Compare investigations
 - Panels
     - Panel details
     - Download from vendor
@@ -36,18 +38,27 @@ This file is the same text as **Help → User Manual**. Chapters follow the topi
     - Special Panels
     - Patient Typing
     - Selected Cells
+    - Heat map
     - Summary
     - Clear a confirmed ID
 - Reports
+    - LIS message log
 - Analytics
 - Search
 - Rules
     - Rule editor
+    - Rule sandbox
+- Home
 - Preferences
 - Purge database
 - Open archive
 - Audit log
+- Security, backups and de-identified export
+    - Shared database (SQL Server)
+- Import a molecular genotype report
+- Antigen-negative unit calculator
 - Demo data
+- Training mode
 - Keyboard shortcuts
 
 ---
@@ -95,13 +106,14 @@ The Worklist is the operational list for specimens that still need work and for 
 
 ## Count cards
 
-Five cards sit across the top:
+Six cards sit across the top:
 
 - **Incomplete** — reaction grids that are not finished, for specimens that do not yet have a confirmed antibody ID.
 - **Stale analysis** — grades were saved after the last analysis, or analysis rules or clinical Preferences changed after it, so the evidence on the Analysis tab is out of date. The detail says which. A specimen that has a panel and has never been analyzed is listed here with the detail "Never analyzed." Only investigations without a confirmed identification are listed.
 - **Expiring** — specimens or panel lots inside the expiration warning window from Preferences.
 - **Expired** — specimens or panel lots past their expiration date.
 - **Review** — every other item: overdue testing, supervisor review, expired reagent use, untyped cells, check typing, duplicate lots, rule problems, data inconsistencies, and inconsistent status. These are described below.
+- **Critical titer** — open specimens with an antibody titer at or above the lab's critical titer (Preferences, for example anti-D 16 and anti-K 8), from a recorded titer or the titer grid. The urgency is *Notify*: follow the laboratory's protocol. Opening the row shows the specimen's titer history.
 
 Click a card to show only that category. Click the same card again to show every category that is still checked. A thicker border means that card is the active filter.
 
@@ -186,6 +198,9 @@ The right pane follows the selected specimen. Selecting a specimen updates the s
 - **Enter Reactions** opens Reactions for this accession.
 - **Analyze** opens Analysis.
 - **Clinical Report** opens Reports on the clinical identification report.
+- **Compare…** opens a read-only side-by-side comparison of two to four of the patient's investigations (see Compare investigations).
+
+**Titer history** lists the patient's antibody titers from every specimen with a chart, flags a fourfold rise and titers at or above the lab's critical titer, and shows a red **TITER ALERT** banner when this specimen's titer is flagged. **Prenatal / HDFN assessment** records gestational age, RhIG and the partner's typing for a pregnant patient and shows the decision-support assessment. See Titers and prenatal assessment.
 
 **Clinical Context** shows phenotype, genotype, previous antibodies, DAT, notes, and the confirmed final ID. These fields are edited from the specimen record.
 
@@ -373,6 +388,64 @@ The panel then appears under **Linked Panels** and can be chosen on the Reaction
 
 ---
 
+# Titers and prenatal assessment
+
+## Titer history
+
+The **Titer history** section on the Specimens tab lists every antibody titer from all of the patient's specimens (same MRN), sorted by antibody and then by collection date. Each row shows the collection date, specimen, antibody, method, titer and titration score. The small chart plots each antibody and method as a line (1:1, 1:4, 1:16 … on a doubling scale), with the critical titer as a dashed red line.
+
+Titers come from two places:
+
+- **Recorded titers.** Choose **Record titer…** and enter the antibody (for example anti-D; anti-K and anti-k are different antibodies), the method, the endpoint titer (1:1 to 1:4096), an optional score (0–300) and the test date. Each save is written to the audit log (`add_titer`). **Delete titer…** removes a recorded titer after you give a reason (`delete_titer`). A titer can be recorded after the identification is confirmed, but not on a cancelled investigation.
+- **Titer grid.** When a specimen's confirmed identification is a single antibody, the Dil1–Dil128 columns of each run give that run's endpoint (the highest dilution graded positive) and score (4+ = 12, 3+ = 10, 2+ = 8, 1+ = 5, w+ = 2). With no or several confirmed antibodies the grid cannot be attributed to an antibody, so record the titer instead.
+
+A row is highlighted when:
+
+- **FOURFOLD RISE**: the titer is two or more doubling dilutions above the previous specimen titrated by the **same method** (for example 1:16 → 1:64). Titers done by different methods are never compared; the method name is compared ignoring capitals.
+- **AT/ABOVE CRITICAL TITER**: the titer is at or above the lab's critical titer for that antibody.
+
+When the selected specimen's own titer is flagged, a red **TITER ALERT** banner shows at the top of the details. An open specimen (not confirmed-and-closed, not cancelled) whose own titer is at or above the critical titer is listed on the Worklist under **Critical titer**, with the urgency *Notify*. These flags are decision support: follow the laboratory's protocol, for example notifying the provider.
+
+## Critical titers (Preferences)
+
+**Critical titers** is a list such as `anti-D=16; anti-K=8` (the default). Each value must be a power of two; `anti-D: 1:32` is also accepted. An antibody that is not listed has no critical titer. Leave the box blank for none. Changes are written to the audit log (`update_titer_settings`) and transfer with the Preferences export.
+
+## Prenatal / HDFN assessment
+
+For a pregnant patient the **Prenatal / HDFN assessment** section opens by itself. **Edit prenatal details…** records:
+
+- Gestational age at collection as weeks + days, or the estimated delivery date (EDD). Without weeks, the gestational age is computed from the EDD (280 days).
+- Whether Rh immune globulin (RhIG) was given in this pregnancy and when. A RhIG date sets RhIG given to Yes; a date with No is refused.
+- The father of baby's typing for the antigens he was tested for: negative, or positive homozygous, heterozygous, or zygosity unknown.
+- Notes.
+
+Each save is audited (`add_prenatal`, `update_prenatal`) with the before and after values. The assessment is rebuilt from the record, the identification and the titer history each time the specimen is shown. For each antibody (confirmed on this specimen, else suspected by the analysis and labelled *not confirmed*, plus antibodies titered on this specimen and antibodies confirmed earlier for the MRN) it gives:
+
+- The HDFN risk from the table in HemoIQ (severe for anti-D, anti-c and anti-K; mild to severe for many others; not associated for anti-Lea, anti-Leb, anti-P1 and anti-Xga). The table cites the AABB Technical Manual (20th ed., 2020) and Mollison's Blood Transfusion in Clinical Medicine (12th ed., 2014).
+- The predicted fetal antigen probability from the father's typing: negative 0%, homozygous 100%, heterozygous 50%, zygosity unknown 50–100%. This assumes the named partner is the biological father.
+- The latest titer and whether it is below, or at or above, the critical titer, and a fourfold rise.
+- **Possible passive anti-D** when anti-D is assessed and RhIG was given within the **RhIG passive window** (Preferences) before collection. A low titer (1:4 or less) is pointed out. Passive and immune anti-D cannot be told apart serologically.
+- The lab's follow-up note: **Prenatal note at critical** when any titer is at or above the critical titer, otherwise **Prenatal note below critical** when a clinically significant antibody is present. Both notes are set in Preferences.
+
+The assessment is printed in the Clinical Identification and Specimen Summary reports. It is decision support and does not replace the judgement of the laboratory and the obstetric provider.
+
+---
+
+# Compare investigations
+
+**Compare…** on the Specimens tab, or on the Investigations search of the Search tab, opens a read-only window with the patient's investigations (every specimen with the same MRN), newest first. Tick two to four of them. The comparison shows one column per investigation, oldest on the left, and one row each for the collection date, status, panels and lots, final identification, suspected antibodies with their scores, ruled-out antibodies, phenotype, DAT, autocontrol, titers and comments. Rows whose values differ are highlighted.
+
+**Differences** lists, between each investigation and the ones before it:
+
+- **New antibody**: an antibody found (confirmed, or suspected when nothing is confirmed) that no earlier investigation found.
+- **No longer detected**: an antibody found on the previous investigation but not on this one. Antibodies can fall below detection; keep providing antigen-negative units.
+- **Phenotype change**: an antigen typed + on one investigation and − on the next. Check for a sample from the wrong patient (wrong blood in tube), recent transfusion or transplant before reporting. Antigen names are compared with their case (K and k are different antigens).
+- **DAT change**: negative on one, positive on the next, or the reverse.
+
+Nothing in this window changes data, and a difference is decision support for the technologist to review.
+
+---
+
 # Panels
 
 The Panels tab stores panel lots and the antigen profile of each cell. Analysis uses this grid together with the grades you enter.
@@ -420,6 +493,21 @@ Each antigen value is one of **+**, **-**, **++** (homozygous) or **NT** (not te
 
 Antigen typing on the grid is the profile analysis uses. A blank or NT antigen is not treated as negative.
 
+## Selected cell inventory
+
+**Selected cell inventory**, below the panel list, keeps single cells and rare-cell vials that are not part of a full panel, for example a Jk(a-b-), Lu(b-), K+k- or Vel- cell from a reference lab. Expand it to see each cell's label, antigen profile, vials on hand, status, expiry and storage location. The header counts the cells in stock and any that are expired or expiring.
+
+- **Add cell…** and **Edit…** open a form: cell label, antigen profile typed as text (`Jk(a-b-) K+ k- Fy(a+b-)`; names are case-sensitive, so K and k differ), special types, source, lot, expiry (yyyy-MM-dd), vials, location and notes. The form shows how the profile was read.
+- **Use 1 vial** records one vial taken for testing. At zero the cell is marked **Used up**. An expired, used-up or inactive cell cannot be used.
+- **Mark used up**, **Mark expired** and **Reactivate** set the status.
+- **Find** takes a profile (`Jk(a-b-)`, `K+ k-`) or words in the label, source, lot, location or notes. **In stock only** hides cells that are used up, expired or out of vials.
+
+Every add, edit, vial use and status change needs a role that can record results and is written to the audit log with the values before and after.
+
+Active cells that are expired or expire within the expiration warning are listed on the Worklist as **Expired selected cell** or **Expiring selected cell**.
+
+On the Analysis tab, **Selected Cells** also lists the in-stock inventory cells that would help separate the remaining candidates, scored the same way as panel cells. They are testing suggestions, not identifications.
+
 ---
 
 # Panel details
@@ -444,6 +532,14 @@ Imported lots may show a short note about the retained source file. Open **Artif
 
 **Save** stores the details. **Cancel** closes without saving. **Help** opens this chapter.
 
+## Read barcode
+
+**Read barcode…** reads the barcodes, QR codes and DataMatrix codes on a scanned antigram sheet or panel box. It accepts a PNG, JPEG, TIFF, BMP or GIF image, or a scanned PDF. It understands GS1 data (GTIN, lot, expiry and serial) and plain text such as "LOT 12345 EXP 2027-03-31".
+
+- A blank **Lot Number** or **Expiration Date** is filled in from the barcode. Check it against the box.
+- A lot or expiry that differs from what is already in the dialog is flagged in red as a **BARCODE MISMATCH**. Your entry is kept. Decide which is right before saving.
+- A PDF whose pages have no embedded image (for example a vendor PDF drawn as text) has nothing to decode, and the dialog says so.
+
 ---
 
 # Download from vendor
@@ -466,6 +562,12 @@ The status line under the vendor list tells you whether the catalog loaded. If a
 **Close** leaves the dialog. **Help** opens this chapter.
 
 A downloaded antigram is still source material. Compare it with the lot sheet before you activate the panel and use it for a workup.
+
+## Barcode check
+
+When you import a vendor PDF with **Import file…**, HemoIQ also reads any barcodes or QR/DataMatrix codes in the PDF's images. It compares their lot and expiry with the ones read from the sheet's text. If the text has no lot or expiry, the barcode's value is used. If they disagree, a **Barcode mismatch** warning lists both values and asks whether to import anyway, and the import review repeats the warning. HemoIQ never replaces the text's value with the barcode's. A PDF with no embedded image says that no barcode could be read.
+
+Scanning a panel box's GS1 barcode into **Go to** (or anywhere outside a text box) finds the panel by the lot in the barcode.
 
 ---
 
@@ -558,11 +660,15 @@ The Reactions tab is where you record IS, 37°C, AHG, and CC grades for each cel
 - **Ctrl+V** on a phase cell (IS, 37°C, AHG, CC or an extra phase) pastes grades copied from a spreadsheet, starting at the selected cell.
   - One line fills one cell, going down.
   - A single column fills the selected phase. Several columns fill the selected phase and the phases to its right, in the order they appear on screen. For example, IS, 37°C and AHG copied together, with the IS cell selected.
-  - Values are read like keyed grades: 0, w or w+, 1–4 or 1+–4+, MF, H, NT. A blank value is NT, and a line with fewer columns is padded with NT.
+  - Values are read like keyed grades: 0, w or w+, 1–4 or 1+–4+, MF, H, NT, plus the lab's grade synonyms from Preferences (for example neg = 0). A grade the lab's scale leaves out is refused. A blank value is NT, and a line with fewer columns is padded with NT.
+  - A whole paste is one step for **Undo**.
   - Any other value cancels the whole paste and lists the line and column to fix, because an unrecognized grade would otherwise count as reactive.
   - The paste is also refused if it has more lines than there are cells below the selection, or more columns than phases to the right.
   - If any cell already has a different grade, HemoIQ lists the changes and asks before replacing them.
   - Pasted grades are unsaved until **Save**, and the unsaved-grade warnings apply to them.
+- **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z) step back and forward through unsaved grid edits: a typed grade, a whole paste, **Fill 0s**, or a clear. Undoing every edit returns the grid to the saved grades, so nothing is left unsaved. The history starts again on **Save**, **Load Reactions**, or when you change the specimen, panel or run. Undo works only on the grid, never on saved grades.
+- **Right-click** a cell for Undo, Redo, **Clear this cell's grades** (every phase on that row to NT) and **Clear all grades on the grid**. Both clears are unsaved, one undo step each, and change nothing stored until **Save**.
+- **Pop out antigram** opens the antigram and grades in a separate window you can move to a second monitor. It is read-only, follows the specimen, run and grades on the Reactions tab, remembers its size and position, and closes with HemoIQ.
 - **Save** writes grades without running analysis. Ctrl+S does the same.
 - **Save & Analyze** writes grades, runs analysis, and shows a green or red banner with the result.
 - **Unsaved grades** are protected in three places:
@@ -589,6 +695,8 @@ A blue banner names the cell or serum treatment when the run is not an ordinary 
 
 ## The grid
 
+Phase column headers use the lab's method names from Preferences (for example LISS-IAT for AHG); the grades are still stored under the built-in phase. The grade list on each cell is the lab's grade scale, in its order.
+
 Antigen columns come from the panel. A column that is NT on every cell is hidden. A typed minus stays. Red header text means that antibody is ruled out for this specimen. A strikethrough header means the antigen is destroyed by the cell treatment, so that column cannot support a rule-out on this run.
 
 Row colors: blue when no grades have been entered, green when the row contributed to a rule-out. Phase cells use yellow for w+ or 1+, orange for 2+, red for 3+, 4+, or hemolysis, and purple for mixed field. A pink CC cell is invalid when AHG is 0.
@@ -600,7 +708,9 @@ Mixed field on the autocontrol (AC) row is read against the specimen's transfusi
 Click a phase cell, then type:
 
 - **0–4** writes 0, 1+, 2+, 3+, or 4+.
-- **W** writes w+. **M** writes MF. **H** writes hemolysis. **N** writes NT.
+- **W** writes w+. **M** writes MF. **H** writes hemolysis. **N** or **Delete** writes NT.
+- A one-letter grade synonym from Preferences (for example P = 2+) also works as a key. A key for a grade the lab's scale leaves out does nothing.
+- **Ctrl+Z** undoes and **Ctrl+Y** redoes the last unsaved edit.
 - **Enter** moves to the next phase, then to the next cell.
 
 ## Limit the rows you see
@@ -670,7 +780,8 @@ The box shows the first three suggestions and stays short, so the tabs below rem
 - **Pattern Matches**, **Combinations**, and **Dosage** are additional views of the same run.
 - **Special Panels** covers enzyme and DTT rule-out gates, treatment inferences, and adsorption comparison.
 - **Patient Typing** lines the candidates up against phenotype, genotype, and history.
-- **Selected Cells** suggests unused panel cells that would separate the remaining candidates.
+- **Selected Cells** suggests unused panel cells that would separate the remaining candidates, and in-stock cells from the selected-cell inventory.
+- **Heat map** shows every cell in every run against every typed antigen, marking the cells used to rule out (✕), consistent with (✓) or conflicting with (!) a suspected antibody, and those that cannot be evaluated (–).
 - **Summary** is a single text review of the run.
 
 Press **F1** on this tab to open the chapter for the inner tab that is selected. Confirm an identification only from **Suspected Antibodies**, and only after you have reviewed the evidence.
@@ -729,6 +840,16 @@ Green rows meet that rule. Yellow rows do not. Double-click a row to add it to *
 - **Clear** removes a confirmed ID. You must enter a reason. The reason is written to the audit log.
 
 Confirm only after you agree with the evidence. The software does not confirm an identification for you.
+
+## Supporting likelihood ratio and rule status
+
+Three more columns sit beside the Fisher score. They are supporting evidence and change nothing that is suspected or ruled out.
+
+- **LR (supporting)** is a likelihood ratio: how much more likely the reactions are if the antibody is present than if they are unrelated to the antigen. With the antibody present, an antigen-positive cell is expected to react except for a small false-negative rate (higher for a heterozygous cell of a dosage antigen) and an antigen-negative cell is expected not to react except for a small false-positive rate. Without it, every cell reacts at the panel's overall reactive rate. The rates are set in Preferences (**Likelihood errors**). Each counted reaction is treated as independent, which overstates the evidence when the same cell is tested in several runs.
+- **Posterior (model)** combines the likelihood ratio with a prior: the approximate share of that specificity among identified alloantibodies, from the embedded table antibody-priors.json, which names its sources. Specificities not in the table get a small default prior. The tooltip shows the counts, the error rates and the prior.
+- **Rule status** states the identification rule in words: **Meets 3 + 3**; **Meets lab rule 2 + 2 with 2 + 3 cells; 3 + 3 not met (…)** when Preferences uses a smaller rule; or **Not met (3 + 3): needs 1 more antigen-negative nonreactive cell**, including antigen-positive cells that should have reacted and did not. It always agrees with the green or yellow row colour.
+
+The same sentences appear in the candidate's explanation on the Explain tab. A model-based probability is not a diagnosis.
 
 ---
 
@@ -857,6 +978,15 @@ When a run used an adsorbed aliquot, this grid compares untreated serum with tha
 
 The text above the grid states an important limit: ordinary probability and pattern scores omit specificities that the aliquot is expected to remove. The comparison is analytical evidence. It is not an identification. Confirm any specificity you accept on **Suspected Antibodies**.
 
+## Cross-panel treatment comparison
+
+When a treated run (ficin, papain or DTT) has no untreated run on its own panel, for example an untreated panel of one lot or vendor and a treated panel of another, HemoIQ pairs it with an untreated run on another panel. Cells are matched by antigen profile, not by cell number: each treated cell is paired with the untreated cell whose typed antigens agree best, when at least 8 antigens are typed on both and at most 1 differs. The comparison above then runs on those pairs, and its notes say the cells were paired across panels.
+
+- The section lists each comparison, then the effect on each antigen counted over pairs whose cells both carry it: **abolished** (reactivity lost), **enhanced** (reactivity gained), **unchanged**, **mixed**, or **too few cells**, beside the treatment's known effect on that antigen.
+- The grid shows every matched pair with its match quality (for example **14/15 antigens agree**) and the antigens that differ.
+
+Matched cells are from different donors. Antigens that were not typed may differ, so a cross-panel comparison is weaker evidence than a same-panel one. A run with an untreated run on its own panel is always compared with that run. Not a diagnosis.
+
 ---
 
 # Patient Typing
@@ -910,7 +1040,31 @@ When two or more antibodies are called together and one falls short of the multi
 
 Use the list to choose the next cells to test. Enter the new grades on **Reactions**, then **Run Analysis** again. The suggestions box at the top of Analysis repeats the highest-priority next steps when the engine has them.
 
+**In stock: selected-cell inventory**, below the grid, lists cells from the Panels tab's selected-cell inventory that are active, in date and have vials left, and that would help the same way. They are scored exactly like panel cells, and the row shows the vials on hand, the storage location and the expiry. Used-up and expired cells are never listed. Record a vial taken on the Panels tab with **Use 1 vial**.
+
 A suggestion does not add a grade and does not change the final ID. If you test the cell, the new grades become part of the evidence on the next analysis.
+
+---
+
+# Heat map
+
+The Heat map shows the analysis on screen as one grid: a row for each panel cell in each run, a column for each typed antigen. It is a picture of the evidence the analysis already used. It does not run the analysis again and it does not change any result.
+
+The first columns are the **Run**, the **Cell**, and its **Reactivity**: the strongest grade in a phase the run can interpret, such as `2+ AHG`, `0` for nonreactive, or `NT` when the cell was not graded.
+
+Each antigen box shows the cell's typing and a symbol:
+
+- **++** homozygous (the box is darker), **+** heterozygous, **+?** positive but the partner antigen was not typed, **0** antigen-negative. A blank box means the cell is not typed for that antigen.
+- **✕** green, struck through: the cell is antigen-positive, nonreactive, and was counted to rule that antibody out.
+- **✓** blue: consistent with a suspected antibody (antigen-positive and reactive, or antigen-negative and nonreactive).
+- **!** orange: conflicts with a suspected antibody (antigen-positive but nonreactive), or the cell reacted while negative for every suspect, so the suspects do not explain it. The Reactivity box also shows **!** then.
+- **–** grey: not evaluable for that antigen. The cell was not graded, the cell treatment destroys the antigen (for example Fya on ficin-treated cells), the serum was prewarmed and the antibody is a cold reactor, or the cell was left out of the rule-out for dosage because the rule needs homozygous cells.
+
+Hover over any box for the reason in words. The symbols and the typing text carry the meaning, so the grid reads without colour.
+
+Rule-out boxes come from the same rule-out evaluation that fills **Ruled Out**, and suspects from **Suspected Antibodies**. A cell that is antigen-positive and nonreactive but shows no symbol was not needed for, or not counted toward, a rule-out; see **Ruled Out** for the cells each rule-out used.
+
+The Heat map is evidence for review, not a diagnosis.
 
 ---
 
@@ -979,6 +1133,8 @@ The preview is read-only. To change what it says, update the specimen, the panel
 
 Every **Print**, **Export PDF**, and **Export CSV** is written to the audit log. The record holds the report type, the output, the file name, the software version, and a SHA-256 fingerprint of exactly what was issued. Specimen reports also record the confirmed identification and supervisor review at that moment, and appear on the specimen's Timeline, for example *Report exported to PDF: Clinical Identification (A123.pdf); ID at issue: anti-E; fingerprint 3F2A…*. Panel reports appear in the panel's audit history. An export that fails writes no record.
 
+The record also holds the report layout version (for example `T-1A2B3C4D`) from **Preferences > Report template**, which is printed in the Clinical Identification header too.
+
 If a Clinical Identification report was issued and the identification was later cleared and confirmed again, the specimen's status says **Reissue the Clinical Identification report** until a new one is printed or exported.
 
 A Clinical Identification report for a specimen whose identification was ever cleared is marked in its header:
@@ -992,6 +1148,36 @@ The history comes from the audit log, so the report and the log always agree.
 ## Recording who received a report
 
 **Sent to** next to the Print and Export buttons is optional. Type who receives this copy, for example "Dr. Lee, 4 West, fax". It is recorded with the print or export in the audit log (up to 200 characters), shown on the investigation timeline, and listed with each superseded report, so everyone who received an identification that was later cleared can be notified. Leave it blank when the report is not being sent anywhere; the superseded list then says "recipient not recorded".
+
+## Send to LIS
+
+When an HL7 outbound folder is set in **Tools → Preferences**, HemoIQ sends the final identification to the laboratory information system (LIS) as an HL7 v2.5 ORU^R01 message. It writes one file per message to that folder, and the interface engine picks it up from there. Each file is named by its message control id, for example `HIQ26122409301512301.hl7`. HemoIQ writes it under a temporary name and renames it when it is complete, so the engine never reads a half-written file.
+
+- **Automatically:** a message is sent when you confirm an identification on the Analysis tab, and again when a confirmed identification is cleared. A first confirmation has result status **F** (final). A confirmation that replaces a cleared one has status **C** (corrected). A clear also sends status **C**: the earlier antibody results are marked deleted, with the reason, and the message says that no identification is currently confirmed.
+- **On demand:** **Send to LIS** appears next to **Copy** for the specimen reports. It sends the specimen's current result again, or its withdrawal if the identification was cleared. It needs the Record results permission.
+
+The message carries the MRN, the patient's name, date of birth and sex as recorded, and the accession as the filler order number. It also carries the collection and received times, one antibody result for each identified antibody (local codes that keep the antigen's case, such as `ANTI-K` and `ANTI-k`), the interpretation comment, and the antigen-negative blood requirement from the patient record. It names who confirmed the identification. A message sent after the supervisor review (with **Send to LIS**) also names the reviewer; recording the review does not send a message by itself. A note states that HemoIQ is decision support and that its analysis is evidence, not a diagnosis.
+
+A failed send (for example, an unreachable network folder) never undoes the confirmation. The status line says what happened, and the failure is listed in **Tools → LIS Message Log**. Fix the folder, then use **Send to LIS** to send the result again. Each message written or failed is recorded in the audit log (`lis_message_sent`, `lis_message_failed`) by control id and file name. The message content itself is not stored in HemoIQ.
+
+---
+
+# LIS message log
+
+**Tools → LIS Message Log** lists the HL7 result messages HemoIQ wrote to the LIS outbound folder, newest first, and any that failed.
+
+Columns:
+
+- **When**: when the message was written, or when writing it failed.
+- **Outcome**: Sent or Failed.
+- **Accession**: the specimen.
+- **Trigger**: confirmed, cleared, or manual (**Send to LIS** on the Reports tab).
+- **Status**: the result status in the message. F is final. C is corrected (an amended identification, or a withdrawal).
+- **Control id** and **File**: the message control id (MSH-10) and the file name, which is the control id followed by .hl7.
+- **Operator**: the Windows login.
+- **Error**: why a failed message was not written.
+
+The log comes from the audit trail. It records the control id and file name, not the message content. To send a failed result again, fix the folder in **Tools → Preferences** if needed, then open the specimen on the Reports tab and choose **Send to LIS**. **Refresh** reads the log again. **Help** opens this chapter.
 
 ---
 
@@ -1030,6 +1216,20 @@ Select a row to list the investigations behind its count in the panel beside the
 Each list uses the same rules as the count it came from, so the number of rows matches the count. Changing the date range or choosing **Refresh** clears the list, because the old list may no longer match the new counts.
 
 Analytics describes work this laboratory confirmed in the application. It is not a population frequency and it does not change any specimen.
+
+## Antibody prevalence by month
+
+The **Antibody prevalence by month** tab beside the monthly specimen chart follows how often each antibody is confirmed over time, for quality-management reporting. It uses the same date range as the rest of the tab.
+
+- Only confirmed, not cancelled, final identifications with a confirmation date are counted. Each is placed in the calendar month it was confirmed.
+- **Counting rule:** within one month each patient counts **once per antibody**, however many specimens named it. The patient is the MRN; a specimen without an MRN counts as its own patient. A patient confirmed with the same antibody in two different months counts in both months.
+- **Patients** charts how many patients had the antibody that month. **% of patients investigated** divides that by the number of different patients with any confirmed investigation that month.
+- Only "anti-" specificities are charted, with antigen case kept (anti-E and anti-e are separate lines). A result that names no specificity, such as All Clinically Significant Antibodies Ruled Out, counts only in the number of patients investigated.
+- The list on the left has every antibody in the range with its number of patient-months. The five most frequent are checked at first; check or clear any of them, or choose **Top 5** to go back. Your choice is kept when the range changes, as long as one of the checked antibodies is still present.
+- The **Monthly prevalence** tab at the bottom lists the checked antibodies by month: patients, patients investigated, and the percentage.
+- **Export Excel** saves an .xlsx workbook with five sheets: the monthly counts and the monthly percentages for the checked antibodies (all antibodies when none is checked), the same series in long form, the de-duplicated per-patient counts behind them (month, MRN, antibody, the specimens that named it), and a sheet with the range, the counting rule and the software version. The workbook contains patient MRNs: store and share it as protected health information.
+
+These are counts of this laboratory's own confirmed work, not population frequencies, and they do not change any record.
 
 ## Turnaround
 
@@ -1094,7 +1294,7 @@ Type into the search box and press Enter or select **Search**. It matches access
 
 **From** and **To** limit results to specimens received in that range, including both end dates. A date range can be used without search text. An empty search is refused.
 
-Results are newest first and show the encounter, the derived investigation status, and the panels tested (name, manufacturer and lot). Double-click a row or select **Open** to go to that specimen on the Specimens tab.
+Results are newest first and show the encounter, the derived investigation status, and the panels tested (name, manufacturer and lot). Double-click a row or select **Open** to go to that specimen on the Specimens tab. **Compare…** opens a read-only side-by-side comparison of the selected patient's investigations (see Compare investigations).
 
 ## Reagent cells by antigen
 
@@ -1170,6 +1370,10 @@ The right pane is read-only. It shows the name, antibody, exception antigen, whe
 
 Rules apply the next time you run analysis. They do not rewrite a final ID you have already confirmed.
 
+## Sandbox
+
+**Sandbox…** (Supervisor or Administrator) runs an edited copy of the rules against past cases and compares the results with the current rules without saving anything. See **Rule sandbox**.
+
 ---
 
 # Rule editor
@@ -1192,6 +1396,59 @@ This dialog adds or edits one custom rule-out rule.
 **Save** stores the rule. The next analysis uses it for that antibody in place of the default count. **Cancel** discards the dialog. **Help** opens this chapter.
 
 Delete a rule from the Rules tab if you want that antibody to return to the default.
+
+---
+
+# Rule sandbox
+
+**Rules → Sandbox…** lets a Supervisor or Administrator try a proposed rule set on past cases before changing the real rules.
+
+1. The grid starts with a copy of the current rules. Edit the copy: change rule-out cell counts, allow heterozygous cells, add or delete rows. The real rules are not changed.
+2. Choose the cases: **Specimens created from … to …**, or a list of accession numbers. At most 500 cases run at once.
+3. **Run sandbox** analyzes each case twice in memory, with the current rules and with the proposed rules.
+
+The table shows each case's suspected antibodies under both rule sets, the number of ruled-out antibodies under each, whether the confirmed final identification agrees (each confirmed antibody suspected and none ruled out), and what changed. A case where the proposed rules would rule out an antibody that was confirmed is marked **RULES OUT A CONFIRMED ANTIBODY**. The summary counts cases changed, rule-outs and suspected antibodies added or removed, and final-ID agreement lost or gained.
+
+Nothing is saved: no rule, rule-out, suspected list or analysis snapshot. The only record is one audit entry (rule_sandbox_run) with the scope and the counts. To adopt the proposed rules, change them on the Rules tab, where every change is audited.
+
+---
+
+# Home
+
+Home is a read-only summary of the laboratory's work. Nothing on it changes data. It is the last tab, and HemoIQ opens on it at startup unless you clear **Open on the Home tab at startup** in Preferences (a setting for this workstation only).
+
+Home refreshes in the background when you open it and whenever the Worklist refreshes while it is showing, for example after you save reactions or confirm an identification. **Refresh** reloads it now; the time of the last refresh is shown beside it.
+
+## Work waiting
+
+One card for each Worklist category: incomplete reactions, stale analyses, items expiring soon, expired items, and items to review. Click a card to open the Worklist showing only that category. On the Worklist, click the same card again, or **Show all**, to see every category.
+
+## Investigations
+
+- **Started**: investigations received in the period (the received date, or the date the specimen was added when no received date was recorded).
+- **Confirmed**: final identifications confirmed in the period.
+- **Awaiting review**: identifications confirmed in the period that have no supervisor review yet. It is counted only when **Require supervisor review** is on in Preferences.
+
+**Today** is the current date. **This week** starts on Monday. Cancelled investigations are not counted.
+
+## Alerts
+
+- Expired panel lots, results recorded with an expired reagent, and data consistency findings are shown in red.
+- Lots and specimens that expire within the Preferences warning period, and panel data issues (a duplicate lot or an untyped panel), are shown in gray.
+- **Open** lists the matching items on the Worklist.
+- The last time the data consistency check ran. It runs once a day by itself; when the last run is more than a day old the line says it is overdue. Run it now from **Tools > Data Consistency Report**.
+
+## Your recent specimens
+
+The specimens you added or changed most recently, from the audit log of the signed-in Windows login, newest first, with their investigation status and final identification. Double-click a row, or select it and choose **Open**, to show it on the Specimens tab.
+
+## Quick actions
+
+- **New specimen…** opens the Specimens tab and its new-specimen dialog.
+- **Import panel…** opens the Panels tab and its panel import.
+- **Search** opens the Search tab.
+
+New specimen and Import panel are disabled for a view-only login. Press **Ctrl+K** anywhere for the command palette.
 
 ---
 
@@ -1223,6 +1480,7 @@ On a small screen the settings scroll; **Save**, **Cancel** and the other button
 - **Require supervisor review before an investigation is Completed** adds a sixth status step. After an identification is confirmed, a second person must record **Supervisor Review…** on the Specimens tab before the investigation counts as Completed. Until then it shows *Awaiting supervisor review* and appears on the Worklist.
 - **Dating look-back (days)** is 1–365, default 90. A transfusion this recent before collection makes the specimen-dating check apply (collection + Specimen dating days).
 - **RhIG passive window (days)** is 1–365, default 84 (12 weeks). Anti-D within this many days after the recorded RhIG date is flagged for review as possibly passive.
+- **Critical titers** lists antibody=titer pairs, default `anti-D=16; anti-K=8`. A titer at or above it raises a **Critical titer** Worklist item and a specimen banner. Each value must be a power of two; blank means none. **Prenatal note below critical** and **Prenatal note at critical** (up to 300 characters) are the lab's follow-up notes in the prenatal assessment. Changes are audited (`update_titer_settings`). See Titers and prenatal assessment.
 - **Turnaround threshold (days)** is 1–60, default 3. Open investigations older than this are listed as overdue on Analytics, and those still awaiting additional testing appear as **Overdue testing** on the Worklist.
 - **Recent transfusion (days)** is 1–365, default 90. If the specimen is Transfused and its last transfusion is this many days or fewer before the specimen date, the serologic phenotype is treated as possible donor cells and is not used against an alloantibody. The value is saved with each analysis snapshot.
 - **Max database size (MB)** warns when the database file reaches 80 percent of this size. The allowed range is 50 to 10240 MB. The warning can offer to open Purge Database.
@@ -1235,6 +1493,11 @@ On a small screen the settings scroll; **Save**, **Cancel** and the other button
 - **Extra phases** adds optional columns after the classic IS / 37°C / AHG / CC grid. Leave the box blank to keep the classic grid.
 - **RT**, **PEG**, **Gel**, and **Solid** are suggested columns. Gel, Solid, and PEG count as IAT-like evidence. You can also type custom names.
 - **Titer grid (Dil1–Dil128)** adds serial-dilution columns. The last reactive tube is the titer endpoint. Dilution grades are not IAT, and they do not rule out or identify an antibody.
+- **Grade scale** lists the grades offered on the Reactions grid, in order, separated by commas, for example `0, w+, 1+, 2+, 3+, 4+, NT`. Leave it blank for every built-in grade (0, w+, 1+ to 4+, MF, H, NT). Only built-in grades can be listed; 0 and NT must stay. A grade already used in saved reactions cannot be removed.
+- **Grade synonyms** are extra words accepted when a grade is typed or pasted, as `word = grade` pairs separated by semicolons, for example `neg = 0; +/- = w+; P = 2+`. A one-character synonym also works as a grid key. A word that already means another grade (such as W, which is w+) or a grid key (N is NT, M is MF) cannot be given a different grade, and a word cannot mean two grades.
+- **Method names** are the lab's names for the built-in phases and treatments, as `name = phase` pairs, for example `LISS-IAT = AHG; Enzyme panel = Ficin`. Phases are IS, C37 (37°C), AHG, CC, RT, PEG, Gel, Solid; treatments are Ficin, Papain, DTT, Prewarmed and the adsorptions. The names show on the Reactions grid and in **Add Run**. A name cannot be another phase's name, and each phase has at most one name.
+
+The grade scale, synonyms and method names change entry and labels only. Grades are stored as the built-in values, and the analysis reads them as before, so these settings never make an analysis stale. Saving a change to them is recorded in the audit log.
 
 Changes apply to the next analysis and to new specimens. They do not rewrite identifications you have already confirmed. Saving a new score threshold, ID cell rule, ACS rule-out count, default rule-out count, or extra-phase list marks each unconfirmed analysis stale until you run analysis again. The lab name, department, and specimen defaults do not.
 
@@ -1264,7 +1527,8 @@ When users are registered, the initials entered for a supervisor review must be 
 - default specimen type;
 - expiration warning, specimen dating, transfusion window, dating look-back and RhIG window;
 - supervisor review and turnaround threshold;
-- extra phases.
+- extra phases;
+- grade scale, grade synonyms and method names. An imported grade scale that would drop a grade used in this database's saved reactions is refused.
 
 Personal and workstation settings are not included: default initials, Worklist filters, display toggles and the database size limit.
 
@@ -1291,6 +1555,64 @@ Analysis rules are exported and imported separately, on the Rules tab, or togeth
 ## Inactivity lock
 
 **Lock after idle (minutes)** hides HemoIQ behind a lock screen after that many minutes without keyboard or mouse input (0 = never, the default; up to 240). The screens are hidden, not just covered, and change shortcuts are blocked until you choose **Unlock**. Unsaved reaction grades are kept. Tick **When the session locks, also lock Windows** so unlocking needs the Windows password. Changing either setting is recorded in the audit log (`update_session_lock`), and both transfer with the Preferences export.
+
+## Windows password and backups
+
+**Require Windows password to confirm and review identifications** makes Confirm ID and the supervisor review ask for the signed-in user's Windows password. Only an Administrator can change it; each change is audited (`update_reauthentication`).
+
+**Back up every (hours)** (0 = off, 24 = daily, the default), **Backups to keep** (default 14) and **Backup folder** (blank = the HemoIQ data folder's backups subfolder) control automatic backups. The line below them shows the last backup and whether it was verified. Changes are audited (`update_backup_settings`). The interval, the number to keep and the password setting transfer with the Preferences export; the folder does not. See **Security, backups and de-identified export**.
+
+**Users & roles…** also offers the Medical Director role. Which role may do what is set in **Tools > Roles and Permissions…**.
+
+## Report template
+
+**Report template: Edit…** sets the layout of the **Clinical Identification** report (the preview, the printed copy and the PDF):
+
+- **Address**, **CLIA / accreditation number** and **Phone** are printed under the lab name and department.
+- **Footer text** is printed at the end of the report and, in the PDF, at the bottom of every page with the page number and the layout version.
+- **Logo**: choose a PNG or JPEG of up to 512 KB. It is copied into the HemoIQ data folder, so the original file is not needed afterwards, and is drawn at the top right of the first page of the PDF and the printed copy. **Remove** stops printing it.
+- **Sections**: tick the sections to print and use **Move up** and **Move down** to set their order: patient identifiers and record, specimen details, comments, panels used, reactions, final identification, analysis, patient history and timeline, and signature lines. **Restore defaults** returns to the standard order with every section printed.
+
+Some content is always printed and cannot be turned off: the patient identifiers (accession and MRN), the final identification with who confirmed and reviewed it, the intended-use and decision-support statement, the software version, and the report version and amendment status (AMENDED REPORT or PREVIOUS IDENTIFICATION WITHDRAWN). The Patient and Final identification sections can be moved but not removed.
+
+The preview on the right shows the header, the footer, the logo and the sections in order with sample text. Changes take effect when you choose **Save** in Preferences. A changed layout is recorded in the audit log (`update_report_template`) with the values before and after. Each layout has a short version such as `T-1A2B3C4D`; it is printed in the report header and recorded with every printed or exported report, so you can tell which layout an issued copy used. The address, accreditation number, phone, footer and sections transfer with the Preferences export; the logo is a file on this workstation and does not.
+
+## Home tab
+
+**Open on the Home tab at startup** (on by default) selects the Home tab when HemoIQ starts. Clear it to start on the Worklist. This setting belongs to this workstation and is not transferred.
+
+## LIS interface (HL7)
+
+- **HL7 outbound folder:** the folder your interface engine watches. When it is set, HemoIQ writes an HL7 v2.5 ORU^R01 message there each time an identification is confirmed or cleared, and when you use **Send to LIS** on the Reports tab. Leave it blank to turn LIS export off. The folder must exist when you save.
+- **HL7 sender (app / facility)** and **HL7 receiver (app / facility):** the MSH-3 to MSH-6 names agreed with your LIS interface team. The sending application defaults to HemoIQ. The characters | ^ ~ \ and & are not allowed.
+- **HL7 processing / charset:** P (production) or T (training/test), and UTF-8, or ASCII for engines that need plain ASCII (accents are removed).
+
+Changing these settings is recorded in the audit log (`update_interface_settings`), and they transfer with the Preferences export. **Tools → LIS Message Log** lists the messages sent.
+
+## Updates
+
+**Check for updates at startup** is off by default. When it is on, HemoIQ reads the signed release manifest at most once a day when it starts. If a newer version exists, the status line says so. **Help → Check for Updates…** runs the same check at any time and shows the version, the release notes link and the installer's SHA-256.
+
+HemoIQ checks the manifest's signature with a key built into the program, and ignores a manifest that fails the check. It never downloads or installs anything, and it sends no patient data or identifiers. A failed check is only logged and never delays startup. **Update manifest URL** is the https address of `release-manifest.json`. The default is the project's latest GitHub release. Install a new version only after your laboratory has validated it.
+
+## Likelihood errors
+
+**Likelihood errors (%)** sets the error model of the supporting likelihood ratio on the Suspected Antibodies tab: **FP**, the chance that an antigen-negative cell reacts although the antibody is present (1–20, default 2); **FN**, the chance that a full-expression antigen-positive cell does not react (1–30, default 5); and **Het FN**, the same for a heterozygous cell of a dosage antigen (1–50, default 20). These figures change only the supporting likelihood ratio and posterior, never which antibodies are suspected or ruled out, so changing them does not mark analyses out of date. Changes are written to the audit log (update_likelihood_model) and are included in the Preferences export.
+
+## Theme and language
+
+These two settings belong to this workstation. They are not part of the Preferences export, and they apply as soon as you choose **Save**, without restarting.
+
+**Theme:**
+- **System (follow Windows)** is the default. It uses Dark when Windows apps are set to dark mode, and Light otherwise.
+- **Light**, **Dark** and **High contrast** fix the colours. Dark suits a dim bench. High contrast is black with white, yellow and green text.
+- When Windows high contrast is turned on (**Settings > Accessibility > Contrast themes**), HemoIQ always uses the Windows colours, whatever is chosen here.
+- Charts follow the theme.
+- Colour never carries meaning alone. Grades, rule-outs, heat-map boxes and worklist categories are also shown in text or symbols.
+
+**Language** sets the language of menus, tabs, buttons and the status bar. **English** is the only translation so far. **Pseudo-localization** is for testing translations: it shows accented, lengthened text in brackets. Clinical text stays in English in every language, so it matches the validated wording and the printed record. This covers antigen and antibody names, grades, analysis and Explain text, reports, LIS messages and the audit log. The language never changes how dates and numbers are read or stored.
+
+HemoIQ also follows the Windows **Text size** setting (**Settings > Accessibility > Text size**). See **Keyboard shortcuts** for keyboard and screen-reader use.
 
 ---
 
@@ -1352,6 +1674,149 @@ Columns:
 
 The log is a history of actions taken in the application. It is not the clinical report. Use **Reports** for the identification document, and use this dialog when you need to see who confirmed or cleared an ID and why.
 
+**Tools > Verify Audit Log…** checks that no entry was edited, deleted or inserted outside HemoIQ. Each entry carries a hash of its content and of the entry before it; the check reports the first entry that fails, and is itself recorded. See **Security, backups and de-identified export**.
+
+---
+
+# Security, backups and de-identified export
+
+These tools protect the record of who did what, keep a verified copy of the database, and let you share cases without patient identifiers.
+
+## Windows password at Confirm ID and review
+
+When **Preferences → Require Windows password to confirm and review identifications** is on, **Confirm ID** on the Analysis tab and **Supervisor review** on the Specimens tab ask for your Windows password after the other checks, just before the change is saved. The standard Windows prompt shows only the account signed in to Windows. Use your password; a PIN or smart card may not be accepted.
+
+- **Cancel** stops the action and changes nothing.
+- A wrong password, or a password for another account, changes nothing and is recorded in the audit log as **reauth_failed** (the outcome only; the password is never stored, logged or audited).
+- After three failures in a row HemoIQ says so plainly. Check Caps Lock and the keyboard layout, and ask your system administrator if you have forgotten the password.
+
+Only an Administrator can turn this setting on or off, and each change is audited.
+
+## Verify Audit Log
+
+Every audit entry carries a SHA-256 hash of its own content and of the entry before it, so the entries form a chain. **Tools → Verify Audit Log…** walks the chain and shows either that every entry is unchanged and in order, or the first entry that fails and why: its content was edited, an entry before it was deleted or one was inserted, or it was added outside HemoIQ. Deleting the newest entries is detected too. Each verification is itself recorded in the audit log. The scheduled data consistency check also verifies the chain and lists a broken chain as one finding.
+
+The chain proves that the log was not changed by someone editing the database file. It does not replace backups and file permissions: someone who rewrites the entire log and recomputes every hash could still forge it.
+
+## Backups
+
+When the laboratory database is on SQL Server (see **Shared database (SQL Server)**), HemoIQ makes no backups: backups and restore tests are the database administrator's job, and Preferences, **Back Up Now** and the Worklist say so.
+
+HemoIQ backs up the SQLite database automatically (by default daily) during its hourly housekeeping, and on request with **Tools → Back Up Now**. Each backup is a consistent copy named after the database and the time, for example `hemoiq_2026-12-24_093000.db`, followed by a test restore: the copy is opened read-only, SQLite's integrity check must pass, and the row counts of the main tables must equal the live database's. The outcome is audited as **backup_completed** (with sizes and counts) or **backup_failed** (with the reason).
+
+Set the interval (0 = off, 24 = daily), the number of backups to keep (default 14) and the folder (blank = the HemoIQ data folder's **backups** subfolder) in Preferences. After a verified backup, older backups of the same database in that folder are deleted beyond the number to keep; no other file is touched. A folder on another disk or a network share protects against disk failure.
+
+The last backup's time and outcome show in Preferences and as the tooltip of **Back Up Now**. A failed backup, or no verified backup within the interval plus two hours, is listed on the Worklist and in the status-bar alert until a verified backup is made.
+
+## Roles and Permissions
+
+**Tools → Roles and Permissions…** shows which role may do what. Roles are Technologist, Supervisor, Medical Director, Administrator and Read-only. By default the Medical Director has the Supervisor's permissions (supervisor review, clearing and reinstating identifications, rules, recording results and de-identified export); user administration, Preferences and purging stay with the Administrator.
+
+Only Administrators can change the matrix. Two cells are fixed: the Administrator always keeps **Manage users and roles**, so the laboratory cannot lock itself out, and the Read-only role can never be given a permission that changes data. **Restore defaults** ticks the boxes as HemoIQ ships them. Saving needs a reason and is audited with the matrix before and after; the change takes effect at once.
+
+## Export De-identified Cases
+
+**Tools → Export De-identified Cases…** (Supervisor or above by default) writes one specimen, or the confirmed investigations identified between two dates, to a ZIP with `cases.json`, `cases.csv`, `reactions.csv`, `panel_cells.csv` and a README. It holds the panels (lot, cells, antigen typing), runs and reactions, the analysis results and the final identification, and the comments.
+
+- Patient name, MRN, date of birth, encounter, accession numbers, collector, locations, ordering provider, operator names, logins and initials, and panel donor ids are removed.
+- Cases, patients, panels and operators get random codes that are consistent within one export. The key is kept only while the export runs and is never saved.
+- Dates either move back by one random number of days for the whole export, so intervals are kept, or are reduced to the year.
+- Free-text comments are scrubbed of the identifiers HemoIQ knows and of MRN-like and long number patterns. **Review free text before sharing**: it can still hold details HemoIQ cannot recognize.
+
+The export is recorded in the audit log with who exported, the scope and the number of cases, never the content. Exported results are evidence for trained staff, not a diagnosis.
+
+---
+
+# Shared database (SQL Server)
+
+By default each workstation keeps the laboratory database in a local SQLite file. When several workstations must work on the same specimens, panels and rules, the laboratory can keep the database on Microsoft SQL Server instead. Every workstation then reads and saves the same data, and the audit log is one log for all of them.
+
+## Database Connection
+
+**Tools → Database Connection** shows the database in use and lets an Administrator choose between:
+
+- **Local SQLite file (one workstation)**: the default.
+- **Shared SQL Server database**: enter the **Server** (for example `LABSQL01\HEMOIQ`) and the **Database**.
+
+Sign in with the **Windows account** (recommended: nothing is stored, and IT controls access with Windows groups) or with a **SQL Server login**. A SQL login's password is stored encrypted for this computer with Windows DPAPI, never in plain text. Leave the password empty to keep the stored one.
+
+**Encrypt the connection** is on by default. **Trust the server certificate** is only for a server without a certificate this workstation trusts. **Imported files folder** is where imported panel source files are kept; use a share every workstation can reach, so each can open what another imported.
+
+**Test connection** signs in without changing anything and reports the server version, whether the database exists, its HemoIQ schema version, and whether read committed snapshot is on. **Save** writes the setting for this Windows user and records the change in the audit log (never the password). The change takes effect when HemoIQ is restarted. Lab IT can also deploy the setting for every user of a workstation (see docs/SQL_SERVER.md).
+
+If the shared database cannot be reached at start-up, HemoIQ says why and offers to work in the workstation's local SQLite database for that session only. Results saved there are not in the shared database.
+
+## Copy SQLite Data to SQL Server
+
+**Tools → Copy SQLite Data to SQL Server** is the one-time move to a shared database. Set the SQL Server database in Database Connection first (do not restart yet), then run the copy on the workstation whose SQLite database holds the laboratory's data. The SQL Server database must be new and empty.
+
+The copy is one transaction: every table is copied with its ids, the row count of every table is compared with the SQLite file, and the audit log's hash chain is verified before the copy is kept. Any difference undoes the whole copy. The copy is recorded in both audit logs. The SQLite file is not changed. Then restart HemoIQ on each workstation with the shared database selected.
+
+## Working together
+
+- Saves from different workstations happen one after another, so the audit log never forks.
+- **Confirm ID** checks that nobody changed the specimen since you opened it. If another workstation confirmed, cleared or re-analyzed it meanwhile, nothing is saved and HemoIQ shows what changed; review and confirm again.
+- Saving panel typing checks that nobody changed the panel's cells since you started editing. If they did, nothing is saved; cancel, review the panel as it is now, and edit again.
+
+## What stays local
+
+- **Backups**: HemoIQ does not back up a SQL Server database. Backups, log backups and restore tests are the database administrator's job. Preferences, **Back Up Now** and the Worklist say so.
+- **Archives**: **Purge Database** still writes the archive as a SQLite file, and **Open Archive** reads and restores it into the shared database.
+- **Training mode** always uses a separate local training workspace.
+
+---
+
+# Import a molecular genotype report
+
+**Tools → Import Molecular Genotype Report…** reads a genotyping report and stores it as the patient's structured genotype.
+
+## The file
+
+A CSV or TSV file with a header row and one row per sample and gene, in the style of common bead-array exports. HemoIQ recognizes these columns:
+
+- **Sample ID** (or Sample, Specimen ID).
+- **Gene** or **System** — the ISBT gene prefix (FY, JK, KEL, RHD, RHCE, GYPA, GYPB, DI, DO, CO, LU) or a system name such as Duffy or Kidd.
+- **Allele 1** and **Allele 2**, or a **Genotype** column such as FY\*01/FY\*02N.01.
+- **Predicted Phenotype** (optional) — the phenotype the report printed, for example Fy(a+b-).
+
+## Steps
+
+1. **Browse…** to the file. Problems in the file (missing columns, rows without a gene or allele) are listed and stop the import.
+2. Enter or check the **Patient MRN** (filled in from the selected specimen) and choose the **Sample**. The patient must already have a record or a specimen with that MRN.
+3. Review the preview. For each gene: the alleles, the phenotype HemoIQ predicts from the ISBT allele catalog, the phenotype the report printed, and a status:
+   - **Unknown allele** — an allele not in the catalog. The gene is stored without a prediction.
+   - **Conflict** — the prediction disagrees with the serologic phenotype recorded on the patient's newest specimen that has one, or with the phenotype printed in the report.
+4. Tick **I confirm that this sample belongs to this patient**. HemoIQ says whether the sample id is the MRN; if it is not, check the requisition before confirming.
+5. **Import** stores every gene in one step. Genes already stored for the patient are replaced; genes not in the report are kept. The import needs permission to record results and is written to the audit log (import_genotype) with the before and after alleles.
+
+The analysis then reads the stored genotype together with the specimen's Genotype field. Predicted phenotypes are evidence for review, not a serologic type or a diagnosis.
+
+## The ISBT allele catalog
+
+Allele names and their predicted antigens are in the embedded data table isbt-allele-catalog.json, which names the ISBT table version and its source. It lists only long-established alleles. The table is checked when HemoIQ starts: an unknown antigen or an allele listed twice is an error in the log.
+
+---
+
+# Antigen-negative unit calculator
+
+**Tools → Antigen-Negative Unit Calculator…**, or **Antigen-negative units…** above Final ID on the Suspected Antibodies tab (filled in with the Final ID), estimates how many donor units must be screened to find units negative for every antigen the antibodies recognize.
+
+- **Antibodies** — for example anti-K; anti-E. Names are case-sensitive (anti-K is not anti-k).
+- **Compatible units needed** — how many antigen-negative units are wanted (1 to 100).
+
+For each donor population in the data table (White and Black donors) the result shows each antigen's antigen-negative frequency, their product (the expected share of compatible units), the expected number of units to screen (units needed ÷ share, rounded up), and the number of units that gives a 95% chance of finding enough.
+
+Example: anti-K and anti-E. In White donors 91% are K− and 70% are E−, so about 64% of units are K− E−; about 4 units are screened to find 2.
+
+What the figures do and do not mean:
+
+- The product assumes the antigens are inherited independently. Antigens of the same blood group system (for example C and E, or Fya and Fyb) are inherited together, and the calculator says so; use a haplotype or phenotype frequency table for them.
+- An antigen without a figure in the table is shown as **unknown**, and the combined frequency is then unknown. Nothing is guessed.
+- When fewer than 1 in 100 donors are compatible, request the units from the blood supplier or a rare donor program.
+- The frequencies come from the embedded table antigen-frequencies.json, which names its source. Local donor populations differ.
+
+This is a planning estimate for the blood supplier request. It is not a crossmatch, does not select units, and is not a diagnosis.
+
 ---
 
 # Demo data
@@ -1375,6 +1840,32 @@ Sample records are still stored in the same database as laboratory work. Delete 
 
 ---
 
+# Training mode
+
+**Tools > Training Mode…** switches HemoIQ to a separate training workspace of known-answer cases for practice and competency assessment.
+
+- The training workspace is its own database file in the `training` folder of the HemoIQ data folder, marked as a training database. It is created fresh from the cases built into HemoIQ each time training starts and deleted when training ends. The laboratory database is never shown in training, and a training file is never accepted as the laboratory database.
+- Every training screen shows the purple banner **TRAINING MODE: not patient data**, and every training report starts with the same warning. Training specimens are numbered TRN-T01, TRN-T02 … with MRN TRAINING-….
+- In training, Preferences, configuration import, opening an archive, purge, demo data and Training Mode itself are disabled. Training mode cannot start while unsaved grades are open on the Reactions tab, and unsaved training grades are discarded when training ends, so nothing typed in training is offered for recovery in the laboratory. Training identifications are never sent to the LIS (no HL7 message is written), and the training workspace is never backed up.
+
+## A competency session
+
+1. Choose the number of cases (the trainee is the signed-in Windows login) and **Start**.
+2. In **Training cases…**, open a case. It opens on the Analysis tab with its reactions already entered. Work it up as usual and confirm the identification (**Confirm ID**).
+3. Back in Training cases, choose **Score case**. Your confirmed antibodies and the antibodies your analysis ruled out are compared with the known answer:
+   - **Correct**: exactly the expected antibodies, and none of them ruled out.
+   - **Partially correct**: at least one expected antibody, but another missed, an extra one called, or an expected antibody ruled out.
+   - **Missed**: no expected antibody identified.
+   The feedback names what was found, missed, extra or wrongly ruled out, and explains the case. A case can be scored again.
+4. When every case is scored, **Finish session…** records the result in the laboratory database: trainee login, date, case ids, counts, score (correct = 1, partial = ½) and the per-case verdicts. Nothing else from training is saved. The record is audited (`add_competency`).
+5. **Leave training mode** (or close the window) deletes the workspace and returns to the laboratory database. A session that was not finished is lost.
+
+## Competency results
+
+**Tools > Competency Results…** (Supervisors and Administrators) lists the recorded sessions, newest first. Select one to see each case. **Export CSV…** saves the list for training records.
+
+---
+
 # Keyboard shortcuts
 
 Press **F1** anywhere in the application to open help for the section you are in. On the Analysis tab, F1 follows the inner tab that is selected, such as Explain or Suspected Antibodies.
@@ -1387,6 +1878,7 @@ Press **F1** anywhere in the application to open help for the section you are in
 - **Alt+F4** exits. You are asked to confirm.
 - **Ctrl+G** moves to the **Go to** box. Type or scan an accession number, a panel lot, or a patient MRN and press **Enter** to open it.
 - A barcode scanned while no text box or grid has focus opens the same way, so you can scan a tube label from any screen. Scanning into a text box still fills that box.
+- **Ctrl+K** opens the command palette (also **Edit > Command Palette…**). Type part of a name: every menu command, every tab ("Show the Analytics tab"), **New specimen**, **Import panel antigram**, every help topic, and your recent specimens are listed, best match first. Letters in order also match, so "prf" finds Preferences. Type an accession, panel lot or MRN to get a **Go to** entry that opens it, as the Go to box does. **Up** and **Down** choose, **Enter** runs, **Esc** closes. Commands you cannot use now, for example without the needed role, are greyed out and say why; they do not run. Ctrl+K does nothing while HemoIQ is locked.
 
 ## Worklist
 
@@ -1414,3 +1906,12 @@ Use **From** and **To**, or the **30 days**, **90 days**, **12 months**, and **A
 - Click a cell, or press **Enter** or **Space**, to cycle NT, +, ++, and −. Antigens without an antithetical pair skip ++.
 - Green means the antigen is present (+ or ++). Light gray means it is absent (−).
 - **Save** or **Cancel** leaves edit mode. Ctrl+S saves.
+
+## Keyboard only and screen readers
+
+- **Alt** or **F10** moves to the menu bar. Every menu item has an underlined letter, for example **Alt+T, P** for Tools > Preferences.
+- **Tab** and **Shift+Tab** move between controls. **Ctrl+Tab** moves between tabs when a tab has focus. Ctrl+K and "Show the … tab" reach any tab.
+- **Enter** opens the selected row in any list or grid that opens on a double-click: Specimens, Home, Analysis suspected antibodies, Analytics, Search, Select panel and Training cases.
+- **Shift+F10** or the **Menu** key opens a context menu, such as the Reactions grid menu.
+- Screen readers (Narrator, NVDA, JAWS) read each field by its label and each grid by what it lists. Changes to the status bar, the alert button and the busy indicator are read out without moving focus.
+- HemoIQ follows the Windows **Text size** setting and Windows high contrast. See **Preferences > Theme and language**.

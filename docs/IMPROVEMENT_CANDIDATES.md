@@ -6,6 +6,8 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 **Done (2026-12-24):** the quick (S) items — 6, 8, 9, 11, 16, 32, 35, 42, 46, 48, 49.
 
+**Done (2026-12-25):** every other selected item. Partial: 22 (catalog adds to, not replaces, the older pattern rules), 41 (no hands-on screen-reader session yet; see docs/ACCESSIBILITY.md), 45 (lot/expiry only; antigen typing is not in the barcodes). Dropped: 13.
+
 ## A. Architecture and code health
 
 | # | Improvement | Why | Effort |
@@ -32,7 +34,7 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 13 | Encrypt the SQLite database at rest (SQLCipher, key protected by DPAPI) | PHI protection if the disk or a backup leaks | M |
+| 13 | Encrypt the SQLite database at rest (SQLCipher, key protected by DPAPI) | PHI protection if the disk or a backup leaks | M · **Dropped** (owner decision, 2026-12-24) |
 | 14 | Re-authenticate at confirmation and review (Windows credential prompt or PIN) | Moves the initials sign-off toward an electronic signature (UA-03) | M · **Done** |
 | 15 | Tamper-evident audit log: a hash chain over `audit_events` plus a Verify Audit Log command | Proves the trail is unaltered | M · **Done** |
 | 16 | Lock the session after a configurable period of inactivity | HIPAA workstation safeguard | S · **Done** |
