@@ -34,6 +34,15 @@
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <TextBlock Text="Worklist" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="View:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#546E7A"/>
+                <ComboBox Width="150" Margin="0,0,4,0" VerticalAlignment="Center"
+                          ItemsSource="{Binding SavedViews}" SelectedItem="{Binding SelectedSavedView}"
+                          AutomationProperties.Name="Saved Worklist views"
+                          ToolTip="Your saved Worklist views (categories and Find text). Choose one to apply it."/>
+                <Button Content="Save view…" Command="{Binding SaveViewCommand}" Padding="8,2" Margin="0,0,4,0"
+                        ToolTip="Save the categories shown and the Find text as a named view for your login"/>
+                <Button Content="Delete" Command="{Binding DeleteViewCommand}" Padding="8,2" Margin="0,0,12,0"
+                        ToolTip="Delete the chosen saved view"/>
                 <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#546E7A"/>
                 <TextBox Width="180" Margin="0,0,12,0" VerticalAlignment="Center"
                          Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}"

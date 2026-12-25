@@ -318,6 +318,7 @@ namespace HemoIQ.Services
                 _ => $"Report issued: {label}",
             };
             if (Prop(a.AfterJson, "file") is string f) what += $" ({f})";
+            if (Prop(a.AfterJson, "recipient") is string to) what += $"; sent to {to}";
             if (Prop(a.AfterJson, "finalAntibodies") is string fa) what += $"; ID at issue: {fa}";
             if (Prop(a.AfterJson, "sha256") is string h && h.Length >= 12) what += $"; fingerprint {h[..12]}";
             return what;

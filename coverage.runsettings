@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[HemoIQ]*</Include>
+          <!-- Seed and demo data generators are test fixtures, not product logic. -->
+          <Exclude>[HemoIQ]HemoIQ.Services.DemoDataSeeder,[HemoIQ]HemoIQ.Services.ClinicalDataSeeder,[HemoIQ]HemoIQ.Services.E2EWorkflowSeeder</Exclude>
+          <ExcludeByFile>**/obj/**/*.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

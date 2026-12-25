@@ -61,6 +61,13 @@ namespace HemoIQ.Models
         /// <summary>Anti-D within this many days of RhIG is flagged as possibly passive.</summary>
         public int RhigPassiveWindowDays { get; set; } = 84;
         public int MaxDatabaseSizeMb { get; set; } = 500;
+        /// <summary>
+        /// Minutes without keyboard or mouse input before HemoIQ hides patient data behind a lock
+        /// screen (0 = never, up to 240). A HIPAA workstation safeguard.
+        /// </summary>
+        public int SessionLockMinutes { get; set; }
+        /// <summary>When the session locks, lock Windows too, so unlocking needs the Windows password.</summary>
+        public bool SessionLockLocksWindows { get; set; }
         public bool WorklistShowIncomplete { get; set; } = true;
         public bool WorklistShowStale { get; set; } = true;
         public bool WorklistShowExpiring { get; set; } = true;
@@ -105,6 +112,8 @@ namespace HemoIQ.Models
             if (TurnaroundThresholdDays > 60) TurnaroundThresholdDays = 60;
             if (RecentTransfusionWindowDays < 1) RecentTransfusionWindowDays = 1;
             if (RecentTransfusionWindowDays > 365) RecentTransfusionWindowDays = 365;
+            if (SessionLockMinutes < 0) SessionLockMinutes = 0;
+            if (SessionLockMinutes > Services.InactivityLock.MaxMinutes) SessionLockMinutes = Services.InactivityLock.MaxMinutes;
             if (MaxDatabaseSizeMb < 50) MaxDatabaseSizeMb = 50;
             if (MaxDatabaseSizeMb > 10240) MaxDatabaseSizeMb = 10240;
             if (string.IsNullOrWhiteSpace(LabName))
@@ -114,7 +123,8 @@ namespace HemoIQ.Models
                 DefaultSpecimenType = "serum";
             DefaultIdentifiedBy = NormalizeInitials(DefaultIdentifiedBy);
             ExtraPhases = ExtraPhaseParser.NormalizeList(ExtraPhases);
-            AntigenConstants.TryParseAcsAdditions(AcsAdditionalAntigens, out var acsAdditions, out _);
+            // Keep the known antigens and drop unknown names from a hand-edited settings file.
+            _ = AntigenConstants.TryParseAcsAdditions(AcsAdditionalAntigens, out var acsAdditions, out _);
             AcsAdditionalAntigens = acsAdditions;
         }
 

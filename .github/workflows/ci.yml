@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly run that also exercises the live vendor-site tests.
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Restore
+        run: dotnet restore HemoIQ.slnx
+
+      - name: Build (warnings are errors)
+        run: dotnet build HemoIQ.slnx --no-restore -c Release
+
+      - name: Test with coverage
+        shell: pwsh
+        run: |
+          # Live vendor-site tests run only on the weekly schedule or a manual run.
+          $filter = if ('${{ github.event_name }}' -in @('schedule','workflow_dispatch')) { '' } else { 'Category!=Network' }
+          $testArgs = @('test','HemoIQ.slnx','--no-build','-c','Release',
+                    '--collect:XPlat Code Coverage',
+                    '--results-directory','TestResults',
+                    '--logger','trx;LogFileName=results.trx',
+                    '--settings','coverage.runsettings')
+          if ($filter) { $testArgs += @('--filter', $filter) }
+          dotnet @testArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Coverage report
+        if: always()
+        shell: pwsh
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.*
+          reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coverage `
+            -reporttypes:"MarkdownSummaryGithub;Cobertura;HtmlSummary"
+          if (Test-Path coverage/SummaryGithub.md) {
+            Get-Content coverage/SummaryGithub.md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Coverage minimum for analysis services
+        if: success()
+        shell: pwsh
+        run: ./build/Check-Coverage.ps1 -Cobertura coverage/Cobertura.xml -Namespace "HemoIQ.Services" -MinimumLinePercent 90
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            TestResults/**/*.trx
+            coverage/

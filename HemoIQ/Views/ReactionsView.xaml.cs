@@ -465,7 +465,7 @@ namespace HemoIQ.Views
 
             if (grade != null)
             {
-                SetPhase(row, header, grade);
+                SetPhase(row, header!, grade);
                 MoveToNextPhase();
                 e.Handled = true;
                 return;

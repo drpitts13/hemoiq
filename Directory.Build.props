@@ -1,0 +1,15 @@
+<Project>
+  <!-- Applies to every project in the repository. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <!-- A new compiler or analyzer warning fails the build instead of accumulating. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Built-in .NET analyzers (CAxxxx) with the recommended rule set for this SDK. -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>Default</AnalysisMode>
+    <!-- Report .editorconfig code-style rules set to warning during build. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+</Project>

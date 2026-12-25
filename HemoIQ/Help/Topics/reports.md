@@ -44,3 +44,7 @@ A Clinical Identification report for a specimen whose identification was ever cl
 Below the history, **Superseded reports** lists each Clinical Identification report printed or exported before the identification was last cleared. Each entry shows when it was issued, how (print, PDF or CSV) and the file name, who issued it, the identification it carried, and the start of its fingerprint, so those copies can be found and recalled or marked superseded. Reports issued after the clear are not listed.
 
 The history comes from the audit log, so the report and the log always agree.
+
+## Recording who received a report
+
+**Sent to** next to the Print and Export buttons is optional. Type who receives this copy, for example "Dr. Lee, 4 West, fax". It is recorded with the print or export in the audit log (up to 200 characters), shown on the investigation timeline, and listed with each superseded report, so everyone who received an identification that was later cleared can be notified. Leave it blank when the report is not being sent anywhere; the superseded list then says "recipient not recorded".

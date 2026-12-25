@@ -107,8 +107,39 @@ public class AmendmentHistoryTests
         Assert.Equal(AccessControl.CurrentLogin, r.IssuedBy);
 
         var text = Report(iso, "AM-5");
-        Assert.Contains("  Superseded reports (1): issued before the identification was cleared. Recall these copies or mark them superseded:", text);
-        Assert.Contains($"print by {r.IssuedBy}; identification at issue: anti-E; fingerprint {r.Fingerprint}…", text);
+        Assert.Contains("  Superseded reports (1): issued before the identification was cleared. Recall these copies or mark them superseded, and notify each recipient:", text);
+        Assert.Contains($"print by {r.IssuedBy}, recipient not recorded; identification at issue: anti-E; fingerprint {r.Fingerprint}…", text);
+    }
+
+    [Fact]
+    public void SupersededReport_NamesItsRecipient_SoTheyCanBeNotified()
+    {
+        using var iso = new IsolatedDatabase();
+        iso.Db.AddSpecimen("AM-7", "serum", null);
+        iso.Db.SetSpecimenFinalCall("AM-7", "anti-E", null, "TE");
+        iso.Reports.RecordPrint(ReportType.ClinicalIdentification, "AM-7", null, "first issue",
+            recipient: "  Dr. Lee,   4 West   (fax) ");
+        iso.Db.ClearSpecimenFinalCall("AM-7", "anti-K missed");
+
+        var r = Assert.Single(AmendmentHistory.SupersededReports(iso.Db, "AM-7"));
+        Assert.Equal("Dr. Lee, 4 West (fax)", r.Recipient);
+        Assert.Contains("sent to Dr. Lee, 4 West (fax);", AmendmentHistory.SupersededLines(new[] { r }).Single());
+
+        var timeline = InvestigationTimeline.Build(iso.Db, iso.Db.GetSpecimen("AM-7")!);
+        Assert.Contains(timeline, e => e.What.Contains("sent to Dr. Lee, 4 West (fax)"));
+    }
+
+    [Fact]
+    public void Recipient_IsOptional_AndOverLongRecipientIsRefusedBeforeAnyFileIsWritten()
+    {
+        Assert.Null(ReportService.NormalizeRecipient("   "));
+        using var iso = new IsolatedDatabase();
+        iso.Db.AddSpecimen("AM-8", "serum", null);
+        var path = Path.Combine(TestDataRoot.Path, $"am8_{Guid.NewGuid():N}.csv");
+        Assert.Throws<ArgumentException>(() => iso.Reports.ExportToCsv(ReportType.SpecimenSummary, path, "AM-8",
+            recipient: new string('x', ReportService.MaxRecipientLength + 1)));
+        Assert.False(File.Exists(path));
+        Assert.DoesNotContain(iso.Db.GetAuditEventsForEntity("specimen", "AM-8"), e => e.Action == "report_output");
     }
 
     [Fact]

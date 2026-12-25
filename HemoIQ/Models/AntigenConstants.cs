@@ -75,7 +75,8 @@ namespace HemoIQ.Models
         /// <summary>The antigens the ACS result covers: the core plus the lab's additions.</summary>
         public static IReadOnlyList<string> AcsAntigens(string? additions)
         {
-            TryParseAcsAdditions(additions, out var normalized, out _);
+            // Unknown names are dropped; the known ones still count, so the result is not needed.
+            _ = TryParseAcsAdditions(additions, out var normalized, out _);
             var extra = normalized.Split(", ", System.StringSplitOptions.RemoveEmptyEntries);
             return AcsCoreAntigens.Concat(extra).ToList();
         }

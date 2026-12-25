@@ -88,3 +88,15 @@ comparisons, the import schema check, and Final ID entries.
   Otherwise it runs in parallel with tests that read the settings.
 - Test the intermediate analysis (rule-out evaluations, conflicting cells, suggestions), not
   only the final answer.
+
+## The build is strict and CI runs every test
+
+- `Directory.Build.props` turns on nullable checking, the .NET analyzers and `TreatWarningsAsErrors` for
+  every project. Fix a new warning rather than suppressing it; when a suppression is right, use a discard or
+  a local `#pragma` with the reason on the same line. `RepositoryHygieneTests` fails if the setting is removed.
+- `.github/workflows/ci.yml` builds in Release and runs the tests with coverage on every pull request and on
+  main. Tests that reach public vendor websites carry `[Trait("Category", "Network")]` and run only on the
+  weekly schedule or a manual run, so a vendor moving a file cannot fail a pull request.
+- Coverage of `HemoIQ.Services` must stay at or above the minimum in the workflow
+  (`build/Check-Coverage.ps1`). Run it locally with
+  `dotnet test HemoIQ.slnx --filter "Category!=Network" --collect:"XPlat Code Coverage" --settings coverage.runsettings`.

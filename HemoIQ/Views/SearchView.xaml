@@ -22,6 +22,14 @@
                         <Button Content="Search" Command="{Binding InvestigationSearchCommand}" Width="80" Margin="12,0,6,0" FontWeight="Bold"/>
                         <Button Content="Open" Command="{Binding OpenInvestigationCommand}" Width="70"
                                 ToolTip="Open the selected investigation on the Specimens tab."/>
+                        <TextBlock Text="Saved:" VerticalAlignment="Center" Margin="16,0,4,0"/>
+                        <ComboBox Width="160" ItemsSource="{Binding SavedSearches}" SelectedItem="{Binding SelectedSavedSearch}"
+                                  AutomationProperties.Name="Saved searches"
+                                  ToolTip="Your saved searches. Choose one to fill in the query and dates and run it."/>
+                        <Button Content="Save…" Command="{Binding SaveSearchCommand}" Width="60" Margin="4,0,0,0"
+                                ToolTip="Save this query and date range under a name, for your login"/>
+                        <Button Content="Delete" Command="{Binding DeleteSearchCommand}" Width="60" Margin="4,0,0,0"
+                                ToolTip="Delete the chosen saved search"/>
                     </StackPanel>
                     <TextBlock Text="{Binding InvestigationMessage}" Margin="0,6,0,6" FontStyle="Italic"/>
                 </StackPanel>

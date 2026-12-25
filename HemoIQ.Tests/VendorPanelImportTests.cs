@@ -305,8 +305,8 @@ public class VendorPanelImportTests
     {
         using var doc = new PdfDocument();
         var page = doc.AddPage();
-        page.Width = 800;
-        page.Height = 400;
+        page.Width = XUnit.FromPoint(800);
+        page.Height = XUnit.FromPoint(400);
         using var gfx = XGraphics.FromPdfPage(page);
         var font = new XFont("Arial", 10);
         gfx.DrawString("ID-DiaPanel LOT 45161.99.1 Exp. date: 2026.12.01", font, XBrushes.Black, 20, 30);
@@ -328,8 +328,8 @@ public class VendorPanelImportTests
     {
         using var doc = new PdfDocument();
         var page = doc.AddPage();
-        page.Width = 700;
-        page.Height = 300;
+        page.Width = XUnit.FromPoint(700);
+        page.Height = XUnit.FromPoint(300);
         using var gfx = XGraphics.FromPdfPage(page);
         var font = new XFont("Arial", 10);
         gfx.DrawString("ID-DiaPanel LOT 45161.88.1 Exp. date: 2026.12.01", font, XBrushes.Black, 20, 24);

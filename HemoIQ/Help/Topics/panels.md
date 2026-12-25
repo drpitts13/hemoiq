@@ -19,7 +19,8 @@ The Panels tab stores panel lots and the antigen profile of each cell. Analysis 
 
 ## Bring a lot in
 
-- **Import** creates a panel from a CSV lot sheet. The file uses a header row such as Cell, D, C, c, and the rest of the antigens.
+- **Import** creates a panel from a lot sheet: CSV, JSON, XML or Excel (.xlsx). The sheet uses a header row such as Cell, D, C, c, and the rest of the antigens.
+- **Excel workbooks with several sheets:** cover, instruction and legend sheets are skipped; HemoIQ reads the first sheet that has a Cell column and antigen columns. When more than one sheet reads as an antigram (one lot per sheet), you choose which sheet to import; import the file again for each other lot. A vendor workbook imported from **Download…** uses the first antigram sheet, and the panel notes name the sheet and how many antigram sheets the workbook had.
 - **Download…** opens the vendor catalog, or lets you import a vendor PDF or CSV you already have.
 - After an import, the review dialog lets you **Activate now** or **Keep inactive**. You can also select an inactive lot later and click **Activate**.
 - **Antigen coverage at activation:** activating a lot compares it with the previous lot from the same vendor and product line. The prompt lists antigens the previous lot typed on every cell but this lot types on fewer cells, or none, for example "Fya (2 of 3 cells)". Antigens on the ACS list are named, because fewer cells will be available to rule them out. Untyped cells stay NT and are never used as antigen-negative. If you activate anyway, from the Panels tab or **Activate now** after an import, the audit log records the gaps and the previous lot.

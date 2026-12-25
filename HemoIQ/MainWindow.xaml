@@ -5,15 +5,29 @@
         Title="HemoIQ"
         Height="800" Width="1280" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="AlertVisibility"/>
+    </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveCurrentCommand}"/>
         <KeyBinding Key="R" Modifiers="Ctrl" Command="{Binding RefreshAllCommand}"/>
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding NewItemCommand}"/>
+        <KeyBinding Key="G" Modifiers="Ctrl" Command="{Binding GoToCommand}"/>
     </Window.InputBindings>
 
-    <DockPanel>
-        <!-- Menu bar -->
-        <Menu DockPanel.Dock="Top">
+    <Grid>
+    <DockPanel x:Name="RootContent">
+        <!-- Menu bar, with the Go to box (type or scan an accession, panel lot or MRN) on the right -->
+        <DockPanel DockPanel.Dock="Top" Background="{x:Static SystemColors.MenuBarBrush}">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,1,6,1">
+            <TextBlock Text="Go to:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+            <TextBox x:Name="GoToBox" Width="170" VerticalContentAlignment="Center"
+                     Text="{Binding GoToText, UpdateSourceTrigger=PropertyChanged}"
+                     KeyDown="GoToBox_KeyDown"
+                     AutomationProperties.Name="Go to accession, panel lot or MRN"
+                     ToolTip="Type or scan an accession number, panel lot or patient MRN, then press Enter (Ctrl+G). A barcode scanned while no text box has focus opens the same way."/>
+        </StackPanel>
+        <Menu>
             <MenuItem Header="_File">
                 <MenuItem Header="_Exit" Command="{Binding ExitCommand}" InputGestureText="Alt+F4"/>
             </MenuItem>
@@ -30,6 +44,8 @@
                           ToolTip="Read or restore a previously saved specimen archive"/>
                 <MenuItem Header="_Audit Log..." Command="{Binding ShowAuditLogCommand}"
                           ToolTip="View the append-only clinical audit trail"/>
+                <MenuItem Header="Data _Consistency Report..." Command="{Binding ShowConsistencyReportCommand}"
+                          ToolTip="Check stored reactions against their specimens and panels now, and view or save the report. The check also runs automatically once a day."/>
                 <Separator/>
                 <MenuItem Header="E_xport Lab Configuration..." Command="{Binding ExportConfigurationCommand}"
                           ToolTip="Save the rules and laboratory-wide Preferences together, so another workstation reaches the same rule-outs"/>
@@ -48,6 +64,7 @@
                 <MenuItem Header="_About" Command="{Binding ShowAboutCommand}"/>
             </MenuItem>
         </Menu>
+        </DockPanel>
 
         <!-- Status bar -->
         <StatusBar DockPanel.Dock="Bottom">
@@ -66,6 +83,25 @@
                 </Border>
             </StatusBarItem>
             <Separator DockPanel.Dock="Right"/>
+            <StatusBarItem DockPanel.Dock="Right"
+                           Visibility="{Binding HasAlerts, Converter={StaticResource AlertVisibility}}">
+                <Button Click="AlertClick" Cursor="Hand" Padding="6,0" BorderThickness="1"
+                        ToolTip="{Binding AlertDetail}" AutomationProperties.Name="Open alerts on the Worklist">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="#FFF3CD"/>
+                            <Setter Property="BorderBrush" Value="#E0C36A"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding AlertUrgent}" Value="True">
+                                    <Setter Property="Background" Value="#F8D7DA"/>
+                                    <Setter Property="BorderBrush" Value="#D9A0A6"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <TextBlock Text="{Binding AlertText}"/>
+                </Button>
+            </StatusBarItem>
             <StatusBarItem>
                 <TextBlock Text="{Binding StatusText}" Margin="4,0"/>
             </StatusBarItem>
@@ -103,4 +139,17 @@
             </TabItem>
         </TabControl>
     </DockPanel>
+
+    <!-- Inactivity lock: patient data is hidden (not just covered) while this shows. -->
+    <Border x:Name="LockOverlay" Visibility="Collapsed" Background="#263238">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+            <TextBlock Text="HemoIQ is locked" FontSize="24" FontWeight="Bold" Foreground="White"
+                       HorizontalAlignment="Center" Margin="0,0,0,12"/>
+            <TextBlock x:Name="LockMessage" Foreground="#CFD8DC" TextWrapping="Wrap" TextAlignment="Center"
+                       Margin="0,0,0,18"/>
+            <Button x:Name="UnlockButton" Content="Unlock" Width="120" Padding="0,6" HorizontalAlignment="Center"
+                    Click="UnlockClick" AutomationProperties.Name="Unlock HemoIQ"/>
+        </StackPanel>
+    </Border>
+    </Grid>
 </Window>

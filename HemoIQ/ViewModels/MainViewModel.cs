@@ -37,6 +37,84 @@ namespace HemoIQ.ViewModels
         public ICommand? ShowAuditLogCommand { get; set; }
         public ICommand? ExportConfigurationCommand { get; set; }
         public ICommand? ImportConfigurationCommand { get; set; }
+        public ICommand? ShowConsistencyReportCommand { get; set; }
+        public ICommand? GoToCommand { get; set; }
+
+        // ── Status-bar alert: expiring/expired lots, expired-reagent use, data issues ──
+        private ExpiryAlert _alert = ExpiryAlerts.Summarize(Array.Empty<WorklistItem>(), 14);
+        public string AlertText => _alert.Text;
+        public string AlertDetail => _alert.Detail;
+        public bool HasAlerts => _alert.Any;
+        public bool AlertUrgent => _alert.Urgent;
+
+        public void UpdateAlerts(System.Collections.Generic.IReadOnlyList<WorklistItem> items)
+        {
+            _alert = ExpiryAlerts.Summarize(items, AppSettings.Current.ExpirationWarningDays);
+            OnPropertyChanged(nameof(AlertText));
+            OnPropertyChanged(nameof(AlertDetail));
+            OnPropertyChanged(nameof(HasAlerts));
+            OnPropertyChanged(nameof(AlertUrgent));
+        }
+
+        /// <summary>
+        /// Runs the scheduled data-consistency check when a day has passed since the last run, and
+        /// refreshes the Worklist and alert. Returns the result when it ran.
+        /// </summary>
+        public ConsistencyReportResult? RunScheduledChecks()
+        {
+            ConsistencyReportResult? result = null;
+            try
+            {
+                result = ConsistencyReport.RunIfDue(Database, DateTime.UtcNow);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Scheduled data consistency check failed", ex);
+            }
+            WorklistVM.Refresh(); // also re-reads expiry, so a lot crossing midnight is flagged
+            if (result is { Findings.Count: > 0 })
+                SetStatus($"Scheduled data consistency check: {result.Findings.Count} finding(s). See the Worklist or Tools > Data Consistency Report.");
+            return result;
+        }
+
+        private string _goToText = string.Empty;
+        /// <summary>The Go to box: type or scan an accession, panel lot or MRN.</summary>
+        public string GoToText
+        {
+            get => _goToText;
+            set => SetField(ref _goToText, value ?? string.Empty);
+        }
+
+        /// <summary>
+        /// Opens what a typed or scanned label refers to: a specimen (Specimens tab), a panel lot
+        /// (Panels tab), or a patient MRN (Search tab, investigation search). Returns what happened.
+        /// </summary>
+        public BarcodeTarget GoTo(string scanned)
+        {
+            var target = BarcodeLookup.Resolve(Database, scanned);
+            switch (target.Kind)
+            {
+                case BarcodeTargetKind.Specimen:
+                    SelectedTabIndex = 1;
+                    SpecimensVM.SelectSpecimen(target.Value);
+                    break;
+                case BarcodeTargetKind.Panel:
+                    SelectedTabIndex = 2;
+                    PanelsVM.SelectPanel(target.PanelId!.Value);
+                    break;
+                case BarcodeTargetKind.Patient:
+                    SelectedTabIndex = 7;
+                    SearchVM.InvestigationQuery = target.Value;
+                    SearchVM.FromDate = null;
+                    SearchVM.ToDate = null;
+                    SearchVM.RunInvestigationSearch();
+                    break;
+            }
+            SetStatus(target.Kind == BarcodeTargetKind.None
+                ? $"'{scanned.Trim()}': {target.Description}."
+                : $"Opened {target.Description}.");
+            return target;
+        }
 
         private string _statusText = "Ready";
         public string StatusText

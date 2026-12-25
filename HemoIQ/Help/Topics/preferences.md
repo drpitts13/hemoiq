@@ -90,3 +90,7 @@ Analysis rules are exported and imported separately, on the Rules tab, or togeth
 - You choose whether to keep or remove stored rules that are not in the file. Removing them makes your rules match the file exactly; each removal is audited.
 - Everything is written together. If any part fails, for example because of a missing role, nothing changes.
 - Importing needs the role for rule changes, and the Administrator role when Preferences change.
+
+## Inactivity lock
+
+**Lock after idle (minutes)** hides HemoIQ behind a lock screen after that many minutes without keyboard or mouse input (0 = never, the default; up to 240). The screens are hidden, not just covered, and change shortcuts are blocked until you choose **Unlock**. Unsaved reaction grades are kept. Tick **When the session locks, also lock Windows** so unlocking needs the Windows password. Changing either setting is recorded in the audit log (`update_session_lock`), and both transfer with the Preferences export.

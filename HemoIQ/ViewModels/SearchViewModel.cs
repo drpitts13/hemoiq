@@ -25,6 +25,91 @@ namespace HemoIQ.ViewModels
         public ICommand InvestigationSearchCommand { get; }
         public ICommand OpenInvestigationCommand { get; }
 
+        // ── Saved investigation searches (per login) ──────────────────
+        public ObservableCollection<Services.SavedSearch> SavedSearches { get; } = new();
+        public ICommand SaveSearchCommand { get; }
+        public ICommand DeleteSearchCommand { get; }
+
+        private Services.SavedSearch? _selectedSavedSearch;
+        /// <summary>Choosing a saved search fills the query and dates and runs it.</summary>
+        public Services.SavedSearch? SelectedSavedSearch
+        {
+            get => _selectedSavedSearch;
+            set
+            {
+                if (!SetField(ref _selectedSavedSearch, value) || value == null) return;
+                ApplySavedSearch(value, System.DateTime.Today);
+            }
+        }
+
+        public void ApplySavedSearch(Services.SavedSearch search, System.DateTime today)
+        {
+            InvestigationQuery = search.Query;
+            var (from, to) = search.DateRange(today);
+            FromDate = from;
+            ToDate = to;
+            RunInvestigationSearch();
+        }
+
+        public void LoadSavedSearches()
+        {
+            var keep = _selectedSavedSearch?.Name;
+            SavedSearches.Clear();
+            foreach (var s in Services.SavedViews.Searches(Services.AccessControl.CurrentLogin)) SavedSearches.Add(s);
+            _selectedSavedSearch = SavedSearches.FirstOrDefault(s => s.Name == keep);
+            OnPropertyChanged(nameof(SelectedSavedSearch));
+        }
+
+        /// <summary>
+        /// The current query and dates as a saved search. A range that ends today is saved as
+        /// "last N days", so it keeps rolling forward; any other range is saved as fixed dates.
+        /// </summary>
+        public Services.SavedSearch CurrentSearch(string name, System.DateTime today)
+        {
+            if (FromDate is { } f && ToDate is { } t && t.Date == today.Date && f.Date < t.Date)
+                return new Services.SavedSearch(name, InvestigationQuery, LastDays: (t.Date - f.Date).Days);
+            return new Services.SavedSearch(name, InvestigationQuery, null,
+                FromDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                ToDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        private void SaveSearch()
+        {
+            if (string.IsNullOrWhiteSpace(InvestigationQuery) && FromDate == null && ToDate == null)
+            {
+                InvestigationMessage = "Enter search text or a date range before saving.";
+                return;
+            }
+            var name = Views.Dialogs.NamePromptDialog.Ask("Save search",
+                "Name for this search (saved for your login). A date range ending today is kept as \"last N days\".",
+                _selectedSavedSearch?.Name ?? InvestigationQuery.Trim());
+            if (name == null) return;
+            try
+            {
+                Services.SavedViews.SaveSearch(Services.AccessControl.CurrentLogin, CurrentSearch(name, System.DateTime.Today));
+            }
+            catch (System.Exception ex) when (ex is System.ArgumentException or System.IO.IOException or System.UnauthorizedAccessException)
+            {
+                InvestigationMessage = ex.Message;
+                return;
+            }
+            LoadSavedSearches();
+            _selectedSavedSearch = SavedSearches.FirstOrDefault(s => string.Equals(s.Name, name.Trim(), System.StringComparison.OrdinalIgnoreCase));
+            OnPropertyChanged(nameof(SelectedSavedSearch));
+            InvestigationMessage = $"Saved search '{name.Trim()}'.";
+        }
+
+        private void DeleteSearch()
+        {
+            if (_selectedSavedSearch is not { } search) return;
+            if (System.Windows.MessageBox.Show($"Delete the saved search '{search.Name}'?", "Delete search",
+                    System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
+            Services.SavedViews.DeleteSearch(Services.AccessControl.CurrentLogin, search.Name);
+            _selectedSavedSearch = null;
+            LoadSavedSearches();
+            InvestigationMessage = $"Deleted saved search '{search.Name}'.";
+        }
+
         private string _investigationQuery = string.Empty;
         public string InvestigationQuery
         {
@@ -127,6 +212,9 @@ namespace HemoIQ.ViewModels
             OpenInvestigationCommand = new RelayCommand(OpenInvestigation, () => SelectedInvestigation != null);
             OpenCommand = new RelayCommand(OpenSelected, () => SelectedResult != null);
             ClearCommand = new RelayCommand(ClearCriteria);
+            SaveSearchCommand = new RelayCommand(SaveSearch);
+            DeleteSearchCommand = new RelayCommand(DeleteSearch, () => _selectedSavedSearch != null);
+            LoadSavedSearches();
         }
 
         public void OpenResult(SearchResultRow row) =>

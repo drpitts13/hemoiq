@@ -99,6 +99,8 @@ namespace HemoIQ.Services
             Int("turnaroundThresholdDays", 1, 60, s => s.TurnaroundThresholdDays, (s, v) => s.TurnaroundThresholdDays = v),
             Int("datingTransfusionLookbackDays", 1, 365, s => s.DatingTransfusionLookbackDays, (s, v) => s.DatingTransfusionLookbackDays = v),
             Int("rhigPassiveWindowDays", 1, 365, s => s.RhigPassiveWindowDays, (s, v) => s.RhigPassiveWindowDays = v),
+            Int("sessionLockMinutes", 0, InactivityLock.MaxMinutes, s => s.SessionLockMinutes, (s, v) => s.SessionLockMinutes = v),
+            Bool("sessionLockLocksWindows", s => s.SessionLockLocksWindows, (s, v) => s.SessionLockLocksWindows = v),
             Text("extraPhases", 400, s => s.ExtraPhases, (s, v) => s.ExtraPhases = ExtraPhaseParser.NormalizeList(v)),
         };
 
@@ -151,7 +153,7 @@ namespace HemoIQ.Services
                 var before = Show(spec.Get(current));
                 var after = Show(spec.Get(trial));
                 if (before == after) { preview.Unchanged++; continue; }
-                var captured = node.DeepClone();
+                var captured = node!.DeepClone(); // a null node was refused above
                 preview.Changes.Add(new PreferenceChange
                 {
                     Name = name, Before = before, After = after,

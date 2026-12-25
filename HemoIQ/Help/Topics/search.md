@@ -40,3 +40,7 @@ Each row is a panel, lot, and cell, followed by the stored antigen typing. A fin
 A − criterion matches only a typed minus. Cells stored as NT are left out of that search.
 
 Search does not change grades or confirm an identification. To test a cell you found, enter the grades on the Reactions tab for the specimen you are working up.
+
+## Saved searches
+
+On the Investigations search, **Saved** lists the searches you saved. Choose one to fill in the text and dates and run it. **Save…** stores the current text and dates under a name; a date range that ends today is saved as "last N days", so it keeps moving forward, and any other range is saved as fixed dates. **Delete** removes the chosen search. Saved searches are kept for your login on this workstation.

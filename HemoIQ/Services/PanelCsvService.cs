@@ -53,7 +53,7 @@ namespace HemoIQ.Services
             }
         }
 
-        public static PanelCsvImportResult Import(string filePath)
+        public static PanelCsvImportResult Import(string filePath, string? xlsxSheet = null)
         {
             var result = new PanelCsvImportResult();
             if (!File.Exists(filePath))
@@ -63,19 +63,19 @@ namespace HemoIQ.Services
             }
 
             var bytes = File.ReadAllBytes(filePath);
-            result = ImportBytes(bytes, Path.GetFileName(filePath));
+            result = ImportBytes(bytes, Path.GetFileName(filePath), xlsxSheet);
             result.SourceBytes = bytes;
             result.SourceFileName = Path.GetFileName(filePath);
             result.SourcePath = filePath;
             return result;
         }
 
-        public static PanelCsvImportResult ImportBytes(byte[] bytes, string fileName)
+        public static PanelCsvImportResult ImportBytes(byte[] bytes, string fileName, string? xlsxSheet = null)
         {
             if (LooksLikeStructured(bytes, fileName))
             {
                 using var stream = new MemoryStream(bytes, writable: false);
-                var parsed = Vendors.VendorAntigramParser.Parse(stream, "Lab", fileName, null);
+                var parsed = Vendors.VendorAntigramParser.Parse(stream, "Lab", fileName, null, xlsxSheet);
                 return StructuredPanelParser.ToLabResult(parsed);
             }
 

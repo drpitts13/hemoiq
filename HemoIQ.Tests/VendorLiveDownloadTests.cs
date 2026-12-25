@@ -5,6 +5,8 @@ using Xunit.Abstractions;
 
 namespace HemoIQ.Tests;
 
+/// <summary>Reaches public vendor sites; CI on pull requests skips Category=Network.</summary>
+[Trait("Category", "Network")]
 public class VendorLiveDownloadTests
 {
     private readonly ITestOutputHelper _output;

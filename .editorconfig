@@ -1,0 +1,31 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{xml,xaml,csproj,props,targets,slnx,json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# Style preferences are suggestions (shown in the IDE, never fail the build).
+csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_sort_system_directives_first = true
+
+# Correctness rules that fail the build (TreatWarningsAsErrors is on).
+dotnet_diagnostic.CA2200.severity = warning   # rethrow to preserve stack details
+dotnet_diagnostic.CA2016.severity = warning   # forward the CancellationToken
+dotnet_diagnostic.CA1806.severity = warning   # do not ignore method results (e.g. TryParse)
+dotnet_diagnostic.CA2241.severity = warning   # correct number of format arguments
+dotnet_diagnostic.CA2101.severity = warning   # marshalling for P/Invoke string arguments
+dotnet_diagnostic.IDE0005.severity = suggestion

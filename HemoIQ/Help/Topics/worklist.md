@@ -56,3 +56,15 @@ These states can come only from older or imported data: HemoIQ no longer detache
 **Duplicate lot** items list a lot number stored on two or more panels when at least one of them is active. Lots match ignoring capitals and surrounding spaces. Vendors match ignoring capitals, and a panel with no vendor matches any vendor. The detail lists each copy with its number, name, vendor and active state. Results can end up recorded against the wrong copy, so keep one active and deactivate or correct the others. Adding, editing or copying a panel with a lot number that is already stored asks for confirmation first.
 
 **Check typing** items list extra-antigen columns (for example Doa) that read negative on every cell of a panel with no record that anyone typed or verified them. Older versions filled a newly added extra antigen in as negative automatically, so such a column may be a default rather than real typing, and analysis would read it as antigen-negative. Compare the column with the vendor antigram. If it is correct, select the item and choose **Mark typing verified**; the confirmation is written to the audit log and the item clears (a supervisor is required once users are registered). If it is wrong, **Open** the panel and use **Edit** to correct the values or set them to NT. Nothing is changed automatically.
+
+## Saved views
+
+**View** lists the Worklist views you saved. A view remembers which categories are shown and the **Find** text. Choose one to apply it. **Save view…** names the current categories and Find text; saving with an existing name replaces that view. **Delete** removes the chosen view. Views are kept for your login on this workstation and are not part of the laboratory record.
+
+## Alerts in the status bar
+
+The status bar shows a yellow alert while panel lots are expiring within the Preferences warning period or specimens are expiring, and a red alert when a lot has expired, an open investigation used an expired reagent, or a data inconsistency was found. Hover over it to see the items; click it to open the Worklist. The alert is read from the same items as the Worklist, every hour and when the date changes, so a lot that expires overnight is flagged the next morning.
+
+## Scheduled data consistency check
+
+Once a day HemoIQ checks stored reactions against their specimens and panels, the same check that produces **Data inconsistency** items, and records the run and its finding count in the audit log (action `data_consistency_check`), even when nothing is wrong. **Tools > Data Consistency Report…** runs the check now and shows the report, which you can save as a text file. Nothing is changed automatically.

@@ -87,6 +87,19 @@ namespace HemoIQ.ViewModels
 
         public bool NeedsPanel => SelectedReportType is "Panel Summary" or "Panel Antigram";
 
+        private string _recipient = string.Empty;
+        /// <summary>
+        /// Optional: who this copy is going to (person, location, method). Recorded on the
+        /// report_output audit entry so an amended report can list whom to notify.
+        /// </summary>
+        public string Recipient
+        {
+            get => _recipient;
+            set => SetField(ref _recipient, value ?? string.Empty);
+        }
+
+        private string? RecipientOrNull => string.IsNullOrWhiteSpace(Recipient) ? null : Recipient;
+
         public ICommand ExportCsvCommand { get; }
         public ICommand ExportPdfCommand { get; }
         public ICommand CopyCommand { get; }
@@ -232,7 +245,7 @@ namespace HemoIQ.ViewModels
                 dialog.PrintDocument(((IDocumentPaginatorSource)doc).DocumentPaginator,
                     $"{SelectedReportType} report");
                 _reportService.RecordPrint(GetReportType(), SelectedSpecimen?.AccessionNumber,
-                    SelectedPanel?.PanelId, PreviewText);
+                    SelectedPanel?.PanelId, PreviewText, RecipientOrNull);
                 _main?.SetStatus($"Sent {SelectedReportType} to the printer.");
             }
             catch (Exception ex)
@@ -271,7 +284,7 @@ namespace HemoIQ.ViewModels
             try
             {
                 _reportService.ExportToCsv(GetReportType(), dlg.FileName,
-                    SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId);
+                    SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId, RecipientOrNull);
                 _main?.SetStatus($"CSV exported: {dlg.FileName}");
                 MessageBox.Show("CSV exported successfully.", "Export", MessageBoxButton.OK, MessageBoxImage.Information);
             }
@@ -288,7 +301,7 @@ namespace HemoIQ.ViewModels
             try
             {
                 _reportService.ExportToPdf(GetReportType(), dlg.FileName,
-                    SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId);
+                    SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId, RecipientOrNull);
                 _main?.SetStatus($"PDF exported: {dlg.FileName}");
                 MessageBox.Show("PDF exported successfully.", "Export", MessageBoxButton.OK, MessageBoxImage.Information);
             }

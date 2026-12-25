@@ -148,6 +148,18 @@ These states can come only from older or imported data: HemoIQ no longer detache
 
 **Check typing** items list extra-antigen columns (for example Doa) that read negative on every cell of a panel with no record that anyone typed or verified them. Older versions filled a newly added extra antigen in as negative automatically, so such a column may be a default rather than real typing, and analysis would read it as antigen-negative. Compare the column with the vendor antigram. If it is correct, select the item and choose **Mark typing verified**; the confirmation is written to the audit log and the item clears (a supervisor is required once users are registered). If it is wrong, **Open** the panel and use **Edit** to correct the values or set them to NT. Nothing is changed automatically.
 
+## Saved views
+
+**View** lists the Worklist views you saved. A view remembers which categories are shown and the **Find** text. Choose one to apply it. **Save view…** names the current categories and Find text; saving with an existing name replaces that view. **Delete** removes the chosen view. Views are kept for your login on this workstation and are not part of the laboratory record.
+
+## Alerts in the status bar
+
+The status bar shows a yellow alert while panel lots are expiring within the Preferences warning period or specimens are expiring, and a red alert when a lot has expired, an open investigation used an expired reagent, or a data inconsistency was found. Hover over it to see the items; click it to open the Worklist. The alert is read from the same items as the Worklist, every hour and when the date changes, so a lot that expires overnight is flagged the next morning.
+
+## Scheduled data consistency check
+
+Once a day HemoIQ checks stored reactions against their specimens and panels, the same check that produces **Data inconsistency** items, and records the run and its finding count in the audit log (action `data_consistency_check`), even when nothing is wrong. **Tools > Data Consistency Report…** runs the check now and shows the report, which you can save as a text file. Nothing is changed automatically.
+
 ---
 
 # Specimens
@@ -382,7 +394,8 @@ The Panels tab stores panel lots and the antigen profile of each cell. Analysis 
 
 ## Bring a lot in
 
-- **Import** creates a panel from a CSV lot sheet. The file uses a header row such as Cell, D, C, c, and the rest of the antigens.
+- **Import** creates a panel from a lot sheet: CSV, JSON, XML or Excel (.xlsx). The sheet uses a header row such as Cell, D, C, c, and the rest of the antigens.
+- **Excel workbooks with several sheets:** cover, instruction and legend sheets are skipped; HemoIQ reads the first sheet that has a Cell column and antigen columns. When more than one sheet reads as an antigram (one lot per sheet), you choose which sheet to import; import the file again for each other lot. A vendor workbook imported from **Download…** uses the first antigram sheet, and the panel notes name the sheet and how many antigram sheets the workbook had.
 - **Download…** opens the vendor catalog, or lets you import a vendor PDF or CSV you already have.
 - After an import, the review dialog lets you **Activate now** or **Keep inactive**. You can also select an inactive lot later and click **Activate**.
 - **Antigen coverage at activation:** activating a lot compares it with the previous lot from the same vendor and product line. The prompt lists antigens the previous lot typed on every cell but this lot types on fewer cells, or none, for example "Fya (2 of 3 cells)". Antigens on the ACS list are named, because fewer cells will be available to rule them out. Untyped cells stay NT and are never used as antigen-negative. If you activate anyway, from the Panels tab or **Activate now** after an import, the audit log records the gaps and the previous lot.
@@ -976,6 +989,10 @@ Below the history, **Superseded reports** lists each Clinical Identification rep
 
 The history comes from the audit log, so the report and the log always agree.
 
+## Recording who received a report
+
+**Sent to** next to the Print and Export buttons is optional. Type who receives this copy, for example "Dr. Lee, 4 West, fax". It is recorded with the print or export in the audit log (up to 200 characters), shown on the investigation timeline, and listed with each superseded report, so everyone who received an identification that was later cleared can be notified. Leave it blank when the report is not being sent anywhere; the superseded list then says "recipient not recorded".
+
 ---
 
 # Analytics
@@ -1109,6 +1126,10 @@ Each row is a panel, lot, and cell, followed by the stored antigen typing. A fin
 A − criterion matches only a typed minus. Cells stored as NT are left out of that search.
 
 Search does not change grades or confirm an identification. To test a cell you found, enter the grades on the Reactions tab for the specimen you are working up.
+
+## Saved searches
+
+On the Investigations search, **Saved** lists the searches you saved. Choose one to fill in the text and dates and run it. **Save…** stores the current text and dates under a name; a date range that ends today is saved as "last N days", so it keeps moving forward, and any other range is saved as fixed dates. **Delete** removes the chosen search. Saved searches are kept for your login on this workstation.
 
 ---
 
@@ -1267,6 +1288,10 @@ Analysis rules are exported and imported separately, on the Rules tab, or togeth
 - Everything is written together. If any part fails, for example because of a missing role, nothing changes.
 - Importing needs the role for rule changes, and the Administrator role when Preferences change.
 
+## Inactivity lock
+
+**Lock after idle (minutes)** hides HemoIQ behind a lock screen after that many minutes without keyboard or mouse input (0 = never, the default; up to 240). The screens are hidden, not just covered, and change shortcuts are blocked until you choose **Unlock**. Unsaved reaction grades are kept. Tick **When the session locks, also lock Windows** so unlocking needs the Windows password. Changing either setting is recorded in the audit log (`update_session_lock`), and both transfer with the Preferences export.
+
 ---
 
 # Purge database
@@ -1360,6 +1385,8 @@ Press **F1** anywhere in the application to open help for the section you are in
 - **Ctrl+R** refreshes every tab.
 - **Ctrl+N** creates a new item for the tab you are on: a specimen, a panel, or a rule. Other tabs report that there is nothing to create.
 - **Alt+F4** exits. You are asked to confirm.
+- **Ctrl+G** moves to the **Go to** box. Type or scan an accession number, a panel lot, or a patient MRN and press **Enter** to open it.
+- A barcode scanned while no text box or grid has focus opens the same way, so you can scan a tube label from any screen. Scanning into a text box still fills that box.
 
 ## Worklist
 

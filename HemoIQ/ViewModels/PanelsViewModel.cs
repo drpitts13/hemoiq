@@ -567,7 +567,23 @@ namespace HemoIQ.ViewModels
             };
             if (open.ShowDialog() != true) return;
 
-            var imported = PanelCsvService.Import(open.FileName);
+            string? sheet = null;
+            if (open.FileName.EndsWith(".xlsx", System.StringComparison.OrdinalIgnoreCase))
+            {
+                var sheets = Services.Vendors.VendorAntigramParser.XlsxAntigramSheets(
+                    System.IO.File.ReadAllBytes(open.FileName));
+                if (sheets.Count > 1)
+                {
+                    var pick = new Views.Dialogs.SheetPickerDialog(System.IO.Path.GetFileName(open.FileName), sheets)
+                    {
+                        Owner = Application.Current?.MainWindow,
+                    };
+                    if (pick.ShowDialog() != true) return;
+                    sheet = pick.SelectedSheet;
+                }
+            }
+
+            var imported = PanelCsvService.Import(open.FileName, sheet);
             if (!imported.Success)
             {
                 MessageBox.Show(

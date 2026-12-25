@@ -8,6 +8,8 @@ Press **F1** anywhere in the application to open help for the section you are in
 - **Ctrl+R** refreshes every tab.
 - **Ctrl+N** creates a new item for the tab you are on: a specimen, a panel, or a rule. Other tabs report that there is nothing to create.
 - **Alt+F4** exits. You are asked to confirm.
+- **Ctrl+G** moves to the **Go to** box. Type or scan an accession number, a panel lot, or a patient MRN and press **Enter** to open it.
+- A barcode scanned while no text box or grid has focus opens the same way, so you can scan a tube label from any screen. Scanning into a text box still fills that box.
 
 ## Worklist
 

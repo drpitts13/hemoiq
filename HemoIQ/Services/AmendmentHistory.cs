@@ -23,7 +23,8 @@ namespace HemoIQ.Services
         string Output,
         string? File,
         string? IdentificationAtIssue,
-        string? Fingerprint);
+        string? Fingerprint,
+        string? Recipient = null);
 
     /// <summary>
     /// The amendment record for a specimen's clinical report: every confirmed identification that
@@ -63,13 +64,15 @@ namespace HemoIQ.Services
                     Prop(e.AfterJson, "output") ?? "output",
                     Prop(e.AfterJson, "file"),
                     Prop(e.AfterJson, "finalAntibodies"),
-                    Prop(e.AfterJson, "sha256") is string sha && sha.Length >= 8 ? sha[..8] : null))
+                    Prop(e.AfterJson, "sha256") is string sha && sha.Length >= 8 ? sha[..8] : null,
+                    Prop(e.AfterJson, "recipient")))
                 .ToList();
         }
 
         public static IEnumerable<string> SupersededLines(IReadOnlyList<IssuedReport> reports) =>
             reports.Select(r =>
-                $"  - {r.IssuedAt} {r.Output}{(r.File == null ? "" : $" ({r.File})")} by {r.IssuedBy}; " +
+                $"  - {r.IssuedAt} {r.Output}{(r.File == null ? "" : $" ({r.File})")} by {r.IssuedBy}" +
+                $"{(r.Recipient == null ? ", recipient not recorded" : $", sent to {r.Recipient}")}; " +
                 $"identification at issue: {(string.IsNullOrWhiteSpace(r.IdentificationAtIssue) ? "none confirmed" : r.IdentificationAtIssue)}" +
                 (r.Fingerprint == null ? "" : $"; fingerprint {r.Fingerprint}…"));
 

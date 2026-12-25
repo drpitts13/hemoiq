@@ -34,7 +34,7 @@ namespace HemoIQ.Services.Vendors
             RegexOptions.Compiled);
 
         public static VendorParseResult Parse(Stream stream, string vendor, string? fileNameHint,
-            VendorLotListing? listing)
+            VendorLotListing? listing, string? xlsxSheet = null)
         {
             using var ms = new MemoryStream();
             stream.CopyTo(ms);
@@ -47,22 +47,78 @@ namespace HemoIQ.Services.Vendors
             if (LooksLikeXml(bytes, name))
                 return StructuredPanelParser.ParseXml(bytes, vendor, name, listing);
             if (LooksLikeXlsx(bytes, name))
-                return ParseXlsx(bytes, vendor, name, listing);
+                return ParseXlsx(bytes, vendor, name, listing, xlsxSheet);
             return ParseCsv(bytes, vendor, name, listing);
         }
 
+        /// <summary>
+        /// Parses one worksheet of a workbook. With <paramref name="sheetName"/>, that sheet (by its
+        /// tab name, exact match); otherwise the first sheet, in tab order, that reads as an antigram,
+        /// so cover, instruction and legend sheets are skipped. When the workbook holds more than one
+        /// antigram sheet, the panel notes name the sheet that was imported and how many there were.
+        /// </summary>
         public static VendorParseResult ParseXlsx(byte[] bytes, string vendor, string fileName,
-            VendorLotListing? listing)
+            VendorLotListing? listing, string? sheetName = null)
         {
+            List<XlsxSheet> sheets;
             try
             {
-                var rows = XlsxGridReader.ReadFirstSheet(bytes);
-                return ParseGrid(rows, vendor, fileName, listing, fileName);
+                sheets = XlsxGridReader.ReadSheets(bytes);
             }
             catch (Exception ex)
             {
                 return Fail(vendor, listing, fileName, "Could not read XLSX: " + ex.Message);
             }
+
+            if (sheetName != null)
+            {
+                var chosen = sheets.FirstOrDefault(s => string.Equals(s.Name, sheetName, StringComparison.Ordinal));
+                if (chosen == null)
+                    return Fail(vendor, listing, fileName, $"Workbook has no worksheet named '{sheetName}'.");
+                return WithSheetNote(ParseSheet(chosen, vendor, fileName, listing), chosen.Name,
+                    sheets.Count(s => ParseSheet(s, vendor, fileName, listing).Success));
+            }
+
+            var parsed = sheets.Select(s => (Sheet: s, Result: ParseSheet(s, vendor, fileName, listing))).ToList();
+            var antigrams = parsed.Where(p => p.Result.Success).ToList();
+            if (antigrams.Count == 0)
+            {
+                // Report the first sheet's reason, which is what single-sheet workbooks always did.
+                var first = parsed[0].Result;
+                if (sheets.Count > 1)
+                    first.Errors.Add($"No worksheet reads as an antigram (tried {string.Join(", ", sheets.Select(s => $"'{s.Name}'"))}).");
+                return first;
+            }
+            return WithSheetNote(antigrams[0].Result, antigrams[0].Sheet.Name, antigrams.Count);
+        }
+
+        /// <summary>Names of the worksheets that read as an antigram, in tab order.</summary>
+        public static List<string> XlsxAntigramSheets(byte[] bytes, string vendor = "Lab", string fileName = "workbook.xlsx")
+        {
+            try
+            {
+                return XlsxGridReader.ReadSheets(bytes)
+                    .Where(s => ParseSheet(s, vendor, fileName, null).Success)
+                    .Select(s => s.Name).ToList();
+            }
+            catch (Exception)
+            {
+                return new List<string>();
+            }
+        }
+
+        // The sheet name joins the file name as text for lot, expiry and product detection,
+        // because one-lot-per-sheet workbooks often name the tab after the lot.
+        private static VendorParseResult ParseSheet(XlsxSheet sheet, string vendor, string fileName,
+            VendorLotListing? listing) =>
+            ParseGrid(sheet.Rows, vendor, fileName, listing, fileName + " " + sheet.Name);
+
+        private static VendorParseResult WithSheetNote(VendorParseResult result, string sheetName, int antigramSheets)
+        {
+            if (antigramSheets <= 1 || !result.Success) return result;
+            var note = $"Imported from worksheet '{sheetName}' ({antigramSheets} antigram sheets in the workbook).";
+            result.SpecialNotes = string.IsNullOrWhiteSpace(result.SpecialNotes) ? note : result.SpecialNotes + " " + note;
+            return result;
         }
 
         public static VendorParseResult ParseCsv(byte[] bytes, string vendor, string fileName,

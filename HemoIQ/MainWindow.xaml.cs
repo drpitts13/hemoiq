@@ -34,6 +34,14 @@ namespace HemoIQ
             vm.ShowAuditLogCommand = new RelayCommand(ShowAuditLog);
             vm.ExportConfigurationCommand = new RelayCommand(ExportConfiguration);
             vm.ImportConfigurationCommand = new RelayCommand(ImportConfiguration);
+            vm.ShowConsistencyReportCommand = new RelayCommand(ShowConsistencyReport);
+            vm.GoToCommand = new RelayCommand(() => { GoToBox.Focus(); GoToBox.SelectAll(); });
+
+            // Inactivity lock and the barcode-scan listener see all input to this window.
+            InputManager.Current.PreProcessInput += OnPreProcessInput;
+            PreviewTextInput += OnScanTextInput;
+            PreviewKeyDown += OnWindowPreviewKeyDown;
+            _housekeeping.Tick += OnHousekeepingTick;
 
             Loaded += MainWindow_Loaded;
 
@@ -52,6 +60,8 @@ namespace HemoIQ
                 {
                     // A deliberate quit discards unsaved grades; only an unclean exit leaves a draft.
                     vm.ReactionsVM.DiscardDraft();
+                    _housekeeping.Stop();
+                    InputManager.Current.PreProcessInput -= OnPreProcessInput;
                     HelpService.Close();
                     vm.Dispose();
                 }
@@ -69,6 +79,9 @@ namespace HemoIQ
             if (ViewModel.SessionViewOnly)
                 ViewModel.SetStatus(ViewModel.SessionText + ". Commands that change laboratory data are disabled.");
             ViewModel.ReactionsVM.OfferDraftRecovery();
+            ViewModel.RunScheduledChecks();
+            _lastScheduledCheck = System.DateTime.Now;
+            _housekeeping.Start();
             ViewModel.NotifyCapacityIfNeeded();
             if (!ViewModel.IsDatabaseNearCapacity) return;
 
@@ -316,6 +329,153 @@ namespace HemoIQ
                 MessageBoxButton.OK, MessageBoxImage.Information);
             AppSettings.Current.IntendedUseAcknowledged = true;
             SettingsService.Save();
+        }
+
+        // ── Scheduled checks (#48, #35) ─────────────────────────────────────
+
+        private readonly System.Windows.Threading.DispatcherTimer _housekeeping =
+            new() { Interval = System.TimeSpan.FromSeconds(15) };
+        private System.DateTime _lastScheduledCheck = System.DateTime.MinValue;
+
+        private void OnHousekeepingTick(object? sender, System.EventArgs e)
+        {
+            var now = System.DateTime.Now;
+            if (_lock.ShouldLock(now.ToUniversalTime(), AppSettings.Current.SessionLockMinutes))
+                LockSession();
+            // Hourly, and as soon as the date changes, so a lot that expires overnight is flagged in the morning.
+            if (!_lock.IsLocked && (now - _lastScheduledCheck >= System.TimeSpan.FromHours(1) || now.Date != _lastScheduledCheck.Date))
+            {
+                _lastScheduledCheck = now;
+                ViewModel.RunScheduledChecks();
+            }
+        }
+
+        private void AlertClick(object sender, RoutedEventArgs e)
+        {
+            ViewModel.SelectedTabIndex = 0;
+            ViewModel.WorklistVM.Refresh();
+        }
+
+        private void ShowConsistencyReport()
+        {
+            var result = ConsistencyReport.Run(ViewModel.Database, System.DateTime.Now);
+            ConsistencyReport.Record(ViewModel.Database, result, scheduled: false);
+            ViewModel.WorklistVM.Refresh();
+            var box = new TextBox
+            {
+                Text = result.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                FontFamily = new System.Windows.Media.FontFamily("Consolas"), Margin = new Thickness(8),
+            };
+            var save = new Button { Content = "Save…", Width = 80, Margin = new Thickness(0, 0, 8, 0) };
+            var close = new Button { Content = "Close", Width = 80, IsCancel = true };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8) };
+            buttons.Children.Add(save);
+            buttons.Children.Add(close);
+            var root = new DockPanel();
+            DockPanel.SetDock(buttons, Dock.Bottom);
+            root.Children.Add(buttons);
+            root.Children.Add(box);
+            var window = new Window
+            {
+                Title = $"Data consistency report — {result.Findings.Count} finding(s)",
+                Width = 720, Height = 520, Owner = this, Content = root,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
+            };
+            save.Click += (_, _) =>
+            {
+                var dlg = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title = "Save data consistency report", Filter = "Text (*.txt)|*.txt",
+                    FileName = $"hemoiq-consistency-{System.DateTime.Now:yyyyMMdd-HHmm}.txt",
+                };
+                if (dlg.ShowDialog(window) == true) System.IO.File.WriteAllText(dlg.FileName, result.Text);
+            };
+            window.ShowDialog();
+        }
+
+        // ── Inactivity lock (#16) ────────────────────────────────────────────
+
+        private readonly InactivityLock _lock = new(System.DateTime.UtcNow);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool LockWorkStation();
+
+        private void OnPreProcessInput(object sender, PreProcessInputEventArgs e)
+        {
+            if (e.StagingItem.Input is KeyboardEventArgs or MouseButtonEventArgs or MouseWheelEventArgs
+                || (e.StagingItem.Input is MouseEventArgs && e.StagingItem.Input.RoutedEvent == Mouse.MouseMoveEvent))
+                _lock.Activity(System.DateTime.UtcNow);
+        }
+
+        private void LockSession()
+        {
+            if (_lock.IsLocked) return;
+            _lock.Lock();
+            var minutes = AppSettings.Current.SessionLockMinutes;
+            LockMessage.Text = $"Locked after {minutes} minute(s) without activity to protect patient information. " +
+                               "Unsaved reaction grades are kept. " +
+                               (AppSettings.Current.SessionLockLocksWindows
+                                   ? "Windows was locked too; sign in to Windows, then choose Unlock."
+                                   : "Choose Unlock to continue.");
+            RootContent.Visibility = Visibility.Hidden; // hidden, not covered: screen readers cannot read it either
+            LockOverlay.Visibility = Visibility.Visible;
+            UnlockButton.Focus();
+            AppLog.Info($"Session locked after {minutes} minute(s) of inactivity");
+            if (AppSettings.Current.SessionLockLocksWindows && !LockWorkStation())
+                AppLog.Info("LockWorkStation failed; HemoIQ lock screen shown only");
+        }
+
+        private void UnlockClick(object sender, RoutedEventArgs e)
+        {
+            _lock.Unlock(System.DateTime.UtcNow);
+            LockOverlay.Visibility = Visibility.Collapsed;
+            RootContent.Visibility = Visibility.Visible;
+            ViewModel.RefreshSession();
+            AppLog.Info("Session unlocked");
+        }
+
+        // ── Barcode scans and the Go to box (#32) ─────────────────────────────
+
+        private readonly BarcodeScanBuffer _scan = new();
+
+        /// <summary>
+        /// A scan is listened for only when no text field or grid has focus, so scanning into a
+        /// field (an accession box in a dialog) still works, and a scan can never enter reaction grades.
+        /// </summary>
+        private static bool FocusTakesText() =>
+            Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox or ComboBox
+                or DataGrid or DataGridCell or DataGridRow;
+
+        private void OnScanTextInput(object sender, TextCompositionEventArgs e)
+        {
+            if (_lock.IsLocked || FocusTakesText() || string.IsNullOrEmpty(e.Text)) { _scan.Reset(); return; }
+            foreach (var c in e.Text) _scan.Feed(c, System.DateTime.UtcNow);
+        }
+
+        private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (_lock.IsLocked)
+            {
+                // Only the lock screen's own button may be used; shortcuts (Ctrl+S, Ctrl+N) are blocked.
+                if (Keyboard.Modifiers != ModifierKeys.None || Keyboard.FocusedElement != UnlockButton) e.Handled = true;
+                return;
+            }
+            if (e.Key != Key.Enter || FocusTakesText()) return;
+            var scanned = _scan.Enter(System.DateTime.UtcNow);
+            if (scanned == null) return;
+            e.Handled = true;
+            ViewModel.GoTo(scanned);
+        }
+
+        private void GoToBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter || string.IsNullOrWhiteSpace(GoToBox.Text)) return;
+            e.Handled = true;
+            var target = ViewModel.GoTo(GoToBox.Text);
+            if (target.Kind != BarcodeTargetKind.None) ViewModel.GoToText = string.Empty;
+            else GoToBox.SelectAll();
         }
 
         private void ShowAbout()

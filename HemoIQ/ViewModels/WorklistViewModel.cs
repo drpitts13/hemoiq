@@ -61,6 +61,9 @@ namespace HemoIQ.ViewModels
 
         public int TotalCount => _allItems.Count;
 
+        /// <summary>Every item before category and Find filtering (the status-bar alert reads these).</summary>
+        public IReadOnlyList<WorklistItem> AllItems => _allItems;
+
         public bool ShowReview
         {
             get => AppSettings.Current.WorklistShowReview;
@@ -142,6 +145,80 @@ namespace HemoIQ.ViewModels
         public ICommand IsolateKindCommand { get; }
         public ICommand VerifyTypingCommand { get; }
 
+        // ── Saved Worklist views (per login) ──────────────────────────
+        public ObservableCollection<SavedWorklistView> SavedViews { get; } = new();
+        public ICommand SaveViewCommand { get; }
+        public ICommand DeleteViewCommand { get; }
+
+        private SavedWorklistView? _selectedSavedView;
+        /// <summary>Choosing a saved view shows its categories and Find text.</summary>
+        public SavedWorklistView? SelectedSavedView
+        {
+            get => _selectedSavedView;
+            set
+            {
+                if (!SetField(ref _selectedSavedView, value) || value == null) return;
+                ApplyView(value);
+            }
+        }
+
+        /// <summary>Shows exactly the view's categories and sets its Find text.</summary>
+        public void ApplyView(SavedWorklistView view)
+        {
+            var s = AppSettings.Current;
+            foreach (var c in LabSettings.WorklistCategories)
+                s.SetWorklistCategory(c, System.Array.IndexOf(view.Categories, c) >= 0);
+            _listFilter = view.Filter;
+            OnPropertyChanged(nameof(ListFilter));
+            NotifyFilterProperties();
+            PersistFilters();
+        }
+
+        /// <summary>The current categories and Find text, as a view to save.</summary>
+        public SavedWorklistView CurrentView(string name) =>
+            new(name, LabSettings.WorklistCategories.Where(AppSettings.Current.ShowsWorklistCategory).ToArray(), ListFilter);
+
+        public void LoadSavedViews()
+        {
+            var keep = _selectedSavedView?.Name;
+            SavedViews.Clear();
+            foreach (var v in Services.SavedViews.WorklistViews(AccessControl.CurrentLogin)) SavedViews.Add(v);
+            _selectedSavedView = SavedViews.FirstOrDefault(v => v.Name == keep);
+            OnPropertyChanged(nameof(SelectedSavedView));
+        }
+
+        private void SaveView()
+        {
+            var name = Views.Dialogs.NamePromptDialog.Ask("Save Worklist view",
+                "Name for the shown categories and Find text (saved for your login):", _selectedSavedView?.Name ?? "");
+            if (name == null) return;
+            try
+            {
+                Services.SavedViews.SaveWorklistView(AccessControl.CurrentLogin, CurrentView(name));
+            }
+            catch (System.Exception ex) when (ex is System.ArgumentException or System.IO.IOException or System.UnauthorizedAccessException)
+            {
+                System.Windows.MessageBox.Show(ex.Message, "Save Worklist view",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+            LoadSavedViews();
+            _selectedSavedView = SavedViews.FirstOrDefault(v => string.Equals(v.Name, name.Trim(), System.StringComparison.OrdinalIgnoreCase));
+            OnPropertyChanged(nameof(SelectedSavedView));
+            _main.SetStatus($"Saved Worklist view '{name.Trim()}'.");
+        }
+
+        private void DeleteView()
+        {
+            if (_selectedSavedView is not { } view) return;
+            if (System.Windows.MessageBox.Show($"Delete the saved Worklist view '{view.Name}'?", "Delete Worklist view",
+                    System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
+            Services.SavedViews.DeleteWorklistView(AccessControl.CurrentLogin, view.Name);
+            _selectedSavedView = null;
+            LoadSavedViews();
+            _main.SetStatus($"Deleted Worklist view '{view.Name}'.");
+        }
+
         public WorklistViewModel(DatabaseService db, MainViewModel main)
         {
             _db = db;
@@ -152,6 +229,9 @@ namespace HemoIQ.ViewModels
             IsolateKindCommand = new RelayCommand(IsolateOrRestoreKind);
             VerifyTypingCommand = new RelayCommand(VerifySelectedTyping,
                 () => SelectedItem is { Kind: WorklistKind.ExtraAntigenReview, PanelId: not null, Antigen: not null });
+            SaveViewCommand = new RelayCommand(SaveView);
+            DeleteViewCommand = new RelayCommand(DeleteView, () => _selectedSavedView != null);
+            LoadSavedViews();
             Refresh();
         }
 
@@ -170,6 +250,7 @@ namespace HemoIQ.ViewModels
             OnPropertyChanged(nameof(TotalCount));
             NotifyFilterProperties();
             ApplyFilter(title, kind);
+            _main.UpdateAlerts(_allItems);
         }
 
         private void ApplyFilter(string? title = null, WorklistKind? kind = null)

@@ -43,6 +43,8 @@ namespace HemoIQ.Views.Dialogs
             TurnaroundBox.Text = s.TurnaroundThresholdDays.ToString();
             DatingLookbackBox.Text = s.DatingTransfusionLookbackDays.ToString();
             RhigWindowBox.Text = s.RhigPassiveWindowDays.ToString();
+            SessionLockBox.Text = s.SessionLockMinutes.ToString();
+            SessionLockWindowsCheck.IsChecked = s.SessionLockLocksWindows;
             ExtraPhasesBox.Text = s.ExtraPhases;
             SyncSuggestedChecks();
         }
@@ -229,6 +231,14 @@ namespace HemoIQ.Views.Dialogs
                 RhigWindowBox.Focus();
                 return;
             }
+            if (!int.TryParse(SessionLockBox.Text.Trim(), out var lockMinutes) || lockMinutes < 0 ||
+                lockMinutes > InactivityLock.MaxMinutes)
+            {
+                MessageBox.Show($"Lock after idle must be between 0 (never) and {InactivityLock.MaxMinutes} minutes.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                SessionLockBox.Focus();
+                return;
+            }
             if (!int.TryParse(MaxDbSizeBox.Text.Trim(), out var maxMb) || maxMb < 50 || maxMb > 10240)
             {
                 MessageBox.Show("Maximum database size must be between 50 and 10240 MB.",
@@ -261,7 +271,17 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.DatingTransfusionLookbackDays = lookback;
             AppSettings.Current.RhigPassiveWindowDays = rhigDays;
             AppSettings.Current.ExtraPhases = ExtraPhasesBox.Text;
+            var lockWindows = SessionLockWindowsCheck.IsChecked == true;
+            var lockChanged = AppSettings.Current.SessionLockMinutes != lockMinutes ||
+                              AppSettings.Current.SessionLockLocksWindows != lockWindows;
+            var lockBefore = JsonSerializer.Serialize(new { AppSettings.Current.SessionLockMinutes, AppSettings.Current.SessionLockLocksWindows });
+            AppSettings.Current.SessionLockMinutes = lockMinutes;
+            AppSettings.Current.SessionLockLocksWindows = lockWindows;
             SettingsService.Save();
+            // A security safeguard: changing it is audited even though it does not affect analysis.
+            if (_db != null && lockChanged)
+                _db.AppendAudit("update_session_lock", "settings", "lab", null, lockBefore,
+                    JsonSerializer.Serialize(new { SessionLockMinutes = lockMinutes, SessionLockLocksWindows = lockWindows }));
             var after = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             if (_db != null && before != after)
                 _db.AppendAudit("update_settings", "settings", "lab", null, before, after);

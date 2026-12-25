@@ -235,7 +235,7 @@ namespace HemoIQ.Services
             var superseded = AmendmentHistory.SupersededReports(_db, accession);
             if (superseded.Count == 0) return;
             sb.AppendLine($"  Superseded reports ({superseded.Count}): issued before the identification was cleared. " +
-                          "Recall these copies or mark them superseded:");
+                          "Recall these copies or mark them superseded, and notify each recipient:");
             foreach (var line in AmendmentHistory.SupersededLines(superseded))
                 sb.AppendLine(line);
         }
@@ -709,8 +709,25 @@ namespace HemoIQ.Services
         // ── Report output audit ───────────────────────────────────────────────
 
         /// <summary>Records a printed report. Call after the print job was sent.</summary>
-        public void RecordPrint(ReportType type, string? specimenId, int? panelId, string printedText) =>
-            RecordReportOutput(type, "print", specimenId, panelId, null, Encoding.UTF8.GetBytes(printedText));
+        public void RecordPrint(ReportType type, string? specimenId, int? panelId, string printedText,
+            string? recipient = null) =>
+            RecordReportOutput(type, "print", specimenId, panelId, null, Encoding.UTF8.GetBytes(printedText), recipient);
+
+        /// <summary>Longest recipient text kept on a report_output audit entry.</summary>
+        public const int MaxRecipientLength = 200;
+
+        /// <summary>
+        /// Trims and collapses whitespace in a recipient ("Dr. Lee, 4 West, fax"); null when blank.
+        /// Throws <see cref="ArgumentException"/> when longer than <see cref="MaxRecipientLength"/>.
+        /// </summary>
+        public static string? NormalizeRecipient(string? recipient)
+        {
+            if (string.IsNullOrWhiteSpace(recipient)) return null;
+            var text = string.Join(" ", recipient.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (text.Length > MaxRecipientLength)
+                throw new ArgumentException($"Recipient is longer than {MaxRecipientLength} characters.");
+            return text;
+        }
 
         public static bool IsSpecimenReport(ReportType t) =>
             t is ReportType.SpecimenSummary or ReportType.AnalysisResults or ReportType.ClinicalIdentification;
@@ -720,12 +737,14 @@ namespace HemoIQ.Services
         /// <summary>
         /// Writes a report_output audit event: report type, output kind, file name,
         /// SHA-256 of what was issued, software version, and (for specimen reports) the
-        /// identification and review state at that moment. Specimen and panel reports are
+        /// identification and review state at that moment, and who the report was sent to when the
+        /// user named a recipient (so an amended report can list whom to notify). Specimen and panel reports are
         /// attached to their specimen or panel so they appear on that record's timeline.
         /// </summary>
         private void RecordReportOutput(ReportType type, string output, string? specimenId, int? panelId,
-            string? filePath, byte[] content)
+            string? filePath, byte[] content, string? recipient = null)
         {
+            recipient = NormalizeRecipient(recipient);
             string entityType = "report", entityId = type.ToString();
             string? finalAntibodies = null, reviewedBy = null;
             if (IsSpecimenReport(type) && specimenId != null)
@@ -750,6 +769,7 @@ namespace HemoIQ.Services
                 softwareVersion = SoftwareIdentity.Version,
                 finalAntibodies,
                 reviewedBy,
+                recipient,
             }));
         }
 
@@ -769,10 +789,11 @@ namespace HemoIQ.Services
         // ── CSV Export ────────────────────────────────────────────────────────
 
         public void ExportToCsv(ReportType type, string filePath,
-            string? specimenId = null, int? panelId = null)
+            string? specimenId = null, int? panelId = null, string? recipient = null)
         {
+            recipient = NormalizeRecipient(recipient); // refuse an over-long recipient before writing the file
             WriteCsv(type, filePath, specimenId, panelId);
-            RecordReportOutput(type, "csv", specimenId, panelId, filePath, File.ReadAllBytes(filePath));
+            RecordReportOutput(type, "csv", specimenId, panelId, filePath, File.ReadAllBytes(filePath), recipient);
         }
 
         private void WriteCsv(ReportType type, string filePath, string? specimenId, int? panelId)
@@ -821,8 +842,9 @@ namespace HemoIQ.Services
         // ── PDF Export ────────────────────────────────────────────────────────
 
         public void ExportToPdf(ReportType type, string filePath,
-            string? specimenId = null, int? panelId = null)
+            string? specimenId = null, int? panelId = null, string? recipient = null)
         {
+            recipient = NormalizeRecipient(recipient);
             var text = GeneratePreviewText(type, specimenId, panelId);
             var doc = new PdfDocument();
             doc.Info.Title = type.ToString();
@@ -854,7 +876,7 @@ namespace HemoIQ.Services
             }
             gfx?.Dispose();
             doc.Save(filePath);
-            RecordReportOutput(type, "pdf", specimenId, panelId, filePath, Encoding.UTF8.GetBytes(text));
+            RecordReportOutput(type, "pdf", specimenId, panelId, filePath, Encoding.UTF8.GetBytes(text), recipient);
             doc.Dispose();
         }
     }

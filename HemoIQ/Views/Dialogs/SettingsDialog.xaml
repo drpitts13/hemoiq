@@ -51,6 +51,8 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -157,6 +159,16 @@
             <Label Content="RhIG passive window (days):" Grid.Row="22" VerticalAlignment="Center"
                    ToolTip="Anti-D found within this many days after Rh immune globulin is flagged as possibly passive (1–365, default 84 = 12 weeks)."/>
             <TextBox x:Name="RhigWindowBox" Grid.Row="22" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <Label Content="Lock after idle (minutes):" Grid.Row="23" VerticalAlignment="Center"
+                   ToolTip="Hide patient data behind a lock screen after this many minutes without keyboard or mouse input (0 = never, up to 240). Unsaved grades are kept."/>
+            <TextBox x:Name="SessionLockBox" Grid.Row="23" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <CheckBox x:Name="SessionLockWindowsCheck"
+                      Grid.Row="24" Grid.Column="0" Grid.ColumnSpan="2"
+                      Content="When the session locks, also lock Windows"
+                      VerticalAlignment="Center" Margin="4,0,0,0"
+                      ToolTip="Unlocking then needs the Windows password, so the lock screen cannot simply be dismissed by someone else."/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

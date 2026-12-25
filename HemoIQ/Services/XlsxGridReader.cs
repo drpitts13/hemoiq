@@ -7,12 +7,79 @@ using System.Xml.Linq;
 
 namespace HemoIQ.Services
 {
+    /// <summary>A worksheet's name (as shown on its tab) and its non-empty rows.</summary>
+    public sealed record XlsxSheet(string Name, List<string[]> Rows);
+
     /// <summary>
-    /// Reads the first worksheet of an .xlsx (Office Open XML) workbook as a
-    /// rectangular string grid. No extra package is required.
+    /// Reads worksheets of an .xlsx (Office Open XML) workbook as rectangular string
+    /// grids. No extra package is required.
     /// </summary>
     public static class XlsxGridReader
     {
+        private const string RelNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+        /// <summary>
+        /// Every worksheet in workbook (tab) order. A workbook without a workbook part falls back
+        /// to the worksheet parts in archive order, named by file.
+        /// </summary>
+        public static List<XlsxSheet> ReadSheets(byte[] bytes)
+        {
+            using var ms = new MemoryStream(bytes, writable: false);
+            using var zip = new ZipArchive(ms, ZipArchiveMode.Read, leaveOpen: true);
+            var shared = ReadSharedStrings(zip);
+            var sheets = new List<XlsxSheet>();
+            foreach (var (name, path) in SheetParts(zip))
+            {
+                var entry = zip.GetEntry(path);
+                if (entry == null) continue;
+                using var stream = entry.Open();
+                sheets.Add(new XlsxSheet(name, ParseSheet(XDocument.Load(stream), shared)));
+            }
+            if (sheets.Count == 0) throw new InvalidOperationException("XLSX has no worksheet part.");
+            return sheets;
+        }
+
+        private static List<(string Name, string Path)> SheetParts(ZipArchive zip)
+        {
+            var parts = new List<(string, string)>();
+            var workbook = zip.GetEntry("xl/workbook.xml");
+            var rels = zip.GetEntry("xl/_rels/workbook.xml.rels");
+            if (workbook != null && rels != null)
+            {
+                var relMap = RelationshipTargets(rels);
+                using var wbStream = workbook.Open();
+                foreach (var sheet in XDocument.Load(wbStream).Descendants().Where(e => e.Name.LocalName == "sheet"))
+                {
+                    var rid = (string?)sheet.Attribute(XName.Get("id", RelNs))
+                              ?? (string?)sheet.Attribute("id") ?? (string?)sheet.Attribute("r:id");
+                    if (string.IsNullOrEmpty(rid) || !relMap.TryGetValue(rid, out var target)
+                        || string.IsNullOrWhiteSpace(target)) continue;
+                    parts.Add(((string?)sheet.Attribute("name") ?? $"Sheet{parts.Count + 1}", PartPath(target)));
+                }
+            }
+            if (parts.Count == 0)
+                parts.AddRange(zip.Entries
+                    .Where(e => e.FullName.StartsWith("xl/worksheets/", StringComparison.OrdinalIgnoreCase)
+                             && e.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                    .Select(e => (Path.GetFileNameWithoutExtension(e.Name), e.FullName)));
+            return parts;
+        }
+
+        private static Dictionary<string, string> RelationshipTargets(ZipArchiveEntry rels)
+        {
+            using var relStream = rels.Open();
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var e in XDocument.Load(relStream).Descendants().Where(e => e.Name.LocalName == "Relationship"))
+                map[(string?)e.Attribute("Id") ?? ""] = ((string?)e.Attribute("Target") ?? "").Replace('\\', '/');
+            return map;
+        }
+
+        private static string PartPath(string target)
+        {
+            if (target.StartsWith('/')) return target.TrimStart('/');
+            return target.StartsWith("xl/", StringComparison.OrdinalIgnoreCase) ? target : "xl/" + target;
+        }
+
         public static List<string[]> ReadFirstSheet(byte[] bytes)
         {
             using var ms = new MemoryStream(bytes, writable: false);
