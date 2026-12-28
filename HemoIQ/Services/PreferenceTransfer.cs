@@ -104,6 +104,7 @@ namespace HemoIQ.Services
             Int("rhigPassiveWindowDays", 1, 365, s => s.RhigPassiveWindowDays, (s, v) => s.RhigPassiveWindowDays = v),
             Int("sessionLockMinutes", 0, InactivityLock.MaxMinutes, s => s.SessionLockMinutes, (s, v) => s.SessionLockMinutes = v),
             Bool("sessionLockLocksWindows", s => s.SessionLockLocksWindows, (s, v) => s.SessionLockLocksWindows = v),
+            Int("liveRefreshSeconds", 0, LiveRefresh.MaxSeconds, s => s.LiveRefreshSeconds, (s, v) => s.LiveRefreshSeconds = LiveRefresh.ClampSeconds(v)),
             Text("extraPhases", 400, s => s.ExtraPhases, (s, v) => s.ExtraPhases = ExtraPhaseParser.NormalizeList(v)),
             Bool(ReauthenticationSetting, s => s.RequireReauthentication, (s, v) => s.RequireReauthentication = v),
             Int("backupIntervalHours", 0, LabSettings.MaxBackupIntervalHours, s => s.BackupIntervalHours, (s, v) => s.BackupIntervalHours = v),

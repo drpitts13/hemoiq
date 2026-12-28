@@ -35,6 +35,10 @@ public class AuditCoverageGuardTests
         ("BumpSequence", "SQLite sequence plumbing during restore"),
         ("ChainUnhashedAuditEntries", "writes the hash columns of existing audit entries (migration 2); not a data change"),
         ("SqlServerRowVersions", "SQL Server migration 9: adds row-version columns and triggers; migrations are logged and audited by ApplyMigrations"),
+        ("SqlServerEditRowVersions", "SQL Server migration 10: adds row-version columns and triggers; migrations are logged and audited by ApplyMigrations"),
+        ("StorePassword", "helper: its callers audit (set_password, change_password; a re-hash on sign-in changes no credential)"),
+        ("WithdrawSignatures", "helper inside the confirm/clear transaction, whose confirm_final_call or clear_final_call entry records it"),
+        ("InsertAuditKeyEpoch", "helper: its callers audit (migration 11 via ApplyMigrations, StartNewAuditKey with audit_key_started)"),
         ("InsertRolePermissions", "helper: SaveRolePermissions audits the change, and migration 3 seeds the defaults"),
     };
 

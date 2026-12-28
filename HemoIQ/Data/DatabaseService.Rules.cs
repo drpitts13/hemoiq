@@ -71,11 +71,20 @@ namespace HemoIQ.Data
 
         public void UpdateRule(int ruleId, string name, string? description, string antibody,
             string? exceptionAntigen, bool heterozygousOk, int minRuleoutCount,
-            bool separationExempt = false, string? separationExemptFrom = null)
+            bool separationExempt = false, string? separationExemptFrom = null, long? expectedRowVersion = null)
         {
             Services.AccessControl.Demand(this, Services.Permission.ConfigureRules);
             antibody = Services.RuleValidation.NormalizeAntibody(antibody, GetKnownAntigens(), GetAllRules(), ruleId);
             separationExemptFrom = NormalizeSeparationList(separationExempt, separationExemptFrom);
+            RunInTransaction(() => UpdateRuleCore(ruleId, name, description, antibody, exceptionAntigen, heterozygousOk,
+                minRuleoutCount, separationExempt, separationExemptFrom, expectedRowVersion));
+        }
+
+        private void UpdateRuleCore(int ruleId, string name, string? description, string antibody,
+            string? exceptionAntigen, bool heterozygousOk, int minRuleoutCount,
+            bool separationExempt, string? separationExemptFrom, long? expectedRowVersion)
+        {
+            EnsureRowVersion("rules", "rule_id", ruleId, expectedRowVersion, $"Rule #{ruleId.ToString(CultureInfo.InvariantCulture)}");
             var before = RuleAuditJson(GetRule(ruleId));
             using var cmd = CreateCommand();
             cmd.CommandText = @"
@@ -133,16 +142,20 @@ namespace HemoIQ.Data
             return parts.Count == 0 ? null : string.Join(", ", parts);
         }
 
-        public void DeleteRule(int ruleId)
+        public void DeleteRule(int ruleId, long? expectedRowVersion = null)
         {
             Services.AccessControl.Demand(this, Services.Permission.ConfigureRules);
-            var before = RuleAuditJson(GetRule(ruleId));
-            if (before == null) return;
-            using var cmd = CreateCommand();
-            cmd.CommandText = "DELETE FROM rules WHERE rule_id = $id";
-            cmd.Parameters.AddWithValue("$id", ruleId);
-            cmd.ExecuteNonQuery();
-            AppendAudit("delete_rule", "rule", ruleId.ToString(), null, before, null);
+            RunInTransaction(() =>
+            {
+                var before = RuleAuditJson(GetRule(ruleId));
+                if (before == null) return;
+                EnsureRowVersion("rules", "rule_id", ruleId, expectedRowVersion, $"Rule #{ruleId.ToString(CultureInfo.InvariantCulture)}");
+                using var cmd = CreateCommand();
+                cmd.CommandText = "DELETE FROM rules WHERE rule_id = $id";
+                cmd.Parameters.AddWithValue("$id", ruleId);
+                cmd.ExecuteNonQuery();
+                AppendAudit("delete_rule", "rule", ruleId.ToString(), null, before, null);
+            });
         }
     }
 }

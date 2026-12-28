@@ -267,6 +267,8 @@ namespace HemoIQ.Services
                                         (ConfirmationOverrides.Read(a.AfterJson) is { Count: > 0 } ov
                                             ? " — WARNINGS OVERRIDDEN: " + string.Join(" ", ov) : ""),
                 "clear_final_call" => $"Identification cleared: {Prop(a.BeforeJson, "FinalAntibodies") ?? "—"}; reason: {a.Reason}",
+                DatabaseService.SignatureAuditAction => $"Electronic signature: {a.Reason} {Prop(a.AfterJson, "signerName")}" +
+                                                        (Prop(a.AfterJson, "signedAtUtc") is string su ? $" ({su} UTC)" : ""),
                 "supervisor_review" => $"Supervisor reviewed by {Prop(a.AfterJson, "reviewedBy")}" +
                                        (string.IsNullOrWhiteSpace(a.Reason) ? "" : $"; {a.Reason}"),
                 "update_transfusion_products" => "Transfused products recorded: " +

@@ -211,6 +211,8 @@ public class SchemaMigrationTests
                 PRAGMA user_version = 0;
                 ALTER TABLE reactions DROP COLUMN extra_phases;
                 ALTER TABLE analysis_snapshots DROP COLUMN additional_testing_json;
+                DROP TRIGGER trg_patients_row_version;
+                ALTER TABLE patients DROP COLUMN row_version;
                 ALTER TABLE patients DROP COLUMN sex;");
             Assert.DoesNotContain(DescribeSchema(path), l => l.Contains("extra_phases", StringComparison.Ordinal));
 

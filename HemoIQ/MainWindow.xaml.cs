@@ -55,6 +55,11 @@ namespace HemoIQ
             vm.GoToCommand = new RelayCommand(() => { GoToBox.Focus(); GoToBox.SelectAll(); });
             vm.VerifyAuditLogCommand = new AsyncRelayCommand(VerifyAuditLogAsync);
             vm.BackUpNowCommand = new AsyncRelayCommand(BackUpNowAsync);
+            vm.ExportAuditChainHeadCommand = new RelayCommand(ExportAuditChainHead);
+            vm.StartNewAuditKeyCommand = new RelayCommand(StartNewAuditKey);
+            vm.SwitchUserCommand = new RelayCommand(SwitchUser, () => ViewModel.Database.InAppAccountsEnabled && !_lock.IsLocked);
+            vm.ChangePasswordCommand = new RelayCommand(ChangePassword,
+                () => ViewModel.Database.InAppAccountsEnabled && !string.IsNullOrEmpty(ViewModel.Session.CurrentLogin));
             vm.ShowRolePermissionsCommand = new RelayCommand(ShowRolePermissions);
             vm.ShowDatabaseConnectionCommand = new RelayCommand(() =>
                 new Views.Dialogs.DatabaseConnectionDialog(ViewModel.Database, Data.Providers.DatabaseConnectionStore.Load()) { Owner = this }.ShowDialog());
@@ -409,6 +414,8 @@ namespace HemoIQ
             var now = System.DateTime.Now;
             if (_lock.ShouldLock(now.ToUniversalTime(), AppSettings.Current.SessionLockMinutes))
                 LockSession();
+            if (!_lock.IsLocked)
+                await ViewModel.PollExternalChangesAsync(now.ToUniversalTime());
             // Hourly, and as soon as the date changes, so a lot that expires overnight is flagged in the morning.
             if (!_lock.IsLocked && (now - _lastScheduledCheck >= System.TimeSpan.FromHours(1) || now.Date != _lastScheduledCheck.Date))
             {
@@ -485,12 +492,80 @@ namespace HemoIQ
                     return r;
                 });
             }
-            ViewModel.SetStatus(result.Intact ? $"Audit log verified ({result.Entries} entries)." : "Audit log check FAILED. See the details.");
-            MessageBox.Show(result.Summary + (result.Intact
+            ViewModel.SetStatus(result.FullyVerified ? $"Audit log verified ({result.Entries} entries)." : "Audit log check FAILED. See the details.");
+            MessageBox.Show(result.Summary + (result.FullyVerified
                     ? "\n\nThis check was recorded in the audit log."
                     : "\n\nThe audit log was changed outside HemoIQ. Do not rely on entries from this point until it is explained; " +
                       "compare with a backup and record what you find. This check was recorded in the audit log."),
-                "Verify Audit Log", MessageBoxButton.OK, result.Intact ? MessageBoxImage.Information : MessageBoxImage.Error);
+                "Verify Audit Log", MessageBoxButton.OK, result.FullyVerified ? MessageBoxImage.Information : MessageBoxImage.Error);
+        }
+
+        // ── Keyed audit hash (#23) ───────────────────────────────────────────
+
+        private void ExportAuditChainHead()
+        {
+            var save = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Export audit chain head",
+                Filter = "Audit chain head|*.json",
+                DefaultExt = "json",
+                FileName = $"hemoiq_audit_head_{System.DateTime.Now:yyyyMMdd_HHmm}.json",
+            };
+            if (save.ShowDialog(this) != true) return;
+            try
+            {
+                var text = AuditChain.ExportHead(ViewModel.Database);
+                System.IO.File.WriteAllText(save.FileName, text);
+                ViewModel.SetStatus($"Audit chain head exported to {System.IO.Path.GetFileName(save.FileName)}.");
+                MessageBox.Show("The audit chain head was saved. Keep it outside the database (print it, or send it to your quality unit): " +
+                                "a later change to the audit log up to this entry can then be detected even if the whole chain was rebuilt.",
+                    "Export Audit Chain Head", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException or System.Data.Common.DbException)
+            {
+                MessageBox.Show(ex.Message, "Export Audit Chain Head", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void StartNewAuditKey()
+        {
+            var reason = new Views.Dialogs.ReasonDialog(
+                "Start a new audit key. Entries from now on are signed with the new key; earlier ones still verify with theirs. " +
+                "Enter the reason (for example: a workstation with the key was replaced).") { Owner = this };
+            if (reason.ShowDialog() != true) return;
+            try
+            {
+                var epoch = ViewModel.Database.StartNewAuditKey(reason.Reason);
+                ViewModel.SetStatus($"New audit key {epoch.Fingerprint[..12]} in use from entry {epoch.FromAuditId}.");
+            }
+            catch (System.Exception ex) when (ex is System.UnauthorizedAccessException or System.InvalidOperationException
+                                                  or System.IO.IOException or System.Security.Cryptography.CryptographicException)
+            {
+                MessageBox.Show(ex.Message, "Start New Audit Key", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        // ── In-app accounts (#24) ────────────────────────────────────────────
+
+        private void SwitchUser()
+        {
+            var unsaved = ViewModel.ReactionsVM.UnsavedGradesDescription;
+            if (unsaved != null && MessageBox.Show(unsaved + "\n\nSwitch user anyway? The unsaved grades are discarded.", "Switch User",
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+            ViewModel.Database.SignOut();
+            ViewModel.RefreshSession();
+            var dlg = new Views.Dialogs.SignInDialog(ViewModel.Database) { Owner = this };
+            dlg.ShowDialog();
+            ViewModel.RefreshAll();
+            ViewModel.SetStatus(dlg.DialogResult == true ? $"Signed in as {ViewModel.Session.CurrentLogin}." : "No one is signed in: view only.");
+        }
+
+        private void ChangePassword()
+        {
+            var dlg = new Views.Dialogs.SignInDialog(ViewModel.Database, Views.Dialogs.SignInDialog.Mode.ChangePassword,
+                ViewModel.Session.CurrentLogin) { Owner = this };
+            if (dlg.ShowDialog() == true) ViewModel.SetStatus("Your HemoIQ password was changed.");
         }
 
         private async System.Threading.Tasks.Task BackUpNowAsync()
@@ -559,6 +634,15 @@ namespace HemoIQ
 
         private void UnlockClick(object sender, RoutedEventArgs e)
         {
+            // HemoIQ accounts (#24): unlocking needs the signed-in person's HemoIQ password.
+            var db = ViewModel.Database;
+            if (db.InAppAccountsEnabled && !string.IsNullOrEmpty(db.Session.CurrentLogin))
+            {
+                var check = new Views.Dialogs.SignInDialog(db, Views.Dialogs.SignInDialog.Mode.Verify, db.Session.CurrentLogin,
+                    $"HemoIQ is locked. Enter the HemoIQ password for {db.Session.CurrentLogin} to unlock, or use File > Switch User after unlocking.")
+                    { Owner = this, Title = "Unlock HemoIQ" };
+                if (check.ShowDialog() != true) return;
+            }
             _lock.Unlock(System.DateTime.UtcNow);
             LockOverlay.Visibility = Visibility.Collapsed;
             RootContent.Visibility = Visibility.Visible;

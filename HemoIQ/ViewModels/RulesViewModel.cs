@@ -116,13 +116,21 @@ namespace HemoIQ.ViewModels
         private void EditRule()
         {
             if (SelectedRule == null || !CanConfigure()) return;
-            var dlg = new Views.Dialogs.RuleDialog(SelectedRule);
+            // The rule as it is now; its row version is checked again on save (#22).
+            var current = _db.GetRule(SelectedRule.RuleId) ?? SelectedRule;
+            var dlg = new Views.Dialogs.RuleDialog(current);
             if (dlg.ShowDialog() != true) return;
             try
             {
-                _db.UpdateRule(SelectedRule.RuleId, dlg.RuleName, dlg.Description, dlg.Antibody,
+                _db.UpdateRule(current.RuleId, dlg.RuleName, dlg.Description, dlg.Antibody,
                     dlg.ExceptionAntigen, dlg.HeterozygousOk, dlg.MinRuleoutCount,
-                    dlg.SeparationExempt, dlg.SeparationExemptFrom);
+                    dlg.SeparationExempt, dlg.SeparationExemptFrom, current.RowVersion);
+            }
+            catch (Data.ConcurrencyConflictException ex)
+            {
+                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Refresh();
+                return;
             }
             catch (System.ArgumentException ex)
             {
@@ -139,7 +147,16 @@ namespace HemoIQ.ViewModels
             if (SelectedRule == null || !CanConfigure()) return;
             if (MessageBox.Show($"Delete rule '{SelectedRule.Name}'?",
                 "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-            _db.DeleteRule(SelectedRule.RuleId);
+            try
+            {
+                _db.DeleteRule(SelectedRule.RuleId, SelectedRule.RowVersion);
+            }
+            catch (Data.ConcurrencyConflictException ex)
+            {
+                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Refresh();
+                return;
+            }
             _main.WorklistVM.Refresh();
             Refresh();
             _main.SetStatus("Rule deleted. Its settings are kept in the audit log." + StaleNote);

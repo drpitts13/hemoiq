@@ -78,6 +78,16 @@
   <data name="Main_DataConsistencyReport" xml:space="preserve"><value>Data _Consistency Report...</value></data>
   <data name="Main_Edit" xml:space="preserve"><value>_Edit</value></data>
   <data name="Main_EstimateTheShareOfDonorTip" xml:space="preserve"><value>Estimate the share of donor units negative for selected antigens and how many to screen (population frequencies)</value></data>
+  <data name="Main_SwitchUser" xml:space="preserve"><value>S_witch User...</value></data>
+  <data name="Main_SwitchUserTip" xml:space="preserve"><value>HemoIQ accounts: sign out and let another person sign in with their HemoIQ login and password.</value></data>
+  <data name="Main_ChangePassword" xml:space="preserve"><value>C_hange Password...</value></data>
+  <data name="Main_ChangePasswordTip" xml:space="preserve"><value>HemoIQ accounts: change your own HemoIQ password.</value></data>
+  <data name="Main_ExportAuditChainHead" xml:space="preserve"><value>Export Audit C_hain Head...</value></data>
+  <data name="Main_ExportAuditChainHeadTip" xml:space="preserve"><value>Save a small signed file naming the newest audit entry and its hash, to keep outside the database (printed, e-mailed to quality). It holds no patient data.</value></data>
+  <data name="Main_StartNewAuditKey" xml:space="preserve"><value>Start New Audit _Key...</value></data>
+  <data name="Main_StartNewAuditKeyTip" xml:space="preserve"><value>Administrators: start a new key for the keyed audit hash, for example after a workstation or key file may have been exposed. Needs a reason; audited.</value></data>
+  <data name="Main_ExternalChangeBannerName" xml:space="preserve"><value>Changed at another workstation</value></data>
+  <data name="Main_ExternalChangeDismiss" xml:space="preserve"><value>_Dismiss</value></data>
   <data name="Main_Exit" xml:space="preserve"><value>_Exit</value></data>
   <data name="Main_ExportDeIdentifiedCases" xml:space="preserve"><value>Export De-identified Ca_ses...</value></data>
   <data name="Main_ExportLabConfiguration" xml:space="preserve"><value>E_xport Lab Configuration...</value></data>

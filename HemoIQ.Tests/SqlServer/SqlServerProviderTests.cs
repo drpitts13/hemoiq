@@ -194,7 +194,8 @@ public class SqlServerProviderTests
         var status = BackupService.Status(t.Db, settings, DateTime.UtcNow);
         Assert.False(status.IsProblem);
         Assert.Contains("database administrator", status.Text);
-        var run = BackupService.RunBackup(t.Db, settings, DateTime.Now, scheduled: false);
+        // Scheduled backups stay the administrator's; Back Up Now's copy-only backup is in SqlServerRound2Tests (#30).
+        var run = BackupService.RunBackup(t.Db, settings, DateTime.Now, scheduled: true);
         Assert.False(run.Success);
         Assert.Contains("database administrator", run.Message);
         Assert.Null(BackupService.RunIfDue(t.Db, settings, DateTime.UtcNow));

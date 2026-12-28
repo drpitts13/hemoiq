@@ -77,6 +77,8 @@
                 <!-- Display (#31, #40): per workstation, not transferred -->
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <!-- Live refresh on a shared SQL Server database (#21) -->
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -328,6 +330,10 @@
             <ComboBox x:Name="LanguageBox" Grid.Row="46" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       DisplayMemberPath="Display" SelectedValuePath="Name"
                       AutomationProperties.Name="Language" ToolTip="{loc:Str Prefs_LanguageTip}"/>
+
+            <Label Content="Live refresh (seconds):" Grid.Row="47" VerticalAlignment="Center"
+                   ToolTip="Shared SQL Server database only: how often HemoIQ checks for changes made at other workstations, refreshes open lists and warns when the record you have open was changed (5–600 seconds, 0 = off, default 15)."/>
+            <TextBox AutomationProperties.Name="Live refresh (seconds)" x:Name="LiveRefreshBox" Grid.Row="47" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

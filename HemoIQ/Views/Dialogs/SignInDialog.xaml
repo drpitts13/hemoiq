@@ -1,0 +1,43 @@
+<Window x:Class="HemoIQ.Views.Dialogs.SignInDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
+        xmlns:help="clr-namespace:HemoIQ.Help"
+        help:Help.Topic="sign-in"
+        Title="Sign in to HemoIQ" SizeToContent="Height" Width="440"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <StackPanel Margin="16,12">
+        <TextBlock x:Name="PromptText" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="Sign in with your HemoIQ login and password. Everything you do is recorded under this login."/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Label Content="_Login:" Target="{Binding ElementName=LoginBox}" Grid.Row="0" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="Login" x:Name="LoginBox" Grid.Row="0" Grid.Column="1" Margin="0,3" VerticalContentAlignment="Center"/>
+            <Label x:Name="PasswordLabel" Content="_Password:" Target="{Binding ElementName=PasswordBox}" Grid.Row="1" VerticalAlignment="Center"/>
+            <PasswordBox AutomationProperties.Name="Password" x:Name="PasswordBox" Grid.Row="1" Grid.Column="1" Margin="0,3" VerticalContentAlignment="Center"/>
+            <Label x:Name="NewPasswordLabel" Content="_New password:" Target="{Binding ElementName=NewPasswordBox}" Grid.Row="2" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <PasswordBox AutomationProperties.Name="New password" x:Name="NewPasswordBox" Grid.Row="2" Grid.Column="1" Margin="0,3" Visibility="Collapsed"/>
+            <Label x:Name="ConfirmLabel" Content="Con_firm new password:" Target="{Binding ElementName=ConfirmBox}" Grid.Row="3" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <PasswordBox AutomationProperties.Name="Confirm new password" x:Name="ConfirmBox" Grid.Row="3" Grid.Column="1" Margin="0,3" Visibility="Collapsed"/>
+        </Grid>
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource ErrorText}"
+                   AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+                    Command="{x:Static help:HelpCommands.ShowContext}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
+            <Button x:Name="OkButton" Content="_Sign in" Width="96" Margin="0,0,8,0" IsDefault="True" Click="OkClick"/>
+            <Button x:Name="CancelButton" Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -71,12 +71,18 @@ namespace HemoIQ
             services.AddSingleton<IAuditLog>(sp => sp.GetRequiredService<DatabaseService>());
             services.AddSingleton<IUserRepository>(sp => sp.GetRequiredService<DatabaseService>());
             services.AddSingleton<IDatabaseMaintenance>(sp => sp.GetRequiredService<DatabaseService>());
+            services.AddSingleton<IAccountRepository>(sp => sp.GetRequiredService<DatabaseService>());
+            services.AddSingleton<IAuditKeyRepository>(sp => sp.GetRequiredService<DatabaseService>());
+            services.AddSingleton<IChangeFeed>(sp => sp.GetRequiredService<DatabaseService>());
+            services.AddSingleton<ISignatureRepository>(sp => sp.GetRequiredService<DatabaseService>());
 
             // Re-authentication at Confirm ID and supervisor review (#14): the Windows credential
             // prompt in the application; tests construct the gate with a fake.
             services.AddSingleton<IReauthenticator, WindowsReauthenticator>();
+            services.AddSingleton<IInAppPasswordPrompt, Views.Dialogs.SignInDialogPasswordPrompt>();
             services.AddSingleton(sp => new ReauthenticationGate(
-                sp.GetRequiredService<IReauthenticator>(), sp.GetRequiredService<ISettingsProvider>()));
+                sp.GetRequiredService<IReauthenticator>(), sp.GetRequiredService<ISettingsProvider>(),
+                sp.GetRequiredService<IInAppPasswordPrompt>()));
 
             services.AddSingleton<ITiterRepository>(sp => sp.GetRequiredService<DatabaseService>());
             services.AddSingleton<IPrenatalRepository>(sp => sp.GetRequiredService<DatabaseService>());

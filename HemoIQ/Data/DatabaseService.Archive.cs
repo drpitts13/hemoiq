@@ -81,7 +81,8 @@ namespace HemoIQ.Data
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
-        public PurgeResult PurgeSpecimensCreatedBefore(string cutoffDate, string? archivePath = null)
+        /// <param name="includeInventory">Also put the selected-cell inventory and competency records in the archive (#31); they stay live.</param>
+        public PurgeResult PurgeSpecimensCreatedBefore(string cutoffDate, string? archivePath = null, bool includeInventory = true)
         {
             if (string.IsNullOrWhiteSpace(cutoffDate))
                 throw new ArgumentException("Cutoff date is required.", nameof(cutoffDate));
@@ -115,9 +116,9 @@ namespace HemoIQ.Data
                     throw new InvalidOperationException("Archive path cannot be the live database file.");
                 // Archives are SQLite files on both providers (#44): local files by design.
                 if (IsSqlServer)
-                    CreateSpecimenArchiveFromSqlServer(cutoffDate, createdArchive);
+                    CreateSpecimenArchiveFromSqlServer(cutoffDate, createdArchive, includeInventory);
                 else
-                    CreateSpecimenArchive(cutoffDate, createdArchive);
+                    CreateSpecimenArchive(cutoffDate, createdArchive, includeInventory);
             }
 
             RunInTransaction(() =>
@@ -129,7 +130,7 @@ namespace HemoIQ.Data
                     cmd.ExecuteNonQuery();
                 }
                 AppendAudit("purge", "database", cutoffDate, createdArchive,
-                    afterJson: JsonSerializer.Serialize(new { count, archive = createdArchive }));
+                    afterJson: JsonSerializer.Serialize(new { count, archive = createdArchive, includeInventory = createdArchive != null && includeInventory }));
             });
             Vacuum();
 
@@ -225,7 +226,8 @@ namespace HemoIQ.Data
             };
         }
 
-        public RestoreResult RestoreArchive(string archivePath)
+        /// <param name="includeInventory">Also restore the archive's selected cells and competency records (#31); a live row wins.</param>
+        public RestoreResult RestoreArchive(string archivePath, bool includeInventory = true)
         {
             EnsureCanRecord();
             if (IsTrainingDatabase)
@@ -234,7 +236,7 @@ namespace HemoIQ.Data
             using (var probe = OpenArchiveReadOnly(path))
                 EnsureArchiveSpecimensTable(probe);
             if (IsSqlServer)
-                return RestoreArchiveIntoSqlServer(path);
+                return RestoreArchiveIntoSqlServer(path, includeInventory);
 
             var skip = new HashSet<string>(StringComparer.Ordinal);
             foreach (var s in GetAllSpecimens())
@@ -243,6 +245,7 @@ namespace HemoIQ.Data
             var panelsBefore = CountRows("panels");
             var archiveSpecimenCount = 0;
             var restored = 0;
+            var inventory = new Dictionary<string, int>(StringComparer.Ordinal);
 
             try
             {
@@ -302,6 +305,11 @@ namespace HemoIQ.Data
                     CopyFromArchive("patients");
                 if (AttachedTableExists("patient_genotype"))
                     CopyFromArchive("patient_genotype");
+                // The inventory snapshot (#31): rows no longer live come back; a live row wins.
+                if (includeInventory)
+                    foreach (var table in InventoryTables)
+                        if (AttachedTableExists(table))
+                            inventory[table] = CopyFromArchive(table);
             }
             finally
             {
@@ -319,9 +327,10 @@ namespace HemoIQ.Data
             BumpSequence("reactions", "reaction_id");
             BumpSequence("analysis_snapshots", "id");
             BumpSequence("specimen_titers", "id");
+            foreach (var table in InventoryTables) BumpSequence(table, "id");
 
             AppendAudit("restore", "archive", path, null,
-                afterJson: JsonSerializer.Serialize(new { restored, skipped = archiveSpecimenCount - restored }));
+                afterJson: JsonSerializer.Serialize(new { restored, skipped = archiveSpecimenCount - restored, includeInventory, inventoryRestored = inventory }));
 
             return new RestoreResult
             {
@@ -505,7 +514,7 @@ namespace HemoIQ.Data
             cmd.ExecuteNonQuery();
         }
 
-        private void CreateSpecimenArchive(string cutoffDate, string archivePath)
+        private void CreateSpecimenArchive(string cutoffDate, string archivePath, bool includeInventory)
         {
             var dir = Path.GetDirectoryName(archivePath);
             if (!string.IsNullOrEmpty(dir))
@@ -588,6 +597,10 @@ namespace HemoIQ.Data
                     "mrn IN (SELECT mrn FROM archive.specimens WHERE mrn IS NOT NULL)");
                 CopyToAttachedArchive("patient_genotype",
                     "mrn IN (SELECT mrn FROM archive.specimens WHERE mrn IS NOT NULL)");
+                // Laboratory records (#31): a snapshot of the whole inventory and competency file; they stay live.
+                if (includeInventory)
+                    foreach (var table in InventoryTables)
+                        CopyToAttachedArchive(table, "1 = 1");
             }
             finally
             {

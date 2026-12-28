@@ -28,7 +28,7 @@ namespace HemoIQ.Data.Repositories
         void UpdatePanel(int panelId, string name, string? lotNumber, string? vendor,
             int numCells, string? expirationDate, bool includeAc, int startCell = 1, bool isActive = true,
             string? catalogNumber = null, string? productLine = null, bool enzymeTreated = false,
-            string? specialNotes = null);
+            string? specialNotes = null, long? expectedRowVersion = null);
 
         Panel? FindPanelByVendorLot(string? vendor, string? lotNumber);
 

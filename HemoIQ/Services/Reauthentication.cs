@@ -36,6 +36,16 @@ namespace HemoIQ.Services
         ReauthResult Prompt(string expectedLogin, string caption, string message);
     }
 
+    /// <summary>
+    /// Asks for the HemoIQ password of an in-app account (#24) and checks it with
+    /// <see cref="DatabaseService.VerifyUserPassword"/>. The application shows a sign-in dialog;
+    /// tests use a fake. Returns null when the person cancels. Never stores the password.
+    /// </summary>
+    public interface IInAppPasswordPrompt
+    {
+        SignInResult? Verify(DatabaseService db, string login, string caption, string message);
+    }
+
     /// <param name="Allowed">The action may go ahead.</param>
     /// <param name="Message">What to tell the person when it may not (null after a cancel).</param>
     public sealed record ReauthDecision(bool Allowed, string? Message)
@@ -58,12 +68,15 @@ namespace HemoIQ.Services
 
         private readonly IReauthenticator _authenticator;
         private readonly ISettingsProvider _settings;
+        private readonly IInAppPasswordPrompt? _inAppPrompt;
         private int _consecutiveFailures;
 
-        public ReauthenticationGate(IReauthenticator authenticator, ISettingsProvider settings)
+        /// <param name="inAppPrompt">Used instead of the Windows prompt when the laboratory uses HemoIQ accounts (#24).</param>
+        public ReauthenticationGate(IReauthenticator authenticator, ISettingsProvider settings, IInAppPasswordPrompt? inAppPrompt = null)
         {
             _authenticator = authenticator ?? throw new ArgumentNullException(nameof(authenticator));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _inAppPrompt = inAppPrompt;
         }
 
         public bool Required => _settings.Current.RequireReauthentication;
@@ -80,6 +93,7 @@ namespace HemoIQ.Services
             ArgumentNullException.ThrowIfNull(db);
             if (!Required) return ReauthDecision.Allow;
             var login = db.Session.CurrentLogin;
+            if (db.InAppAccountsEnabled) return ConfirmInApp(db, login, action);
             ReauthResult result;
             try
             {
@@ -101,6 +115,7 @@ namespace HemoIQ.Services
             {
                 case ReauthOutcome.Verified:
                     _consecutiveFailures = 0;
+                    db.Session.LastReauthenticatedUtc = DateTime.UtcNow;
                     return ReauthDecision.Allow;
                 case ReauthOutcome.Cancelled:
                     return new ReauthDecision(false, null);
@@ -131,6 +146,29 @@ namespace HemoIQ.Services
                   "If you have forgotten your password, ask your system administrator; nothing was changed."
                 : $"{why} Nothing was changed. Try again.";
             return new ReauthDecision(false, message);
+        }
+
+        /// <summary>
+        /// In-app accounts: the HemoIQ password of the signed-in account. Failures are counted, audited and
+        /// can lock the account exactly as at sign-in (by <see cref="DatabaseService.VerifyUserPassword"/>).
+        /// </summary>
+        private ReauthDecision ConfirmInApp(DatabaseService db, string login, string action)
+        {
+            if (string.IsNullOrEmpty(login))
+                return new ReauthDecision(false, "No one is signed in. Sign in first (File > Switch User).");
+            if (_inAppPrompt == null)
+                return new ReauthDecision(false, "The HemoIQ password could not be checked on this workstation. Nothing was changed.");
+            var result = _inAppPrompt.Verify(db, login, "HemoIQ: confirm with your HemoIQ password",
+                $"Enter the HemoIQ password for {login} to {action}.");
+            if (result == null) return new ReauthDecision(false, null);
+            if (result.Succeeded)
+            {
+                _consecutiveFailures = 0;
+                db.Session.LastReauthenticatedUtc = DateTime.UtcNow;
+                return ReauthDecision.Allow;
+            }
+            _consecutiveFailures++;
+            return new ReauthDecision(false, result.Message + " Nothing was changed.");
         }
 
         /// <summary>"DOMAIN\user", "user@domain" and "user" match the login "user" (case-insensitive).</summary>

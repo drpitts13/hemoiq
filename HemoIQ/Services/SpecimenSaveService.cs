@@ -38,6 +38,11 @@ namespace HemoIQ.Services
         public string PregnancyStatus { get; init; } = Models.PregnancyStatus.Unknown;
         public string? PregnancyEndDate { get; init; }
         public string? RhigDate { get; init; }
+        /// <summary>
+        /// The specimen's row version when the dialog opened (#22). An edit is refused, and nothing is
+        /// saved, when the specimen changed at another workstation meanwhile. Null: not checked.
+        /// </summary>
+        public long? ExpectedRowVersion { get; init; }
     }
 
     /// <summary>
@@ -56,8 +61,11 @@ namespace HemoIQ.Services
                     db.AddSpecimen(e.AccessionNumber, e.Type, e.ExpirationDate, e.IsActive,
                         e.Notes, e.Phenotype, e.PreviousAntibodies, e.DatResult, genotype: e.Genotype);
                 else
+                {
+                    db.EnsureSpecimenVersion(e.AccessionNumber, e.ExpectedRowVersion);
                     db.UpdateSpecimen(e.AccessionNumber, e.Type, e.ExpirationDate, e.IsActive,
                         e.Notes, e.Phenotype, e.PreviousAntibodies, e.DatResult, e.Genotype);
+                }
                 db.UpdateSpecimenTransfusion(e.AccessionNumber, e.TransfusionStatus, e.LastTransfusionDate);
                 db.UpdateSpecimenTransfusionProducts(e.AccessionNumber, e.TransfusionProducts, e.TransfusionUnits);
                 db.UpdateSpecimenDatSplit(e.AccessionNumber, e.DatIgg, e.DatC3);

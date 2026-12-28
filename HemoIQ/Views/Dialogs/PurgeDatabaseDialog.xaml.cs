@@ -136,11 +136,12 @@ namespace HemoIQ.Views.Dialogs
             if (confirm != MessageBoxResult.Yes)
                 return;
 
+            var includeInventory = InventoryCheck.IsChecked == true;
             try
             {
                 var result = await _busy.RunAsync(archivePath != null ? "archiving and purging..." : "purging...",
                     // Exclusive: the archive ATTACH, delete and VACUUM must not interleave with other work.
-                    () => _db.RunExclusive(() => _db.PurgeSpecimensCreatedBefore(cutoff, archivePath)));
+                    () => _db.RunExclusive(() => _db.PurgeSpecimensCreatedBefore(cutoff, archivePath, includeInventory)));
                 DeletedCount = result.SpecimensDeleted;
                 ArchivePath = result.ArchivePath;
                 SizeAfterDisplay = DatabaseCapacityStatus.FormatBytes(result.FileSizeBytesAfter);

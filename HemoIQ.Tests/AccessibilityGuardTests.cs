@@ -212,6 +212,8 @@ public class AccessibilityGuardTests
         ("Compare investigations", iso => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" })),
         ("Audit log", iso => new AuditLogDialog(iso.Db)),
         ("Users", iso => new UsersDialog(iso.Db)),
+        ("Sign in", iso => new SignInDialog(iso.Db)),
+        ("Change password", iso => new SignInDialog(iso.Db, SignInDialog.Mode.ChangePassword, "tester")),
         ("Rule sandbox", iso => new RuleSandboxDialog(iso.Db)),
         ("Restore archive", iso => new RestoreArchiveDialog(iso.Db)),
         ("Download from vendor", iso => new DownloadFromVendorDialog(iso.Db)),

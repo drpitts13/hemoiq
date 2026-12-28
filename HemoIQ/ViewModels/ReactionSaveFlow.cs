@@ -96,11 +96,22 @@ namespace HemoIQ.ViewModels
                         reason = dlg.Reason;
                     }
                 }
-                _db.SaveReactions(run.RunId, inputs, reason);
+                _db.SaveReactions(run.RunId, inputs, reason, _vm.LoadedRunVersion);
+                _vm.LoadedRunVersion = _db.GetPanelRun(run.RunId)?.RowVersion;
                 entered = rows.Count(r => r.HasEnteredGrade);
                 _vm.MarkGradesClean();
                 _vm.Drafts.Delete();
                 return true;
+            }
+            catch (ConcurrencyConflictException ex)
+            {
+                // Never overwrite: say what happened and show the grades as they are now.
+                const string clash = "Not saved: these grades were changed at another workstation. The grid was reloaded.";
+                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _vm.LoadReactions();
+                _main.SetStatus(clash);
+                _vm.SetSaveStatus(false, clash);
+                return false;
             }
             catch (Exception ex)
             {

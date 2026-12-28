@@ -29,6 +29,8 @@ namespace HemoIQ.Data.Repositories
         /// takes user administration from the Administrator or gives the Read-only role a write
         /// permission. Audited with before and after.
         /// </summary>
-        void SaveRolePermissions(RolePermissionMatrix matrix, string reason);
+        /// <remarks>With <paramref name="expectedBefore"/> (the matrix the screen showed), refused with
+        /// <see cref="ConcurrencyConflictException"/> when another workstation changed it meanwhile.</remarks>
+        void SaveRolePermissions(RolePermissionMatrix matrix, string reason, RolePermissionMatrix? expectedBefore = null);
     }
 }

@@ -112,6 +112,10 @@ namespace HemoIQ.Resources
         public static string Main_BackUpNow => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_BackUpNow));
         /// <summary>Background work in progress</summary>
         public static string Main_BackgroundWorkInProgressName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_BackgroundWorkInProgressName));
+        /// <summary>C_hange Password...</summary>
+        public static string Main_ChangePassword => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ChangePassword));
+        /// <summary>HemoIQ accounts: change your own HemoIQ password.</summary>
+        public static string Main_ChangePasswordTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ChangePasswordTip));
         /// <summary>Check for _Updates...</summary>
         public static string Main_CheckForUpdates => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CheckForUpdates));
         /// <summary>Check stored reactions against their specimens and panels now, and view or save the report. The check also ...</summary>
@@ -128,26 +132,34 @@ namespace HemoIQ.Resources
         public static string Main_CompetencyResults => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CompetencyResults));
         /// <summary>Copy SQLite Data to S_QL Server...</summary>
         public static string Main_CopySqliteDataToSqlServer => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CopySqliteDataToSqlServer));
-        /// <summary>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row counts and the audit chain verified (Administrators only)</summary>
+        /// <summary>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row cou...</summary>
         public static string Main_CopySqliteDataToSqlServerTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CopySqliteDataToSqlServerTip));
-        /// <summary>Databas_e Connection...</summary>
-        public static string Main_DatabaseConnection => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnection));
-        /// <summary>Use this workstation's SQLite file or a shared SQL Server database (Administrators only; takes effect at the next start)</summary>
-        public static string Main_DatabaseConnectionTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnectionTip));
         /// <summary>Data _Consistency Report...</summary>
         public static string Main_DataConsistencyReport => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DataConsistencyReport));
+        /// <summary>Databas_e Connection...</summary>
+        public static string Main_DatabaseConnection => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnection));
+        /// <summary>Use this workstation's SQLite file or a shared SQL Server database (Administrators only; takes effect at th...</summary>
+        public static string Main_DatabaseConnectionTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnectionTip));
         /// <summary>_Edit</summary>
         public static string Main_Edit => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Edit));
         /// <summary>Estimate the share of donor units negative for selected antigens and how many to screen (population frequen...</summary>
         public static string Main_EstimateTheShareOfDonorTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_EstimateTheShareOfDonorTip));
         /// <summary>_Exit</summary>
         public static string Main_Exit => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Exit));
+        /// <summary>Export Audit C_hain Head...</summary>
+        public static string Main_ExportAuditChainHead => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ExportAuditChainHead));
+        /// <summary>Save a small signed file naming the newest audit entry and its hash, to keep outside the database (printed,...</summary>
+        public static string Main_ExportAuditChainHeadTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ExportAuditChainHeadTip));
         /// <summary>Export De-identified Ca_ses...</summary>
         public static string Main_ExportDeIdentifiedCases => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ExportDeIdentifiedCases));
         /// <summary>E_xport Lab Configuration...</summary>
         public static string Main_ExportLabConfiguration => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ExportLabConfiguration));
         /// <summary>Export one specimen or a date range of confirmed investigations with patient and operator identifiers remov...</summary>
         public static string Main_ExportOneSpecimenOrATip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ExportOneSpecimenOrATip));
+        /// <summary>Changed at another workstation</summary>
+        public static string Main_ExternalChangeBannerName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ExternalChangeBannerName));
+        /// <summary>_Dismiss</summary>
+        public static string Main_ExternalChangeDismiss => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ExternalChangeDismiss));
         /// <summary>_File</summary>
         public static string Main_File => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_File));
         /// <summary>Go to:</summary>
@@ -252,10 +264,18 @@ namespace HemoIQ.Resources
         public static string Main_SeedsSevenRealWorldScenariosTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SeedsSevenRealWorldScenariosTip));
         /// <summary>Specimens</summary>
         public static string Main_Specimens => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Specimens));
+        /// <summary>Start New Audit _Key...</summary>
+        public static string Main_StartNewAuditKey => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_StartNewAuditKey));
+        /// <summary>Administrators: start a new key for the keyed audit hash, for example after a workstation or key file may h...</summary>
+        public static string Main_StartNewAuditKeyTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_StartNewAuditKeyTip));
         /// <summary>Supervisors: results of training-mode competency sessions, with export to CSV</summary>
         public static string Main_SupervisorsResultsOfTrainingModeTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SupervisorsResultsOfTrainingModeTip));
         /// <summary>Switch to a separate training workspace of known-answer cases (never patient data) for a competency session</summary>
         public static string Main_SwitchToASeparateTrainingTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SwitchToASeparateTrainingTip));
+        /// <summary>S_witch User...</summary>
+        public static string Main_SwitchUser => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SwitchUser));
+        /// <summary>HemoIQ accounts: sign out and let another person sign in with their HemoIQ login and password.</summary>
+        public static string Main_SwitchUserTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SwitchUserTip));
         /// <summary>_Tools</summary>
         public static string Main_Tools => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Tools));
         /// <summary>_Topics</summary>

@@ -28,7 +28,7 @@ public static class HelpCatalog
         "import-review", "artifact-viewer", "panel-compare", "warehouse-antigen",
         "panel-run", "reason-dialog", "rule-dialog", "preferences", "purge",
         "archive", "audit-log", "lis-messages", "genotype-import", "antigen-negative-calculator", "rule-sandbox",
-        "sql-server"
+        "sql-server", "sign-in"
     ];
 
     private static readonly (string Id, string Title, string? ParentId)[] Definitions =
@@ -76,6 +76,7 @@ public static class HelpCatalog
         ("security-records", "Security, backups and de-identified export", null),
         ("lis-messages", "LIS message log", "reports"),
         ("sql-server", "Shared database (SQL Server)", "security-records"),
+        ("sign-in", "Sign in (HemoIQ accounts)", "security-records"),
         ("genotype-import", "Import a molecular genotype report", null),
         ("antigen-negative-calculator", "Antigen-negative unit calculator", null),
         ("demo-data", "Demo data", null),

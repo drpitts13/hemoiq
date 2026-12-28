@@ -27,6 +27,12 @@ namespace HemoIQ.Services
 
         /// <summary>Re-reads the user registry for <see cref="CurrentLogin"/> and updates <see cref="Info"/>.</summary>
         SessionInfo Refresh(DatabaseService db);
+
+        /// <summary>
+        /// When the person last re-entered their password (Windows or HemoIQ account) at a re-authentication
+        /// prompt, UTC; null when never. An electronic signature records whether it was made just after one (#25).
+        /// </summary>
+        DateTime? LastReauthenticatedUtc { get; set; }
     }
 
     public sealed class SessionContext : ISessionContext
@@ -48,6 +54,8 @@ namespace HemoIQ.Services
         }
 
         public SessionInfo Info => _info;
+
+        public DateTime? LastReauthenticatedUtc { get; set; }
 
         public bool CanRecord => _info.CanRecord;
 

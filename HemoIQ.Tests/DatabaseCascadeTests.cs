@@ -8,7 +8,8 @@ namespace HemoIQ.Tests;
 /// Deleting or purging a specimen removes its titer and prenatal rows (foreign keys with ON DELETE
 /// CASCADE), and an archive carries the patient-linked clinical data of the purged specimens:
 /// titers, prenatal records, the patient record and the molecular genotype (#44 data gaps).
-/// Inventory (selected_cells) and staff competency records are not patient data and stay live.
+/// Inventory (selected_cells) and staff competency records are not patient data: they stay live, and an
+/// archive carries a snapshot of them unless the purge leaves them out (#31).
 /// </summary>
 public class DatabaseCascadeTests
 {
@@ -50,7 +51,7 @@ public class DatabaseCascadeTests
     }
 
     [Fact]
-    public void Archive_round_trip_keeps_patient_record_and_genotype_but_not_inventory_or_competency()
+    public void Archive_round_trip_keeps_patient_record_and_genotype_and_inventory_only_when_asked()
     {
         using var iso = new IsolatedDatabase();
         iso.Db.AddSpecimen("GAP-OLD", "serum", null, createdDate: "2020-03-01");
@@ -65,7 +66,7 @@ public class DatabaseCascadeTests
         var archive = Path.Combine(Path.GetTempPath(), $"hemoiq_gap_{Guid.NewGuid():N}.db");
         try
         {
-            iso.Db.PurgeSpecimensCreatedBefore("2024-01-01", archive);
+            iso.Db.PurgeSpecimensCreatedBefore("2024-01-01", archive, includeInventory: false);
             // The patient record stays live too: other specimens of the patient may use it.
             Assert.NotNull(iso.Db.GetPatient("MRN-GAP"));
 
@@ -101,10 +102,10 @@ public class DatabaseCascadeTests
     [Fact]
     public void Tables_left_out_of_archives_are_documented()
     {
-        Assert.Contains("selected_cells", DatabaseService.TablesNotArchived.Keys);
-        Assert.Contains("competency_records", DatabaseService.TablesNotArchived.Keys);
+        Assert.DoesNotContain("selected_cells", DatabaseService.TablesNotArchived.Keys);
+        Assert.Contains("competency_records", DatabaseService.InventoryTables);
         using var iso = new IsolatedDatabase();
-        var archived = DatabaseService.ArchiveSelection.Select(a => a.Table).ToHashSet(StringComparer.Ordinal);
+        var archived = DatabaseService.ArchiveSelection.Select(a => a.Table).Concat(DatabaseService.InventoryTables).ToHashSet(StringComparer.Ordinal);
         var unaccounted = iso.Db.GetTableNames()
             .Where(t => !archived.Contains(t) && !DatabaseService.TablesNotArchived.ContainsKey(t)
                         && !DatabaseService.SqlServerOnlyTables.Contains(t) && t != "sqlite_sequence")

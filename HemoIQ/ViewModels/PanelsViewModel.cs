@@ -424,14 +424,22 @@ namespace HemoIQ.ViewModels
         private void EditPanel()
         {
             if (SelectedPanel == null) return;
-            var dlg = new Views.Dialogs.PanelDialog(SelectedPanel);
+            // The panel as it is now; its row version is checked again on save (#22).
+            var current = _db.GetPanel(SelectedPanel.PanelId) ?? SelectedPanel;
+            var dlg = new Views.Dialogs.PanelDialog(current);
             if (dlg.ShowDialog() != true) return;
-            if (!ConfirmLotNotDuplicate(dlg.Vendor, dlg.LotNumber, SelectedPanel.PanelId)) return;
+            if (!ConfirmLotNotDuplicate(dlg.Vendor, dlg.LotNumber, current.PanelId)) return;
             try
             {
-                _db.UpdatePanel(SelectedPanel.PanelId, dlg.PanelName, dlg.LotNumber,
+                _db.UpdatePanel(current.PanelId, dlg.PanelName, dlg.LotNumber,
                     dlg.Vendor, dlg.NumCells, dlg.ExpirationDate, dlg.IncludeAc, dlg.StartCell, dlg.ItemIsActive,
-                    dlg.CatalogNumber, dlg.ProductLine, dlg.EnzymeTreated, SelectedPanel.SpecialNotes);
+                    dlg.CatalogNumber, dlg.ProductLine, dlg.EnzymeTreated, current.SpecialNotes, current.RowVersion);
+            }
+            catch (Data.ConcurrencyConflictException ex)
+            {
+                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NotifyPanelsChanged();
+                return;
             }
             catch (System.InvalidOperationException ex)
             {

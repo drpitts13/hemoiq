@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -51,6 +52,12 @@ namespace HemoIQ.ViewModels
         public ICommand? ImportGenotypeReportCommand { get; set; }
         public ICommand? GoToCommand { get; set; }
         public ICommand? VerifyAuditLogCommand { get; set; }
+        public ICommand? ExportAuditChainHeadCommand { get; set; }
+        public ICommand? StartNewAuditKeyCommand { get; set; }
+        public ICommand? SwitchUserCommand { get; set; }
+        public ICommand? ChangePasswordCommand { get; set; }
+        public ICommand DismissExternalChangeCommand => _dismissExternalChange ??= new RelayCommand(DismissExternalChangeWarning);
+        private ICommand? _dismissExternalChange;
         public ICommand? BackUpNowCommand { get; set; }
         public ICommand? ShowRolePermissionsCommand { get; set; }
 
@@ -390,6 +397,87 @@ namespace HemoIQ.ViewModels
             OnPropertyChanged(nameof(SessionViewOnly));
             ReactionsVM.NotifySessionChanged();
             System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        }
+
+        // ── Live refresh on a shared SQL Server database (#21) ───────────────
+
+        private DateTime _lastExternalPollUtc = DateTime.MinValue;
+        private bool _externalPollRunning;
+        private string? _externalChangeWarning;
+
+        /// <summary>A warning that the record open here was changed at another workstation; null when none.</summary>
+        public string? ExternalChangeWarning
+        {
+            get => _externalChangeWarning;
+            private set
+            {
+                if (SetField(ref _externalChangeWarning, value)) OnPropertyChanged(nameof(HasExternalChangeWarning));
+            }
+        }
+
+        public bool HasExternalChangeWarning => !string.IsNullOrEmpty(_externalChangeWarning);
+
+        /// <summary>Hides the warning banner (the person has seen it, or reopened the record).</summary>
+        public void DismissExternalChangeWarning() => ExternalChangeWarning = null;
+
+        /// <summary>
+        /// Called by the main window's housekeeping timer: on a SQL Server database, every
+        /// <see cref="Models.LabSettings.LiveRefreshSeconds"/> seconds (0 = off), reads the changes other
+        /// workstations made (off the UI thread) and applies them. A no-op on SQLite.
+        /// </summary>
+        public async Task PollExternalChangesAsync(DateTime nowUtc)
+        {
+            var seconds = Settings.Current.LiveRefreshSeconds;
+            if (!Database.IsSqlServer || seconds <= 0 || _externalPollRunning ||
+                nowUtc - _lastExternalPollUtc < TimeSpan.FromSeconds(seconds)) return;
+            _externalPollRunning = true;
+            _lastExternalPollUtc = nowUtc;
+            try
+            {
+                var changes = await Database.RunAsync(db => db.PollExternalChanges());
+                ApplyExternalChanges(changes);
+            }
+            catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or TimeoutException)
+            {
+                // The server may be briefly unreachable; the next tick tries again.
+                AppLog.Info("Live refresh: could not read changes from other workstations: " + ex.Message);
+            }
+            finally
+            {
+                _externalPollRunning = false;
+            }
+        }
+
+        /// <summary>
+        /// Refreshes the lists the changes affect and warns when the record open here changed. Never reloads
+        /// what is being edited (unsaved grades, panel typing): those saves are checked by row version (#22).
+        /// </summary>
+        public LiveRefreshPlan ApplyExternalChanges(IReadOnlyList<DatabaseChange> changes)
+        {
+            ArgumentNullException.ThrowIfNull(changes);
+            var open = SelectedTabIndex switch
+            {
+                MainTabs.Reactions => ReactionsVM.SelectedSpecimen?.AccessionNumber,
+                MainTabs.Analysis => AnalysisVM.SelectedSpecimen?.AccessionNumber,
+                _ => SpecimensVM.SelectedSpecimen?.AccessionNumber,
+            };
+            var plan = LiveRefresh.Plan(changes, open, SelectedTabIndex == MainTabs.Panels ? PanelsVM.SelectedPanel?.PanelId : null);
+            if (!plan.Any) return plan;
+            if (plan.UsersChanged) RefreshSession();
+            if (plan.Specimens.Count > 0 || plan.Patients.Count > 0)
+            {
+                WorklistVM.Refresh();
+                SpecimensVM.Refresh();
+                ReactionsVM.RefreshSpecimens();
+                if (SelectedTabIndex == MainTabs.Home) HomeVM.Refresh();
+            }
+            if (plan.Panels.Count > 0 && !PanelsVM.IsEditingAntigens) PanelsVM.Refresh();
+            if (plan.RulesChanged) RulesVM.Refresh();
+            if (plan.OpenRecordWarning != null) ExternalChangeWarning = plan.OpenRecordWarning;
+            var count = plan.Specimens.Count + plan.Panels.Count + plan.Patients.Count;
+            SetStatus($"Updated with changes from other workstations ({count} record(s)" +
+                      (plan.RulesChanged ? ", rules" : "") + (plan.UsersChanged ? ", users" : "") + ").");
+            return plan;
         }
 
         /// <summary>

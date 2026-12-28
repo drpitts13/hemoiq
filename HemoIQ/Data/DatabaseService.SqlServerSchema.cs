@@ -114,6 +114,16 @@ namespace HemoIQ.Data
                     )")),
             new Migration(9, RowVersionMigrationDescription,
                 db => db.SqlServerRowVersions()),
+            new Migration(10, EditRowVersionMigrationDescription,
+                db => db.SqlServerEditRowVersions()),
+            new Migration(11, AuditKeyMigrationDescription,
+                db => db.SqlServerAuditKeys()),
+            new Migration(12, AccountsMigrationDescription,
+                db => db.SqlServerInAppAccounts()),
+            new Migration(13, SignaturesMigrationDescription,
+                db => db.SqlServerSignatures()),
+            new Migration(14, ReportingViewsMigrationDescription,
+                db => db.SqlServerReportingViews()),
         };
 
         // ── Schema version and schema lock ──────────────────────────────────

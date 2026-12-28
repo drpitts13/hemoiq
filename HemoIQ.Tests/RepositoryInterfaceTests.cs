@@ -27,6 +27,10 @@ public class RepositoryInterfaceTests
         (typeof(ITiterRepository), new[] { "DatabaseService.Titers.cs" }),
         (typeof(IPrenatalRepository), new[] { "DatabaseService.Prenatal.cs" }),
         (typeof(ICompetencyRepository), new[] { "DatabaseService.Competency.cs" }),
+        (typeof(IAuditKeyRepository), new[] { "DatabaseService.AuditKeys.cs" }),
+        (typeof(IChangeFeed), new[] { "DatabaseService.Changes.cs" }),
+        (typeof(IAccountRepository), new[] { "DatabaseService.Accounts.cs" }),
+        (typeof(ISignatureRepository), new[] { "DatabaseService.Signatures.cs" }),
     };
 
     [Fact]

@@ -60,8 +60,9 @@ namespace HemoIQ.Services
         /// permissions and could disturb the server's backup chain.
         /// </summary>
         public static string SqlServerBackupText(DatabaseService db) =>
-            $"The database is on {db.DatabaseDisplayName}. HemoIQ does not back up a SQL Server database: " +
-            "backups and restore tests are the database administrator's job (see SQL Server setup in Help).";
+            $"The database is on {db.DatabaseDisplayName}. HemoIQ makes no scheduled backups of a SQL Server database: " +
+            "scheduled backups and restore tests are the database administrator's job (see SQL Server setup in Help). " +
+            "Tools > Back Up Now makes an extra copy-only backup on the server and verifies it.";
 
         /// <summary>Backup file names start with the database file's name, so two databases can share a folder.</summary>
         public static string FilePrefix(DatabaseService db) => Path.GetFileNameWithoutExtension(db.DbPath);
@@ -85,7 +86,9 @@ namespace HemoIQ.Services
             ArgumentNullException.ThrowIfNull(settings);
             if (!scheduled) AccessControl.Demand(db, Permission.RecordResults);
             if (db.IsSqlServer)
-                return new BackupResult(false, null, 0, 0, new Dictionary<string, long>(), [], SqlServerBackupText(db));
+                return scheduled
+                    ? new BackupResult(false, null, 0, 0, new Dictionary<string, long>(), [], SqlServerBackupText(db))
+                    : RunSqlServerBackup(db, nowLocal);
             // A training workspace holds known-answer cases only and is deleted afterwards: never back it up
             // (its copies would sit beside, and count against, the laboratory database's backups).
             if (db.IsTrainingDatabase)
@@ -129,6 +132,37 @@ namespace HemoIQ.Services
                                            or ArgumentException or NotSupportedException or System.Security.SecurityException)
             {
                 return Fail(db, path, ex.Message, scheduled);
+            }
+        }
+
+        /// <summary>
+        /// Tools &gt; Back Up Now on SQL Server (#30): a copy-only backup on the server, verified with RESTORE
+        /// VERIFYONLY, audited like a SQLite backup. Scheduled backups of a server database stay the database
+        /// administrator's (they own the backup chain); a copy-only backup never disturbs it.
+        /// </summary>
+        public static BackupResult RunSqlServerBackup(DatabaseService db, DateTime nowLocal)
+        {
+            ArgumentNullException.ThrowIfNull(db);
+            try
+            {
+                var path = db.BackUpSqlServer(db.Connection?.ServerBackupFolder, nowLocal);
+                var message = $"SQL Server backup verified: {path} on the database server (copy-only, checksummed; RESTORE VERIFYONLY ok). " +
+                              "It does not replace the administrator's scheduled backups.";
+                db.AppendAudit(CompletedAction, "database", path, null, afterJson: JsonSerializer.Serialize(new
+                {
+                    file = path,
+                    server = db.DatabaseDisplayName,
+                    copyOnly = true,
+                    checksum = true,
+                    verified = "RESTORE VERIFYONLY",
+                    scheduled = false,
+                }));
+                AppLog.Info(message);
+                return new BackupResult(true, path, 0, 0, new Dictionary<string, long>(), [], message);
+            }
+            catch (Exception ex) when (ex is SqlServerBackupException or System.Data.Common.DbException)
+            {
+                return Fail(db, null, ex.Message, scheduled: false);
             }
         }
 
@@ -233,7 +267,13 @@ namespace HemoIQ.Services
             ArgumentNullException.ThrowIfNull(db);
             ArgumentNullException.ThrowIfNull(settings);
             if (db.IsSqlServer)
-                return new BackupStatus(null, true, null, SqlServerBackupText(db), IsProblem: false);
+            {
+                var lastCopy = db.GetAuditEventsByAction(CompletedAction).LastOrDefault();
+                var copyAt = ParseUtc(lastCopy?.OccurredAtUtc);
+                return new BackupStatus(copyAt, true, copyAt, SqlServerBackupText(db) +
+                    (copyAt is DateTime at ? $" Last copy-only backup: {at.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} ({lastCopy!.EntityId})." : ""),
+                    IsProblem: false);
+            }
             var events = db.GetAuditEventsByAction(CompletedAction, FailedAction);
             var last = events.LastOrDefault();
             var lastSuccess = events.LastOrDefault(e => e.Action == CompletedAction);

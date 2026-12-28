@@ -116,6 +116,38 @@ namespace HemoIQ.Services
         public static void RaiseChanged() => Instance.RaiseChanged();
     }
 
+    /// <summary>
+    /// A stamp of the settings file's content (#22), so a Preferences save can tell that another
+    /// HemoIQ window on this workstation (or a Preferences import) saved the file after the dialog
+    /// opened, and refuse instead of overwriting that change.
+    /// </summary>
+    public static class SettingsFileStamp
+    {
+        public const string ConflictMessage =
+            "Preferences were saved by another HemoIQ window on this workstation after you opened this dialog. " +
+            "Your changes were not saved, so that change is not overwritten. The saved Preferences were reloaded; " +
+            "open Preferences again and make your change.";
+
+        /// <summary>SHA-256 of the file's bytes, or "missing" when there is no file (or it cannot be read).</summary>
+        public static string Of(string path)
+        {
+            try
+            {
+                return File.Exists(path)
+                    ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)))
+                    : "missing";
+            }
+            catch (IOException)
+            {
+                return "missing";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return "missing";
+            }
+        }
+    }
+
     /// <summary>Static facade for loading and saving <see cref="AppSettings.Instance"/>; see <see cref="SettingsProvider"/>.</summary>
     public static class SettingsService
     {

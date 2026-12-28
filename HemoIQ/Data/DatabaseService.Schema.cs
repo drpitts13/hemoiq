@@ -90,6 +90,16 @@ namespace HemoIQ.Data
                     )")),
             new Migration(9, RowVersionMigrationDescription,
                 db => db.MigrateRowVersions()),
+            new Migration(10, EditRowVersionMigrationDescription,
+                db => db.MigrateEditRowVersions()),
+            new Migration(11, AuditKeyMigrationDescription,
+                db => db.MigrateAuditKeys()),
+            new Migration(12, AccountsMigrationDescription,
+                db => db.MigrateInAppAccounts()),
+            new Migration(13, SignaturesMigrationDescription,
+                db => db.MigrateSignatures()),
+            new Migration(14, ReportingViewsMigrationDescription,
+                db => db.MigrateReportingViews()),
         };
 
         /// <summary>

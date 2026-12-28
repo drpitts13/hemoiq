@@ -40,6 +40,7 @@ namespace HemoIQ.Data
             return new Patient
             {
                 Mrn = r.GetString(r.GetOrdinal("mrn")),
+                RowVersion = SafeGetLong(r, "row_version"),
                 Name = SafeGetString(r, "name"),
                 DateOfBirth = SafeGetString(r, "date_of_birth"),
                 BloodBankComments = SafeGetString(r, "blood_bank_comments"),
@@ -59,7 +60,13 @@ namespace HemoIQ.Data
         /// </summary>
         public void SavePatient(Patient patient)
         {
+            ArgumentNullException.ThrowIfNull(patient);
             EnsureCanRecord();
+            RunInTransaction(() => SavePatientCore(patient));
+        }
+
+        private void SavePatientCore(Patient patient)
+        {
             var key = Services.PatientHistory.NormalizeMrn(patient.Mrn)
                       ?? throw new ArgumentException("MRN is required for a patient record.");
             if (key.Length > 64) throw new ArgumentException("MRN cannot be longer than 64 characters.");
@@ -100,6 +107,9 @@ namespace HemoIQ.Data
                 TransfusionRequirements = Clean(patient.TransfusionRequirements),
                 AntigenNegative = antigenNegative.Canonical,
             };
+            // A record edited from a screen carries the version it was read at (#22): refuse to
+            // overwrite a change another workstation made meanwhile.
+            EnsureRowVersion("patients", "mrn", key, patient.RowVersion, $"Patient {key}");
             var before = GetPatient(key);
             if (before != null && before.Name == after.Name && before.DateOfBirth == after.DateOfBirth &&
                 before.BloodBankComments == after.BloodBankComments &&
