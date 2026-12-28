@@ -99,6 +99,59 @@
                 <TextBlock Text="{Binding TiterBanner}" TextWrapping="Wrap" Foreground="{DynamicResource DangerStrong}" FontWeight="SemiBold"/>
             </Border>
 
+            <!-- Specimen age (round 2 #18) -->
+            <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,6" Background="{DynamicResource DangerBannerBackground}" BorderBrush="{DynamicResource DangerBorder}"
+                    BorderThickness="1" CornerRadius="3" AutomationProperties.Name="Specimen age warning"
+                    Visibility="{Binding HasSpecimenAgeWarning, Converter={StaticResource BoolVisibility}}">
+                <TextBlock Text="{Binding SpecimenAgeWarning}" TextWrapping="Wrap" Foreground="{DynamicResource DangerStrong}" FontWeight="SemiBold"/>
+            </Border>
+
+            <!-- Clinical workup, antibody history card and transfusion requirements (round 2 #11-20) -->
+            <Expander DockPanel.Dock="Top" Header="Clinical workup and transfusion requirements" Margin="0,0,0,8"
+                      IsExpanded="{Binding HasWorkupAlerts, Mode=OneWay}" AutomationProperties.Name="Clinical workup"
+                      ToolTip="Antibody history, transfusion requirements, RhIG and anti-CD38 therapy, warm-autoantibody workup, eluate interpretation, critical-result calls and the second grid review. Decision support, not a diagnosis or an order.">
+                <StackPanel Margin="4">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,4">
+                        <Run FontWeight="SemiBold" Text="Transfusion requirements: "/>
+                        <Run Text="{Binding RequirementsText, Mode=OneWay}"/>
+                    </TextBlock>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding AntibodyHistoryHeader}"/>
+                    <ItemsControl ItemsSource="{Binding AntibodyHistory}" AutomationProperties.Name="Antibody history card" Margin="0,2,0,4">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="4,1" Margin="0,1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEvanescent}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource AlertWarningBackground}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock TextWrapping="Wrap">
+                                        <Run FontWeight="SemiBold" Text="{Binding Antibody, Mode=OneWay}"/>
+                                        <Run Text="{Binding DatesDisplay, Mode=OneWay}"/>
+                                        <Run FontWeight="SemiBold" Text="{Binding EvanescentDisplay, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+                        <TextBlock Text="{Binding WorkupText}" TextWrapping="Wrap"/>
+                    </ScrollViewer>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <Button Content="Clinical workup…" Command="{Binding OpenWorkupCommand}" Padding="8,2" Margin="0,0,6,0"
+                                ToolTip="Adsorbed aliquots, RhIG doses, anti-CD38 therapy, special products, critical-result calls and the eluate interpretation."/>
+                        <Button Content="Second grid review…" Command="{Binding GridReviewCommand}" Padding="8,2" Margin="0,0,6,0"
+                                ToolTip="A second technologist (not the one who entered the grades) verifies the reaction grid; discrepancies are highlighted and audited."/>
+                        <Button Content="Bench worksheet" Command="{Binding BenchWorksheetCommand}" Padding="8,2"
+                                ToolTip="Open a printable blank grid matching the panel layout on the Reports tab."/>
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
+
             <!-- Linked Panels -->
             <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,6" Background="{DynamicResource NeutralBackground}" CornerRadius="3"
                     ToolTip="Derived from recorded work: panels, reaction grades, analysis time, final call, and the audit log.">

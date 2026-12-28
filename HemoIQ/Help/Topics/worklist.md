@@ -69,3 +69,11 @@ The status bar shows a yellow alert while panel lots are expiring within the Pre
 ## Scheduled data consistency check
 
 Once a day HemoIQ checks stored reactions against their specimens and panels, the same check that produces **Data inconsistency** items, and records the run and its finding count in the audit log (action `data_consistency_check`), even when nothing is wrong. **Tools > Data Consistency Report…** runs the check now and shows the report, which you can save as a text file. Nothing is changed automatically.
+
+## Clinical workflow items
+
+- **Critical result**: an identification confirmed within the critical-call look-back has a new clinically significant antibody with no critical-result call recorded.
+- **Specimen age**: an open investigation's specimen is past the lab's validity window.
+- **Grid review**: the lab requires a second-technologist grid review and the current grid is not verified.
+
+These items count under **Review**. Open the specimen and use **Clinical workup…** or **Second grid review…**.

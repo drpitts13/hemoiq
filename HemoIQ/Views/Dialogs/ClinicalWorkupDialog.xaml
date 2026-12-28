@@ -1,0 +1,202 @@
+<Window x:Class="HemoIQ.Views.Dialogs.ClinicalWorkupDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
+        xmlns:help="clr-namespace:HemoIQ.Help"
+        help:Help.Topic="clinical-workup"
+        Title="Clinical workup" Width="820" Height="640"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip">
+    <DockPanel Margin="12,10">
+        <TextBlock x:Name="HeaderText" DockPanel.Dock="Top" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource SubtleText}" Margin="0,0,0,6"
+                   Text="Decision support for trained staff. Every entry is audited. Nothing here confirms or changes an identification, and requirements are a review list, not an order."/>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+                    Command="{x:Static help:HelpCommands.ShowContext}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
+                    ToolTip="{loc:Str Common_HelpToolTip}"/>
+            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" IsDefault="True"/>
+        </StackPanel>
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,4,0,0"
+                   Foreground="{DynamicResource HeadingText}" AutomationProperties.Name="Clinical workup status"/>
+        <TabControl x:Name="Tabs" AutomationProperties.Name="Clinical workup sections">
+            <TabItem Header="_Warm autoantibody">
+                <DockPanel Margin="6">
+                    <TextBox x:Name="PlanText" DockPanel.Dock="Top" IsReadOnly="True" TextWrapping="Wrap" Height="110"
+                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="DAT, autocontrol and adsorption plan"/>
+                    <GroupBox DockPanel.Dock="Bottom" Header="Record an adsorbed aliquot" Margin="0,6,0,0" Padding="4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="30"/>
+                                <RowDefinition Height="30"/>
+                                <RowDefinition Height="30"/>
+                            </Grid.RowDefinitions>
+                            <Label Content="Method:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="MethodBox" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0"
+                                      AutomationProperties.Name="Adsorption method"/>
+                            <Label Content="Adsorbing cells:" Grid.Column="2" VerticalAlignment="Center"/>
+                            <TextBox x:Name="CellsBox" Grid.Column="3" VerticalAlignment="Center" AutomationProperties.Name="Adsorbing cells"
+                                     ToolTip="For example R1R1 lot 4411, or patient's own cells (ZZAP-treated)."/>
+                            <Label Content="Antigens on cells:" Grid.Row="1" VerticalAlignment="Center"/>
+                            <TextBox x:Name="AntigensBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0"
+                                     AutomationProperties.Name="Antigens on the adsorbing cells"
+                                     ToolTip="Antigens present on the adsorbing cells, for example D, C, e, K, Jka. Antibodies to these cannot be excluded on the aliquot."/>
+                            <Label Content="Adsorptions:" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CountBox" Grid.Row="1" Grid.Column="3" VerticalAlignment="Center" AutomationProperties.Name="Number of adsorptions"/>
+                            <Label Content="Tested on run:" Grid.Row="2" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="RunBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0"
+                                      AutomationProperties.Name="Panel run tested with the aliquot" DisplayMemberPath="Label"/>
+                            <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="AddAliquotButton" Content="_Add aliquot" Padding="8,2" Margin="0,0,6,0" Click="AddAliquotClick"/>
+                                <Button x:Name="DeleteAliquotButton" Content="_Delete aliquot…" Padding="8,2" Click="DeleteAliquotClick"/>
+                            </StackPanel>
+                        </Grid>
+                    </GroupBox>
+                    <DataGrid x:Name="AliquotGrid" Margin="0,6,0,0" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" SelectionMode="Single" AutomationProperties.Name="Adsorbed aliquots">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Method" Binding="{Binding Aliquot.MethodDisplay}" Width="100"/>
+                            <DataGridTextColumn Header="Cells" Binding="{Binding Aliquot.AdsorbingCells}" Width="120"/>
+                            <DataGridTextColumn Header="Antigens" Binding="{Binding Aliquot.AdsorbingAntigens}" Width="90"/>
+                            <DataGridTextColumn Header="Run" Binding="{Binding RunLabel}" Width="90"/>
+                            <DataGridTextColumn Header="What it rules out" Binding="{Binding Text}" Width="*">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="_RhIG and medications">
+                <DockPanel Margin="6">
+                    <GroupBox DockPanel.Dock="Top" Header="Anti-CD38 therapy (daratumumab, isatuximab)" Padding="4">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox x:Name="AntiCd38Check" Content="Patient receives anti-CD38 therapy" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Label Content="Drug:" VerticalAlignment="Center"/>
+                                <TextBox x:Name="DrugBox" Width="140" VerticalAlignment="Center" AutomationProperties.Name="Anti-CD38 drug"/>
+                                <Label Content="Last dose:" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <DatePicker x:Name="LastDosePicker" Width="130" AutomationProperties.Name="Last anti-CD38 dose"/>
+                                <Button x:Name="SaveMedicationButton" Content="_Save" Padding="8,2" Margin="8,0,0,0" Click="SaveMedicationClick"/>
+                            </StackPanel>
+                            <TextBlock x:Name="Cd38Note" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource SubtleText}"/>
+                        </StackPanel>
+                    </GroupBox>
+                    <GroupBox DockPanel.Dock="Top" Header="Rh immune globulin doses (patient)" Margin="0,6,0,0" Padding="4">
+                        <DockPanel Height="250">
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4,0,0">
+                                <Label Content="Date:" VerticalAlignment="Center"/>
+                                <DatePicker x:Name="RhigDatePicker" Width="130" AutomationProperties.Name="RhIG dose date"/>
+                                <Label Content="Dose (µg):" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <TextBox x:Name="RhigDoseBox" Width="60" VerticalAlignment="Center" AutomationProperties.Name="RhIG dose in micrograms"/>
+                                <Label Content="Notes:" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                <TextBox x:Name="RhigNotesBox" Width="200" VerticalAlignment="Center" AutomationProperties.Name="RhIG dose notes"/>
+                                <Button x:Name="AddRhigButton" Content="A_dd dose" Padding="8,2" Margin="8,0,0,0" Click="AddRhigClick"/>
+                                <Button x:Name="DeleteRhigButton" Content="De_lete dose…" Padding="8,2" Margin="6,0,0,0" Click="DeleteRhigClick"/>
+                            </StackPanel>
+                            <TextBlock x:Name="PassiveText" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <DataGrid x:Name="RhigGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                      GridLinesVisibility="Horizontal" SelectionMode="Single" AutomationProperties.Name="RhIG doses">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Date" Binding="{Binding DoseDate}" Width="90"/>
+                                    <DataGridTextColumn Header="Dose" Binding="{Binding DoseDisplay}" Width="110"/>
+                                    <DataGridTextColumn Header="Specimen" Binding="{Binding SpecimenId}" Width="110"/>
+                                    <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="*"/>
+                                    <DataGridTextColumn Header="Recorded by" Binding="{Binding RecordedBy}" Width="100"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </GroupBox>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="_Transfusion requirements">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,4"
+                               Text="Derived from every antibody confirmed for this patient, the patient record's antigen-negative list and anti-CD38 therapy, plus the special products below. Carried to every specimen with this MRN."/>
+                    <GroupBox DockPanel.Dock="Bottom" Header="Special products (patient)" Margin="0,6,0,0" Padding="4">
+                        <StackPanel Orientation="Horizontal">
+                            <Label Content="Product:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="ProductBox" Width="220" VerticalAlignment="Center" AutomationProperties.Name="Special product"
+                                      DisplayMemberPath="Label"/>
+                            <Label Content="Detail:" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            <TextBox x:Name="ProductDetailBox" Width="200" VerticalAlignment="Center" AutomationProperties.Name="Special product detail"/>
+                            <Button x:Name="AddProductButton" Content="Add _product" Padding="8,2" Margin="8,0,0,0" Click="AddProductClick"/>
+                            <Button x:Name="RemoveProductButton" Content="Re_move…" Padding="8,2" Margin="6,0,0,0" Click="RemoveProductClick"/>
+                        </StackPanel>
+                    </GroupBox>
+                    <DataGrid x:Name="RequirementGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" SelectionMode="Single" AutomationProperties.Name="Transfusion requirements">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Requirement" Binding="{Binding Requirement}" Width="160"/>
+                            <DataGridTextColumn Header="Why" Binding="{Binding Source}" Width="*">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="220">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="_Critical-result calls">
+                <DockPanel Margin="6">
+                    <TextBlock x:Name="CallStatusText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <GroupBox DockPanel.Dock="Bottom" Header="Record a call" Margin="0,6,0,0" Padding="4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="30"/>
+                                <RowDefinition Height="30"/>
+                                <RowDefinition Height="30"/>
+                            </Grid.RowDefinitions>
+                            <Label Content="Antibodies:" VerticalAlignment="Center"/>
+                            <TextBox x:Name="CallAntibodiesBox" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Antibodies reported"/>
+                            <Label Content="Person notified:" Grid.Column="2" VerticalAlignment="Center"/>
+                            <TextBox x:Name="CallPersonBox" Grid.Column="3" VerticalAlignment="Center" AutomationProperties.Name="Person notified"
+                                     ToolTip="Name and role, for example Dr. Lee, attending physician."/>
+                            <Label Content="Called at:" Grid.Row="1" VerticalAlignment="Center"/>
+                            <TextBox x:Name="CallTimeBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Call time"
+                                     ToolTip="yyyy-MM-dd HH:mm; blank means now."/>
+                            <CheckBox x:Name="ReadBackCheck" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" VerticalAlignment="Center"
+                                      Content="Result was read back by the person notified"/>
+                            <Label Content="Notes:" Grid.Row="2" VerticalAlignment="Center"/>
+                            <TextBox x:Name="CallNotesBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Call notes"/>
+                            <Button x:Name="AddCallButton" Grid.Row="2" Grid.Column="3" HorizontalAlignment="Right" Content="Record _call" Padding="8,2" Click="AddCallClick"/>
+                        </Grid>
+                    </GroupBox>
+                    <DataGrid x:Name="CallGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" AutomationProperties.Name="Critical-result calls">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Called at" Binding="{Binding CalledAt}" Width="110"/>
+                            <DataGridTextColumn Header="Antibodies" Binding="{Binding Antibodies}" Width="110"/>
+                            <DataGridTextColumn Header="Notified" Binding="{Binding NotifiedPerson}" Width="*"/>
+                            <DataGridTextColumn Header="By" Binding="{Binding CalledBy}" Width="90"/>
+                            <DataGridCheckBoxColumn Header="Read-back" Binding="{Binding ReadBack}" Width="70"/>
+                            <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="120"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="_Eluate and history">
+                <TextBox x:Name="EluateHistoryText" Margin="6" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         AutomationProperties.Name="Eluate interpretation and antibody history"/>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

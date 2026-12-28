@@ -24,7 +24,9 @@ namespace HemoIQ.Services
         AllPanels,
         ClinicalIdentification,
         PanelAntigram,
-        PendingWork
+        PendingWork,
+        /// <summary>Blank grid for manual grading at the bench, matching the panel layout (round 2 #17).</summary>
+        BenchWorksheet
     }
 
     public class ReportService
@@ -54,6 +56,7 @@ namespace HemoIQ.Services
                 ReportType.ClinicalIdentification => ClinicalIdentificationText(specimenId),
                 ReportType.PanelAntigram => PanelAntigramText(panelId),
                 ReportType.PendingWork => PendingWorkText(),
+                ReportType.BenchWorksheet => BenchWorksheetText(specimenId, panelId),
                 _ => string.Empty
             };
             var training = _db.IsTrainingDatabase
@@ -106,9 +109,86 @@ namespace HemoIQ.Services
                 sb.AppendLine($"Blood bank comments: {p.BloodBankComments}");
         }
 
+        /// <summary>
+        /// Round 2 #11-20: antibody history card, transfusion requirements, medications and RhIG, specimen
+        /// age, warm-autoantibody plan and aliquots, eluate interpretation, critical calls and grid review.
+        /// </summary>
+        private void AppendClinicalWorkup(StringBuilder sb, Specimen s)
+        {
+            var lines = ClinicalWorkupSummary.Lines(_db, s, _settings.Current, DateTime.Now);
+            sb.AppendLine("CLINICAL WORKUP AND TRANSFUSION REQUIREMENTS (decision support, not a diagnosis or an order)");
+            sb.AppendLine(new string('-', 40));
+            foreach (var line in lines) sb.AppendLine("  " + line);
+            sb.AppendLine();
+        }
+
+        /// <summary>
+        /// Round 2 #17: a printable bench worksheet for manual grading. Each linked panel (or the selected
+        /// one) is printed with its antigen typing and blank IS / 37 / AHG / CC (and configured extra phase)
+        /// cells, plus an autocontrol row and signature lines. Grades are transcribed into HemoIQ afterwards.
+        /// </summary>
+        private string BenchWorksheetText(string? specimenId, int? panelId)
+        {
+            if (specimenId == null) return "No specimen selected.";
+            var s = _db.GetSpecimen(specimenId);
+            if (s == null) return $"Specimen {specimenId} not found.";
+            var settings = _settings.Current;
+            var linked = _db.GetSpecimenPanels(specimenId);
+            var panels = panelId is int pid && linked.Any(p => p.PanelId == pid)
+                ? linked.Where(p => p.PanelId == pid).ToList()
+                : linked;
+            var sb = new StringBuilder();
+            sb.AppendLine(settings.LabName.ToUpperInvariant());
+            sb.AppendLine("BENCH WORKSHEET: manual grading (transcribe the grades into HemoIQ; this sheet is not a result)");
+            sb.AppendLine(new string('=', 78));
+            sb.AppendLine($"Accession: {s.AccessionNumber,-16} Type: {s.Type,-8} MRN: {s.Mrn ?? "not recorded"}");
+            sb.AppendLine($"Collected: {s.CollectedAt ?? "not recorded"}   Printed: {DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}");
+            if (panels.Count == 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("No panel is linked to this specimen. Attach a panel on the Specimens tab, then print the worksheet.");
+                return sb.ToString();
+            }
+            var phases = new List<string> { "IS", "37", "AHG", "CC" };
+            phases.AddRange(ExtraPhaseParser.Parse(settings.ExtraPhases).Where(p => !ExtraPhaseParser.IsDilution(p)));
+            foreach (var panel in panels)
+            {
+                var cells = _db.GetPanelCells(panel.PanelId);
+                var antigens = PanelCell.AntigensTypedOnAnyCell(_db.GetPanelDisplayAntigens(panel.PanelId), cells);
+                sb.AppendLine();
+                sb.AppendLine($"Panel: {panel.Name}   Lot: {panel.LotNumber ?? "N/A"}   Vendor: {panel.Vendor ?? "N/A"}   Expires: {panel.ExpirationDate ?? "N/A"}");
+                sb.AppendLine("Run / treatment: ____________________   Method: ____________________");
+                sb.Append($"{"Cell",-5}");
+                foreach (var ag in antigens) sb.Append(ag.PadLeft(Math.Max(3, ag.Length) + 1));
+                sb.Append(" |");
+                foreach (var ph in phases) sb.Append($" {ph,-5}");
+                sb.AppendLine();
+                var width = 5 + antigens.Sum(a => Math.Max(3, a.Length) + 1) + 2 + phases.Count * 6;
+                sb.AppendLine(new string('-', width));
+                foreach (var cell in cells.Where(c => !string.Equals(c.CellNumber, "AC", StringComparison.OrdinalIgnoreCase)))
+                {
+                    sb.Append($"{cell.CellNumber,-5}");
+                    foreach (var ag in antigens) sb.Append(cell.PrintedAntigen(ag).PadLeft(Math.Max(3, ag.Length) + 1));
+                    sb.Append(" |");
+                    foreach (var _ in phases) sb.Append(" _____");
+                    sb.AppendLine();
+                }
+                sb.Append($"{"AC",-5}{new string(' ', antigens.Sum(a => Math.Max(3, a.Length) + 1))} |");
+                foreach (var _ in phases) sb.Append(" _____");
+                sb.AppendLine();
+                AppendOmittedAntigenNote(sb, _db.GetPanelDisplayAntigens(panel.PanelId).Count, antigens.Count);
+            }
+            sb.AppendLine();
+            sb.AppendLine("Grades: 0, w+, 1+, 2+, 3+, 4+, MF, H, NT. Check cells (CC) on every nonreactive AHG tube.");
+            sb.AppendLine("Read by: ____________________  Date/time: ______________   Entered into HemoIQ by: ____________________");
+            sb.AppendLine("Second reader (if required): ____________________  Date/time: ______________");
+            return sb.ToString();
+        }
+
         private void AppendPatientHistory(StringBuilder sb, Specimen s)
         {
             AppendPatientRecord(sb, s);
+            AppendClinicalWorkup(sb, s);
             if (string.IsNullOrWhiteSpace(s.Mrn)) return;
             var lines = PatientHistory.Describe(PatientHistory.OtherSpecimens(_db, s));
             sb.AppendLine($"Patient history (other specimens, MRN {s.Mrn}):");
@@ -579,6 +659,7 @@ namespace HemoIQ.Services
                 foreach (var line in lines) sb.AppendLine($"  {line}");
                 sb.AppendLine();
             }
+            AppendClinicalWorkup(sb, s);
             sb.AppendLine("INVESTIGATION TIMELINE");
             sb.AppendLine(new string('-', 40));
             foreach (var e in InvestigationTimeline.Build(_db, s))
@@ -864,7 +945,8 @@ namespace HemoIQ.Services
         }
 
         public static bool IsSpecimenReport(ReportType t) =>
-            t is ReportType.SpecimenSummary or ReportType.AnalysisResults or ReportType.ClinicalIdentification;
+            t is ReportType.SpecimenSummary or ReportType.AnalysisResults or ReportType.ClinicalIdentification
+                or ReportType.BenchWorksheet;
 
         public static bool IsPanelReport(ReportType t) => t is ReportType.PanelSummary or ReportType.PanelAntigram;
 
@@ -918,6 +1000,7 @@ namespace HemoIQ.Services
             nameof(ReportType.AllPanels) => "All Panels",
             nameof(ReportType.AllSpecimens) => "All Specimens",
             nameof(ReportType.PendingWork) => "Pending Work",
+            nameof(ReportType.BenchWorksheet) => "Bench Worksheet",
             _ => reportType ?? "Report",
         };
 
@@ -985,7 +1068,7 @@ namespace HemoIQ.Services
             var settings = _settings.Current;
             var doc = new PdfDocument();
             doc.Info.Title = type.ToString();
-            bool landscape = type is ReportType.ClinicalIdentification or ReportType.PanelAntigram;
+            bool landscape = type is ReportType.ClinicalIdentification or ReportType.PanelAntigram or ReportType.BenchWorksheet;
             PdfPage NewPage()
             {
                 var p = doc.AddPage();

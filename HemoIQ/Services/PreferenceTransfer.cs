@@ -102,6 +102,12 @@ namespace HemoIQ.Services
             Int("turnaroundThresholdDays", 1, 60, s => s.TurnaroundThresholdDays, (s, v) => s.TurnaroundThresholdDays = v),
             Int("datingTransfusionLookbackDays", 1, 365, s => s.DatingTransfusionLookbackDays, (s, v) => s.DatingTransfusionLookbackDays = v),
             Int("rhigPassiveWindowDays", 1, 365, s => s.RhigPassiveWindowDays, (s, v) => s.RhigPassiveWindowDays = v),
+            // Clinical workflow (round 2 #15, #16, #18, #19).
+            Bool("requireGridReview", s => s.RequireGridReview, (s, v) => s.RequireGridReview = v),
+            Int("untransfusedSpecimenValidityDays", 0, LabSettings.MaxSpecimenValidityDays, s => s.UntransfusedSpecimenValidityDays, (s, v) => s.UntransfusedSpecimenValidityDays = v),
+            Int("criticalCallLookbackDays", 0, LabSettings.MaxCriticalCallLookbackDays, s => s.CriticalCallLookbackDays, (s, v) => s.CriticalCallLookbackDays = v),
+            Text("evanescentAntibodies", 200, s => s.EvanescentAntibodies, (s, v) => s.EvanescentAntibodies = LabSettings.NormalizeEvanescent(v),
+                LabSettings.EvanescentProblem),
             Int("sessionLockMinutes", 0, InactivityLock.MaxMinutes, s => s.SessionLockMinutes, (s, v) => s.SessionLockMinutes = v),
             Bool("sessionLockLocksWindows", s => s.SessionLockLocksWindows, (s, v) => s.SessionLockLocksWindows = v),
             Text("extraPhases", 400, s => s.ExtraPhases, (s, v) => s.ExtraPhases = ExtraPhaseParser.NormalizeList(v)),

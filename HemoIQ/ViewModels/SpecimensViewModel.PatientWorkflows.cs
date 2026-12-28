@@ -68,6 +68,7 @@ namespace HemoIQ.ViewModels
 
         private void ClearPatientWorkflows()
         {
+            ClearClinicalWorkup();
             TiterHistory.Clear();
             SelectedTiter = null;
             TiterBanner = null;
@@ -100,6 +101,7 @@ namespace HemoIQ.ViewModels
             OnPropertyChanged(nameof(HasTiterHistory));
             OnPropertyChanged(nameof(TiterHistoryHeader));
             TiterHistoryChanged?.Invoke(this, System.EventArgs.Empty);
+            LoadClinicalWorkup(s);
         }
 
         private void ReloadSelected()

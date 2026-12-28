@@ -32,7 +32,8 @@ namespace HemoIQ.ViewModels
             "All Panels",
             "Clinical Identification",
             "Panel Antigram",
-            "Pending Work"
+            "Pending Work",
+            "Bench Worksheet"
         };
 
         private string _selectedReportType = "All Specimens";
@@ -84,7 +85,7 @@ namespace HemoIQ.ViewModels
         }
 
         public bool NeedsSpecimen => SelectedReportType is
-            "Specimen Summary" or "Analysis Results" or "Clinical Identification";
+            "Specimen Summary" or "Analysis Results" or "Clinical Identification" or "Bench Worksheet";
 
         public bool NeedsPanel => SelectedReportType is "Panel Summary" or "Panel Antigram";
 
@@ -197,6 +198,7 @@ namespace HemoIQ.ViewModels
             "Panel Antigram" => ReportType.PanelAntigram,
             "All Panels" => ReportType.AllPanels,
             "Pending Work" => ReportType.PendingWork,
+            "Bench Worksheet" => ReportType.BenchWorksheet,
             _ => ReportType.AllSpecimens
         };
 

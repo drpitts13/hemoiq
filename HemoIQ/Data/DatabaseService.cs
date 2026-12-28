@@ -38,7 +38,7 @@ namespace HemoIQ.Data
     public partial class DatabaseService : IDisposable,
         ISpecimenRepository, IPatientRepository, IPanelRepository, IReactionRepository,
         IAnalysisRepository, IRuleRepository, IAuditLog, IUserRepository, IDatabaseMaintenance,
-        ITiterRepository, IPrenatalRepository, ICompetencyRepository
+        ITiterRepository, IPrenatalRepository, ICompetencyRepository, IClinicalWorkupRepository
     {
         private readonly DbConnection _conn;
 

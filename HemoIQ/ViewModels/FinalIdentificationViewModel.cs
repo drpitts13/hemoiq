@@ -266,6 +266,13 @@ namespace HemoIQ.ViewModels
                 _main.SetStatus("Not confirmed: the specimen was changed at another workstation.");
                 return;
             }
+            catch (Services.GridReviewRequiredException ex)
+            {
+                // Round 2 #16: the lab requires a second-technologist review of the current grid.
+                MessageBox.Show(ex.Message, "Confirm identification", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _main.SetStatus("Not confirmed: the reaction grid needs a second-technologist review (Specimens > Second grid review).");
+                return;
+            }
             RememberInitials(initials);
             Load(specimen);
             RefreshDependentTabs();

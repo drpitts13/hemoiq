@@ -176,3 +176,12 @@ These two settings belong to this workstation. They are not part of the Preferen
 **Language** sets the language of menus, tabs, buttons and the status bar. **English** is the only translation so far. **Pseudo-localization** is for testing translations: it shows accented, lengthened text in brackets. Clinical text stays in English in every language, so it matches the validated wording and the printed record. This covers antigen and antibody names, grades, analysis and Explain text, reports, LIS messages and the audit log. The language never changes how dates and numbers are read or stored.
 
 HemoIQ also follows the Windows **Text size** setting (**Settings > Accessibility > Text size**). See **Keyboard shortcuts** for keyboard and screen-reader use.
+
+## Clinical workflow
+
+- **Require a second technologist to verify the reaction grid before confirmation**: see **Second-technologist grid review**.
+- **Untransfused validity (days)**: how long a specimen stays valid when the patient has no transfusion or pregnancy within the dating look-back (0 = no limit, up to 90).
+- **Critical-call look-back (days)**: the Worklist lists confirmed identifications from this many days with an uncalled new clinically significant antibody (0 = off, up to 365; default 30).
+- **Evanescent antibodies**: antigens highlighted on the antibody history card (default Jka, Jkb, Fya, Fyb, E). Exact case; unknown names are refused.
+
+These settings are part of the Preferences export.

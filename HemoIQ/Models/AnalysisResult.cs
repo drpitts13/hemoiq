@@ -30,6 +30,11 @@ namespace HemoIQ.Models
         public List<string> TransfusionRequirementNotes { get; set; } = new();
         public List<CandidateExplanation> CandidateExplanations { get; set; } = new();
         public List<string> SpecialReactionNotes { get; set; } = new();
+        /// <summary>
+        /// Clinical workflow notes (round 2): anti-CD38 and DTT guidance, warm-autoantibody adsorption plan and
+        /// aliquot rule-outs, eluate interpretation, evanescent history, specimen age. Evidence, not a diagnosis.
+        /// </summary>
+        public List<string> ClinicalWorkupNotes { get; set; } = new();
         public List<ReactionPatternNote> ReactionPatterns { get; set; } = new();
         /// <summary>
         /// Antibodies found by the second pass: scored only on the cells the leading antibody

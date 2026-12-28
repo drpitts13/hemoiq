@@ -80,7 +80,7 @@ public class PregnancyContextTests
         iso.Db.SetSpecimenFinalCall("PG-1", "anti-D", null, "DP");
 
         var result = iso.Analyzer.AnalyzeSpecimen("PG-1", updateDb: false);
-        Assert.Contains(result.Suggestions, s => s.StartsWith("REVIEW: Anti-D is suspected or confirmed") && s.Contains("2026-10-15"));
+        Assert.Contains(result.Suggestions, s => s.StartsWith("REVIEW: Possibly passive anti-D: anti-D is suspected or confirmed") && s.Contains("2026-10-15"));
     }
 
     // ── Persistence ─────────────────────────────────────────────────────

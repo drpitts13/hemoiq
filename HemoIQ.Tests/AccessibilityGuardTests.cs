@@ -208,6 +208,8 @@ public class AccessibilityGuardTests
         ("Copy to SQL Server", iso => new CopyToSqlServerDialog(iso.Db, new HemoIQ.Data.Providers.DatabaseConnectionSettings())),
         ("Record titer", _ => new TiterDialog("ACC-1", new[] { "anti-D" })),
         ("Prenatal details", _ => new PrenatalDialog("ACC-1", null)),
+        ("Clinical workup", iso => new ClinicalWorkupDialog(iso.Db, new Specimen { AccessionNumber = "CW-1", Type = "serum", Mrn = "M-1" }, LabSettings.CreateDefault(), true)),
+        ("Grid review", iso => new GridReviewDialog(iso.Db, "CW-1", LabSettings.CreateDefault(), true)),
         ("Start training", _ => new TrainingStartDialog(TrainingCaseLibrary.LoadEmbedded(), "trainee")),
         ("Competency results", _ => new CompetencyResultsDialog(Array.Empty<CompetencyRecord>())),
         ("Compare investigations", iso => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" })),
