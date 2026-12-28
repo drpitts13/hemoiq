@@ -58,7 +58,7 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 35 | Finish localization: every view and dialog through `{loc:Str}`, plus a Spanish translation | Round 1 localized only the main window, Worklist, Home and buttons | L |
+| 35 | Finish localization: every view and dialog through `{loc:Str}`, plus a Spanish translation | Round 1 localized only the main window, Worklist, Home and buttons | L · **Done** |
 | 36 | Dark-theme menus, context menus and scrollbars | Round 1 left them in the light Windows style | S · **Done** |
 | 37 | Hands-on screen-reader session (Narrator and NVDA) and fixes for what it finds | Round 1 item 41 is partial | M · **Partial** |
 | 38 | Guided first-run setup: lab name, roles, ACS antigens, report header, backup folder | New installs start with defaults nobody reviewed | M · **Done** |

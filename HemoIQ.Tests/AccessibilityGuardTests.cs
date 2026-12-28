@@ -121,9 +121,11 @@ public class AccessibilityGuardTests
         }
     }
 
-    [Fact]
-    public void EveryViewControl_HasAnAccessibleName() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void EveryViewControl_HasAnAccessibleName(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         var window = new MainWindow();
         var vm = (MainViewModel)window.DataContext;
         var found = new List<string>();
@@ -230,9 +232,11 @@ public class AccessibilityGuardTests
         ("Lab setup wizard", iso => new LabSetupWizard(iso.Db, new HemoIQ.Services.SettingsProvider())),
     };
 
-    [Fact]
-    public void EveryDialogControl_HasAnAccessibleName() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void EveryDialogControl_HasAnAccessibleName(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         using var iso = new IsolatedDatabase();
         var found = new List<string>();
         foreach (var (name, make) in Dialogs())
@@ -289,9 +293,11 @@ public class AccessibilityGuardTests
         // Help > Topics lists the help topics by title; they are reached with the arrow keys and F1.
     };
 
-    [Fact]
-    public void EveryMenuItem_HasAnAccessKey() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void EveryMenuItem_HasAnAccessKey(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         var window = new MainWindow();
         var vm = (MainViewModel)window.DataContext;
         try
