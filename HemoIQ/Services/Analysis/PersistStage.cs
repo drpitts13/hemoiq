@@ -64,6 +64,6 @@ public sealed class PersistStage : IAnalysisStage
                 Conclusions = result.AbsorptionConclusions,
                 OrdinaryScoreExclusions = result.AdsorptionScoreExclusions
             }),
-            JsonSerializer.Serialize(AdditionalTestingNeeds.Compute(result)));
+            JsonSerializer.Serialize(AdditionalTestingNeeds.Compute(result, settings)));
     }
 }

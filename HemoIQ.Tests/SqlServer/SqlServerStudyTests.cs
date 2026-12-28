@@ -31,8 +31,9 @@ public class SqlServerStudyTests
         {
             build = AntibodyStudyRunner.BuildDatabase(db, scenarios);
             var analyzer = new AntibodyAnalyzer(db);
+            var settings = AppSettings.Current.Clone(); // one copy for the whole study
             foreach (var s in scenarios)
-                results[AntibodyStudyRunner.SpecimenId(s)] = analyzer.AnalyzeSpecimen(AntibodyStudyRunner.SpecimenId(s));
+                results[AntibodyStudyRunner.SpecimenId(s)] = analyzer.AnalyzeSpecimen(AntibodyStudyRunner.SpecimenId(s), updateDb: true, settings);
         }
         var outcomes = scenarios.Select(s => AntibodyStudyRunner.Score(s, results[AntibodyStudyRunner.SpecimenId(s)])).ToList();
         var persistence = AntibodyStudyRunner.VerifyPersistence(

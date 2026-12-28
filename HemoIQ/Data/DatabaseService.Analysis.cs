@@ -39,10 +39,16 @@ namespace HemoIQ.Data
         /// True when an unconfirmed analysis was saved with clinical Preferences that differ from this
         /// workstation's current ones (for example another workstation's settings, or an unaudited change).
         /// </summary>
-        public bool SettingsDrifted(Specimen s) =>
+        public bool SettingsDrifted(Specimen s) => SettingsDrifted(s, Settings.Current);
+
+        /// <summary>
+        /// <see cref="SettingsDrifted(Specimen)"/> against the given settings, for an operation that
+        /// took its own copy (the Worklist) so every specimen is compared with the same values.
+        /// </summary>
+        public bool SettingsDrifted(Specimen s, LabSettings settings) =>
             !s.HasFinalCall && s.LastAnalyzedAt != null &&
             LabSettings.ClinicalSettingsDiffer(GetLatestAnalysisSnapshot(s.AccessionNumber)?.SettingsJson,
-                Settings.Current.ClinicalSettingsJson());
+                settings.ClinicalSettingsJson());
 
         public bool IsSpecimenAnalysisStale(string specimenId) =>
             GetAnalysisStaleReason(specimenId) != AnalysisStaleReason.None;

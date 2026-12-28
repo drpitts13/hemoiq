@@ -13,7 +13,7 @@ namespace HemoIQ.Services
     /// </summary>
     public static class AdditionalTestingNeeds
     {
-        public static List<string> Compute(AnalysisResult result)
+        public static List<string> Compute(AnalysisResult result, LabSettings? settings = null)
         {
             var needs = new List<string>();
             var kinds = result.ReactionPatterns.Select(p => p.Kind).ToHashSet(System.StringComparer.Ordinal);
@@ -55,7 +55,7 @@ namespace HemoIQ.Services
                             (c.Kind == PatientTypingKind.Predicted && c.PatientValue == "+"))
                 .Select(c => c.Antibody)
                 .ToHashSet(System.StringComparer.Ordinal);
-            var notRuledOut = AppSettings.Current.AcsAntigenList()
+            var notRuledOut = (settings ?? result.SettingsUsed ?? AppSettings.Current).AcsAntigenList()
                 .Where(ag => !result.UntypedClinicallySignificant.Contains(ag))
                 .Select(ag => "anti-" + ag)
                 .Where(ab => !result.RuledOut.ContainsKey(ab) && !identified.Contains(ab) && !short_.Contains(ab) &&

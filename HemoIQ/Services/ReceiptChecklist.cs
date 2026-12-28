@@ -21,7 +21,11 @@ namespace HemoIQ.Services
         /// specimens (<see cref="TransfusionHistoryCheck"/>), using the Preferences transfusion window.
         /// </summary>
         public static List<ReceiptItem> Evaluate(DatabaseService db, Specimen s) =>
-            Evaluate(s, TransfusionHistoryCheck.Find(db, s, AppSettings.Current.RecentTransfusionWindowDays));
+            Evaluate(db, s, AppSettings.Current);
+
+        /// <summary><see cref="Evaluate(DatabaseService, Specimen)"/> with the transfusion window from the given settings.</summary>
+        public static List<ReceiptItem> Evaluate(DatabaseService db, Specimen s, LabSettings settings) =>
+            Evaluate(s, TransfusionHistoryCheck.Find(db, s, settings.RecentTransfusionWindowDays));
 
         public static List<ReceiptItem> Evaluate(Specimen s, TransfusionHistoryFinding? history = null)
         {

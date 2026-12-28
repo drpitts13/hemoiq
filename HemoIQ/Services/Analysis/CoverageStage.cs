@@ -17,7 +17,7 @@ public sealed class CoverageStage : IAnalysisStage
             .Where(ag => !context.Antigens.Contains(ag))
             .ToList();
         context.UntypeableSpecificities = UntypeableSpecificityClassifier.Classify(
-            context.Antigens, AntigensNtOnEveryCell(context));
+            context.Antigens, AntigensNtOnEveryCell(context), context.Settings);
         return $"{context.UntypedClinicallySignificant.Count} clinically significant antigen(s) untyped, " +
                $"{context.UntypeableSpecificities.Count} untypeable specificities";
     }

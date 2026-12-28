@@ -12,7 +12,8 @@ namespace HemoIQ.Services
     /// </summary>
     public static class OverdueTesting
     {
-        public static WorklistItem? Item(DatabaseService db, Specimen s, int thresholdDays, DateTime now)
+        public static WorklistItem? Item(DatabaseService db, Specimen s, int thresholdDays, DateTime now,
+            LabSettings? settings = null)
         {
             if (s.HasFinalCall || s.IsCancelled || !s.IsActive) return null;
             var received = TurnaroundService.ReceivedTime(s);
@@ -20,7 +21,7 @@ namespace HemoIQ.Services
             var days = (now - received).TotalDays;
             if (days <= thresholdDays) return null;
 
-            var status = InvestigationStatusService.Compute(db, s);
+            var status = settings == null ? InvestigationStatusService.Compute(db, s) : InvestigationStatusService.Compute(db, s, settings);
             if (status.Label != InvestigationStatusService.AwaitingAdditionalTesting) return null;
             var needs = db.GetLatestAnalysisSnapshot(s.AccessionNumber)?.AdditionalTesting;
             var still = needs is { Count: > 0 } ? " Still needed: " + string.Join(" ", needs) : "";

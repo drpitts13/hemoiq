@@ -53,7 +53,10 @@ namespace HemoIQ.Data
             var today = DateTime.Now.Date;
             var horizon = today.AddDays(expirationWarningDays).ToString("yyyy-MM-dd");
             var todayStr = today.ToString("yyyy-MM-dd");
-            var currentSettingsJson = Settings.Current.ClinicalSettingsJson();
+            // One copy of the settings for the whole build: a Preferences save part-way through must not
+            // list some specimens under the old values and the rest under the new ones.
+            var settings = Settings.Current.Clone();
+            var currentSettingsJson = settings.ClinicalSettingsJson();
             var savedSettings = GetLatestSnapshotSettingsBySpecimen();
 
             var configChanged = LastAnalysisConfigurationChange();
@@ -133,7 +136,7 @@ namespace HemoIQ.Data
                     }
                 }
 
-                if (Services.OverdueTesting.Item(this, s, Settings.Current.TurnaroundThresholdDays, DateTime.Now)
+                if (Services.OverdueTesting.Item(this, s, settings.TurnaroundThresholdDays, DateTime.Now, settings)
                     is WorklistItem overdue)
                     items.Add(overdue);
 
@@ -156,7 +159,7 @@ namespace HemoIQ.Data
                     });
                 }
 
-                if (s.HasFinalCall && !s.IsReviewed && Settings.Current.RequireSupervisorReview)
+                if (s.HasFinalCall && !s.IsReviewed && settings.RequireSupervisorReview)
                 {
                     items.Add(new WorklistItem
                     {
@@ -178,14 +181,14 @@ namespace HemoIQ.Data
                     isPanel: false, title: s.AccessionNumber, accession: s.AccessionNumber,
                     panelId: null, lotNumber: null);
 
-                AddClinicalWorkflowItems(items, s, panels);
+                AddClinicalWorkflowItems(items, s, panels, settings);
             }
             items.AddRange(Services.CriticalResultCalls.WorklistItems(this,
-                allSpecimens.Where(s => s.IsActive).ToList(), Settings.Current, DateTime.Now));
+                allSpecimens.Where(s => s.IsActive).ToList(), settings, DateTime.Now));
 
             items.AddRange(Services.TiterHistory.WorklistItems(this,
                 allSpecimens.Where(s => s.IsActive && !s.IsCancelled).ToList(),
-                Services.CriticalTiterTable.From(Settings.Current.CriticalTiters)));
+                Services.CriticalTiterTable.From(settings.CriticalTiters)));
 
             foreach (var (panel, antigen, cells) in FindUnverifiedAllNegativeExtraAntigens())
                 items.Add(new WorklistItem
@@ -268,7 +271,7 @@ namespace HemoIQ.Data
                 });
 
             // Scheduled backups (#18): a failed or overdue backup is listed until a verified one is made.
-            var backupStatus = Services.BackupService.Status(this, Settings.Current, DateTime.UtcNow);
+            var backupStatus = Services.BackupService.Status(this, settings, DateTime.UtcNow);
             if (backupStatus.IsProblem)
                 items.Add(new WorklistItem
                 {
@@ -309,10 +312,9 @@ namespace HemoIQ.Data
         }
 
         /// <summary>Round 2 #16 and #18: specimen age past the validity window and a required grid review not done.</summary>
-        private void AddClinicalWorkflowItems(List<WorklistItem> items, Specimen s, List<Panel> panels)
+        private void AddClinicalWorkflowItems(List<WorklistItem> items, Specimen s, List<Panel> panels, LabSettings settings)
         {
             if (s.HasFinalCall) return;
-            var settings = Settings.Current;
             if (Services.SpecimenAgeCheck.Warning(s, settings, DateTime.Now) is string age)
                 items.Add(new WorklistItem
                 {

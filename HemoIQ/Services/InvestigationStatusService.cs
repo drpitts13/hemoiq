@@ -61,7 +61,18 @@ namespace HemoIQ.Services
         public static InvestigationStatus Compute(DatabaseService db, Specimen s) =>
             Compute(db, s, AppSettings.Current.RequireSupervisorReview);
 
-        public static InvestigationStatus Compute(DatabaseService db, Specimen s, bool requireReview)
+        public static InvestigationStatus Compute(DatabaseService db, Specimen s, bool requireReview) =>
+            Compute(db, s, requireReview, null);
+
+        /// <summary>
+        /// The status with every setting read from <paramref name="settings"/> (supervisor review,
+        /// Preferences drift, the receipt checklist's transfusion window): for an operation that took
+        /// its own copy of the settings, such as the Worklist.
+        /// </summary>
+        public static InvestigationStatus Compute(DatabaseService db, Specimen s, LabSettings settings) =>
+            Compute(db, s, settings.RequireSupervisorReview, settings);
+
+        private static InvestigationStatus Compute(DatabaseService db, Specimen s, bool requireReview, LabSettings? settings)
         {
             var panels = db.GetSpecimenPanels(s.AccessionNumber);
             var incomplete = panels.Count == 0
@@ -71,10 +82,11 @@ namespace HemoIQ.Services
 
             var hasPanel = panels.Count > 0;
             var reactionsDone = hasPanel && incomplete.Count == 0;
-            var staleReason = AnalysisCurrency.StaleReason(s, db.LastAnalysisConfigurationChange(), db.SettingsDrifted(s));
+            var staleReason = AnalysisCurrency.StaleReason(s, db.LastAnalysisConfigurationChange(),
+                settings == null ? db.SettingsDrifted(s) : db.SettingsDrifted(s, settings));
             var analysisCurrent = hasPanel && s.LastAnalyzedAt != null && staleReason == null;
 
-            var receipt = ReceiptChecklist.Evaluate(db, s);
+            var receipt = settings == null ? ReceiptChecklist.Evaluate(db, s) : ReceiptChecklist.Evaluate(db, s, settings);
             var receiptComplete = ReceiptChecklist.RequiredComplete(receipt);
             var steps = new List<InvestigationStep>
             {

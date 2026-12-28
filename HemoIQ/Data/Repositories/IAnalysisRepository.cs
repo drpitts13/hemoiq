@@ -26,6 +26,7 @@ namespace HemoIQ.Data.Repositories
         /// workstation's current ones (for example another workstation's settings, or an unaudited change).
         /// </summary>
         bool SettingsDrifted(Specimen s);
+        bool SettingsDrifted(Specimen s, LabSettings settings);
 
         bool IsSpecimenAnalysisStale(string specimenId);
 

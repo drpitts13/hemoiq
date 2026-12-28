@@ -178,6 +178,8 @@ public static class AntibodyStudyRunner
 
     public static StudyOutcome Score(StudyScenario s, AnalysisResult r)
     {
+        // Score against the settings the analysis itself used, not whatever is current now.
+        var settings = r.SettingsUsed ?? AppSettings.Current.Clone();
         double ScoreOf(string ab) =>
             r.SuspectedStatistics.TryGetValue(ab, out var st) ? st.CombinedScore
             : r.Suspected.TryGetValue(ab, out var p) ? p : 0;
@@ -197,7 +199,7 @@ public static class AntibodyStudyRunner
             .OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal)
             .Select(kv => kv.Key).FirstOrDefault();
         bool patternFound = s.ExpectedPattern != null && o.Patterns.Contains(s.ExpectedPattern);
-        var acs = AppSettings.Current.AcsAntigenList().Select(a => "anti-" + a).ToHashSet();
+        var acs = settings.AcsAntigenList().Select(a => "anti-" + a).ToHashSet();
         o.NotExcluded.AddRange(acs
             .Where(ab => !r.RuledOut.ContainsKey(ab) && !s.Expected.Contains(ab) && !r.Suspected.ContainsKey(ab))
             .OrderBy(a => a));
@@ -242,7 +244,7 @@ public static class AntibodyStudyRunner
 
         var phaseOnly = o.NotFound
             .Select(ab => (ab, phases: r.PhraseProbabilities
-                .Where(ph => ph.Value.TryGetValue(ab, out var pp) && pp > AppSettings.Current.ProbabilityThreshold)
+                .Where(ph => ph.Value.TryGetValue(ab, out var pp) && pp > settings.ProbabilityThreshold)
                 .Select(ph => $"{ph.Key} {ph.Value[ab]:0.00}").ToList()))
             .Where(x => x.phases.Count > 0).ToList();
         foreach (var (ab, phases) in phaseOnly)
@@ -432,7 +434,9 @@ public static class AntibodyStudyRunner
             if (!storedRo.SequenceEqual(prior.RuledOut.Keys.OrderBy(a => a)))
                 problems.Add($"{sid}: stored rule-outs differ from analysis");
 
-            var again = analyzer.AnalyzeSpecimen(sid, updateDb: false);
+            // Re-analyze with the settings the first analysis used, so a Preferences change in
+            // between (STUDY-B8-R04) cannot make the two differ.
+            var again = analyzer.AnalyzeSpecimen(sid, updateDb: false, prior.SettingsUsed);
             if (!again.Suspected.Keys.OrderBy(a => a).SequenceEqual(prior.Suspected.Keys.OrderBy(a => a))
                 || !again.RuledOut.Keys.OrderBy(a => a).SequenceEqual(prior.RuledOut.Keys.OrderBy(a => a)))
                 problems.Add($"{sid}: analysis after reopen differs from the first analysis");

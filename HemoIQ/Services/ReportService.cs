@@ -42,9 +42,55 @@ namespace HemoIQ.Services
             _settings = settings ?? db.Settings;
         }
 
+        // ── Settings snapshot (one copy per report) ───────────────────────────
+
+        /// <summary>The settings copies one report operation reads: its own, and those its analyses use.</summary>
+        private sealed record OperationSettings(LabSettings Report, LabSettings Analysis);
+
+        /// <summary>
+        /// The copies taken when the current report operation started, per async flow (the service is
+        /// shared, and two reports can be built at once); null outside an operation.
+        /// </summary>
+        private readonly AsyncLocal<OperationSettings?> _operation = new();
+
+        /// <summary>The settings this report reads: the operation's copy, or the live ones outside an operation.</summary>
+        private LabSettings ReportSettings => _operation.Value?.Report ?? _settings.Current;
+
+        /// <summary>The settings the report's analyses use, or null (the workstation's current ones) outside an operation.</summary>
+        private LabSettings? AnalysisSettings => _operation.Value?.Analysis;
+
+        /// <summary>
+        /// Runs one report operation on copies of the settings taken at its start, so a Preferences save
+        /// part-way through a report cannot give it a header, analysis and audit entry under different
+        /// values. Nested calls (a PDF export that builds the text) reuse the outer copies. The analyses
+        /// use the analyzer's settings source (the workstation's settings); when that is the same object
+        /// as this service's, both read the one copy.
+        /// </summary>
+        private T WithSettingsSnapshot<T>(Func<T> body)
+        {
+            if (_operation.Value != null) return body();
+            var report = _settings.Current;
+            var shared = AppSettings.Current;
+            var reportCopy = report.Clone();
+            _operation.Value = new OperationSettings(reportCopy, ReferenceEquals(report, shared) ? reportCopy : shared.Clone());
+            try
+            {
+                return body();
+            }
+            finally
+            {
+                _operation.Value = null;
+            }
+        }
+
+        private void WithSettingsSnapshot(Action body) => WithSettingsSnapshot(() => { body(); return true; });
+
         // ── Text preview ──────────────────────────────────────────────────────
 
-        public string GeneratePreviewText(ReportType type, string? specimenId = null, int? panelId = null)
+        public string GeneratePreviewText(ReportType type, string? specimenId = null, int? panelId = null) =>
+            WithSettingsSnapshot(() => GeneratePreviewTextCore(type, specimenId, panelId));
+
+        private string GeneratePreviewTextCore(ReportType type, string? specimenId, int? panelId)
         {
             var body = type switch
             {
@@ -68,7 +114,7 @@ namespace HemoIQ.Services
         /// <summary>The patient's titer history and, for a prenatal specimen, the HDFN assessment.</summary>
         private void AppendTitersAndPrenatal(StringBuilder sb, Specimen s)
         {
-            var settings = _settings.Current;
+            var settings = ReportSettings;
             var history = TiterHistory.ForPatient(_db, s, CriticalTiterTable.From(settings.CriticalTiters));
             if (history.Count > 0)
             {
@@ -115,7 +161,7 @@ namespace HemoIQ.Services
         /// </summary>
         private void AppendClinicalWorkup(StringBuilder sb, Specimen s)
         {
-            var lines = ClinicalWorkupSummary.Lines(_db, s, _settings.Current, DateTime.Now);
+            var lines = ClinicalWorkupSummary.Lines(_db, s, ReportSettings, DateTime.Now);
             sb.AppendLine("CLINICAL WORKUP AND TRANSFUSION REQUIREMENTS (decision support, not a diagnosis or an order)");
             sb.AppendLine(new string('-', 40));
             foreach (var line in lines) sb.AppendLine("  " + line);
@@ -132,7 +178,7 @@ namespace HemoIQ.Services
             if (specimenId == null) return "No specimen selected.";
             var s = _db.GetSpecimen(specimenId);
             if (s == null) return $"Specimen {specimenId} not found.";
-            var settings = _settings.Current;
+            var settings = ReportSettings;
             var linked = _db.GetSpecimenPanels(specimenId);
             var panels = panelId is int pid && linked.Any(p => p.PanelId == pid)
                 ? linked.Where(p => p.PanelId == pid).ToList()
@@ -277,7 +323,7 @@ namespace HemoIQ.Services
             var p = _db.GetPanel(panelId.Value);
             if (p == null) return "Panel not found.";
             var sb = new StringBuilder();
-            var lab = _settings.Current.LabName;
+            var lab = ReportSettings.LabName;
             sb.AppendLine(lab.ToUpperInvariant());
             sb.AppendLine("PANEL ANTIGRAM");
             sb.AppendLine($"{p.Name}   Lot: {p.LotNumber ?? "N/A"}   Vendor: {p.Vendor ?? "N/A"}   Exp: {p.ExpirationDate ?? "N/A"}");
@@ -372,9 +418,9 @@ namespace HemoIQ.Services
             var s = _db.GetSpecimen(specimenId);
             if (s == null) return $"Specimen {specimenId} not found.";
 
-            var settings = _settings.Current;
+            var settings = ReportSettings;
             var analyzer = new AntibodyAnalyzer(_db);
-            var ctx = new ClinicalReportContext(s, analyzer, analyzer.AnalyzeSpecimen(specimenId, updateDb: false),
+            var ctx = new ClinicalReportContext(s, analyzer, analyzer.AnalyzeSpecimen(specimenId, updateDb: false, AnalysisSettings),
                 _db.GetAllSpecimenRuns(specimenId), AmendmentHistory.For(_db, specimenId));
             var sb = new StringBuilder();
 
@@ -512,7 +558,7 @@ namespace HemoIQ.Services
                     sb.AppendLine($"  Warning overridden at confirmation: {o}");
                 if (s.IsReviewed)
                     sb.AppendLine($"  Supervisor reviewed by {s.ReviewedBy} on {s.ReviewedAt ?? "—"}");
-                else if (_settings.Current.RequireSupervisorReview)
+                else if (ReportSettings.RequireSupervisorReview)
                     sb.AppendLine("  Supervisor review: PENDING");
                 if (!string.IsNullOrWhiteSpace(s.FinalComment))
                     sb.AppendLine($"  Comment: {s.FinalComment}");
@@ -610,7 +656,7 @@ namespace HemoIQ.Services
             }
             // A confirmed call is checked as confirmed; otherwise the antibodies meeting the ID rule.
             var separation = s.HasFinalCall
-                ? ctx.Analyzer.EvaluateFinalCall(s.AccessionNumber, s.FinalAntibodies)
+                ? ctx.Analyzer.EvaluateFinalCall(s.AccessionNumber, s.FinalAntibodies, AnalysisSettings)
                 : analysis.SeparationEvaluations;
             if (separation.Count > 0)
             {
@@ -771,7 +817,7 @@ namespace HemoIQ.Services
         {
             try
             {
-                return new AntibodyAnalyzer(_db).AnalyzeSpecimen(specimenId, updateDb: false);
+                return new AntibodyAnalyzer(_db).AnalyzeSpecimen(specimenId, updateDb: false, AnalysisSettings);
             }
             catch (Exception)
             {
@@ -781,7 +827,7 @@ namespace HemoIQ.Services
 
         private string AnalysisTraceLine(string specimenId)
         {
-            var settings = _settings.Current;
+            var settings = ReportSettings;
             var snap = _db.GetLatestAnalysisSnapshot(specimenId);
             var version = snap?.SoftwareVersion ?? SoftwareIdentity.Version;
             var settingsText = snap?.SettingsJson
@@ -838,7 +884,7 @@ namespace HemoIQ.Services
             var allSpecimens = _db.GetAllSpecimens().Where(s => s.IsActive).ToList();
             var pending = allSpecimens.Where(s => !s.HasFinalCall).ToList();
             var sb = new StringBuilder();
-            var settings = _settings.Current;
+            var settings = ReportSettings;
             sb.AppendLine(settings.LabName.ToUpperInvariant());
             sb.AppendLine("PENDING WORK SUMMARY");
             sb.AppendLine($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm}");
@@ -937,7 +983,8 @@ namespace HemoIQ.Services
         /// <summary>Records a printed report. Call after the print job was sent.</summary>
         public void RecordPrint(ReportType type, string? specimenId, int? panelId, string printedText,
             string? recipient = null) =>
-            RecordReportOutput(type, "print", specimenId, panelId, null, Encoding.UTF8.GetBytes(printedText), recipient);
+            WithSettingsSnapshot(() =>
+                RecordReportOutput(type, "print", specimenId, panelId, null, Encoding.UTF8.GetBytes(printedText), recipient));
 
         /// <summary>Longest recipient text kept on a report_output audit entry.</summary>
         public const int MaxRecipientLength = 200;
@@ -994,7 +1041,7 @@ namespace HemoIQ.Services
                 file = filePath == null ? null : Path.GetFileName(filePath),
                 sha256 = Convert.ToHexString(SHA256.HashData(content)),
                 softwareVersion = SoftwareIdentity.Version,
-                templateVersion = ReportTemplate.Version(_settings.Current),
+                templateVersion = ReportTemplate.Version(ReportSettings),
                 finalAntibodies,
                 reviewedBy,
                 recipient,
@@ -1021,8 +1068,11 @@ namespace HemoIQ.Services
             string? specimenId = null, int? panelId = null, string? recipient = null)
         {
             recipient = NormalizeRecipient(recipient); // refuse an over-long recipient before writing the file
-            WriteCsv(type, filePath, specimenId, panelId);
-            RecordReportOutput(type, "csv", specimenId, panelId, filePath, File.ReadAllBytes(filePath), recipient);
+            WithSettingsSnapshot(() =>
+            {
+                WriteCsv(type, filePath, specimenId, panelId);
+                RecordReportOutput(type, "csv", specimenId, panelId, filePath, File.ReadAllBytes(filePath), recipient);
+            });
         }
 
         private void WriteCsv(ReportType type, string filePath, string? specimenId, int? panelId)
@@ -1074,9 +1124,14 @@ namespace HemoIQ.Services
             string? specimenId = null, int? panelId = null, string? recipient = null)
         {
             recipient = NormalizeRecipient(recipient);
+            WithSettingsSnapshot(() => ExportToPdfCore(type, filePath, specimenId, panelId, recipient));
+        }
+
+        private void ExportToPdfCore(ReportType type, string filePath, string? specimenId, int? panelId, string? recipient)
+        {
             var text = GeneratePreviewText(type, specimenId, panelId);
             var templated = type == ReportType.ClinicalIdentification;
-            var settings = _settings.Current;
+            var settings = ReportSettings;
             var doc = new PdfDocument();
             doc.Info.Title = type.ToString();
             bool landscape = type is ReportType.ClinicalIdentification or ReportType.PanelAntigram or ReportType.BenchWorksheet;

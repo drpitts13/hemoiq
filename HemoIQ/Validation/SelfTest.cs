@@ -184,11 +184,14 @@ namespace HemoIQ.Validation
             using var db = OpenScratchDatabase();
             AntibodyStudyRunner.BuildDatabase(db, scenarios);
             var analyzer = new AntibodyAnalyzer(db);
+            // One copy of the settings for the whole study: a Preferences save part-way through
+            // must not score some scenarios under old values and the rest under new ones.
+            var settings = AppSettings.Current.Clone();
             var outcomes = new List<StudyOutcome>(scenarios.Count);
             for (var i = 0; i < scenarios.Count; i++)
             {
                 var s = scenarios[i];
-                outcomes.Add(AntibodyStudyRunner.Score(s, analyzer.AnalyzeSpecimen(AntibodyStudyRunner.SpecimenId(s))));
+                outcomes.Add(AntibodyStudyRunner.Score(s, analyzer.AnalyzeSpecimen(AntibodyStudyRunner.SpecimenId(s), updateDb: true, settings)));
                 if ((i + 1) % 50 == 0) progress?.Report($"Antibody study: {i + 1}/{scenarios.Count} scenarios");
             }
             return outcomes;

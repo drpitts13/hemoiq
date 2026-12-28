@@ -270,6 +270,15 @@ namespace HemoIQ.Models
 
         public static LabSettings CreateDefault() => new();
 
+        /// <summary>
+        /// An independent copy of these settings. Every property is a string or a value type, so a
+        /// member-wise copy is a deep copy (LabSettingsSnapshotTests checks this stays true). A long
+        /// operation (an analysis run, a report, the Worklist, the study) takes one copy at its start
+        /// and reads only that, so a Preferences save part-way through cannot give it a mix of old and
+        /// new values.
+        /// </summary>
+        public LabSettings Clone() => (LabSettings)MemberwiseClone();
+
         public void Clamp()
         {
             if (ProbabilityThreshold < 0.3) ProbabilityThreshold = 0.3;

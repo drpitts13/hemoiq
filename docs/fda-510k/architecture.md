@@ -80,6 +80,14 @@ records an `AnalysisStageTrace` (order, stage, elapsed milliseconds, suspected a
 and after, ruled-out count, summary) in `AnalysisResult.StageTrace`. The trace is diagnostic: it
 is not serialized and is not part of the stored analysis snapshot.
 
+The context holds its own copy of the lab settings (`LabSettings.Clone`), taken once when the run
+starts. Every stage, the explanations, the likelihood error model and the stored snapshot read that
+copy, never the shared `AppSettings.Current` object, so saving Preferences while an analysis runs
+cannot give one run a mix of old and new values; the snapshot records exactly the values used. The
+copy is returned as `AnalysisResult.SettingsUsed` (not serialized). Other long operations do the
+same: a report (`ReportService`) and its analyses, the Worklist build, the study runner and the
+self-test take one copy at their start.
+
 Run-level evidence gates are shared on the context: `ExcludedFromOrdinaryScores` leaves a run out
 of a specificity's scores (panreactive untreated run beside adsorption, prewarmed run for a cold
 antibody, adsorbed aliquot expected to remove the antibody) and records why. Stages that only read

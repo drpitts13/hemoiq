@@ -34,15 +34,23 @@ namespace HemoIQ.Services
             AnalysisPipeline.Run(new AnalysisContext(specimenId, _db, updateDb));
 
         /// <summary>
+        /// Analyzes with the given lab settings instead of the workstation's current ones (the run
+        /// still takes its own copy). An operation that analyzes many specimens, such as the study or
+        /// a report, passes one copy so that every analysis in it uses the same values.
+        /// </summary>
+        public AnalysisResult AnalyzeSpecimen(string specimenId, bool updateDb, LabSettings? settings) =>
+            AnalysisPipeline.Run(new AnalysisContext(specimenId, _db, updateDb, settings));
+
+        /// <summary>
         /// Evaluates the suggested multiple-antibody separation criterion for the antibodies in a
         /// final identification text (anti-E; anti-K). Empty when fewer than two known antibodies
         /// are listed, the check is off, or there are no reactions.
         /// </summary>
-        public List<SeparationEvaluation> EvaluateFinalCall(string specimenId, string? finalText)
+        public List<SeparationEvaluation> EvaluateFinalCall(string specimenId, string? finalText, LabSettings? settings = null)
         {
             var reactions = _db.GetAllSpecimenReactions(specimenId);
             if (reactions.Count == 0) return new List<SeparationEvaluation>();
-            var context = new AnalysisContext(specimenId, _db)
+            var context = new AnalysisContext(specimenId, _db, settings: settings)
             {
                 Reactions = reactions,
                 Runs = _db.GetAllSpecimenRuns(specimenId),
@@ -79,6 +87,6 @@ namespace HemoIQ.Services
         public static AcsEvaluation EvaluateAcs(
             Dictionary<string, int> ruledOut,
             Dictionary<string, double> allCombinedScores) =>
-            AcsEvaluationStage.Evaluate(ruledOut, allCombinedScores, AppSettings.Current);
+            AcsEvaluationStage.Evaluate(ruledOut, allCombinedScores, AppSettings.Current.Clone());
     }
 }

@@ -115,6 +115,10 @@ comparisons, the import schema check, and Final ID entries.
   sites use them (including the analyzer and view code with no constructor to inject into). They
   delegate to `AppSettings.Instance`, the same object registered as `ISettingsProvider`. New code
   should take an `ISettingsProvider`.
+- The settings object is shared and the Preferences dialog changes it in place. An operation that
+  reads settings more than once (an analysis run, a report, the Worklist build, the study) takes
+  one copy with `LabSettings.Clone()` at its start and reads only that copy; pass the copy down to
+  helpers (most take an optional `LabSettings`) instead of letting them read `AppSettings.Current`.
 
 ## Background work and threads
 

@@ -14,7 +14,8 @@ namespace HemoIQ.Services
     {
         public static List<UntypeableSpecificity> Classify(
             IReadOnlyCollection<string>? typedOnPanels,
-            IReadOnlyCollection<string>? ntOnEveryCell = null)
+            IReadOnlyCollection<string>? ntOnEveryCell = null,
+            LabSettings? settings = null)
         {
             var typed = typedOnPanels as HashSet<string>
                 ?? new HashSet<string>(typedOnPanels ?? Array.Empty<string>(), StringComparer.Ordinal);
@@ -22,7 +23,7 @@ namespace HemoIQ.Services
                 return new List<UntypeableSpecificity>();
 
             var nt = new HashSet<string>(ntOnEveryCell ?? Array.Empty<string>(), StringComparer.Ordinal);
-            var cs = new HashSet<string>(AppSettings.Current.AcsAntigenList(), StringComparer.Ordinal);
+            var cs = new HashSet<string>((settings ?? AppSettings.Current).AcsAntigenList(), StringComparer.Ordinal);
             var list = new List<UntypeableSpecificity>();
             foreach (var ag in AntigenConstants.Antigens)
             {

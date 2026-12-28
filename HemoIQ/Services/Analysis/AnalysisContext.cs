@@ -20,7 +20,10 @@ public sealed class AnalysisContext
         SpecimenId = specimenId;
         Db = db;
         UpdateDb = updateDb;
-        Settings = settings ?? AppSettings.Current;
+        // A private copy taken once, before any stage runs: the shared settings object can be changed
+        // (Preferences saved, settings reloaded) while the run is in progress, and every stage, the
+        // stored snapshot, the explanations and the likelihood scores must see the same values.
+        Settings = (settings ?? AppSettings.Current).Clone();
     }
 
     // ── Inputs ────────────────────────────────────────────────────────────
@@ -30,6 +33,10 @@ public sealed class AnalysisContext
     public DatabaseService? Db { get; }
     /// <summary>True when the run stores its result (rule-outs, suspected list, snapshot).</summary>
     public bool UpdateDb { get; }
+    /// <summary>
+    /// This run's own copy of the lab settings, taken when the context is created. Stages read only
+    /// this; it is never the shared <see cref="AppSettings.Current"/> object.
+    /// </summary>
     public LabSettings Settings { get; }
 
     public List<Reaction> Reactions { get; set; } = new();

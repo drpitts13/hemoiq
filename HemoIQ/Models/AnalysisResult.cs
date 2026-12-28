@@ -108,6 +108,14 @@ namespace HemoIQ.Models
         /// </summary>
         [JsonIgnore]
         public List<AnalysisStageTrace> StageTrace { get; set; } = new();
+
+        /// <summary>
+        /// The run's own copy of the lab settings, the values every stage used (the stored snapshot
+        /// records these). Lets a caller score or display the result, or re-run the analysis, with the
+        /// same settings. Not serialized; null for a result not made by the pipeline.
+        /// </summary>
+        [JsonIgnore]
+        public LabSettings? SettingsUsed { get; set; }
     }
 
     /// <summary>

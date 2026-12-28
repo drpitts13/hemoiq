@@ -359,7 +359,7 @@ namespace HemoIQ.ViewModels
             _lastResult = result;
 
             Fill(SuspectedRows, AnalysisRowMapper.SuspectedRows(result));
-            Fill(RuleoutRows, AnalysisRowMapper.RuleoutRows(result, AppSettings.Current.AcsRuleoutCount));
+            Fill(RuleoutRows, AnalysisRowMapper.RuleoutRows(result, (result.SettingsUsed ?? AppSettings.Current).AcsRuleoutCount));
             Fill(PatternRows, AnalysisRowMapper.PatternRows(result));
             Fill(CombinationRows, AnalysisRowMapper.CombinationRows(result));
             Fill(GatedRuleoutRows, AnalysisRowMapper.GatedRuleoutRows(result));
