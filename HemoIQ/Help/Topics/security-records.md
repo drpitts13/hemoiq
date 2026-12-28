@@ -41,6 +41,17 @@ Only Administrators can change the matrix. Two cells are fixed: the Administrato
 - Patient name, MRN, date of birth, encounter, accession numbers, collector, locations, ordering provider, operator names, logins and initials, and panel donor ids are removed.
 - Cases, patients, panels and operators get random codes that are consistent within one export. The key is kept only while the export runs and is never saved.
 - Dates either move back by one random number of days for the whole export, so intervals are kept, or are reduced to the year.
-- Free-text comments are scrubbed of the identifiers HemoIQ knows and of MRN-like and long number patterns. **Review free text before sharing**: it can still hold details HemoIQ cannot recognize.
+- Free-text comments are scrubbed of the identifiers HemoIQ knows (names and their parts, MRN, accession numbers, encounter, initials, logins) and of MRN-like and long number patterns. Dates written in free text (2026-03-01) are shifted like the other dates.
 
-The export is recorded in the audit log with who exported, the scope and the number of cases, never the content. Exported results are evidence for trained staff, not a diagnosis.
+### Review free text before export
+
+When the cases hold any free text, **Export…** first opens **Review free text before export**. Each distinct value is listed once, with the places it comes from (for example *Specimen notes* or *Final identification comment*). **Exported text** shows the text exactly as it will be exported, and the table below it lists each removal with why it was made:
+
+- **Yellow**: removed automatically. **Red**: removed by you. **Green, underlined**: restored by you.
+- **Restore** puts an automatic redaction back after you type a reason, for example "Kell is the antigen system, not the patient's name". Only name parts, short tokens and long numbers can be restored. Known identifiers (the full name, MRN, accession, encounter) and dates cannot. **Undo** reverses your choice.
+- **Remove** redacts text HemoIQ could not recognize, such as a relative's name or a phone number written in words. Tick **in every value** to remove it everywhere it appears.
+- **Export reviewed text…** continues to the save dialog. The file holds exactly the reviewed text. If the cases change before you save, the export stops and asks you to review again.
+
+**Preferences → De-identification allow-list** holds the lab's safe terms (antigen system names such as Kell, Duffy, Kidd, Lewis; method names), separated by commas, semicolons or new lines. A term on the list is never removed when it matches a name part or a short token; it does not protect a full name, an MRN or a date.
+
+The export is recorded in the audit log with who exported, the scope and the number of cases, never the content. After a review the entry also records how many values were reviewed, the automatic and manual redaction counts, and each restore with its place and reason (not the restored text). Exported results are evidence for trained staff, not a diagnosis.

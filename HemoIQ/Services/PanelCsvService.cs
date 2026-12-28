@@ -25,6 +25,12 @@ namespace HemoIQ.Services
         public byte[]? SourceBytes { get; set; }
         public string? SourceFileName { get; set; }
         public string? SourcePath { get; set; }
+        /// <summary>Lot, expiry and vendor read from the file's text (PDF and structured files), to prefill the panel details.</summary>
+        public string? LotNumber { get; set; }
+        public string? ExpirationDate { get; set; }
+        public string? Vendor { get; set; }
+        /// <summary>Reading notes shown in the import review (#29).</summary>
+        public List<string> Warnings { get; } = new();
         public bool Success => Errors.Count == 0 && Cells.Count > 0;
     }
 
@@ -86,11 +92,14 @@ namespace HemoIQ.Services
         private static bool LooksLikeStructured(byte[] bytes, string fileName)
         {
             if (fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                || fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
                 || fileName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
                 || fileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
                 return true;
             if (bytes.Length >= 4 && bytes[0] == (byte)'P' && bytes[1] == (byte)'K'
                 && bytes[2] == 3 && bytes[3] == 4)
+                return true;
+            if (bytes.Length >= 5 && bytes[0] == (byte)'%' && bytes[1] == (byte)'P' && bytes[2] == (byte)'D' && bytes[3] == (byte)'F')
                 return true;
             var text = Encoding.UTF8.GetString(bytes).TrimStart();
             return text.StartsWith("{") || text.StartsWith("<");

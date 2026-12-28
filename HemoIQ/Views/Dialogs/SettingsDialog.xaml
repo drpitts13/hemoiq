@@ -77,6 +77,10 @@
                 <!-- Display (#31, #40): per workstation, not transferred -->
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -328,6 +332,35 @@
             <ComboBox x:Name="LanguageBox" Grid.Row="46" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       DisplayMemberPath="Display" SelectedValuePath="Name"
                       AutomationProperties.Name="Language" ToolTip="{loc:Str Prefs_LanguageTip}"/>
+
+            <Label Content="HL7 inbound folder:" Grid.Row="47" VerticalAlignment="Center"
+                   ToolTip="Folder your interface engine writes ADT^A01/A04/A08 and ORM^O01/OML^O21 messages to. HemoIQ reads it every 30 seconds while someone who may record results is signed in, creates or updates patients and specimens (never a confirmed one), writes an ACK to its ack folder and moves each file to processed or error. Blank = inbound off."/>
+            <TextBox x:Name="LisInboundFolderBox" Grid.Row="47" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="HL7 inbound folder"/>
+
+            <CheckBox x:Name="LisFhirCheck"
+                      Grid.Row="48" Grid.Column="0" Grid.ColumnSpan="2"
+                      Content="Also write a FHIR R4 bundle (.json) beside each HL7 result"
+                      VerticalAlignment="Center" Margin="4,0,0,0"
+                      AutomationProperties.Name="Also write a FHIR R4 bundle beside each HL7 result"
+                      ToolTip="A DiagnosticReport with its Observations, Patient and Specimen, in the HL7 outbound folder, written whenever the HL7 message is. Never in training mode."/>
+
+            <Label Content="Nightly export (folder / hour):" Grid.Row="49" VerticalAlignment="Center"
+                   ToolTip="When set, HemoIQ writes the previous day's identifications, turnaround and prevalence as CSV files to this folder once the hour (0-23) has passed, while HemoIQ is running. For exports while HemoIQ is closed, schedule HemoIQ.exe --export in Windows Task Scheduler. Blank = off."/>
+            <Grid Grid.Row="49" Grid.Column="1" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="44"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="NightlyFolderBox" Margin="0,2" AutomationProperties.Name="Nightly export folder"/>
+                <TextBox x:Name="NightlyHourBox" Grid.Column="2" Margin="0,2" MaxLength="2" AutomationProperties.Name="Nightly export hour"/>
+            </Grid>
+
+            <Label Content="De-identification allow-list:" Grid.Row="50" VerticalAlignment="Center"
+                   ToolTip="Words never removed automatically from free text as a patient or operator name part, comma-separated, for example Kell, Lewis, Duffy, Rose. MRNs, accessions and full names are always removed."/>
+            <TextBox x:Name="DeidAllowListBox" Grid.Row="50" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     MaxLength="2000" AutomationProperties.Name="De-identification allow-list"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

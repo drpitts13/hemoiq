@@ -1,0 +1,85 @@
+<Window x:Class="HemoIQ.Views.Dialogs.DeidReviewDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HemoIQ.Localization"
+        xmlns:help="clr-namespace:HemoIQ.Help"
+        help:Help.Topic="security-records"
+        Title="Review free text before export" Width="960" Height="620" MinWidth="720" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="12">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource DimText}" Margin="0,0,0,8"
+                   Text="Every free-text value in the export is listed once, wherever it appears. Automatic removals are highlighted. Remove more text where it could identify someone, or restore an automatic removal with a reason (MRNs, accessions, full names and dates cannot be restored). The text shown under Exported text is exactly what the package will contain; restorations and their reasons are recorded in the audit log."/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+                        Command="{x:Static help:HelpCommands.ShowContext}"
+                        CommandParameter="{Binding RelativeSource={RelativeSource Self}}"/>
+                <Button x:Name="ExportButton" Content="Export reviewed text…" Width="150" Margin="0,0,8,0" Click="Export_Click"
+                        AutomationProperties.Name="Export the reviewed text"/>
+                <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            </StackPanel>
+            <TextBlock x:Name="SummaryText" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Free-text values" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <ListBox x:Name="FieldsList" SelectionChanged="FieldsList_SelectionChanged"
+                         AutomationProperties.Name="Free-text values" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{Binding Location}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource DimText}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" Text="Exported text" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="6" Height="120">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <TextBlock x:Name="PreviewText" TextWrapping="Wrap" AutomationProperties.Name="Exported text"/>
+                    </ScrollViewer>
+                </Border>
+                <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource DimText}" Margin="0,4,0,8" TextWrapping="Wrap"
+                           Text="Highlighted: removed automatically (amber), removed by you (red), restored (green, underlined)."/>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <Label Content="Reason to restore:" Target="{Binding ElementName=ReasonBox}" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ReasonBox" Width="300" VerticalContentAlignment="Center" MaxLength="200"
+                                 AutomationProperties.Name="Reason to restore"/>
+                        <Button x:Name="RestoreButton" Content="Restore" Width="84" Margin="8,0,0,0" Click="Restore_Click"
+                                AutomationProperties.Name="Restore the selected removal"/>
+                        <Button x:Name="UndoButton" Content="Undo" Width="84" Margin="8,0,0,0" Click="Undo_Click"
+                                AutomationProperties.Name="Undo the selected restoration or manual removal"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Label Content="Remove text:" Target="{Binding ElementName=RedactBox}" VerticalAlignment="Center"/>
+                        <TextBox x:Name="RedactBox" Width="250" VerticalContentAlignment="Center" MaxLength="200"
+                                 AutomationProperties.Name="Text to remove"/>
+                        <CheckBox x:Name="EverywhereCheck" Content="in every value" VerticalAlignment="Center" Margin="8,0,0,0" IsChecked="True"
+                                  AutomationProperties.Name="Remove the text in every value"/>
+                        <Button Content="Remove" Width="84" Margin="8,0,0,0" Click="Redact_Click"
+                                AutomationProperties.Name="Remove the text"/>
+                    </StackPanel>
+                </StackPanel>
+                <DataGrid x:Name="RedactionsGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single"
+                          GridLinesVisibility="Horizontal" HeadersVisibility="Column" AutomationProperties.Name="Removals in this value">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Original" Binding="{Binding Original}" Width="2*"/>
+                        <DataGridTextColumn Header="Exported as" Binding="{Binding ExportedAs}" Width="2*"/>
+                        <DataGridTextColumn Header="Why" Binding="{Binding Why}" Width="2*"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="2*"/>
+                        <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="2*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

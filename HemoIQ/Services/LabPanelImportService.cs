@@ -103,7 +103,8 @@ namespace HemoIQ.Services
                 PriorPanelId = prior?.PanelId,
                 Schema = PanelImportReviewer.CompareSchema(parsed.AntigenHeaderOrder, priorAntigens),
                 StoredInactive = true,
-                TypingIssues = PanelTypingInspector.Inspect(storedCells, parsed.UnknownHeaders)
+                TypingIssues = PanelTypingInspector.Inspect(storedCells, parsed.UnknownHeaders),
+                SourceWarnings = parsed.Warnings.ToList(),
             };
             PanelImportReviewer.ApplyCoverage(review, _db.GetPanelCells(id),
                 prior == null ? null : _db.GetPanelCells(prior.PanelId));

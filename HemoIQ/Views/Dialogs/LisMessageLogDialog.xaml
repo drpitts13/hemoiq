@@ -14,9 +14,14 @@
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
+            <Button x:Name="ProcessInboundButton" Content="Read inbound now" Width="120" Margin="0,0,8,0" Click="ProcessInboundClick"
+                    AutomationProperties.Name="Read inbound HL7 messages now"
+                    ToolTip="Read the ADT and order messages waiting in the HL7 inbound folder now (HemoIQ also checks every 30 seconds)."/>
             <Button Content="{loc:Str Common_Refresh}" Width="84" Margin="0,0,8,0" Click="RefreshClick"/>
             <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" IsDefault="True"/>
         </StackPanel>
+        <TabControl x:Name="LogTabs" AutomationProperties.Name="Message direction">
+        <TabItem Header="Outbound (results)" AutomationProperties.Name="Outbound result messages">
         <DataGrid AutomationProperties.Name="Messages" x:Name="MessagesGrid" IsReadOnly="True" AutoGenerateColumns="False"
                   GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
@@ -31,5 +36,25 @@
                 <DataGridTextColumn Header="Error" Binding="{Binding Error}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
+        </TabItem>
+        <TabItem Header="Inbound (patients and orders)" AutomationProperties.Name="Inbound patient and order messages">
+            <DockPanel>
+                <TextBlock x:Name="InboundHeaderText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                <DataGrid AutomationProperties.Name="Inbound messages" x:Name="InboundGrid" IsReadOnly="True" AutoGenerateColumns="False"
+                          GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="When" Binding="{Binding At}" Width="140"/>
+                        <DataGridTextColumn Header="Outcome" Binding="{Binding Outcome}" Width="95"/>
+                        <DataGridTextColumn Header="Type" Binding="{Binding MessageType}" Width="70"/>
+                        <DataGridTextColumn Header="Accession" Binding="{Binding Accession}" Width="100"/>
+                        <DataGridTextColumn Header="Control id" Binding="{Binding ControlId}" Width="130"/>
+                        <DataGridTextColumn Header="File" Binding="{Binding File}" Width="140"/>
+                        <DataGridTextColumn Header="Operator" Binding="{Binding Operator}" Width="80"/>
+                        <DataGridTextColumn Header="Changes or error" Binding="{Binding Detail}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>

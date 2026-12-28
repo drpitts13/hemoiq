@@ -572,7 +572,7 @@ namespace HemoIQ.ViewModels
         {
             var open = new OpenFileDialog
             {
-                Filter = "Panel files|*.csv;*.json;*.xml;*.xlsx|CSV|*.csv|JSON|*.json|XML|*.xml|Excel|*.xlsx|All Files|*.*",
+                Filter = "Panel files|*.csv;*.json;*.xml;*.xlsx;*.pdf|CSV|*.csv|JSON|*.json|XML|*.xml|Excel|*.xlsx|PDF antigram|*.pdf|All Files|*.*",
                 Title = "Import panel"
             };
             if (open.ShowDialog() != true) return;
@@ -619,6 +619,10 @@ namespace HemoIQ.ViewModels
                 StartCell = startCell,
                 IncludeAc = includeAc,
                 IsActive = false,
+                // #29: what the PDF (or structured file) text says, for the user to check against the box.
+                LotNumber = imported.LotNumber,
+                ExpirationDate = imported.ExpirationDate,
+                Vendor = imported.Vendor,
             });
             dlg.Title = "Import Panel — Details";
             if (dlg.ShowDialog() != true) return;

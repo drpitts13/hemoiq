@@ -117,6 +117,7 @@ namespace HemoIQ.Services.Lis
             var fileName = controlId + FileExtension;
             var path = Path.Combine(folder, fileName);
             string? resultStatus = null;
+            string? fhirFile = null;
             try
             {
                 var specimen = _db.GetSpecimen(accession)
@@ -136,7 +137,25 @@ namespace HemoIQ.Services.Lis
                 var message = Hl7OruBuilder.Build(result, hl7, controlId, now);
                 resultStatus = ResultStatusOf(message);
                 Encoding encoding = hl7.Ascii ? Encoding.ASCII : new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-                WriteAtomically(path, encoding.GetBytes(message));
+                if (settings.LisFhirExport)
+                {
+                    // #27: the same result as a FHIR R4 bundle beside the HL7 file, sharing its control id.
+                    var bundle = FhirReportBuilder.Build(result, hl7, controlId, now);
+                    fhirFile = controlId + FhirReportBuilder.FileExtension;
+                    WriteAtomically(Path.Combine(folder, fhirFile), new UTF8Encoding(false).GetBytes(bundle));
+                }
+                try
+                {
+                    WriteAtomically(path, encoding.GetBytes(message));
+                }
+                catch when (fhirFile != null)
+                {
+                    // Never leave a FHIR bundle for a result whose HL7 message was not written.
+                    try { File.Delete(Path.Combine(folder, fhirFile)); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                    throw;
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                            or ArgumentException or NotSupportedException or System.Security.SecurityException)
@@ -147,7 +166,7 @@ namespace HemoIQ.Services.Lis
                 return new LisSendResult(false, false, controlId, null, $"The HL7 message for {accession} was not written: {ex.Message}");
             }
             _db.AppendAudit(SentAction, "specimen", accession, null,
-                afterJson: JsonSerializer.Serialize(new { controlId, file = fileName, trigger = TriggerName(trigger), resultStatus }));
+                afterJson: JsonSerializer.Serialize(new { controlId, file = fileName, trigger = TriggerName(trigger), resultStatus, fhirFile }));
             AppLog.Info($"HL7 message {controlId} written ({fileName})");
             return new LisSendResult(true, false, controlId, path, null);
         }

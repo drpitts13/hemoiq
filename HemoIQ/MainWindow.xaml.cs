@@ -387,6 +387,7 @@ namespace HemoIQ
         private System.DateTime _lastScheduledCheck = System.DateTime.MinValue;
 
         private bool _scheduledCheckRunning;
+        private System.DateTime _lastInboundCheck = System.DateTime.MinValue;
 
         /// <summary>Runs the scheduled checks in the background, unless a run is still going.</summary>
         private async System.Threading.Tasks.Task RunScheduledChecksOnceAsync()
@@ -414,6 +415,12 @@ namespace HemoIQ
             {
                 _lastScheduledCheck = now;
                 await RunScheduledChecksOnceAsync();
+            }
+            // HL7 inbound (#26): the folder is checked every 30 seconds while the session is unlocked.
+            if (!_lock.IsLocked && now - _lastInboundCheck >= System.TimeSpan.FromSeconds(30))
+            {
+                _lastInboundCheck = now;
+                await ViewModel.ProcessInboundAsync();
             }
         }
 

@@ -94,6 +94,89 @@ namespace HemoIQ.Data
                 ? new DatabaseService(connection, session, settings)
                 : new DatabaseService(sqlitePath, session, settings);
 
+        /// <summary>
+        /// True when the database was opened with <see cref="OpenReadOnly"/>: no migration ran, and every
+        /// change (and every audit entry) is refused.
+        /// </summary>
+        public bool IsReadOnly { get; }
+
+        /// <summary>
+        /// Opens the configured database for reading only (#33, command-line exports): a SQLite file with
+        /// Mode=ReadOnly, or SQL Server with ApplicationIntent=ReadOnly. Nothing runs on open (no
+        /// migrations, no expiry updates), and the schema must already be the one this software expects.
+        /// Writes are refused by <see cref="EnsureCanRecord"/> and by every transaction.
+        /// </summary>
+        public static DatabaseService OpenReadOnly(DatabaseConnectionSettings? connection, string? sqlitePath = null,
+            ISessionContext? session = null, ISettingsProvider? settings = null) =>
+            connection?.IsSqlServer == true
+                ? new DatabaseService(connection, session, settings, readOnly: true)
+                : new DatabaseService(sqlitePath ?? DefaultDbPath(), session, settings, readOnly: true);
+
+        private DatabaseService(string dbPath, ISessionContext? session, ISettingsProvider? settings, bool readOnly)
+        {
+            if (!File.Exists(dbPath))
+                throw new FileNotFoundException($"The HemoIQ database {dbPath} does not exist.", dbPath);
+            Session = session ?? new SessionContext();
+            Settings = settings ?? AppSettings.Instance;
+            DbPath = dbPath;
+            IsReadOnly = readOnly;
+            _conn = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = dbPath,
+                Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+            try
+            {
+                _conn.Open();
+                RequireCurrentSchema();
+            }
+            catch
+            {
+                _conn.Dispose();
+                throw;
+            }
+        }
+
+        private DatabaseService(DatabaseConnectionSettings connection, ISessionContext? session, ISettingsProvider? settings, bool readOnly)
+        {
+            if (connection.Validate() is string problem)
+                throw new ArgumentException(problem, nameof(connection));
+            Session = session ?? new SessionContext();
+            Settings = settings ?? AppSettings.Instance;
+            Provider = DatabaseProviderKind.SqlServer;
+            Connection = connection.Clone();
+            DbPath = connection.DisplayName;
+            IsReadOnly = readOnly;
+            var builder = new SqlConnectionStringBuilder(connection.BuildSqlServerConnectionString())
+            {
+                ApplicationIntent = ApplicationIntent.ReadOnly,
+            };
+            var conn = new SqlConnection(builder.ConnectionString);
+            _conn = conn;
+            try
+            {
+                conn.Open();
+                ConfigureSqlServerSession();
+                RequireCurrentSchema();
+            }
+            catch
+            {
+                conn.Dispose();
+                throw;
+            }
+        }
+
+        private void RequireCurrentSchema()
+        {
+            var version = SchemaVersion;
+            var expected = IsSqlServer ? SqlServerMigrationList[^1].Number : LatestSchemaVersion;
+            if (version != expected)
+                throw new InvalidOperationException(
+                    $"The database is at schema version {version.ToString(CultureInfo.InvariantCulture)}; this HemoIQ reads version " +
+                    $"{expected.ToString(CultureInfo.InvariantCulture)}. Start HemoIQ normally once (it upgrades the database), then export again.");
+        }
+
         private void ConfigureSqlServerSession()
         {
             // Waits on another workstation's locks end with an error instead of hanging the screen.
@@ -127,6 +210,8 @@ namespace HemoIQ.Data
 
         private void BeginSavepoint(string name)
         {
+            if (IsReadOnly)
+                throw new InvalidOperationException("This database was opened read-only (export); nothing can be changed or audited.");
             if (!IsSqlServer)
             {
                 ExecNonQuery($"SAVEPOINT {name}");
