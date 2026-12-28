@@ -188,6 +188,57 @@ namespace HemoIQ.Models
         /// <summary>Chance that a heterozygous cell of a dosage antigen does not react with the antibody (1–50).</summary>
         public int LikelihoodHeterozygousFalseNegativePercent { get; set; } = 20;
 
+        // ── Clinical workflow (round 2 #11-20) ─────────────────────────────────
+
+        /// <summary>
+        /// When true, a second technologist (a different login from whoever entered the grades)
+        /// must verify the reaction grid before an identification can be confirmed (#16).
+        /// </summary>
+        public bool RequireGridReview { get; set; }
+        /// <summary>
+        /// Validity of a specimen from a patient with no transfusion or pregnancy in the dating
+        /// look-back, in days after collection (#18). 0 = no limit (the lab's policy decides).
+        /// </summary>
+        public int UntransfusedSpecimenValidityDays { get; set; }
+        /// <summary>
+        /// The Worklist lists identifications confirmed within this many days whose new clinically
+        /// significant antibodies have no critical-result call recorded (#19). 0 turns the list off.
+        /// </summary>
+        public int CriticalCallLookbackDays { get; set; } = 30;
+        /// <summary>Antibodies highlighted as evanescent on the antibody history card (#15), by antigen.</summary>
+        public string EvanescentAntibodies { get; set; } = DefaultEvanescentAntibodies;
+        public const string DefaultEvanescentAntibodies = "Jka, Jkb, Fya, Fyb, E";
+        public const int MaxSpecimenValidityDays = 90;
+        public const int MaxCriticalCallLookbackDays = 365;
+
+        /// <summary>The evanescent antigens as a set (exact case).</summary>
+        public System.Collections.Generic.IReadOnlyList<string> EvanescentAntigenList()
+        {
+            return (EvanescentAntibodies ?? string.Empty)
+                .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(a => a.Trim())
+                .Select(a => a.StartsWith("anti-", StringComparison.OrdinalIgnoreCase) ? a[5..] : a)
+                .Where(AntigenConstants.IsKnown)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+        }
+
+        /// <summary>Unknown antigen names in an evanescent list, or null when every name is known.</summary>
+        public static string? EvanescentProblem(string? text)
+        {
+            var unknown = (text ?? string.Empty)
+                .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(a => a.Trim())
+                .Select(a => a.StartsWith("anti-", StringComparison.OrdinalIgnoreCase) ? a[5..] : a)
+                .Where(a => !AntigenConstants.IsKnown(a))
+                .ToList();
+            return unknown.Count == 0 ? null : "not a known antigen (exact case): " + string.Join(", ", unknown);
+        }
+
+        /// <summary>Normalizes the evanescent list: known antigens only, exact case, in entry order.</summary>
+        public static string NormalizeEvanescent(string? text) =>
+            string.Join(", ", new LabSettings { EvanescentAntibodies = text ?? string.Empty }.EvanescentAntigenList());
+
         public string IdentificationRuleLabel =>
             $"{IdentificationCellCount} + {IdentificationCellCount}";
 
@@ -259,6 +310,9 @@ namespace HemoIQ.Models
                 ? critical.Format() : Services.CriticalTiterTable.Default;
             PrenatalFollowUpBelowCritical = ClampNote(PrenatalFollowUpBelowCritical, DefaultPrenatalFollowUpBelowCritical);
             PrenatalFollowUpAtCritical = ClampNote(PrenatalFollowUpAtCritical, DefaultPrenatalFollowUpAtCritical);
+            UntransfusedSpecimenValidityDays = Math.Clamp(UntransfusedSpecimenValidityDays, 0, MaxSpecimenValidityDays);
+            CriticalCallLookbackDays = Math.Clamp(CriticalCallLookbackDays, 0, MaxCriticalCallLookbackDays);
+            EvanescentAntibodies = EvanescentAntibodies == null ? DefaultEvanescentAntibodies : NormalizeEvanescent(EvanescentAntibodies);
         }
 
         private static string ClampNote(string? note, string fallback)

@@ -90,6 +90,8 @@ namespace HemoIQ.Data
                     )")),
             new Migration(9, RowVersionMigrationDescription,
                 db => db.MigrateRowVersions()),
+            new Migration(10, ClinicalWorkupMigrationDescription,
+                db => db.MigrateClinicalWorkup()),
         };
 
         /// <summary>

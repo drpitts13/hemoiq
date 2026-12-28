@@ -24,16 +24,16 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 11 | Warm autoantibody workup: DAT, autocontrol, auto/allo-adsorption plan and tracking of adsorbed aliquots that can rule out | A common hard workup with no guided path | L |
-| 12 | RhIG (passive anti-D) assessment: RhIG dose date, expected titer and a "probably passive" flag | Prevents mis-reporting passive anti-D as alloimmune | M |
-| 13 | Anti-CD38 (daratumumab) interference workflow: flag the medication, suggest DTT-treated cells, document the result | Increasingly common panreactivity cause | M |
-| 14 | Transfusion recommendation output: required antigen-negative and special products (e.g. K−, E−, irradiated) per patient, carried forward to future specimens | The transfusion service needs the requirement, not just the antibody | M |
-| 15 | Antibody history card: persistent patient-level list of all antibodies ever identified, with evanescent antibodies (Kidd) highlighted | Kidd antibodies fall below detection and cause delayed reactions | M |
-| 16 | Second-technologist (dual) review of the reaction grid before analysis, with discrepancy highlighting | Catches transcription errors at the source | M |
-| 17 | Bench worksheet print: a printable grid with blank cells for manual grading, matching the panel layout | Many labs still read panels on paper first | S |
-| 18 | Specimen age and storage checks: warn when a sample is older than the lab's crossmatch window | Specimen validity rules | S |
-| 19 | Critical-result call log: who was notified of a new clinically significant antibody, when, and read-back | CAP requirement for critical values | S |
-| 20 | Eluate workflow polish: link eluate panels to DAT results and the recent transfusion, and suggest likely alloantibody vs autoantibody | Partial today (linking exists, interpretation does not) | M |
+| 11 | Warm autoantibody workup: DAT, autocontrol, auto/allo-adsorption plan and tracking of adsorbed aliquots that can rule out | A common hard workup with no guided path | L · **Done** |
+| 12 | RhIG (passive anti-D) assessment: RhIG dose date, expected titer and a "probably passive" flag | Prevents mis-reporting passive anti-D as alloimmune | M · **Done** |
+| 13 | Anti-CD38 (daratumumab) interference workflow: flag the medication, suggest DTT-treated cells, document the result | Increasingly common panreactivity cause | M · **Done** |
+| 14 | Transfusion recommendation output: required antigen-negative and special products (e.g. K−, E−, irradiated) per patient, carried forward to future specimens | The transfusion service needs the requirement, not just the antibody | M · **Done** |
+| 15 | Antibody history card: persistent patient-level list of all antibodies ever identified, with evanescent antibodies (Kidd) highlighted | Kidd antibodies fall below detection and cause delayed reactions | M · **Done** |
+| 16 | Second-technologist (dual) review of the reaction grid before analysis, with discrepancy highlighting | Catches transcription errors at the source | M · **Done** |
+| 17 | Bench worksheet print: a printable grid with blank cells for manual grading, matching the panel layout | Many labs still read panels on paper first | S · **Done** |
+| 18 | Specimen age and storage checks: warn when a sample is older than the lab's crossmatch window | Specimen validity rules | S · **Done** |
+| 19 | Critical-result call log: who was notified of a new clinically significant antibody, when, and read-back | CAP requirement for critical values | S · **Done** |
+| 20 | Eluate workflow polish: link eluate panels to DAT results and the recent transfusion, and suggest likely alloantibody vs autoantibody | Partial today (linking exists, interpretation does not) | M · **Done** |
 
 ## C. Platform, data and integration
 

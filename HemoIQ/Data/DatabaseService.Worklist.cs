@@ -175,7 +175,11 @@ namespace HemoIQ.Data
                 AddExpirationWorklistItem(items, s.ExpirationDate, today, todayStr, horizon,
                     isPanel: false, title: s.AccessionNumber, accession: s.AccessionNumber,
                     panelId: null, lotNumber: null);
+
+                AddClinicalWorkflowItems(items, s, panels);
             }
+            items.AddRange(Services.CriticalResultCalls.WorklistItems(this,
+                GetAllSpecimens().Where(s => s.IsActive).ToList(), Settings.Current, DateTime.Now));
 
             items.AddRange(Services.TiterHistory.WorklistItems(this,
                 GetAllSpecimens().Where(s => s.IsActive && !s.IsCancelled).ToList(),
@@ -300,6 +304,40 @@ namespace HemoIQ.Data
                 .OrderBy(i => i.SortOrder)
                 .ThenBy(i => i.Title)
                 .ToList();
+        }
+
+        /// <summary>Round 2 #16 and #18: specimen age past the validity window and a required grid review not done.</summary>
+        private void AddClinicalWorkflowItems(List<WorklistItem> items, Specimen s, List<Panel> panels)
+        {
+            if (s.HasFinalCall) return;
+            var settings = Settings.Current;
+            if (Services.SpecimenAgeCheck.Warning(s, settings, DateTime.Now) is string age)
+                items.Add(new WorklistItem
+                {
+                    Kind = WorklistKind.SpecimenAge,
+                    KindLabel = "Specimen age",
+                    Title = s.AccessionNumber,
+                    Detail = age,
+                    UrgencyLabel = "New specimen",
+                    SortOrder = 1,
+                    AccessionNumber = s.AccessionNumber,
+                    TargetTab = "Specimens",
+                });
+            if (!settings.RequireGridReview || panels.Count == 0) return;
+            if (Services.GridReviewService.GradeEnteredBy(this, s.AccessionNumber).Count == 0) return;
+            var review = Services.GridReviewService.Status(this, s.AccessionNumber, settings);
+            if (review.IsCurrent) return;
+            items.Add(new WorklistItem
+            {
+                Kind = WorklistKind.GridReviewPending,
+                KindLabel = "Grid review",
+                Title = s.AccessionNumber,
+                Detail = review.Text,
+                UrgencyLabel = "Second review",
+                SortOrder = 2,
+                AccessionNumber = s.AccessionNumber,
+                TargetTab = "Specimens",
+            });
         }
 
         private static void AddExpirationWorklistItem(

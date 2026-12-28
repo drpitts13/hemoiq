@@ -43,6 +43,10 @@ namespace HemoIQ.Views.Dialogs
             TurnaroundBox.Text = s.TurnaroundThresholdDays.ToString();
             DatingLookbackBox.Text = s.DatingTransfusionLookbackDays.ToString();
             RhigWindowBox.Text = s.RhigPassiveWindowDays.ToString();
+            RequireGridReviewCheck.IsChecked = s.RequireGridReview;
+            UntransfusedValidityBox.Text = s.UntransfusedSpecimenValidityDays.ToString(CultureInfo.InvariantCulture);
+            CriticalCallLookbackBox.Text = s.CriticalCallLookbackDays.ToString(CultureInfo.InvariantCulture);
+            EvanescentBox.Text = s.EvanescentAntibodies;
             SessionLockBox.Text = s.SessionLockMinutes.ToString();
             LikelihoodFpBox.Text = s.LikelihoodFalsePositivePercent.ToString();
             LikelihoodFnBox.Text = s.LikelihoodFalseNegativePercent.ToString();
@@ -332,6 +336,29 @@ namespace HemoIQ.Views.Dialogs
                 RhigWindowBox.Focus();
                 return;
             }
+            if (!int.TryParse(UntransfusedValidityBox.Text.Trim(), out var untransfusedDays) || untransfusedDays < 0 ||
+                untransfusedDays > LabSettings.MaxSpecimenValidityDays)
+            {
+                MessageBox.Show($"Untransfused specimen validity must be between 0 (no limit) and {LabSettings.MaxSpecimenValidityDays} days.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                UntransfusedValidityBox.Focus();
+                return;
+            }
+            if (!int.TryParse(CriticalCallLookbackBox.Text.Trim(), out var callDays) || callDays < 0 ||
+                callDays > LabSettings.MaxCriticalCallLookbackDays)
+            {
+                MessageBox.Show($"Critical-call look-back must be between 0 (off) and {LabSettings.MaxCriticalCallLookbackDays} days.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                CriticalCallLookbackBox.Focus();
+                return;
+            }
+            if (LabSettings.EvanescentProblem(EvanescentBox.Text) is string evanescentProblem)
+            {
+                MessageBox.Show("Evanescent antibodies: " + evanescentProblem + ".",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                EvanescentBox.Focus();
+                return;
+            }
             if (!int.TryParse(SessionLockBox.Text.Trim(), out var lockMinutes) || lockMinutes < 0 ||
                 lockMinutes > InactivityLock.MaxMinutes)
             {
@@ -486,6 +513,10 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.TurnaroundThresholdDays = turnaroundDays;
             AppSettings.Current.DatingTransfusionLookbackDays = lookback;
             AppSettings.Current.RhigPassiveWindowDays = rhigDays;
+            AppSettings.Current.RequireGridReview = RequireGridReviewCheck.IsChecked == true;
+            AppSettings.Current.UntransfusedSpecimenValidityDays = untransfusedDays;
+            AppSettings.Current.CriticalCallLookbackDays = callDays;
+            AppSettings.Current.EvanescentAntibodies = LabSettings.NormalizeEvanescent(EvanescentBox.Text);
             AppSettings.Current.ExtraPhases = ExtraPhasesBox.Text;
             var lockWindows = SessionLockWindowsCheck.IsChecked == true;
             var lockChanged = AppSettings.Current.SessionLockMinutes != lockMinutes ||

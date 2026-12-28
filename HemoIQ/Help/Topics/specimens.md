@@ -145,3 +145,7 @@ When the source specimen is analyzed, each linked eluate adds a note:
 - **Nonreactive** — three or more evaluated cells, none reactive. With a positive DAT, the note lists drug-related antibodies, antibodies to antigens not on the panel, and complement-only coating. With a C3-only DAT, a nonreactive eluate is expected.
 
 These notes never add, remove, or rule out an antibody.
+
+## Clinical workup and transfusion requirements
+
+Below the status box, a red banner warns when the specimen is past the lab's validity window. The **Clinical workup and transfusion requirements** section shows the patient's transfusion requirements, the antibody history card (evanescent antibodies highlighted) and a summary of the workup records. **Clinical workup…** records adsorbed aliquots, RhIG doses, anti-CD38 therapy, special products and critical-result calls; **Second grid review…** lets a second technologist verify the grid; **Bench worksheet** opens a printable blank grid. See **Clinical workup and transfusion requirements** and **Second-technologist grid review**.

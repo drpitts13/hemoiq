@@ -302,6 +302,12 @@ namespace HemoIQ.Data
                     CopyFromArchive("patients");
                 if (AttachedTableExists("patient_genotype"))
                     CopyFromArchive("patient_genotype");
+                foreach (var table in new[] { "adsorption_aliquots", "critical_result_calls", "grid_reviews" })
+                    if (AttachedTableExists(table))
+                        CopyFromArchive(table, "specimen_id NOT IN (SELECT accession_number FROM restore_skip)");
+                foreach (var table in new[] { "rhig_doses", "patient_medications", "special_product_requirements" })
+                    if (AttachedTableExists(table))
+                        CopyFromArchive(table);
             }
             finally
             {
@@ -319,6 +325,8 @@ namespace HemoIQ.Data
             BumpSequence("reactions", "reaction_id");
             BumpSequence("analysis_snapshots", "id");
             BumpSequence("specimen_titers", "id");
+            foreach (var table in new[] { "adsorption_aliquots", "critical_result_calls", "grid_reviews", "rhig_doses", "special_product_requirements" })
+                BumpSequence(table, "id");
 
             AppendAudit("restore", "archive", path, null,
                 afterJson: JsonSerializer.Serialize(new { restored, skipped = archiveSpecimenCount - restored }));
@@ -588,6 +596,11 @@ namespace HemoIQ.Data
                     "mrn IN (SELECT mrn FROM archive.specimens WHERE mrn IS NOT NULL)");
                 CopyToAttachedArchive("patient_genotype",
                     "mrn IN (SELECT mrn FROM archive.specimens WHERE mrn IS NOT NULL)");
+                // Clinical workflow records (round 2 #11-19).
+                foreach (var table in new[] { "adsorption_aliquots", "critical_result_calls", "grid_reviews" })
+                    CopyToAttachedArchive(table, "specimen_id IN (SELECT accession_number FROM archive.specimens)");
+                foreach (var table in new[] { "rhig_doses", "patient_medications", "special_product_requirements" })
+                    CopyToAttachedArchive(table, "mrn IN (SELECT mrn FROM archive.specimens WHERE mrn IS NOT NULL)");
             }
             finally
             {

@@ -66,7 +66,9 @@ public sealed class PatientHistoryStage : IAnalysisStage
             result.TransfusionRequirementNotes.Insert(0, dating);
         var antiD = result.Suspected.ContainsKey("anti-D") ||
                     FinalAntibodyParser.Split(specimen.FinalAntibodies).Contains("anti-D", StringComparer.OrdinalIgnoreCase);
-        if (SpecimenDating.PassiveAntiD(specimen, antiD, settings.RhigPassiveWindowDays) is string passive)
+        if (PassiveAntiDAssessment.Note(specimen, db.GetRhigDoses(specimen.Mrn),
+                string.IsNullOrWhiteSpace(specimen.Mrn) ? db.GetTiterResults(specimen.AccessionNumber) : db.GetTiterResultsByMrn(specimen.Mrn!),
+                antiD, settings.RhigPassiveWindowDays) is string passive)
             result.TransfusionRequirementNotes.Insert(0, passive);
         if (historyFinding != null)
             result.TransfusionRequirementNotes.Insert(0, historyFinding.Note);

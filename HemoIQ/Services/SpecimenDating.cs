@@ -44,6 +44,8 @@ namespace HemoIQ.Services
         /// Describes why dating applies (transfusion and/or pregnancy within the look-back),
         /// or null when neither applies. A transfusion or pregnancy with no date counts.
         /// </summary>
+        public static string? DatingReason(Specimen s, DateTime reference, int lookbackDays) => Trigger(s, reference, lookbackDays);
+
         private static string? Trigger(Specimen s, DateTime reference, int lookbackDays)
         {
             var reasons = new System.Collections.Generic.List<string>();

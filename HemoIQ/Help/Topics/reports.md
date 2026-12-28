@@ -61,3 +61,9 @@ When an HL7 outbound folder is set in **Tools → Preferences**, HemoIQ sends th
 The message carries the MRN, the patient's name, date of birth and sex as recorded, and the accession as the filler order number. It also carries the collection and received times, one antibody result for each identified antibody (local codes that keep the antigen's case, such as `ANTI-K` and `ANTI-k`), the interpretation comment, and the antigen-negative blood requirement from the patient record. It names who confirmed the identification. A message sent after the supervisor review (with **Send to LIS**) also names the reviewer; recording the review does not send a message by itself. A note states that HemoIQ is decision support and that its analysis is evidence, not a diagnosis.
 
 A failed send (for example, an unreachable network folder) never undoes the confirmation. The status line says what happened, and the failure is listed in **Tools → LIS Message Log**. Fix the folder, then use **Send to LIS** to send the result again. Each message written or failed is recorded in the audit log (`lis_message_sent`, `lis_message_failed`) by control id and file name. The message content itself is not stored in HemoIQ.
+
+## Bench worksheet and clinical workup
+
+**Bench Worksheet** prints a blank grid for manual grading: the specimen header, each linked panel (or the selected one) with its antigen typing, blank IS / 37 / AHG / CC cells and the lab's extra phases, an autocontrol row and signature lines. It is not a result.
+
+The Specimen Summary and Clinical Identification reports include a **Clinical workup and transfusion requirements** block: the antibody history card, the transfusion requirements, anti-CD38 therapy and RhIG doses, the specimen age, the warm-autoantibody plan and aliquots, the eluate interpretation, the critical-result calls and the grid review status.

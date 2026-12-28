@@ -114,6 +114,8 @@ namespace HemoIQ.Data
                     )")),
             new Migration(9, RowVersionMigrationDescription,
                 db => db.SqlServerRowVersions()),
+            new Migration(10, ClinicalWorkupMigrationDescription,
+                db => db.SqlServerClinicalWorkup()),
         };
 
         // ── Schema version and schema lock ──────────────────────────────────

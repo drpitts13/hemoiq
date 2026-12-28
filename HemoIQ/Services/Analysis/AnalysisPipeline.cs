@@ -37,6 +37,7 @@ public static class AnalysisPipeline
         new TreatmentComparisonStage(),
         new LikelihoodScoringStage(),
         new ExplanationStage(),
+        new ClinicalWorkupStage(),
         new PersistStage(),
     };
 

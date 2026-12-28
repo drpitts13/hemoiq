@@ -508,6 +508,9 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             if (antibodies != null && GetSpecimen(accessionNumber)?.IsCancelled == true)
                 throw new RecordLockedException(accessionNumber, cancelled: true);
+            // Round 2 #16: when the lab requires it, a second technologist must have verified the current grid.
+            if (antibodies != null)
+                Services.GridReviewService.EnsureVerifiedForConfirmation(this, accessionNumber, Settings.Current);
             // One unit: the identification and its audit entry are saved together or not at all.
             RunInTransaction(() => SetSpecimenFinalCallCore(accessionNumber, antibodies, comment, identifiedBy,
                 identifiedAt, overrides, expectedRowVersion));

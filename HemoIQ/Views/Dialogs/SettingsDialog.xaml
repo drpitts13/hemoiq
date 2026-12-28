@@ -77,6 +77,11 @@
                 <!-- Display (#31, #40): per workstation, not transferred -->
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <!-- Clinical workflow (round 2 #15, #16, #18, #19) -->
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -328,6 +333,21 @@
             <ComboBox x:Name="LanguageBox" Grid.Row="46" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       DisplayMemberPath="Display" SelectedValuePath="Name"
                       AutomationProperties.Name="Language" ToolTip="{loc:Str Prefs_LanguageTip}"/>
+
+            <CheckBox x:Name="RequireGridReviewCheck"
+                      Grid.Row="47" Grid.Column="0" Grid.ColumnSpan="2"
+                      Content="Require a second technologist to verify the reaction grid before confirmation"
+                      VerticalAlignment="Center" Margin="4,0,0,0"
+                      ToolTip="A different login from whoever entered the grades reviews the grid (Specimens > Second grid review). A changed grade makes the review out of date. Audited."/>
+            <Label Content="Untransfused validity (days):" Grid.Row="48" VerticalAlignment="Center"
+                   ToolTip="Specimen validity after collection when the patient has no transfusion or pregnancy within the dating look-back (0 = no limit, up to 90). With one, Specimen dating days applies. Past the window the specimen and Worklist show a warning."/>
+            <TextBox AutomationProperties.Name="Untransfused specimen validity (days)" x:Name="UntransfusedValidityBox" Grid.Row="48" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="Critical-call look-back (days):" Grid.Row="49" VerticalAlignment="Center"
+                   ToolTip="The Worklist lists identifications confirmed within this many days whose new clinically significant antibodies have no critical-result call recorded (0 = off, up to 365)."/>
+            <TextBox AutomationProperties.Name="Critical-call look-back (days)" x:Name="CriticalCallLookbackBox" Grid.Row="49" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="Evanescent antibodies:" Grid.Row="50" VerticalAlignment="Center"
+                   ToolTip="Antigens whose antibodies are highlighted as evanescent on the antibody history card, e.g. Jka, Jkb, Fya, Fyb, E. Exact case (E is not e)."/>
+            <TextBox AutomationProperties.Name="Evanescent antibodies" x:Name="EvanescentBox" Grid.Row="50" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

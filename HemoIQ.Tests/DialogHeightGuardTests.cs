@@ -72,6 +72,8 @@ public class DialogHeightGuardTests
             ("Copy to SQL Server", () => new CopyToSqlServerDialog(iso.Db, new HemoIQ.Data.Providers.DatabaseConnectionSettings()), false),
             ("Record titer", () => new TiterDialog("ACC-1", new[] { "anti-D" }), false),
             ("Prenatal details", () => new PrenatalDialog("ACC-1", null), false),
+            ("Clinical workup", () => new ClinicalWorkupDialog(iso.Db, new Specimen { AccessionNumber = "CW-1", Type = "serum", Mrn = "M-1" }, HemoIQ.Models.LabSettings.CreateDefault(), true), false),
+            ("Grid review", () => new GridReviewDialog(iso.Db, "CW-1", HemoIQ.Models.LabSettings.CreateDefault(), true), false),
             ("Start training", () => new TrainingStartDialog(HemoIQ.Services.TrainingCaseLibrary.LoadEmbedded(), "trainee"), false),
             ("Competency results", () => new CompetencyResultsDialog(Array.Empty<CompetencyRecord>()), false),
             ("Compare investigations", () => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" }), false),

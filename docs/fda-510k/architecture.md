@@ -118,7 +118,8 @@ matches `AnalysisPipeline.Stages`.
 | 22 | `TreatmentComparisons` | Enzyme, DTT and adsorption comparisons (including cross-panel pairs matched by antigen profile, with per-antigen effect and match quality); the sorted score-exclusion notes. |
 | 23 | `LikelihoodScoring` | Supporting evidence only: likelihood ratio and posterior per suspected antibody (error model in Preferences, priors in the embedded `antibody-priors.json`) and the explicit identification-rule status. Changes no verdict. |
 | 24 | `Explanations` | Candidate explanations and the ordered suggestion list. |
-| 25 | `Persist` | Storing run only: rule-outs, suspected antibodies and the analysis snapshot. |
+| 25 | `ClinicalWorkup` | Notes only (round 2 #11, #13, #15, #18, #20): anti-CD38 interference and DTT/K− guidance, warm-autoantibody adsorption plan and what each adsorbed aliquot rules out, eluate interpretation, evanescent antibodies in the patient's history, specimen age. Appended to the suggestions as WORKUP lines; changes no candidate, score or rule-out. |
+| 26 | `Persist` | Storing run only: rule-outs, suspected antibodies and the analysis snapshot. |
 
 The rule sandbox (`RuleSandbox`, Rules › Sandbox…) runs these stages without `Persist`, in a preview context, once with the stored rules and once with proposed rules substituted after `InputAssembly`; its only write is one `rule_sandbox_run` audit entry. Reference data used by stages 13 and 23 and by the genotype import and unit calculator are embedded JSON tables (`HemoIQ/Resources/Data`: ISBT allele catalog, antibody priors, antigen frequencies), each naming its source and version, validated at startup (`EmbeddedDataValidation`).
 

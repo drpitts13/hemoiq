@@ -49,6 +49,13 @@ namespace HemoIQ.Data
             ("prenatal_records", "specimen_id IN (" + OldSpecimens + ")"),
             ("patients", "mrn IN (SELECT mrn FROM specimens WHERE created_date < $cutoff AND mrn IS NOT NULL)"),
             ("patient_genotype", "mrn IN (SELECT mrn FROM specimens WHERE created_date < $cutoff AND mrn IS NOT NULL)"),
+            // Clinical workflow records (round 2 #11-19).
+            ("adsorption_aliquots", "specimen_id IN (" + OldSpecimens + ")"),
+            ("critical_result_calls", "specimen_id IN (" + OldSpecimens + ")"),
+            ("grid_reviews", "specimen_id IN (" + OldSpecimens + ")"),
+            ("rhig_doses", "mrn IN (SELECT mrn FROM specimens WHERE created_date < $cutoff AND mrn IS NOT NULL)"),
+            ("patient_medications", "mrn IN (SELECT mrn FROM specimens WHERE created_date < $cutoff AND mrn IS NOT NULL)"),
+            ("special_product_requirements", "mrn IN (SELECT mrn FROM specimens WHERE created_date < $cutoff AND mrn IS NOT NULL)"),
         };
 
         /// <summary>Tables an archive deliberately leaves out, with the reason (documented and tested).</summary>
@@ -189,6 +196,12 @@ namespace HemoIQ.Data
                 CopyArchiveTable(archive, "prenatal_records", NotLiveSpecimen);
                 CopyArchiveTable(archive, "patients");
                 CopyArchiveTable(archive, "patient_genotype");
+                CopyArchiveTable(archive, "adsorption_aliquots", NotLiveSpecimen);
+                CopyArchiveTable(archive, "critical_result_calls", NotLiveSpecimen);
+                CopyArchiveTable(archive, "grid_reviews", NotLiveSpecimen);
+                CopyArchiveTable(archive, "rhig_doses");
+                CopyArchiveTable(archive, "patient_medications");
+                CopyArchiveTable(archive, "special_product_requirements");
 
                 AppendAudit("restore", "archive", path, null,
                     afterJson: JsonSerializer.Serialize(new { restored, skipped = archiveSpecimenCount - restored }));

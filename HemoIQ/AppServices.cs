@@ -81,6 +81,7 @@ namespace HemoIQ
             services.AddSingleton<ITiterRepository>(sp => sp.GetRequiredService<DatabaseService>());
             services.AddSingleton<IPrenatalRepository>(sp => sp.GetRequiredService<DatabaseService>());
             services.AddSingleton<ICompetencyRepository>(sp => sp.GetRequiredService<DatabaseService>());
+            services.AddSingleton<IClinicalWorkupRepository>(sp => sp.GetRequiredService<DatabaseService>());
 
             services.AddSingleton(sp => new AntibodyAnalyzer(sp.GetRequiredService<DatabaseService>()));
             services.AddSingleton(sp => new ReportService(
