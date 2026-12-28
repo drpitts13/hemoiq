@@ -355,4 +355,66 @@ public class ThemeTests
         var outside = ChartTheme.Get(new Border(), "ChartBackground", ScottPlot.Colors.White);
         Assert.Equal(ScottPlot.Colors.White.ToHex(), outside.ToHex());
     });
+
+    // ── Menus, context menus, scroll bars, tooltips and separators (#36) ─────────────
+
+    [Theory]
+    [InlineData("Dark")]
+    [InlineData("HighContrast")]
+    public void DarkThemes_StyleMenusScrollBarsTooltipsAndSeparators(string theme) => OnSta(() =>
+    {
+        var dict = ThemeManager.Load(theme);
+        foreach (var key in new object[]
+                 {
+                     typeof(Menu), typeof(MenuItem), typeof(ContextMenu), typeof(System.Windows.Controls.Primitives.ScrollBar),
+                     typeof(ToolTip), typeof(Separator), MenuItem.SeparatorStyleKey, System.Windows.Controls.Primitives.StatusBar.SeparatorStyleKey,
+                 })
+            Assert.True(dict.Contains(key), $"{theme}: no style for {key}");
+        foreach (var key in new[] { SystemColors.MenuBarBrushKey, SystemColors.MenuBrushKey, SystemColors.MenuTextBrushKey, SystemColors.MenuHighlightBrushKey })
+            Assert.True(dict.Contains(key), $"{theme}: {key} not recoloured");
+        // The Light theme keeps the Windows look.
+        var light = ThemeManager.Load(ThemeManager.Light);
+        Assert.False(light.Contains(typeof(MenuItem)));
+        Assert.False(light.Contains(typeof(System.Windows.Controls.Primitives.ScrollBar)));
+    });
+
+    private static T? Part<T>(FrameworkElement owner, string name) where T : class =>
+        (owner as Control)?.Template?.FindName(name, owner) as T;
+
+    private static Color Fill(Brush? brush) => Assert.IsType<SolidColorBrush>(brush).Color;
+
+    [Fact]
+    public void DarkMenus_PopUps_AndScrollBars_DrawWithTheThemeBrushes() => OnSta(() =>
+    {
+        var dark = ThemeManager.Load(ThemeManager.Dark);
+        var colours = Colours(dark);
+        var file = new MenuItem { Header = "_File" };
+        var exit = new MenuItem { Header = "E_xit", InputGestureText = "Alt+F4" };
+        file.Items.Add(exit);
+        file.Items.Add(new Separator());
+        var menu = new Menu { Items = { file } };
+        var scroll = new System.Windows.Controls.Primitives.ScrollBar { Orientation = Orientation.Vertical, Height = 200, Maximum = 10, ViewportSize = 2 };
+        var host = new StackPanel { Resources = dark, Children = { menu, scroll } };
+        host.Measure(new Size(400, 400));
+        host.Arrange(new Rect(0, 0, 400, 400));
+        host.UpdateLayout();
+
+        Assert.Equal(colours["HeaderBackground"], Fill(menu.Background));
+        Assert.Equal(colours["ControlText"], Fill(file.Foreground));
+        var popupBorder = Part<Border>(file, "SubmenuBorder");
+        Assert.NotNull(popupBorder);
+        Assert.Equal(colours["PopupBackground"], Fill(popupBorder!.Background));
+        Assert.NotEqual(Colors.White, Fill(popupBorder.Background));
+
+        var track = Part<System.Windows.Controls.Primitives.Track>(scroll, "PART_Track");
+        Assert.NotNull(track);
+        Assert.Equal(colours["HeaderBackground"], Fill(scroll.Background));
+        var tip = new ToolTip { Content = "Why", Resources = dark };
+        tip.ApplyTemplate();
+        Assert.Equal(colours["PopupBackground"], Fill(tip.Background));
+
+        var context = new ContextMenu { Resources = dark, Items = { new MenuItem { Header = "_Undo" } } };
+        context.ApplyTemplate();
+        Assert.Equal(colours["PopupBackground"], Fill(Part<Border>(context, "Bd")!.Background));
+    });
 }

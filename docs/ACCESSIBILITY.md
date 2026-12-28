@@ -84,9 +84,10 @@ Reviewed exceptions are listed in each test, with the reason. There are none for
 
 ## Known gaps
 
-- **Menus and scroll bars in Dark.** The menu bar, drop-down menus, context menus and scroll bars
-  keep the Windows light style in the Dark theme. They stay readable, dark on light. The Windows
-  templates fix those colours, and restyling them is a separate task.
+- **Menus and scroll bars in Dark** (fixed, round 2 #36). The menu bar, drop-down menus, context
+  menus, scroll bars, tooltips and separators are drawn by `Themes/ControlStyles.xaml` in the Dark
+  and built-in High contrast themes, so they follow the theme. Light keeps the Windows look, and
+  under Windows high contrast no styles are applied.
 - **Fixed font sizes.** Headings, count-card numbers and some report previews set their own font
   size, so they do not grow with the Windows text size. At 175 % and above some fixed-width dialogs
   wrap or clip long labels.

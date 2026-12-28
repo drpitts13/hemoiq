@@ -153,7 +153,7 @@ These two settings belong to this workstation. They are not part of the Preferen
 - **System (follow Windows)** is the default. It uses Dark when Windows apps are set to dark mode, and Light otherwise.
 - **Light**, **Dark** and **High contrast** fix the colours. Dark suits a dim bench. High contrast is black with white, yellow and green text.
 - When Windows high contrast is turned on (**Settings > Accessibility > Contrast themes**), HemoIQ always uses the Windows colours, whatever is chosen here.
-- Charts follow the theme.
+- Charts follow the theme. In Dark and High contrast, menus, right-click menus, scroll bars and tooltips follow it too.
 - Colour never carries meaning alone. Grades, rule-outs, heat-map boxes and worklist categories are also shown in text or symbols.
 
 **Language** sets the language of menus, tabs, buttons and the status bar. **English** is the only translation so far. **Pseudo-localization** is for testing translations: it shows accented, lengthened text in brackets. Clinical text stays in English in every language, so it matches the validated wording and the printed record. This covers antigen and antibody names, grades, analysis and Explain text, reports, LIS messages and the audit log. The language never changes how dates and numbers are read or stored.

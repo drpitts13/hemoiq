@@ -20,7 +20,7 @@
     <Grid>
     <DockPanel x:Name="RootContent">
         <!-- Menu bar, with the Go to box (type or scan an accession, panel lot or MRN) on the right -->
-        <DockPanel DockPanel.Dock="Top" Background="{x:Static SystemColors.MenuBarBrush}">
+        <DockPanel DockPanel.Dock="Top" Background="{DynamicResource {x:Static SystemColors.MenuBarBrushKey}}">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,1,6,1">
             <TextBlock Text="{loc:Str Main_GoTo}" VerticalAlignment="Center" Margin="0,0,4,0"
                        Foreground="{DynamicResource {x:Static SystemColors.MenuTextBrushKey}}"/>
