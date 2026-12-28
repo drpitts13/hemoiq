@@ -90,6 +90,9 @@ namespace HemoIQ
                 sp.GetRequiredService<DatabaseService>(), sp.GetRequiredService<ISettingsProvider>()));
             services.AddSingleton(sp => new Services.Updates.UpdateCheckService(sp.GetRequiredService<ISettingsProvider>()));
 
+            // Per-user layout memory and dismissed notifications (round 2 #43, #42): user-state.json, not lab settings.
+            services.AddSingleton(_ => new UserStateStore());
+
             services.AddSingleton<MainViewModel>();
             services.AddTransient<MainWindow>();
             return services;
