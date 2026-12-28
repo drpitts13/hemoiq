@@ -44,6 +44,10 @@ namespace HemoIQ.Resources
         public static string Common_Refresh => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Common_Refresh));
         /// <summary>Save</summary>
         public static string Common_Save => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Common_Save));
+        /// <summary>Cancel</summary>
+        public static string GradePicker_Cancel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(GradePicker_Cancel));
+        /// <summary>Choose a grade</summary>
+        public static string GradePicker_Title => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(GradePicker_Title));
         /// <summary>Accession</summary>
         public static string Home_Accession => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Home_Accession));
         /// <summary>Alerts</summary>
@@ -314,6 +318,10 @@ namespace HemoIQ.Resources
         public static string Prefs_Theme => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Theme));
         /// <summary>Colours on this workstation: System follows Windows (dark mode, and high contrast when it is on), or choose...</summary>
         public static string Prefs_ThemeTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ThemeTip));
+        /// <summary>Touch mode (larger buttons and grid cells, grade picker on tap)</summary>
+        public static string Prefs_TouchMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_TouchMode));
+        /// <summary>For a touch screen at the bench: buttons, boxes, tabs and grid rows at least 44 pixels high, wider scroll b...</summary>
+        public static string Prefs_TouchModeTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_TouchModeTip));
         /// <summary>Dark</summary>
         public static string Theme_Dark => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Theme_Dark));
         /// <summary>High contrast</summary>

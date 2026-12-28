@@ -68,6 +68,7 @@ namespace HemoIQ.Views
             InitializeComponent();
             DataContextChanged += OnDataContextChanged;
             PreviewKeyDown += OnViewPreviewKeyDown;
+            ReactionsGrid.AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(ReactionsGrid_TouchTap), handledEventsToo: false);
             AppSettings.Changed += (_, _) =>
             {
                 if (!_columnsInjected) return;
@@ -804,6 +805,45 @@ namespace HemoIQ.Views
         private void ShowPendingToken()
         {
             if (_tokens?.Pending is { Length: > 0 } pending) _vm?.NoteKeyboardGradePending(pending);
+        }
+
+        // ── Touch mode grade picker (round 2 #41) ────────────────────────────
+
+        /// <summary>The open grade picker, or null.</summary>
+        public System.Windows.Controls.Primitives.Popup? OpenGradePicker { get; private set; }
+
+        /// <summary>In touch mode a tap on a phase cell opens the grade picker instead of the drop-down.</summary>
+        private void ReactionsGrid_TouchTap(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left || !Accessibility.TouchMode.IsOn(this) || _vm == null || _vm.GradesReadOnly) return;
+            if (FindAncestor<DataGridCell>(e.OriginalSource as DependencyObject) is not { } cell) return;
+            if (cell.DataContext is not ReactionRow row || PhaseKey(cell.Column) is not string phase) return;
+            e.Handled = true;
+            ShowGradePicker(cell, row, phase);
+        }
+
+        /// <summary>Opens the grade picker under <paramref name="cell"/> for (row, phase).</summary>
+        public void ShowGradePicker(UIElement cell, ReactionRow row, string phase)
+        {
+            CommitGridEdit();
+            if (FindColumn(phase) is { } column) ReactionsGrid.CurrentCell = new DataGridCellInfo(row, column);
+            if (OpenGradePicker != null) OpenGradePicker.IsOpen = false;
+            var popup = GradePicker.Create(cell, ReactionsViewModel.CurrentScale.Grades, g => g, grade =>
+            {
+                row.SetGrade(phase, grade); // one undo step
+                KeyboardAdvance(row, phase);
+                ReactionsGrid.Focus();
+            });
+            popup.Closed += (_, _) => { if (OpenGradePicker == popup) OpenGradePicker = null; };
+            OpenGradePicker = popup;
+            popup.IsOpen = true;
+        }
+
+        private static T? FindAncestor<T>(DependencyObject? d) where T : DependencyObject
+        {
+            while (d != null && d is not T)
+                d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            return d as T;
         }
 
         private void ReactionsGrid_CurrentCellChanged(object? sender, EventArgs e)

@@ -101,6 +101,7 @@ namespace HemoIQ
                 Themes.ThemeManager.ApplySetting(Resources, settings.Current.Theme);
                 Localization.LocalizedStrings.Instance.SetLanguage(settings.Current.UiLanguage);
                 Accessibility.TextScale.Apply(Resources, Accessibility.TextScale.WindowsFactor());
+                Accessibility.TouchMode.Apply(Resources, settings.Current.TouchMode); // last: layers on the theme
             }
             Apply();
             settings.Changed += (_, _) => Dispatcher.BeginInvoke(Apply);
