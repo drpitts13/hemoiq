@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using HemoIQ.Models;
 using HemoIQ.Services;
-using HemoIQ.Tests.AntibodyStudy;
+using HemoIQ.Validation.Study;
 using HemoIQ.Tests.Infrastructure;
 
 namespace HemoIQ.Tests;
