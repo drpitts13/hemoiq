@@ -5,6 +5,8 @@ They come from the antibody study (`docs/antibody-study/report.md`: 267 correct,
 the known limits of round 1, the gap matrix and the 510(k) documents. Pick items by number.
 Effort: S = under a day, M = a few days, L = a week or more.
 
+**Done (2026-12-28):** all 50 selected. Partial: 7 (Lewis secretor status not modelled), 28 (no public antigen-typing barcode format), 37 (automated UI Automation audit only; a person still has to run the Narrator/NVDA script), 49 (Stryker cannot build the WPF project; the analysis engine needs its own class library). Study after round 2: 309 / 416 correct, 86 partial, 21 missed (304 / 83 / 19 on the original 406).
+
 ## A. Identification accuracy (from the antibody study)
 
 | # | Improvement | Why | Effort |
