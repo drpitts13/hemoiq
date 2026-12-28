@@ -10,10 +10,11 @@ namespace HemoIQ.ViewModels
     /// <summary>One antigen box as bound on the heat map: text with its symbol, colours and the reason.</summary>
     public sealed class HeatMapCellView
     {
-        public HeatMapCellView(MatrixCell cell)
+        public HeatMapCellView(MatrixCell cell, MatrixRow? row = null, AnalysisResult? result = null)
         {
             Text = cell.Text;
-            Why = cell.Why;
+            // The box's own reason, then the Explain Analysis lines about this cell (round 2 #39).
+            Why = row == null ? cell.Why : WhyTooltip.Compose(cell.Why, WhyTooltip.ForCell(result, cell.Antigen, row.PanelName, row.CellNumber));
             Background = ExclusionMatrixPalette.Background(cell.Role, cell.Zygosity == MatrixZygosity.Homozygous);
             BackgroundKey = ExclusionMatrixPalette.Key(cell.Role, cell.Zygosity == MatrixZygosity.Homozygous);
             IsRuledOut = cell.Role == MatrixRole.RuledOut;
@@ -33,7 +34,7 @@ namespace HemoIQ.ViewModels
     /// <summary>One cell-in-a-run row of the heat map.</summary>
     public sealed class HeatMapRowView
     {
-        public HeatMapRowView(MatrixRow row)
+        public HeatMapRowView(MatrixRow row, AnalysisResult? result = null)
         {
             RunLabel = row.RunLabel;
             PanelName = row.PanelName;
@@ -42,7 +43,7 @@ namespace HemoIQ.ViewModels
             ReactivityWhy = row.ReactivityWhy;
             ReactivityBackground = ExclusionMatrixPalette.Background(row.ReactivityRole, false);
             ReactivityBackgroundKey = ExclusionMatrixPalette.Key(row.ReactivityRole, false);
-            Cells = row.Cells.Select(c => new HeatMapCellView(c)).ToList();
+            Cells = row.Cells.Select(c => new HeatMapCellView(c, row, result)).ToList();
         }
 
         public string RunLabel { get; }
@@ -110,11 +111,12 @@ namespace HemoIQ.ViewModels
             Summary = EmptySummary;
         }
 
-        public void Show(ExclusionMatrixResult matrix)
+        /// <param name="result">The analysis the matrix was built from: adds its Explain Analysis lines to each box's tooltip.</param>
+        public void Show(ExclusionMatrixResult matrix, AnalysisResult? result = null)
         {
             Clear();
             foreach (var ag in matrix.Antigens) Antigens.Add(ag);
-            foreach (var row in matrix.Rows) Rows.Add(new HeatMapRowView(row));
+            foreach (var row in matrix.Rows) Rows.Add(new HeatMapRowView(row, result));
             Summary = matrix.Rows.Count == 0
                 ? "The analysis used no graded cells."
                 : $"{matrix.Rows.Count} cell(s) from {matrix.Rows.Select(r => r.RunId).Distinct().Count()} run(s); " +

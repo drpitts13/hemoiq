@@ -36,6 +36,7 @@ namespace HemoIQ.ViewModels
                     Posterior = lr?.PosteriorDisplay ?? "-",
                     LikelihoodDetail = lr?.Summary ?? "Not computed.",
                     RuleStatus = stats != null ? Services.Analysis.LikelihoodScoringStage.CheckRule(stats).Status : "-",
+                    Why = WhyTooltip.ForAntibody(result, ab) ?? "",
                 });
             }
             return rows;
@@ -46,6 +47,13 @@ namespace HemoIQ.ViewModels
         /// against the ACS rule-out count.
         /// </summary>
         public static List<RuleoutRow> RuleoutRows(AnalysisResult result, int defaultRequired)
+        {
+            var rows = RuleoutRowsWithoutWhy(result, defaultRequired);
+            foreach (var row in rows) row.Why = WhyTooltip.ForAntibody(result, row.Antibody) ?? "";
+            return rows;
+        }
+
+        private static List<RuleoutRow> RuleoutRowsWithoutWhy(AnalysisResult result, int defaultRequired)
         {
             if (result.RuleoutEvaluations.Count > 0)
                 return result.RuleoutEvaluations

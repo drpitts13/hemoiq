@@ -147,11 +147,11 @@
                                     <DataTrigger Binding="{Binding MeetsIdentificationRule}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource MeetsRuleBackground}"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="ToolTip" Value="Meets the identification cell rule. Double-click to add to Final ID."/>
+                                        <Setter Property="ToolTip" Value="{Binding ToolTipText}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding MeetsIdentificationRule}" Value="False">
                                         <Setter Property="Background" Value="{DynamicResource RuleNotMetBackground}"/>
-                                        <Setter Property="ToolTip" Value="Does not yet meet the identification cell rule. Double-click to add to Final ID anyway."/>
+                                        <Setter Property="ToolTip" Value="{Binding ToolTipText}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -300,11 +300,11 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding MeetsRequired}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource MeetsRuleBackground}"/>
-                                        <Setter Property="ToolTip" Value="{Binding Explanation}"/>
+                                        <Setter Property="ToolTip" Value="{Binding ToolTipText}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding MeetsRequired}" Value="False">
                                         <Setter Property="Background" Value="{DynamicResource RuleNotMetBackground}"/>
-                                        <Setter Property="ToolTip" Value="{Binding Explanation}"/>
+                                        <Setter Property="ToolTip" Value="{Binding ToolTipText}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

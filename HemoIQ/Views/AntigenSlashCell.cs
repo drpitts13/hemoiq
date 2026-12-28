@@ -37,6 +37,7 @@ namespace HemoIQ.Views
         {
             ClipToBounds = true;
             DataContextChanged += OnDataContextChanged;
+            ToolTipOpening += OnToolTipOpening;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
 
@@ -117,6 +118,23 @@ namespace HemoIQ.Views
             {
                 Apply();
             }
+        }
+
+        /// <summary>A slashed (ruled-out) cell adds why, from Explain Analysis, when its tooltip opens (round 2 #39).</summary>
+        private void OnToolTipOpening(object sender, ToolTipEventArgs e)
+        {
+            if (_row == null || string.IsNullOrEmpty(Antigen)) return;
+            ToolTip = ToolTipText(_row, Antigen);
+        }
+
+        /// <summary>The cell's tooltip: its typing note, and for a slashed antigen why it was ruled out.</summary>
+        public static string ToolTipText(ReactionRow row, string antigen)
+        {
+            var note = row.AntigenNote(antigen);
+            if (!row.SlashedAntigens.Contains(antigen)) return note;
+            var why = row.WhyRuledOut(antigen)
+                      ?? "No saved analysis explains this rule-out yet. Save & Analyze, then point at the cell again.";
+            return WhyTooltip.Compose(note, why);
         }
 
         private void Apply()
