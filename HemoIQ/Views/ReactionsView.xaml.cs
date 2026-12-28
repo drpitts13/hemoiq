@@ -68,14 +68,29 @@ namespace HemoIQ.Views
             InitializeComponent();
             DataContextChanged += OnDataContextChanged;
             PreviewKeyDown += OnViewPreviewKeyDown;
+            ReactionsGrid.AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(ReactionsGrid_TouchTap), handledEventsToo: false);
             AppSettings.Changed += (_, _) =>
+            {
+                // Settings can change on another thread (a background save, or another window's thread):
+                // the columns belong to this view's thread.
+                if (!Dispatcher.CheckAccess())
+                {
+                    if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(new Action(OnSettingsChanged));
+                    return;
+                }
+                OnSettingsChanged();
+            };
+        }
+
+        private void OnSettingsChanged()
+        {
             {
                 if (!_columnsInjected) return;
                 RebuildExtraPhaseColumns();
                 ApplyPhaseHeadersAndChoices();
                 RebuildCompareExtraColumns();
                 ApplyCompareColumnHeaders();
-            };
+            }
         }
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -111,6 +126,8 @@ namespace HemoIQ.Views
             else if (e.PropertyName == nameof(ReactionsViewModel.AntigenDisplayOrder) ||
                      e.PropertyName == nameof(ReactionsViewModel.ExtraAntigens))
                 RebuildAntigenColumns();
+            else if (e.PropertyName == nameof(ReactionsViewModel.KeyboardGrading))
+                _tokens = null; // read the lab's grade scale again
         }
 
         private void OnComparePropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -182,6 +199,9 @@ namespace HemoIQ.Views
         }
 
         /// <summary>The phase a grade column holds, or null for the cell, antigen and Ruled Out columns.</summary>
+        /// <summary>The phase key (IS, C37, AHG, an extra phase, CC) of a grid column, or null.</summary>
+        public string? PhaseOf(DataGridColumn? col) => PhaseKey(col);
+
         private string? PhaseKey(DataGridColumn? col) =>
             col != null && _phaseKeys.TryGetValue(col, out var key) ? key : null;
 
@@ -591,6 +611,12 @@ namespace HemoIQ.Views
             }
             if (Keyboard.Modifiers != ModifierKeys.None && Keyboard.Modifiers != ModifierKeys.Shift) return;
 
+            if (_vm?.KeyboardGrading == true && KeyboardGradingKeyDown(e.Key, row, phase))
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (e.Key == Key.Delete)
             {
                 row.SetGrade(phase, ReactionGrade.NotTested);
@@ -598,7 +624,8 @@ namespace HemoIQ.Views
                 return;
             }
 
-            var grade = GradeForKey(e.Key, ReactionsViewModel.CurrentScale);
+            // In keyboard grading mode the typed characters arrive as text (ReactionsGrid_PreviewTextInput).
+            var grade = _vm?.KeyboardGrading == true ? null : GradeForKey(e.Key, ReactionsViewModel.CurrentScale);
             if (grade != null)
             {
                 row.SetGrade(phase, grade);
@@ -700,5 +727,143 @@ namespace HemoIQ.Views
 
         private DataGridColumn? FindColumn(string phase) =>
             _phaseKeys.FirstOrDefault(kv => kv.Value == phase).Key;
+
+        // ── Keyboard grading mode (round 2 #40) ──────────────────────────────
+
+        private GradeTokenEntry? _tokens;
+        private bool _movingByKeyboard;
+
+        private GradeTokenEntry Tokens => _tokens ??= new GradeTokenEntry(ReactionsViewModel.CurrentScale);
+
+        /// <summary>The phase cells in entry order: IS, 37 °C, AHG, the lab's extra phases, CC (as MoveToNextPhase).</summary>
+        private static List<string> PhaseOrder()
+        {
+            var order = new List<string> { "IS", "C37", "AHG" };
+            order.AddRange(ExtraPhaseParser.Parse(AppSettings.Current.ExtraPhases));
+            order.Add("CC");
+            return order;
+        }
+
+        private void MoveTo((int Row, string Phase)? target)
+        {
+            if (target is not var (rowIndex, phase)) return;
+            var col = FindColumn(phase);
+            if (col == null || rowIndex < 0 || rowIndex >= ReactionsGrid.Items.Count) return;
+            _movingByKeyboard = true;
+            try
+            {
+                var item = ReactionsGrid.Items[rowIndex];
+                ReactionsGrid.CurrentCell = new DataGridCellInfo(item, col);
+                ReactionsGrid.SelectedCells.Clear();
+                ReactionsGrid.SelectedCells.Add(ReactionsGrid.CurrentCell);
+                ReactionsGrid.ScrollIntoView(item, col);
+            }
+            finally { _movingByKeyboard = false; }
+        }
+
+        private void KeyboardAdvance(ReactionRow row, string phase) =>
+            MoveTo(GradeTokenEntry.Next(ReactionsGrid.Items.IndexOf(row), phase, PhaseOrder(), ReactionsGrid.Items.Count));
+
+        private void RecordTypedGrade(ReactionRow row, string phase, string grade)
+        {
+            row.SetGrade(phase, grade); // one undo step, like a chosen grade
+            KeyboardAdvance(row, phase);
+        }
+
+        /// <summary>Backspace, Enter, Space and Tab in keyboard grading mode; true when handled.</summary>
+        private bool KeyboardGradingKeyDown(Key key, ReactionRow row, string phase)
+        {
+            switch (key)
+            {
+                case Key.Back:
+                    if (!Tokens.Backspace())
+                        MoveTo(GradeTokenEntry.Previous(ReactionsGrid.Items.IndexOf(row), phase, PhaseOrder()));
+                    ShowPendingToken();
+                    return true;
+                case Key.Enter or Key.Space or Key.Tab:
+                    var finished = Tokens.Finish();
+                    if (finished != null) RecordTypedGrade(row, phase, finished);
+                    else if (key != Key.Tab) KeyboardAdvance(row, phase);
+                    else return false; // Tab with nothing typed: the grid moves as usual
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void ReactionsGrid_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            if (_vm is not { KeyboardGrading: true, GradesReadOnly: false }) return;
+            if (ReactionsGrid.CurrentItem is not ReactionRow row || PhaseKey(ReactionsGrid.CurrentColumn) is not string phase) return;
+            if (Keyboard.FocusedElement is TextBox or ComboBox { IsDropDownOpen: true }) return;
+            foreach (var ch in e.Text)
+            {
+                if (char.IsWhiteSpace(ch) || char.IsControl(ch)) continue;
+                var step = Tokens.Feed(ch);
+                switch (step.Outcome)
+                {
+                    case GradeTokenOutcome.Grade:
+                        RecordTypedGrade(row, phase, step.Grade!);
+                        if (ReactionsGrid.CurrentItem is ReactionRow next && PhaseKey(ReactionsGrid.CurrentColumn) is string nextPhase)
+                            (row, phase) = (next, nextPhase);
+                        break;
+                    case GradeTokenOutcome.Rejected:
+                        _vm.NoteKeyboardGradeRejected(ch, Tokens.Scale);
+                        break;
+                }
+            }
+            ShowPendingToken();
+            e.Handled = true; // never starts editing the cell as text
+        }
+
+        private void ShowPendingToken()
+        {
+            if (_tokens?.Pending is { Length: > 0 } pending) _vm?.NoteKeyboardGradePending(pending);
+        }
+
+        // ── Touch mode grade picker (round 2 #41) ────────────────────────────
+
+        /// <summary>The open grade picker, or null.</summary>
+        public System.Windows.Controls.Primitives.Popup? OpenGradePicker { get; private set; }
+
+        /// <summary>In touch mode a tap on a phase cell opens the grade picker instead of the drop-down.</summary>
+        private void ReactionsGrid_TouchTap(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left || !Accessibility.TouchMode.IsOn(this) || _vm == null || _vm.GradesReadOnly) return;
+            if (FindAncestor<DataGridCell>(e.OriginalSource as DependencyObject) is not { } cell) return;
+            if (cell.DataContext is not ReactionRow row || PhaseKey(cell.Column) is not string phase) return;
+            e.Handled = true;
+            ShowGradePicker(cell, row, phase);
+        }
+
+        /// <summary>Opens the grade picker under <paramref name="cell"/> for (row, phase).</summary>
+        public void ShowGradePicker(UIElement cell, ReactionRow row, string phase)
+        {
+            CommitGridEdit();
+            if (FindColumn(phase) is { } column) ReactionsGrid.CurrentCell = new DataGridCellInfo(row, column);
+            if (OpenGradePicker != null) OpenGradePicker.IsOpen = false;
+            var popup = GradePicker.Create(cell, ReactionsViewModel.CurrentScale.Grades, g => g, grade =>
+            {
+                row.SetGrade(phase, grade); // one undo step
+                KeyboardAdvance(row, phase);
+                ReactionsGrid.Focus();
+            });
+            popup.Closed += (_, _) => { if (OpenGradePicker == popup) OpenGradePicker = null; };
+            OpenGradePicker = popup;
+            popup.IsOpen = true;
+        }
+
+        private static T? FindAncestor<T>(DependencyObject? d) where T : DependencyObject
+        {
+            while (d != null && d is not T)
+                d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            return d as T;
+        }
+
+        private void ReactionsGrid_CurrentCellChanged(object? sender, EventArgs e)
+        {
+            // Moving with the mouse or arrows forgets a half-typed grade.
+            if (!_movingByKeyboard) _tokens?.Reset();
+        }
     }
 }

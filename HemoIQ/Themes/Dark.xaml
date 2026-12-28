@@ -24,6 +24,10 @@
     <SolidColorBrush x:Key="{x:Static SystemColors.InfoTextBrushKey}" Color="#FFE8E8E8"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightBrushKey}" Color="#FF3F4A51"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlDarkBrushKey}" Color="#FF6A6F75"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuBarBrushKey}" Color="#FF2D3035"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuBrushKey}" Color="#FF252526"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="#FFE8E8E8"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuHighlightBrushKey}" Color="#FF264F78"/>
     <SolidColorBrush x:Key="WindowBackground" Color="#FF1E1E1E"/>  <!-- Window and dialog background -->
     <SolidColorBrush x:Key="Text" Color="#FFE8E8E8"/>  <!-- Default text -->
     <SolidColorBrush x:Key="PanelBackground" Color="#FF262B31"/>  <!-- Home cards and grouped panels -->

@@ -93,6 +93,10 @@
                         ToolTip="Redo the last undone grid edit (Ctrl+Y)"/>
                 <Button Content="Pop out antigram" Command="{Binding PopOutAntigramCommand}" Padding="6,2" Margin="0,0,12,0"
                         ToolTip="Open this panel's antigram with the entered grades in a separate window, for example on a second monitor. Read-only; follows the specimen, panel and run selected here."/>
+                <CheckBox x:Name="KeyboardGradingToggle" Content="Keyboard grading" IsChecked="{Binding KeyboardGrading}"
+                          AutomationProperties.Name="Keyboard grading"
+                          VerticalAlignment="Center" Margin="0,0,8,0"
+                          ToolTip="Type grades into the grid: 0, w, 1+ … 4+, MF, H or NT (and the lab's synonyms) grade the current phase cell and move to the next cell, then the next row. Backspace goes back a cell; Ctrl+Z undoes."/>
                 <CheckBox Content="Compare" IsChecked="{Binding Compare.CompareMode}"
                           VerticalAlignment="Center" Margin="0,0,8,0"
                           ToolTip="Show another run's grades beside this one"/>
@@ -214,7 +218,9 @@
                   RowHeight="28"
                   FrozenColumnCount="5"
                   Loaded="ReactionsGrid_Loaded"
-                  PreviewKeyDown="ReactionsGrid_PreviewKeyDown">
+                  PreviewKeyDown="ReactionsGrid_PreviewKeyDown"
+                  PreviewTextInput="ReactionsGrid_PreviewTextInput"
+                  CurrentCellChanged="ReactionsGrid_CurrentCellChanged">
             <DataGrid.Resources>
                 <Style x:Key="ReactionGradeComboStyle" TargetType="ComboBox">
                     <Setter Property="FontSize" Value="13.75"/>

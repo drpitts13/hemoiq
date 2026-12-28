@@ -20,8 +20,31 @@
     <Grid>
     <DockPanel x:Name="RootContent">
         <!-- Menu bar, with the Go to box (type or scan an accession, panel lot or MRN) on the right -->
-        <DockPanel DockPanel.Dock="Top" Background="{x:Static SystemColors.MenuBarBrush}">
+        <DockPanel DockPanel.Dock="Top" Background="{DynamicResource {x:Static SystemColors.MenuBarBrushKey}}">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,1,6,1">
+            <!-- Notifications centre (round 2 #42): one list of what needs attention, with a count. -->
+            <Button x:Name="NotificationsButton" Margin="0,0,10,0" Padding="6,0" MinWidth="0"
+                    Command="{Binding ShowNotificationsCommand}"
+                    AutomationProperties.Name="{Binding Notifications.AccessibleName}"
+                    ToolTip="{loc:Str Main_NotificationsTip}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#x1F514;" FontFamily="Segoe UI Emoji" VerticalAlignment="Center"/>
+                    <Border Margin="4,0,0,0" Padding="5,0" CornerRadius="7" VerticalAlignment="Center"
+                            Visibility="{Binding Notifications.HasAny, Converter={StaticResource AlertVisibility}}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource AlertWarningBackground}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Notifications.AnyUrgent}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource AlertDangerBackground}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Notifications.CountText}" FontWeight="SemiBold" Foreground="{DynamicResource Text}"/>
+                    </Border>
+                </StackPanel>
+            </Button>
             <TextBlock Text="{loc:Str Main_GoTo}" VerticalAlignment="Center" Margin="0,0,4,0"
                        Foreground="{DynamicResource {x:Static SystemColors.MenuTextBrushKey}}"/>
             <TextBox x:Name="GoToBox" Width="170" VerticalContentAlignment="Center"
@@ -70,6 +93,12 @@
                           ToolTip="{loc:Str Main_ExportOneSpecimenOrATip}"/>
                 <MenuItem Header="{loc:Str Main_LISMessageLog}" Command="{Binding ShowLisMessageLogCommand}"
                           ToolTip="{loc:Str Main_RecentHL7ResultMessagesWrittenTip}"/>
+                <MenuItem Header="{loc:Str Main_Notifications}" Command="{Binding ShowNotificationsCommand}"
+                          ToolTip="{loc:Str Main_NotificationsTip}"/>
+                <MenuItem Header="{loc:Str Main_SetupWizard}" Command="{Binding ShowSetupWizardCommand}"
+                          ToolTip="{loc:Str Main_SetupWizardTip}"/>
+                <MenuItem Header="{loc:Str Main_ResetLayout}" Command="{Binding ResetLayoutCommand}"
+                          ToolTip="{loc:Str Main_ResetLayoutTip}"/>
                 <Separator/>
                 <MenuItem Header="{loc:Str Main_ExportLabConfiguration}" Command="{Binding ExportConfigurationCommand}"
                           ToolTip="{loc:Str Main_SaveTheRulesAndLaboratoryTip}"/>
@@ -112,7 +141,7 @@
         </Border>
 
         <!-- Status bar -->
-        <StatusBar DockPanel.Dock="Bottom">
+        <StatusBar DockPanel.Dock="Bottom" AutomationProperties.Name="{loc:Str Main_StatusBarName}">
             <StatusBarItem DockPanel.Dock="Right" ToolTip="{Binding SessionDetail}">
                 <Border Padding="6,1" CornerRadius="2">
                     <Border.Style>
@@ -236,6 +265,62 @@
             </DockPanel>
         </Border>
     </Border>
+
+    <!-- The notifications list (round 2 #42), under the bell. Dismissing hides an item for this user only. -->
+    <Popup x:Name="NotificationsPopup" PlacementTarget="{Binding ElementName=NotificationsButton}" Placement="Bottom"
+           StaysOpen="False" AllowsTransparency="True" Focusable="False"
+           IsOpen="{Binding Notifications.IsOpen, Mode=TwoWay}" Opened="NotificationsPopup_Opened">
+        <Border DataContext="{Binding Notifications}" Background="{DynamicResource PopupBackground}" BorderBrush="{DynamicResource PopupBorder}"
+                BorderThickness="1" Padding="8" Width="480" MaxHeight="520" KeyboardNavigation.TabNavigation="Cycle"
+                PreviewKeyDown="NotificationsPanel_PreviewKeyDown" AutomationProperties.Name="{loc:Str Notify_Title}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <Button DockPanel.Dock="Right" Content="{loc:Str Notify_DismissAll}" Command="{Binding DismissAllCommand}" Margin="6,0,0,0"/>
+                    <Button DockPanel.Dock="Right" Content="{loc:Str Notify_ShowDismissed}" Command="{Binding ShowDismissedCommand}"/>
+                    <TextBlock Text="{loc:Str Notify_Title}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource Text}"/>
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding EmptyText}" Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap" Margin="2,4">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasAny}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsControl x:Name="NotificationsList" ItemsSource="{Binding Items}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="2,4">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="{loc:Str Notify_Dismiss}" Margin="4,0,0,0" VerticalAlignment="Top"
+                                                Command="{Binding DataContext.DismissCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{Binding Title, StringFormat=Dismiss {0}}"/>
+                                        <Button DockPanel.Dock="Right" Content="{loc:Str Notify_Open}" VerticalAlignment="Top"
+                                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{Binding Title, StringFormat=Open {0}}"/>
+                                        <StackPanel Margin="0,0,6,0">
+                                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Text}">
+                                                <Run Text="{Binding KindLabel, Mode=OneWay}" FontWeight="Bold"/>
+                                                <Run Text=" · "/>
+                                                <Run Text="{Binding Title, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource SubtleText}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Popup>
 
     <!-- Inactivity lock: patient data is hidden (not just covered) while this shows. -->
     <Border x:Name="LockOverlay" Visibility="Collapsed" Background="{DynamicResource LockOverlayBackground}">

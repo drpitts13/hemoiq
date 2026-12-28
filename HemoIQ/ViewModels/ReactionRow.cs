@@ -23,6 +23,12 @@ namespace HemoIQ.ViewModels
         public string AntigenNote(string antigen) =>
             AntigramDisplay.Explain(CellNumber, _antigens, antigen);
 
+        /// <summary>Supplies the Explain Analysis text for (antigen, cell number) (round 2 #39); set by the Reactions view model.</summary>
+        public Func<string, string, string?>? WhyProvider { get; set; }
+
+        /// <summary>Why the analysis ruled this antigen out on this cell, from Explain Analysis; null without a saved analysis.</summary>
+        public string? WhyRuledOut(string antigen) => WhyProvider?.Invoke(antigen, CellNumber);
+
         private string _IS;
         public string IS
         {

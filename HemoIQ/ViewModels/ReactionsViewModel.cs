@@ -133,6 +133,35 @@ namespace HemoIQ.ViewModels
             }
         }
 
+        private bool _keyboardGrading;
+
+        /// <summary>
+        /// Keyboard grading mode (round 2 #40): typed grade tokens (0, w, 1+ … 4+, NT, H …) grade the current
+        /// phase cell and move to the next cell; Backspace goes back. Each grade is one undo step.
+        /// </summary>
+        public bool KeyboardGrading
+        {
+            get => _keyboardGrading;
+            set
+            {
+                if (_keyboardGrading == value) return;
+                _keyboardGrading = value;
+                OnPropertyChanged();
+                _main?.SetStatus(value ? KeyboardGradingOnStatus : "Keyboard grading off.");
+            }
+        }
+
+        /// <summary>Keyboard grading: a character no grade on the scale starts with.</summary>
+        public void NoteKeyboardGradeRejected(char typed, GradeScale scale) =>
+            _main?.SetStatus($"'{typed}' is not a grade on the lab's scale ({scale.Describe()}).");
+
+        /// <summary>Keyboard grading: an unfinished spelling (a lab synonym that shares its first letters with another grade).</summary>
+        public void NoteKeyboardGradePending(string pending) =>
+            _main?.SetStatus($"Typed '{pending}' — keep typing, or press Enter to record it.");
+
+        public const string KeyboardGradingOnStatus =
+            "Keyboard grading on: type a grade (0, w, 1+ … 4+, MF, H, NT) in a phase cell; it moves to the next cell. Backspace goes back, Ctrl+Z undoes.";
+
         public bool HideRuledOutAntigenColumns
         {
             get => AppSettings.Current.HideRuledOutAntigenColumns;
@@ -452,12 +481,49 @@ namespace HemoIQ.ViewModels
         /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
         private readonly ISessionContext _session;
 
+        // ── Why tooltips on slashed antigen cells (round 2 #39) ──────────────
+
+        private readonly AntibodyAnalyzer _analyzer;
+        private (string Accession, string AnalyzedAt, AnalysisResult Result)? _whyCache;
+
+        /// <summary>
+        /// The last saved analysis of the selected specimen: the one the Analysis tab shows when it is this
+        /// specimen, else read once (not saved again) and kept until the specimen is analyzed again.
+        /// </summary>
+        public AnalysisResult? LastAnalysisForWhy()
+        {
+            var specimen = SelectedSpecimen;
+            if (specimen == null) return null;
+            if (_main?.AnalysisVM?.LastResult is AnalysisResult shown &&
+                string.Equals(shown.SpecimenId, specimen.AccessionNumber, StringComparison.Ordinal))
+                return shown;
+            if (specimen.LastAnalyzedAt is not string analyzedAt || _analyzer == null) return null;
+            if (_whyCache is var (accession, at, cached) && accession == specimen.AccessionNumber && at == analyzedAt)
+                return cached;
+            try
+            {
+                var result = AnalyzerCalls.Analyze(_analyzer, specimen.AccessionNumber, updateDb: false);
+                _whyCache = (specimen.AccessionNumber, analyzedAt, result);
+                return result;
+            }
+            catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or ArgumentException)
+            {
+                AppLog.Error("Why tooltip: the last analysis could not be read", ex);
+                return null;
+            }
+        }
+
+        /// <summary>The Explain Analysis lines about anti-<paramref name="antigen"/> and this cell, or null without a saved analysis.</summary>
+        public string? WhyRuledOut(string antigen, string cellNumber) =>
+            WhyTooltip.ForCell(LastAnalysisForWhy(), antigen, SelectedRun?.PanelName ?? SelectedPanel?.Name, cellNumber);
+
         /// <param name="session">The session; the database's session when null.</param>
         public ReactionsViewModel(DatabaseService db, AntibodyAnalyzer analyzer, MainViewModel main, ISessionContext? session = null)
         {
             _db = db;
             _session = session ?? db.Session;
             _main = main;
+            _analyzer = analyzer;
             Filter = new AntigramFilterViewModel(Rows);
             Compare = new RunCompareViewModel(db, Rows, Runs, () => SelectedRun);
             _save = new ReactionSaveFlow(this, db, analyzer, main);
@@ -656,7 +722,7 @@ namespace HemoIQ.ViewModels
             foreach (var cell in cells)
             {
                 reactions.TryGetValue(cell.CellNumber, out var rxn);
-                Rows.Add(new ReactionRow(cell, rxn, rules, ctx, OnGradeEdited, OnRowEdit));
+                Rows.Add(new ReactionRow(cell, rxn, rules, ctx, OnGradeEdited, OnRowEdit) { WhyProvider = WhyRuledOut });
             }
 
             UpdateTreatmentBanner();

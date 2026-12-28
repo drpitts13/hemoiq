@@ -65,7 +65,7 @@
             </DataGrid>
         </DockPanel>
 
-        <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
+        <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
 
         <!-- Right: Detail panes -->
         <DockPanel Grid.Column="2" Margin="6">

@@ -30,6 +30,14 @@ namespace HemoIQ.ViewModels
         public string Tier { get; set; } = "-";
         /// <summary>Why the candidate is in its tier, and any ranking note, shown as a tooltip.</summary>
         public string TierReason { get; set; } = string.Empty;
+
+        /// <summary>The Explain Analysis text of this antibody (round 2 #39); empty when there is none.</summary>
+        public string Why { get; set; } = string.Empty;
+
+        /// <summary>The row tooltip: the identification-rule hint, then why.</summary>
+        public string ToolTipText => WhyTooltip.Compose(MeetsIdentificationRule
+            ? "Meets the identification cell rule. Double-click to add to Final ID."
+            : "Does not yet meet the identification cell rule. Double-click to add to Final ID anyway.", Why);
     }
 
     public class RuleoutRow
@@ -41,6 +49,12 @@ namespace HemoIQ.ViewModels
         public bool IsClinicallySignificant { get; set; }
         public string Status { get; set; } = string.Empty;
         public string Explanation { get; set; } = string.Empty;
+
+        /// <summary>The Explain Analysis text of this antibody (round 2 #39); empty when there is none.</summary>
+        public string Why { get; set; } = string.Empty;
+
+        /// <summary>The row tooltip: the rule-out criterion, then why.</summary>
+        public string ToolTipText => WhyTooltip.Compose(Explanation, Why);
 
         public const string BlockedByDosage = "Blocked by dosage";
 

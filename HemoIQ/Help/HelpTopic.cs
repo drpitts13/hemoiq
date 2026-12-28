@@ -28,6 +28,9 @@ public sealed class HelpTopicNode
 
     public string Id { get; }
     public string Title { get; }
+
+    /// <summary>What a screen reader reads for the tree item (round 2 #37).</summary>
+    public override string ToString() => Title;
     public string Markdown { get; }
     public HelpTopic Topic { get; }
     public List<HelpTopicNode> Children { get; } = new();

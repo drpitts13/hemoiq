@@ -31,6 +31,12 @@ Use **From** and **To**, or the **30 days**, **90 days**, **12 months**, and **A
 - **W** writes w+. **M** writes MF. **H** writes hemolysis. **N** writes NT.
 - **Enter** moves to the next phase, then to the next cell.
 - **Ctrl+S** saves grades without analyzing.
+- With **Keyboard grading** on, type whole grades (`0`, `w`, `1+` … `4+`, `MF`, `H`, `NT`); each moves to the next cell. **Backspace** goes back one cell. See **Reactions**.
+
+## Grids and layout
+
+- **Ctrl+mouse wheel**, **Ctrl+Plus** and **Ctrl+Minus** zoom the grid under the pointer or with focus (75 % to 200 %); **Ctrl+0** returns it to 100 %.
+- Column widths and order, splitter positions, the tab you were on, grid zoom and the window's size and position are remembered for your Windows login. **Tools > Reset Layout** puts them all back to the defaults.
 
 ## Panel antigen grid
 

@@ -62,6 +62,7 @@ namespace HemoIQ
                 new Views.Dialogs.CopyToSqlServerDialog(ViewModel.Database, Data.Providers.DatabaseConnectionStore.Load()) { Owner = this }.ShowDialog());
             vm.ExportDeidentifiedCommand = new RelayCommand(ExportDeidentified);
             vm.ShowCommandPaletteCommand = new RelayCommand(OpenPalette, () => !_lock.IsLocked);
+            WireLayoutAndNotifications(vm); // before the palette reads the menu commands
             BuildPaletteRegistry();
             vm.ShowLisMessageLogCommand = new RelayCommand(ShowLisMessageLog);
             vm.CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
@@ -94,6 +95,7 @@ namespace HemoIQ
                     e.Cancel = true;
                 else
                 {
+                    SaveLayout();
                     // A deliberate quit discards unsaved grades; only an unclean exit leaves a draft.
                     vm.ReactionsVM.DiscardDraft();
                     _housekeeping.Stop();
@@ -115,11 +117,15 @@ namespace HemoIQ
             // At startup, not in the constructor: selecting a tab starts its background refresh.
             if (ViewModel.Settings.Current.OpenHomeOnStartup)
                 ViewModel.SelectedTabIndex = MainTabs.Home;
+            else
+                RestoreLastTab();
+            AttachLayout();
             E2EWorkflowSeeder.RepairBlanketNegatives(ViewModel.Database);
             DemoDataSeeder.AnalyzeIfNeverAnalyzed(ViewModel.Database, ViewModel.Analyzer);
             ViewModel.PanelsVM.Refresh();
             await ViewModel.WorklistVM.RefreshAsync();
             AcknowledgeIntendedUseIfNeeded();
+            OfferLabSetupIfNeeded();
             ViewModel.RefreshSession();
             if (ViewModel.SessionViewOnly)
                 ViewModel.SetStatus(ViewModel.SessionText + ". Commands that change laboratory data are disabled.");
@@ -194,6 +200,7 @@ namespace HemoIQ
             if (header == "Analysis")
                 ViewModel.AnalysisVM.OnTabSelected();
             ViewModel.AnnounceScreen(header);
+            OnMainTabChanged();
             if (header == "Worklist")
                 await ViewModel.WorklistVM.RefreshAsync(); // announces the refreshed counts when it finishes
             else if (header == "Home" && IsLoaded) // before the window is shown, Loaded refreshes everything
@@ -550,6 +557,7 @@ namespace HemoIQ
             if (_lock.IsLocked) return;
             _lock.Lock();
             ClosePalette(restoreFocus: false);
+            ViewModel.Notifications.IsOpen = false;
             var minutes = AppSettings.Current.SessionLockMinutes;
             var loc = HemoIQ.Localization.LocalizedStrings.Instance;
             LockMessage.Text = loc.Format(nameof(HemoIQ.Resources.Strings.Main_LockMessage), minutes) +
@@ -831,6 +839,7 @@ namespace HemoIQ
                 if (result.Outcome is Services.Updates.UpdateCheckOutcome.Disabled or Services.Updates.UpdateCheckOutcome.NotDue)
                     return;
                 SettingsService.Save(); // records when the check ran
+                ViewModel.NoteUpdateCheck(result);
                 if (result.UpdateAvailable)
                     ViewModel.SetStatus($"HemoIQ {result.Manifest!.Version} is available. Help > Check for Updates shows the details.");
             }
@@ -844,6 +853,7 @@ namespace HemoIQ
         {
             ViewModel.SetStatus("Checking for updates...");
             var result = await ViewModel.Updates.CheckAsync();
+            ViewModel.NoteUpdateCheck(result);
             ViewModel.SetStatus(result.UpdateAvailable ? $"HemoIQ {result.Manifest!.Version} is available." : result.Message);
             MessageBox.Show(result.Message, "Check for Updates", MessageBoxButton.OK,
                 result.Outcome == Services.Updates.UpdateCheckOutcome.Failed ? MessageBoxImage.Warning : MessageBoxImage.Information);

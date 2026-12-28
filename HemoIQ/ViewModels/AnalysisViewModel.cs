@@ -49,6 +49,9 @@ namespace HemoIQ.ViewModels
         public FinalIdentificationViewModel FinalId { get; }
 
         private AnalysisResult? _lastResult;
+
+        /// <summary>The analysis on screen, or null (the Reactions tab's why tooltips reuse it).</summary>
+        public AnalysisResult? LastResult => _lastResult;
         private List<Specimen> _allSpecimens = new();
 
         private string _specimenFilter = string.Empty;
@@ -400,7 +403,7 @@ namespace HemoIQ.ViewModels
                     foreach (var r in _db.GetReactions(run.RunId)) reactions[r.CellNumber] = r;
                     inputs.Add(new MatrixRunInput(run, run.PanelName, cells, reactions));
                 }
-                HeatMap.Show(ExclusionMatrix.Build(result, inputs, AntigenConstants.AllKnownAntigens));
+                HeatMap.Show(ExclusionMatrix.Build(result, inputs, AntigenConstants.AllKnownAntigens), result);
             }
             catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
             {

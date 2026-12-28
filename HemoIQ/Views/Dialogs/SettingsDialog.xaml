@@ -86,6 +86,8 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <!-- Touch mode (round 2 #41) -->
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -380,6 +382,8 @@
             <Label Content="Evanescent antibodies:" Grid.Row="54" VerticalAlignment="Center"
                    ToolTip="Antigens whose antibodies are highlighted as evanescent on the antibody history card, e.g. Jka, Jkb, Fya, Fyb, E. Exact case (E is not e)."/>
             <TextBox AutomationProperties.Name="Evanescent antibodies" x:Name="EvanescentBox" Grid.Row="54" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <CheckBox x:Name="TouchModeBox" Grid.Row="55" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                      Content="{loc:Str Prefs_TouchMode}" AutomationProperties.Name="Touch mode" ToolTip="{loc:Str Prefs_TouchModeTip}"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

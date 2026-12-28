@@ -136,7 +136,7 @@
                     </DataGrid>
                 </DockPanel>
             </GroupBox>
-            <TabControl Grid.Column="1">
+            <TabControl Grid.Column="1" AutomationProperties.Name="Reports">
                 <TabItem Header="Workload by technologist"
                          ToolTip="Confirmed identifications counted by confirmed date (Identified by) and supervisor reviews by review date (Reviewed by), within the range. Cancelled investigations are excluded. Names come from Users and roles.">
                 <DataGrid AutomationProperties.Name="Workload by technologist" ItemsSource="{Binding Workload}" SelectedItem="{Binding SelectedWorkload}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -204,7 +204,7 @@
             <Border Grid.Column="0" BorderBrush="{DynamicResource StrongBorder}" BorderThickness="1" Margin="0,0,8,0">
                 <scottplot:WpfPlot x:Name="BarPlot"/>
             </Border>
-            <TabControl Grid.Column="1" x:Name="TrendTabs">
+            <TabControl Grid.Column="1" x:Name="TrendTabs" AutomationProperties.Name="Trends">
                 <TabItem Header="Specimens by month">
                     <Border BorderBrush="{DynamicResource StrongBorder}" BorderThickness="1">
                         <scottplot:WpfPlot x:Name="TrendPlot"/>

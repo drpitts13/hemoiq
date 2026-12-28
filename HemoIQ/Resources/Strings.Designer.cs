@@ -44,6 +44,10 @@ namespace HemoIQ.Resources
         public static string Common_Refresh => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Common_Refresh));
         /// <summary>Save</summary>
         public static string Common_Save => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Common_Save));
+        /// <summary>Cancel</summary>
+        public static string GradePicker_Cancel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(GradePicker_Cancel));
+        /// <summary>Choose a grade</summary>
+        public static string GradePicker_Title => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(GradePicker_Title));
         /// <summary>Accession</summary>
         public static string Home_Accession => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Home_Accession));
         /// <summary>Alerts</summary>
@@ -128,14 +132,14 @@ namespace HemoIQ.Resources
         public static string Main_CompetencyResults => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CompetencyResults));
         /// <summary>Copy SQLite Data to S_QL Server...</summary>
         public static string Main_CopySqliteDataToSqlServer => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CopySqliteDataToSqlServer));
-        /// <summary>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row counts and the audit chain verified (Administrators only)</summary>
+        /// <summary>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row cou...</summary>
         public static string Main_CopySqliteDataToSqlServerTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CopySqliteDataToSqlServerTip));
-        /// <summary>Databas_e Connection...</summary>
-        public static string Main_DatabaseConnection => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnection));
-        /// <summary>Use this workstation's SQLite file or a shared SQL Server database (Administrators only; takes effect at the next start)</summary>
-        public static string Main_DatabaseConnectionTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnectionTip));
         /// <summary>Data _Consistency Report...</summary>
         public static string Main_DataConsistencyReport => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DataConsistencyReport));
+        /// <summary>Databas_e Connection...</summary>
+        public static string Main_DatabaseConnection => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnection));
+        /// <summary>Use this workstation's SQLite file or a shared SQL Server database (Administrators only; takes effect at th...</summary>
+        public static string Main_DatabaseConnectionTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnectionTip));
         /// <summary>_Edit</summary>
         public static string Main_Edit => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Edit));
         /// <summary>Estimate the share of donor units negative for selected antigens and how many to screen (population frequen...</summary>
@@ -184,6 +188,10 @@ namespace HemoIQ.Resources
         public static string Main_MatchingCommandsName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_MatchingCommandsName));
         /// <summary>_New Item</summary>
         public static string Main_NewItem => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_NewItem));
+        /// <summary>Noti_fications...</summary>
+        public static string Main_Notifications => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Notifications));
+        /// <summary>Notifications: expiring lots, reviews and testing waiting, backup failures, data consistency problems and a...</summary>
+        public static string Main_NotificationsTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_NotificationsTip));
         /// <summary>Open alerts on the Worklist</summary>
         public static string Main_OpenAlertsOnTheWorklistName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_OpenAlertsOnTheWorklistName));
         /// <summary>_Open Archive...</summary>
@@ -236,6 +244,10 @@ namespace HemoIQ.Resources
         public static string Main_RemoveOldSpecimensToReclaimTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_RemoveOldSpecimensToReclaimTip));
         /// <summary>Reports</summary>
         public static string Main_Reports => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Reports));
+        /// <summary>Reset La_yout</summary>
+        public static string Main_ResetLayout => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ResetLayout));
+        /// <summary>Put your column widths, splitters, last tabs, grid zoom and window size back to the defaults. Affects only ...</summary>
+        public static string Main_ResetLayoutTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ResetLayoutTip));
         /// <summary>_Roles and Permissions...</summary>
         public static string Main_RolesAndPermissions => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_RolesAndPermissions));
         /// <summary>Rules</summary>
@@ -250,8 +262,14 @@ namespace HemoIQ.Resources
         public static string Main_SearchEveryCommandTabHelpTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SearchEveryCommandTabHelpTip));
         /// <summary>Seeds seven real-world scenarios for testing</summary>
         public static string Main_SeedsSevenRealWorldScenariosTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SeedsSevenRealWorldScenariosTip));
+        /// <summary>Lab Setup _Wizard...</summary>
+        public static string Main_SetupWizard => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SetupWizard));
+        /// <summary>Review the laboratory name and report header, users and roles, ACS antigens, backups and the theme, one ste...</summary>
+        public static string Main_SetupWizardTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SetupWizardTip));
         /// <summary>Specimens</summary>
         public static string Main_Specimens => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Specimens));
+        /// <summary>Status bar</summary>
+        public static string Main_StatusBarName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_StatusBarName));
         /// <summary>Supervisors: results of training-mode competency sessions, with export to CSV</summary>
         public static string Main_SupervisorsResultsOfTrainingModeTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SupervisorsResultsOfTrainingModeTip));
         /// <summary>Switch to a separate training workspace of known-answer cases (never patient data) for a competency session</summary>
@@ -284,6 +302,16 @@ namespace HemoIQ.Resources
         public static string Main_ViewTheAppendOnlyClinicalTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ViewTheAppendOnlyClinicalTip));
         /// <summary>Worklist</summary>
         public static string Main_Worklist => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Worklist));
+        /// <summary>Dismiss</summary>
+        public static string Notify_Dismiss => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Notify_Dismiss));
+        /// <summary>Dismiss all</summary>
+        public static string Notify_DismissAll => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Notify_DismissAll));
+        /// <summary>Open</summary>
+        public static string Notify_Open => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Notify_Open));
+        /// <summary>Show dismissed</summary>
+        public static string Notify_ShowDismissed => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Notify_ShowDismissed));
+        /// <summary>Notifications</summary>
+        public static string Notify_Title => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Notify_Title));
         /// <summary>Language:</summary>
         public static string Prefs_Language => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Language));
         /// <summary>Language of menus, tabs and buttons on this workstation (English; Pseudo-localization is for testing transl...</summary>
@@ -292,6 +320,10 @@ namespace HemoIQ.Resources
         public static string Prefs_Theme => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Theme));
         /// <summary>Colours on this workstation: System follows Windows (dark mode, and high contrast when it is on), or choose...</summary>
         public static string Prefs_ThemeTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ThemeTip));
+        /// <summary>Touch mode (larger buttons and grid cells, grade picker on tap)</summary>
+        public static string Prefs_TouchMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_TouchMode));
+        /// <summary>For a touch screen at the bench: buttons, boxes, tabs and grid rows at least 44 pixels high, wider scroll b...</summary>
+        public static string Prefs_TouchModeTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_TouchModeTip));
         /// <summary>Dark</summary>
         public static string Theme_Dark => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Theme_Dark));
         /// <summary>High contrast</summary>

@@ -78,6 +78,7 @@ public class DialogHeightGuardTests
             ("Start training", () => new TrainingStartDialog(HemoIQ.Services.TrainingCaseLibrary.LoadEmbedded(), "trainee"), false),
             ("Competency results", () => new CompetencyResultsDialog(Array.Empty<CompetencyRecord>()), false),
             ("Compare investigations", () => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" }), false),
+            ("Lab setup wizard", () => new LabSetupWizard(iso.Db, new HemoIQ.Services.SettingsProvider()), false),
         };
         var tooTall = new List<string>();
         foreach (var (name, make, caps) in dialogs)

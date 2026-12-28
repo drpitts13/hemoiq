@@ -111,6 +111,52 @@ namespace HemoIQ.ViewModels
         /// <summary>The opt-in check for a newer signed release.</summary>
         public Services.Updates.UpdateCheckService Updates { get; }
 
+        /// <summary>Per-user workstation state: layout memory (round 2 #43) and dismissed notifications (#42).</summary>
+        public UserStateStore UserState { get; }
+
+        /// <summary>The signed-in user's layout memory (column widths, splitters, last tabs, grid zoom, window bounds).</summary>
+        public UserLayout UserLayout { get; }
+
+        /// <summary>The bell: notifications of the signed-in user (round 2 #42).</summary>
+        public NotificationsViewModel Notifications { get; }
+
+        /// <summary>Tools &gt; Reset Layout (round 2 #43).</summary>
+        public ICommand? ResetLayoutCommand { get; set; }
+
+        /// <summary>Tools &gt; Notifications (round 2 #42): opens the bell's list.</summary>
+        public ICommand? ShowNotificationsCommand { get; set; }
+
+        /// <summary>Tools &gt; Lab Setup Wizard (round 2 #38).</summary>
+        public ICommand? ShowSetupWizardCommand { get; set; }
+
+        /// <summary>Records the outcome of an update check for the notifications centre.</summary>
+        public void NoteUpdateCheck(Services.Updates.UpdateCheckResult result)
+        {
+            if (result == null) return;
+            if (result.UpdateAvailable && result.Manifest != null)
+                Notifications.UpdateAvailable(result.Manifest.Version, result.Message);
+            else if (result.Outcome == Services.Updates.UpdateCheckOutcome.UpToDate)
+                Notifications.UpdateAvailable(null, null);
+        }
+
+        /// <summary>Opens the screen a notification is about.</summary>
+        private void OpenNotification(AppNotification notification)
+        {
+            if (notification.Kind == NotificationKind.UpdateAvailable)
+            {
+                if (CheckForUpdatesCommand?.CanExecute(null) == true) CheckForUpdatesCommand.Execute(null);
+                return;
+            }
+            if (notification.Source is not WorklistItem item) return;
+            if (item.TargetTab == "Worklist")
+            {
+                SelectedTabIndex = MainTabs.Worklist;
+                WorklistVM.SelectedItem = WorklistVM.Items.FirstOrDefault(i => NotificationCentre.IdFor(i) == notification.Id) ?? WorklistVM.SelectedItem;
+                return;
+            }
+            NavigateToWorklistItem(item);
+        }
+
         public ICommand? ShowTrainingModeCommand { get; set; }
         public ICommand? ShowCompetencyResultsCommand { get; set; }
         public ICommand? ShowTrainingCasesCommand { get; set; }
@@ -139,6 +185,7 @@ namespace HemoIQ.ViewModels
             OnPropertyChanged(nameof(AlertDetail));
             OnPropertyChanged(nameof(HasAlerts));
             OnPropertyChanged(nameof(AlertUrgent));
+            Notifications?.UpdateFromWorklist(items);
             // Home summarizes the Worklist: refresh it after each Worklist refresh while it is showing.
             if (HomeVM != null && SelectedTabIndex == MainTabs.Home)
                 RefreshHomeInBackground();
@@ -356,9 +403,12 @@ namespace HemoIQ.ViewModels
             ISettingsProvider settings, ISessionContext session, ReauthenticationGate? reauth = null,
             Services.Lis.LisExportService? lis = null, Services.Updates.UpdateCheckService? updates = null,
             TrainingSession? training = null, Services.Lis.Hl7InboundService? inbound = null,
-            Services.Exports.NightlyExportService? nightly = null)
+            Services.Exports.NightlyExportService? nightly = null, UserStateStore? userState = null)
         {
             Training = training;
+            UserState = userState ?? new UserStateStore();
+            UserLayout = new UserLayout(UserState, () => Session?.CurrentLogin ?? "");
+            Notifications = new NotificationsViewModel(UserState, () => Session?.CurrentLogin ?? "", OpenNotification);
             if (training != null && !database.IsTrainingDatabase)
                 throw new InvalidOperationException("Training mode must run on a training workspace database.");
             Database = database ?? throw new ArgumentNullException(nameof(database));

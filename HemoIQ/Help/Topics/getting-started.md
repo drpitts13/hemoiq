@@ -29,6 +29,10 @@ The manual stays open while you work. Use **Find** to search titles and chapter 
 - **Edit → Save** (Ctrl+S) saves the antigen grid on Panels or the grades on Reactions.
 - **Edit → Refresh All** (Ctrl+R) reloads every tab.
 - **Edit → New Item** (Ctrl+N) adds a specimen, panel, or rule, depending on the tab.
-- **Tools** opens Preferences, Purge Database, Open Archive, Audit Log, and Load Demo Data.
+- **Tools** opens Preferences, Purge Database, Open Archive, Audit Log, and Load Demo Data. It also has **Notifications**, the **Lab Setup Wizard** (see **Lab setup wizard**), and **Reset Layout**, which forgets your column widths, splitters, zoom, last tab and window position.
+
+## Notifications
+
+The bell at the top right shows how many things need attention: expired or expiring panel lots, an investigation that used an expired reagent, supervisor reviews and additional testing that are overdue, a failed or overdue backup, a data consistency problem, and an available update. Click it (or **Tools > Notifications**) for the list, most urgent first. **Open** goes to the screen for the item; **Dismiss** hides it for you only, on this workstation, until the problem changes (a new backup failure or a newer release shows again). **Show dismissed** brings them back. The list is built from the same items as the Worklist and the status-bar alert.
 
 The first time the application starts, it shows the intended-use statement. The status bar at the bottom reports the result of the last action. Opening a screen replaces that line with a line for the screen you are looking at, so a worklist message does not stay on Search. Returning to Search shows the last search result again, including the homozygous or heterozygous wording.

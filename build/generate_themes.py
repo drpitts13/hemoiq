@@ -226,7 +226,10 @@ def system_overrides(col):
          "InactiveSelectionHighlightBrushKey": "InactiveSelectionBackground",
          "InactiveSelectionHighlightTextBrushKey": "InactiveSelectionText",
          "InfoBrushKey": "PopupBackground", "InfoTextBrushKey": "Text", "ControlLightBrushKey": "Border",
-         "ControlDarkBrushKey": "ControlBorder"}
+         "ControlDarkBrushKey": "ControlBorder",
+         # Menus (#36): the menu bar strip, its text and the highlighted item.
+         "MenuBarBrushKey": "HeaderBackground", "MenuBrushKey": "PopupBackground", "MenuTextBrushKey": "ControlText",
+         "MenuHighlightBrushKey": "SelectionBackground"}
     rows = {r[0]: r for r in T}
     idx = {"dark": 3, "hc": 4}[col]
     s = ['    <!-- Windows colours used inside the standard control templates (text boxes, grids, lists, check boxes). -->\n']

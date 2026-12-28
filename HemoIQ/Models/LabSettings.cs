@@ -194,6 +194,8 @@ namespace HemoIQ.Models
         public string Theme { get; set; } = "System";
         /// <summary>User-interface language on this workstation (#40), a culture name such as "en". Per workstation; not transferred.</summary>
         public string UiLanguage { get; set; } = "en";
+        /// <summary>Touch mode on this workstation (round 2 #41): 44-pixel hit targets, larger grid cells, a grade picker on tap. Per workstation; not transferred.</summary>
+        public bool TouchMode { get; set; }
 
         /// <summary>
         /// Error model of the supporting likelihood ratio (Analysis tab), in percent: the chance that an

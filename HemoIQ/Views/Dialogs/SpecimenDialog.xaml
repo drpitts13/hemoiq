@@ -13,7 +13,7 @@
         </Style>
     </Window.Resources>
     <StackPanel Margin="16,12,16,12">
-        <TabControl x:Name="Sections" Height="430" SelectedIndex="0">
+        <TabControl x:Name="Sections" AutomationProperties.Name="Specimen sections" Height="430" SelectedIndex="0">
             <TabItem x:Name="SpecimenTab" Header="Specimen">
                 <Grid Margin="8">
                     <Grid.ColumnDefinitions>

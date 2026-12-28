@@ -42,6 +42,9 @@ namespace HemoIQ.Views.Dialogs
             }
 
             public event PropertyChangedEventHandler? PropertyChanged;
+
+            /// <summary>What a screen reader reads for the list item (round 2 #37).</summary>
+            public override string ToString() => Display;
         }
 
         private readonly LabSettings _working;

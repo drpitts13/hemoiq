@@ -192,4 +192,20 @@
   <data name="Worklist_View" xml:space="preserve"><value>View:</value></data>
   <data name="Worklist_Worklist" xml:space="preserve"><value>Worklist</value></data>
   <data name="Worklist_YourSavedWorklistViewsCategoriesTip" xml:space="preserve"><value>Your saved Worklist views (categories and Find text). Choose one to apply it.</value></data>
+  <data name="Main_Notifications" xml:space="preserve"><value>Noti_fications...</value></data>
+  <data name="Main_NotificationsTip" xml:space="preserve"><value>Notifications: expiring lots, reviews and testing waiting, backup failures, data consistency problems and an available update. Dismissing one hides it for you only.</value></data>
+  <data name="Main_SetupWizard" xml:space="preserve"><value>Lab Setup _Wizard...</value></data>
+  <data name="Main_SetupWizardTip" xml:space="preserve"><value>Review the laboratory name and report header, users and roles, ACS antigens, backups and the theme, one step at a time. Every step can be skipped.</value></data>
+  <data name="Main_ResetLayout" xml:space="preserve"><value>Reset La_yout</value></data>
+  <data name="Main_ResetLayoutTip" xml:space="preserve"><value>Put your column widths, splitters, last tabs, grid zoom and window size back to the defaults. Affects only you.</value></data>
+  <data name="Notify_Title" xml:space="preserve"><value>Notifications</value></data>
+  <data name="Notify_DismissAll" xml:space="preserve"><value>Dismiss all</value></data>
+  <data name="Notify_ShowDismissed" xml:space="preserve"><value>Show dismissed</value></data>
+  <data name="Notify_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Notify_Dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Prefs_TouchMode" xml:space="preserve"><value>Touch mode (larger buttons and grid cells, grade picker on tap)</value></data>
+  <data name="Prefs_TouchModeTip" xml:space="preserve"><value>For a touch screen at the bench: buttons, boxes, tabs and grid rows at least 44 pixels high, wider scroll bars, and tapping a phase cell on the Reactions tab opens a grade picker. Works with every theme. Applies at once. Per workstation; not transferred.</value></data>
+  <data name="GradePicker_Title" xml:space="preserve"><value>Choose a grade</value></data>
+  <data name="GradePicker_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Main_StatusBarName" xml:space="preserve"><value>Status bar</value></data>
 </root>
