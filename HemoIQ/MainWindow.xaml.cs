@@ -125,6 +125,7 @@ namespace HemoIQ
             ViewModel.PanelsVM.Refresh();
             await ViewModel.WorklistVM.RefreshAsync();
             AcknowledgeIntendedUseIfNeeded();
+            OfferLabSetupIfNeeded();
             ViewModel.RefreshSession();
             if (ViewModel.SessionViewOnly)
                 ViewModel.SetStatus(ViewModel.SessionText + ". Commands that change laboratory data are disabled.");

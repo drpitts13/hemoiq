@@ -222,6 +222,7 @@ public class AccessibilityGuardTests
         ("Sheet picker", _ => new SheetPickerDialog("file.xlsx", new[] { "Sheet1", "Sheet2" })),
         ("Name prompt", _ => new NamePromptDialog("Save view", "Name:")),
         ("Help", _ => new HelpWindow()),
+        ("Lab setup wizard", iso => new LabSetupWizard(iso.Db, new HemoIQ.Services.SettingsProvider())),
     };
 
     [Fact]

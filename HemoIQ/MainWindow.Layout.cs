@@ -27,6 +27,7 @@ namespace HemoIQ
             _layoutMemory = new LayoutMemory(vm.UserLayout);
             vm.ResetLayoutCommand = new RelayCommand(ResetLayout);
             vm.ShowNotificationsCommand = new RelayCommand(() => vm.Notifications.IsOpen = !vm.Notifications.IsOpen);
+            vm.ShowSetupWizardCommand = new RelayCommand(ShowSetupWizard, () => !_lock.IsLocked && !vm.IsTrainingMode);
             _defaultBounds = new Rect(double.NaN, double.NaN, Width, Height);
             RestoreWindowBounds();
         }
@@ -89,6 +90,28 @@ namespace HemoIQ
             Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
             Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
             ViewModel.SetStatus("Layout reset to the defaults for " + ViewModel.UserLayout.Login + ".");
+        }
+
+        // ── First-run lab setup (round 2 #38) ─────────────────────────────────
+
+        /// <summary>At start-up, on a database with no lab profile and no setup on record (never in a test host).</summary>
+        private void OfferLabSetupIfNeeded()
+        {
+            if (!Services.LabSetup.ShouldOfferAtStartup(Application.Current is App, ViewModel.IsTrainingMode,
+                    ViewModel.Database, ViewModel.Settings.Current))
+                return;
+            ShowSetupWizard();
+        }
+
+        private void ShowSetupWizard()
+        {
+            var wizard = new Views.Dialogs.LabSetupWizard(ViewModel.Database, ViewModel.Settings) { Owner = this };
+            if (wizard.ShowDialog() != true) return;
+            ViewModel.RefreshSession();
+            ViewModel.SetStatus(wizard.Changed.Count == 0
+                ? "Lab setup finished; no setting changed."
+                : $"Lab setup saved {wizard.Changed.Count} setting(s) and recorded them in the audit log" +
+                  (wizard.RegisteredAdministrator != null ? $"; {wizard.RegisteredAdministrator} is the first Administrator." : "."));
         }
 
         // ── Notifications popup ───────────────────────────────────────────────
