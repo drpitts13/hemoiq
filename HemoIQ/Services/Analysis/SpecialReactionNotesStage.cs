@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 18. Notes on special grades (weak, mixed field, hemolysis, extra-phase reactivity
+/// Stage 19. Notes on special grades (weak, mixed field, hemolysis, extra-phase reactivity
 /// without AHG), a mixed-field autocontrol or DAT after transfusion, and eluate evidence.
 /// </summary>
 public sealed class SpecialReactionNotesStage : IAnalysisStage

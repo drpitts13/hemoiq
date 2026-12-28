@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 14. Names the clinically significant antigens the linked panels do not type, and the
+/// Stage 15. Names the clinically significant antigens the linked panels do not type, and the
 /// specificities the panels cannot type (never imported, or NT on every cell). Gaps are stated,
 /// never treated as rule-outs.
 /// </summary>

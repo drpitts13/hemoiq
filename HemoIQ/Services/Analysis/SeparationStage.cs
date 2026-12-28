@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 20. Multiple-antibody separation: for antibodies that meet the identification rule,
+/// Stage 21. Multiple-antibody separation: for antibodies that meet the identification rule,
 /// checks the suggested criterion that each is shown on cells negative for the others'
 /// antigens. Antibodies in the patient's history are exempt as the rules allow.
 /// </summary>

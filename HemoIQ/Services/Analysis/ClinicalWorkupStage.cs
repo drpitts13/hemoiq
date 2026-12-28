@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 25. Clinical workflow notes (round 2 #11, #13, #15, #18, #20), added after the
+/// Stage 27. Clinical workflow notes (round 2 #11, #13, #15, #18, #20), added after the
 /// suggestions are built and before the result is stored: anti-CD38 interference and DTT
 /// guidance, the warm-autoantibody adsorption plan and what each adsorbed aliquot rules out, the
 /// eluate interpretation, evanescent antibodies in the patient's history that are not suspected

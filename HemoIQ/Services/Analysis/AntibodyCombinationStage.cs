@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 9. For pairs among the top five suspected antibodies, counts reactive cells explained
+/// Stage 10. For pairs among the top five suspected antibodies, counts reactive cells explained
 /// by both antigens, by one, or by neither. A pair with shared support whose explained share
 /// exceeds 0.5 is reported as a possible combination, highest score first.
 /// </summary>

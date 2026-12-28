@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 11. For suspected antibodies (score at least 0.6) to an antigen with an antithetical
+/// Stage 12. For suspected antibodies (score at least 0.6) to an antigen with an antithetical
 /// partner, compares the average reaction strength on homozygous and heterozygous cells. A
 /// homozygous average more than half a grade stronger is reported as a dosage effect.
 /// </summary>

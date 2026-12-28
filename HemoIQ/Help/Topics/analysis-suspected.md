@@ -8,6 +8,11 @@ This tab lists antibodies whose combined score meets the threshold from Preferen
 - **Ag+ reactive** is the number of antigen-positive cells that reacted.
 - **Ag- nonreactive** is the number of antigen-negative cells that did not react.
 - **ID rule** shows whether the row meets the identification cell rule from Preferences. The usual standard is 3 antigen-positive reactive cells and 3 antigen-negative nonreactive cells.
+- **Tier** says how far the evidence goes. Nothing on this tab is ever marked confirmed: only **Confirm ID** confirms.
+  - **Meets rule, not confirmed**: the row meets the ID rule.
+  - **Probable, needs selected cells**: the evidence points to this antibody but the rule is not met yet. Examples: one reactive cell carrying a low-incidence antigen (Kpa, Jsa, Lua, Cw, V, Wra and others) with no nonreactive antigen-positive cell, or a high-incidence antigen the patient types negative for while every cell reacts.
+  - **Possible, not excluded**: the antibody is not ruled out but the evidence is weaker.
+  The tooltip gives the reason, and why the row is ranked where it is (for example ranked below the antibodies the multiple-antibody solver chose).
 
 - **Separation** appears when two or more rows meet the ID rule. It counts reactive cells that carry this antigen and are negative for every other called antigen, against the number set in Preferences (**Multiple-Ab separation**), for example **2 / 1**. A cell with an untested (NT) partner antigen does not count. **Exempt (history)** means the antibody is known from this patient's history, either in the specimen's previous antibodies or from a confirmed identification on another specimen with the same MRN. **Exempt (rule)** means a rule on the Rules tab exempts it. A count that falls short is shown in bold amber, and Suggestions says which phenotype to test next.
 
@@ -41,3 +46,14 @@ Three more columns sit beside the Fisher score. They are supporting evidence and
 - **Rule status** states the identification rule in words: **Meets 3 + 3**; **Meets lab rule 2 + 2 with 2 + 3 cells; 3 + 3 not met (…)** when Preferences uses a smaller rule; or **Not met (3 + 3): needs 1 more antigen-negative nonreactive cell**, including antigen-positive cells that should have reacted and did not. It always agrees with the green or yellow row colour.
 
 The same sentences appear in the candidate's explanation on the Explain tab. A model-based probability is not a diagnosis.
+
+## Multiple antibodies, compound Rh antigens and workups
+
+- **Multiple-antibody solver.** When the autocontrol is negative, HemoIQ searches for the smallest set of antibodies (up to four) that explains every reactive cell without reacting with a nonreactive cell that carries the antigen on both chromosomes. It also uses the strength of each reaction and the phase it appears in: a cell that reacts more strongly than one antibody alone predicts points to a second antibody (for example R2R2 cells reacting 3+ with anti-c 2+ show an anti-E). An antibody the set needs is added to the list, and antibodies the set does not need are ranked below it. Nothing is ruled out by the solver. Suggestions gives the set, the cells it explains, the strength evidence and any equally good alternative set. When such a set explains a panel in which every cell reacts, the case is no longer called panreactive or high-prevalence (Special reactions says so).
+- **Compound Rh antigens** (f, Ce, rhi, cE, CE, G) are ranked below the single antigen they are built from (for example anti-f below anti-c or anti-e) whenever that antigen explains every reactive cell. They are not excluded: a reactive cell positive for the compound antigen and negative for the single antigen would show the compound antibody is real.
+- **Cells still needed for the identification rule.** For each candidate short of the ID rule, Suggestions says how many more antigen-positive and antigen-negative cells are needed and names untested cells from the active panels and in-stock vials from the selected-cell inventory, preferring cells that are negative for the other candidates and homozygous for dosage antigens.
+- **High-prevalence workup.** When every cell reacts in a uniform way and the autocontrol is negative, Suggestions lists the high-incidence antigens on the panels to consider and the next steps: phenotype the patient's cells, test rare antigen-negative cells, DTT, enzyme and neutralization studies, ask about daratumumab (anti-CD38) therapy, and refer to a reference laboratory. If the patient types negative for one of these antigens, that antibody is named as probable.
+- **Low-incidence antigens.** A single reactive cell carrying a low-incidence antigen is reported as probable, with a recommendation to test more cells positive for that antigen.
+- **Cold reactivity removed by prewarming.** When a prewarmed run removes the room-temperature reactivity of the untreated run, the Cold pattern is reported.
+
+These are evidence for review, not a diagnosis.

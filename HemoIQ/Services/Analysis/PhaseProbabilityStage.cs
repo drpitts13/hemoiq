@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 10. Repeats the Fisher and pattern score separately for each interpretable phase
+/// Stage 11. Repeats the Fisher and pattern score separately for each interpretable phase
 /// (IS, 37 °C, AHG and configured extra phases), unweighted, keeping antibodies above 0.3.
 /// The check cell (CC) is a control, not a reactivity phase.
 /// </summary>

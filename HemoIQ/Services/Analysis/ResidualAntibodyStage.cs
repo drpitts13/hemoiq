@@ -142,7 +142,7 @@ public sealed class ResidualAntibodyStage : IAnalysisStage
     /// panel does not: the picture of daratumumab (anti-CD38) interference, where the untreated
     /// cells carry no specificity. The second pass then reads the DTT run alone for that panel.
     /// </summary>
-    private static Dictionary<int, List<Reaction>> WithoutDttResolvedPanreactivity(
+    internal static Dictionary<int, List<Reaction>> WithoutDttResolvedPanreactivity(
         Dictionary<int, List<Reaction>> byRun, Dictionary<int, RunContext> contexts)
     {
         var resolvedPanels = byRun
@@ -189,7 +189,7 @@ public sealed class ResidualAntibodyStage : IAnalysisStage
     /// <see cref="MinResidualNonreactiveCells"/> cells are nonreactive. A strong single antibody
     /// that reacts with most cells (anti-c, anti-e) does not stop it.
     /// </summary>
-    private static bool ResidualSearchApplies(Dictionary<int, List<Reaction>> byRun, Dictionary<int, RunContext> contexts)
+    internal static bool ResidualSearchApplies(Dictionary<int, List<Reaction>> byRun, Dictionary<int, RunContext> contexts)
     {
         int nonreactive = 0;
         foreach (var (runId, reactions) in byRun)

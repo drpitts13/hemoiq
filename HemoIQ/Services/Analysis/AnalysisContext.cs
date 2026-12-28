@@ -142,6 +142,8 @@ public sealed class AnalysisContext
     /// <summary>Combined score of every scored antibody, suspected or not (used by ACS).</summary>
     public Dictionary<string, double> AllScores { get; set; } = new();
     public List<ResidualFinding> ResidualFindings { get; set; } = new();
+    /// <summary>The multiple-antibody solver's best explaining set, or null when it does not apply.</summary>
+    public AntibodySetSolution? AntibodySolution { get; set; }
     public List<PatternMatch> PatternMatches { get; set; } = new();
     public Dictionary<string, SuspectedEvidence> SuspectedEvidence { get; set; } = new();
     public List<AntibodyCombination> Combinations { get; set; } = new();

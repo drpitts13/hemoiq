@@ -9,16 +9,16 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 1 | Treat anti-f (and other compound Rh antigens such as Ce, rhi, G) as an explanation only when no single antigen explains the pattern, and never rank it above the antigen it is built from | Anti-f is ranked above the true anti-c/anti-e/anti-E in more than ten study cases | M |
-| 2 | Multiple-antibody solver: search for the smallest set of antibodies that explains every reactive cell, and stop calling a two-antibody pattern "panreactive" | Multiple-antibody cases (B1-26, B1-30, B2-07) are tagged panreactive and miss an antibody | L |
-| 3 | Grade-strength discrimination: use reaction strength per cell to separate two antibodies (e.g. strong anti-c vs weak anti-E) | Strength differences are the main way technologists split mixtures | M |
-| 4 | Selected-cell plan for 3 + 3: when a candidate lacks enough antigen-positive or negative cells, name exactly which shelf cells close the gap and how many | Most partials are "found but does not meet the 3 + 3 rule" | M |
-| 5 | High-prevalence antibody workup: when every cell reacts with a negative autocontrol, list the high-incidence antigens to test (k, Kpb, Lub, Yta, Vel...) with the rare-cell and patient-typing steps | High-incidence cases (B1-09, B3-10, B3-11) end as a pattern, not an antibody | M |
-| 6 | Low-incidence antibody handling: recognise a single reactive cell that carries a low-incidence antigen and recommend antigen-positive cells, without demanding 3 + 3 before reporting "probable" | Anti-Kpa, anti-Lua, anti-Cw cases stay partial | M |
-| 7 | Lewis and other cold antibody discrimination: weigh room-temperature vs AHG phase behaviour and Lewis secretor status | Anti-Lea + anti-Leb (B2-23) ranks anti-Fyb first | M |
-| 8 | Probable-vs-confirmed reporting tier, so a candidate that falls short of 3 + 3 is reported as "probable, needs selected cells" rather than unresolved | Matches how labs report interim results | S |
-| 9 | Study regression gate in CI: fail the build if correct cases drop or any "correct" case becomes partial | Protects accuracy as rules change | S |
-| 10 | Expand the antibody study with real-world-style difficult cases (warm autoantibody with underlying alloantibody, anti-D after RhIG, HTLA) | The study under-represents the hardest cases | M |
+| 1 | Treat anti-f (and other compound Rh antigens such as Ce, rhi, G) as an explanation only when no single antigen explains the pattern, and never rank it above the antigen it is built from | Anti-f is ranked above the true anti-c/anti-e/anti-E in more than ten study cases · **Done** | M |
+| 2 | Multiple-antibody solver: search for the smallest set of antibodies that explains every reactive cell, and stop calling a two-antibody pattern "panreactive" | Multiple-antibody cases (B1-26, B1-30, B2-07) are tagged panreactive and miss an antibody · **Done** | L |
+| 3 | Grade-strength discrimination: use reaction strength per cell to separate two antibodies (e.g. strong anti-c vs weak anti-E) | Strength differences are the main way technologists split mixtures · **Done** | M |
+| 4 | Selected-cell plan for 3 + 3: when a candidate lacks enough antigen-positive or negative cells, name exactly which shelf cells close the gap and how many | Most partials are "found but does not meet the 3 + 3 rule" · **Done** | M |
+| 5 | High-prevalence antibody workup: when every cell reacts with a negative autocontrol, list the high-incidence antigens to test (k, Kpb, Lub, Yta, Vel...) with the rare-cell and patient-typing steps | High-incidence cases (B1-09, B3-10, B3-11) end as a pattern, not an antibody · **Done** | M |
+| 6 | Low-incidence antibody handling: recognise a single reactive cell that carries a low-incidence antigen and recommend antigen-positive cells, without demanding 3 + 3 before reporting "probable" | Anti-Kpa, anti-Lua, anti-Cw cases stay partial · **Done** | M |
+| 7 | Lewis and other cold antibody discrimination: weigh room-temperature vs AHG phase behaviour and Lewis secretor status | Anti-Lea + anti-Leb (B2-23) ranks anti-Fyb first · **Partial** (cold reactivity removed by prewarming is reported, and the solver weighs IS/RT against AHG grades per phase; Lewis secretor status is not modelled, and anti-Lea + anti-Leb (B2-23) still ranks anti-Fyb first) | M |
+| 8 | Probable-vs-confirmed reporting tier, so a candidate that falls short of 3 + 3 is reported as "probable, needs selected cells" rather than unresolved | Matches how labs report interim results · **Done** | S |
+| 9 | Study regression gate in CI: fail the build if correct cases drop or any "correct" case becomes partial | Protects accuracy as rules change · **Done** | S |
+| 10 | Expand the antibody study with real-world-style difficult cases (warm autoantibody with underlying alloantibody, anti-D after RhIG, HTLA) | The study under-represents the hardest cases · **Done** (Batch 9; expected-partial cases documented in docs/antibody-study/report.md) | M |
 
 ## B. Clinical workflow
 

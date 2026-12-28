@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 12. Compares each treated run with the untreated run of the same panel. A cell reactive
+/// Stage 13. Compares each treated run with the untreated run of the same panel. A cell reactive
 /// untreated and nonreactive treated, positive for a suspected antibody's antigen that the
 /// treatment destroys, is reported as consistent with that antibody. A treated run with no untreated
 /// run on its own panel is compared with an untreated run on another panel, cells matched by antigen
