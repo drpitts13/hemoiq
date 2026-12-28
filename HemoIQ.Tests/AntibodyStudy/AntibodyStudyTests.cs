@@ -7,9 +7,10 @@ namespace HemoIQ.Tests.AntibodyStudy;
 
 /// <summary>
 /// Runs the antibody identification study: realistic panels and antibody scenarios through the
-/// real analyzer and database. The test fails only when data does not persist; identification
-/// accuracy is reported (TestData/antibody_study_report.md), not asserted, because the study
-/// exists to measure it.
+/// real analyzer and database. The test fails when data does not persist, and when accuracy
+/// regresses against the committed baseline (<see cref="StudyBaseline"/>: fewer correct
+/// scenarios, or a Correct scenario that is no longer Correct). The full report is written to
+/// TestData/antibody_study_report.md (or HEMOIQ_STUDY_REPORT).
 /// </summary>
 [Trait("Category", "Study")]
 public class AntibodyStudyTests
@@ -48,5 +49,17 @@ public class AntibodyStudyTests
         _out.WriteLine(report);
 
         Assert.True(persistence.Count == 0, string.Join(Environment.NewLine, persistence));
+
+        var baselinePath = StudyBaseline.DefaultPath();
+        if (Environment.GetEnvironmentVariable(StudyBaseline.WriteVariable) == "1")
+        {
+            File.WriteAllText(baselinePath, StudyBaseline.Format(outcomes));
+            _out.WriteLine("Baseline written to " + baselinePath);
+            return;
+        }
+        var regressions = StudyBaseline.Regressions(StudyBaseline.Parse(File.ReadAllLines(baselinePath)), outcomes);
+        Assert.True(regressions.Count == 0,
+            "The antibody study regressed against " + StudyBaseline.FileName + ":" + Environment.NewLine +
+            string.Join(Environment.NewLine, regressions));
     }
 }

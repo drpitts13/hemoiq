@@ -51,6 +51,7 @@ public static class AntibodyStudyRunner
                 "Papain" => (CellTreatment.Papain, SerumTreatment.None),
                 "DTT" => (CellTreatment.DTT, SerumTreatment.None),
                 "Prewarm" => (CellTreatment.None, SerumTreatment.Prewarmed),
+                "AutoAdsorb" => (CellTreatment.None, SerumTreatment.AutoAdsorption),
                 _ => throw new ArgumentException("Unknown treatment " + parts[1]),
             };
             return new StudyRun(token, parts[0], cell, serum);
@@ -121,9 +122,12 @@ public static class AntibodyStudyRunner
             int grade;
             if (ab.IsPanSpecific)
             {
-                if (ab.Antigen is StudyAb.Htla or StudyAb.Dara && isAc) continue;
+                if (ab.Antigen is StudyAb.Htla or StudyAb.HtlaEnzymeSensitive or StudyAb.Dara && isAc) continue;
                 if (ab.Antigen == StudyAb.Dara && run.Cell == CellTreatment.DTT) continue;
-                grade = ab.Antigen == StudyAb.Htla && !isAc && int.Parse(cellNumber) % 2 == 0
+                // Autoadsorption removes the autoantibody; ficin and papain destroy Ch/Rg.
+                if (ab.Antigen == StudyAb.WarmAuto && run.Serum == SerumTreatment.AutoAdsorption) continue;
+                if (ab.Antigen == StudyAb.HtlaEnzymeSensitive && enzyme) continue;
+                grade = ab.Antigen is StudyAb.Htla or StudyAb.HtlaEnzymeSensitive && !isAc && int.Parse(cellNumber) % 2 == 0
                     ? Rank(ab.Het ?? ab.Homo) : Rank(ab.Homo);
             }
             else
@@ -471,6 +475,15 @@ public static class AntibodyStudyRunner
             sb.Append($"{batch.Key}: {batch.Count(o => o.Verdict == StudyVerdict.Correct)}/{batch.Count()} correct. ");
         sb.AppendLine();
         sb.AppendLine();
+        var hard = outcomes.Where(o => o.Scenario.KnownLimit != null).ToList();
+        if (hard.Count > 0)
+        {
+            sb.AppendLine("Hard cases the app cannot fully resolve from the runs given (scored as usual; the expected outcome is stated):");
+            sb.AppendLine();
+            foreach (var o in hard)
+                sb.AppendLine($"- {o.Scenario.Id} {o.Scenario.Title}: **{o.Verdict}**. {o.Scenario.KnownLimit}");
+            sb.AppendLine();
+        }
         sb.AppendLine(persistence.Count == 0
             ? "Persistence: every panel, reaction and stored analysis read back unchanged after the database was closed and reopened, and re-analysis gave the same result."
             : $"Persistence: **{persistence.Count} problem(s)**: " + string.Join("; ", persistence.Take(20)));

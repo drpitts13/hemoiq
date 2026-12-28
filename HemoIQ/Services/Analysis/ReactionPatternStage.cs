@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 19. Special reaction patterns: panreactivity, warm and cold autoantibody, HTLA,
+/// Stage 20. Special reaction patterns: panreactivity, warm and cold autoantibody, HTLA,
 /// daratumumab-like interference and similar pictures from the reactions and the DAT (adsorbed
 /// aliquots are left out so an all-negative adsorbed run cannot cancel a panreactive one), plus
 /// HTLA titration and neutralization notes.

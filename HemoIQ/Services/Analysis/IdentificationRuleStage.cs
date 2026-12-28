@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 6. The cell counts alone (Ag+ reactive, Ag- nonreactive) are not enough for the
+/// Stage 7. The cell counts alone (Ag+ reactive, Ag- nonreactive) are not enough for the
 /// identification rule: it is also not met when an antigen-positive cell that should react
 /// did not (homozygous for a dosage antigen, or positive for an antigen without dosage), on a
 /// run where the antigen is intact. Reactivity another antibody can explain is the separate

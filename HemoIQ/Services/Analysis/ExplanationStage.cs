@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 24. Builds the per-candidate explanations (Explain Analysis) and the suggestion list:
+/// Stage 26. Builds the per-candidate explanations (Explain Analysis) and the suggestion list:
 /// critical warnings first, then important findings, then informational notes, without duplicates.
 /// </summary>
 public sealed class ExplanationStage : IAnalysisStage
@@ -230,8 +230,15 @@ public sealed class ExplanationStage : IAnalysisStage
             var best = result.PatternMatches[0];
             if (best.Confidence >= 1.0 && best.Matches >= 3)
                 informational.Add($"Perfect pattern match for {best.Antibody} " +
-                    $"({best.Matches} matches, 0 mismatches). This is a strong identification.");
+                    $"({best.Matches} matches, 0 mismatches). This is strong evidence, not a confirmed identification.");
         }
+
+        if (result.AntibodySolution is { Antibodies.Count: > 0 } solution)
+            (solution.Applied ? important : informational).Add(solution.Explanation);
+        foreach (var workup in result.WorkupRecommendations)
+            important.Add($"{workup.Explanation} Workup: {workup.StepsDisplay}");
+        foreach (var plan in result.IdentificationGapPlans)
+            informational.Add($"Cells still needed for the identification rule: {plan.Explanation}");
 
         var common = new[] { "anti-D", "anti-E", "anti-K", "anti-c", "anti-C" };
         foreach (var ab in common)

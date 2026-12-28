@@ -23,6 +23,9 @@ public sealed record StudyAb(string Antigen, AbClass Class, string Homo, string?
     /// <summary>Pseudo-specificities that react with every cell rather than one antigen.</summary>
     public const string WarmAuto = "*WAA", ColdAuto = "*COLD", Htla = "*HTLA", Dara = "*DARA";
 
+    /// <summary>An HTLA antibody to a ficin-sensitive antigen (Chido/Rodgers-like): no reactivity with enzyme-treated cells.</summary>
+    public const string HtlaEnzymeSensitive = "*HTLA-CH";
+
     public bool IsPanSpecific => Antigen.StartsWith('*');
     public string Name => "anti-" + Antigen;
 }
@@ -32,6 +35,8 @@ public sealed record StudyAb(string Antigen, AbClass Class, string Homo, string?
 /// treatment: "A", "A:Ficin", "A:Papain", "A:DTT", "A:Prewarm".
 /// <paramref name="ExpectedPattern"/> is a reaction-pattern kind the app should report
 /// (Autoantibody, HTLA, Cold, HighPrevalence...), for cases with no single specificity.
+/// <paramref name="KnownLimit"/>, on the hard cases, says what the app cannot resolve from these
+/// runs and how the case is expected to score; it does not change the scoring.
 /// </summary>
 public sealed record StudyScenario(
     string Id,
@@ -43,7 +48,8 @@ public sealed record StudyScenario(
     string? Phenotype = null,
     string? ExpectedPattern = null,
     string SpecimenType = "plasma",
-    string? History = null);
+    string? History = null,
+    string? KnownLimit = null);
 
 public static class StudyScenarios
 {
@@ -330,5 +336,41 @@ public static class StudyScenarios
         Random("B8", 45, 20261223, maxPanels: 2, phenotypes: true)
             .Concat(Random("B8W", 45, 20261224, maxPanels: 2, phenotypes: true, weak: true)).ToArray();
 
-    public static IReadOnlyList<StudyScenario> All => Batch1.Concat(Batch2).Concat(Batch3).Concat(Batch4).Concat(Batch5).Concat(Batch6).Concat(Batch7).Concat(Batch8).ToList();
+    private static StudyAb Waa(string grade = "2+") => new(StudyAb.WarmAuto, AbClass.IgG, grade);
+
+    /// <summary>
+    /// Batch 9: harder real-world cases: warm autoantibody with underlying alloantibodies (with and
+    /// without an autoadsorbed aliquot), passive anti-D after RhIG, HTLA antibodies, and daratumumab
+    /// (anti-CD38) panreactivity. Some cannot be resolved from the runs given; their
+    /// <see cref="StudyScenario.KnownLimit"/> says so and how they are expected to score.
+    /// </summary>
+    public static readonly StudyScenario[] Batch9 =
+    {
+        P("B9-01", "Warm autoantibody + anti-E, autoadsorbed", "WAIHA, DAT 2+; the autoadsorbed aliquot shows the underlying anti-E.",
+            "A,A:AutoAdsorb,C:AutoAdsorb", null, "Autoantibody", Waa(), G("E", "3+", "2+")),
+        P("B9-02", "Warm autoantibody + anti-Jka + anti-K, autoadsorbed", "WAIHA after transfusion; adsorbed aliquots on two panels.",
+            "A,A:AutoAdsorb,D:AutoAdsorb", null, "Autoantibody", Waa(), G("Jka", "2+", "1+"), G("K", "3+")),
+        P("B9-03", "Warm autoantibody + anti-c, no adsorption yet", "WAIHA; the autoantibody reacts 2+ with every cell, anti-c 3+.",
+            "A,C", null, "Autoantibody", Waa(), G("c", "3+", "2+")) with
+            { KnownLimit = "Expected partial: every cell and the autocontrol react, so anti-c is masked until an adsorbed aliquot is tested; the Autoantibody pattern should be reported." },
+        S("B9-04", "Passive anti-D after RhIG", "RhIG 300 µg given at 28 weeks, 3 weeks ago; weak anti-D, w+ at AHG.", "A,D", G("D", "w+")),
+        S("B9-05", "Passive anti-D after RhIG + anti-C", "RhIG given 4 weeks ago; weak anti-D with an immune anti-C (G question).", "A,C",
+            G("D", "1+"), G("C", "2+", "1+")),
+        P("B9-06", "HTLA, ficin-sensitive (Ch/Rg-like)", "Weak, variable AHG reactivity on every cell, none on ficin-treated cells; autocontrol negative.",
+            "A,A:Ficin", null, "HTLA", new StudyAb(StudyAb.HtlaEnzymeSensitive, AbClass.IgG, "1+", "w+")) with
+            { KnownLimit = "Expected partial: losing every reaction on ficin-treated cells also fits ficin-sensitive alloantibodies (anti-M, anti-N), which then meet 3 + 3; Ch/Rg are not typed on panels, so plasma neutralization or C4-coated cells are needed." },
+        P("B9-07", "HTLA + anti-Jkb", "HTLA reactivity on every cell; an underlying anti-Jkb reacts more strongly.", "A,D", null, "HTLA",
+            new StudyAb(StudyAb.Htla, AbClass.IgG, "1+", "w+"), G("Jkb", "3+", "2+")) with
+            { KnownLimit = "Expected miss: the HTLA reactivity leaves no nonreactive cell, so anti-Jkb shows only as stronger grades, which the solver does not use without antigen-negative nonreactive cells; neutralization of the HTLA antibody would separate them." },
+        P("B9-08", "Daratumumab panreactivity, no DTT run yet", "Myeloma patient on daratumumab; every cell 2+ at AHG, autocontrol negative.",
+            "A", null, "DttDestroyed", Dara()) with
+            { KnownLimit = "Expected miss: without DTT-treated cells the picture is that of an antibody to a high-prevalence antigen; the high-prevalence workup asks about anti-CD38 therapy and DTT-treated cells." },
+        P("B9-09", "Daratumumab + anti-Fya, DTT", "Anti-CD38 interference; the DTT-treated panel shows anti-Fya.", "A,A:DTT", null, "DttDestroyed",
+            Dara(), G("Fya", "2+", "1+")),
+        P("B9-10", "Daratumumab + anti-K, DTT", "Anti-CD38 interference with an underlying anti-K; DTT destroys K.", "C,C:DTT", null, "DttDestroyed",
+            Dara(), G("K", "3+")) with
+            { KnownLimit = "Expected partial: DTT removes the daratumumab reactivity but also destroys K, so anti-K cannot be named from either run (the DttDestroyed pattern is reported); K-negative units are given empirically." },
+    };
+
+    public static IReadOnlyList<StudyScenario> All => Batch1.Concat(Batch2).Concat(Batch3).Concat(Batch4).Concat(Batch5).Concat(Batch6).Concat(Batch7).Concat(Batch8).Concat(Batch9).ToList();
 }

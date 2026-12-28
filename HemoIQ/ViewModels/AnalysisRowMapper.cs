@@ -36,6 +36,9 @@ namespace HemoIQ.ViewModels
                     Posterior = lr?.PosteriorDisplay ?? "-",
                     LikelihoodDetail = lr?.Summary ?? "Not computed.",
                     RuleStatus = stats != null ? Services.Analysis.LikelihoodScoringStage.CheckRule(stats).Status : "-",
+                    Tier = stats?.TierDisplay ?? "-",
+                    TierReason = stats == null ? string.Empty
+                        : string.Join(" ", new[] { stats.TierReason, stats.RankNote }.Where(s => !string.IsNullOrWhiteSpace(s))),
                 });
             }
             return rows;

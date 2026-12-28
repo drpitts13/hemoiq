@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 13. A run that stores its result refuses a specimen locked by a confirmed
+/// Stage 14. A run that stores its result refuses a specimen locked by a confirmed
 /// identification (<see cref="RecordLockedException"/>). A preview run (no update) continues.
 /// </summary>
 public sealed class LockCheckStage : IAnalysisStage

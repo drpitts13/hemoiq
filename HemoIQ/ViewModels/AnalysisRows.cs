@@ -26,6 +26,10 @@ namespace HemoIQ.ViewModels
         public string LikelihoodDetail { get; set; } = string.Empty;
         /// <summary>Explicit identification-rule status: met as 3 + 3, met by the lab rule, or what is missing.</summary>
         public string RuleStatus { get; set; } = "-";
+        /// <summary>Possible, probable (needs selected cells) or meets the rule; never confirmed by the analyzer.</summary>
+        public string Tier { get; set; } = "-";
+        /// <summary>Why the candidate is in its tier, and any ranking note, shown as a tooltip.</summary>
+        public string TierReason { get; set; } = string.Empty;
     }
 
     public class RuleoutRow

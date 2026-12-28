@@ -86,6 +86,18 @@ namespace HemoIQ.Models
         public List<CrossPanelTreatmentComparison> CrossPanelTreatmentComparisons { get; set; } = new();
 
         /// <summary>
+        /// The smallest antibody set that explains the reactive cells (multiple-antibody solver), or
+        /// null when the solver does not apply (no reactive cells, reactive autocontrol). Evidence only.
+        /// </summary>
+        public AntibodySetSolution? AntibodySolution { get; set; }
+
+        /// <summary>Per candidate short of the identification rule: the cells still needed and where to find them.</summary>
+        public List<IdentificationGapPlan> IdentificationGapPlans { get; set; } = new();
+
+        /// <summary>Guided workups (high-prevalence antibody, low-incidence antibody). Decision support only.</summary>
+        public List<WorkupRecommendation> WorkupRecommendations { get; set; } = new();
+
+        /// <summary>
         /// The pipeline stages that produced this result, in order, with elapsed time and a short
         /// summary for each. Diagnostic only: not serialized and not part of the stored snapshot.
         /// </summary>
@@ -267,11 +279,37 @@ namespace HemoIQ.Models
         /// </summary>
         public List<string> ConflictingCells { get; set; } = new();
 
+        /// <summary>The score before the multiple-antibody solver ranked this candidate below the explaining set; null when unchanged.</summary>
+        public double? UnadjustedScore { get; set; }
+
+        /// <summary>Why the ranking was changed (solver, compound Rh antigen), or how the candidate was added; empty otherwise.</summary>
+        public string RankNote { get; set; } = string.Empty;
+
+        /// <summary>Possible, probable (short of the rule) or meets the rule. Never confirmed: the technologist confirms.</summary>
+        public IdentificationTier Tier { get; set; }
+
+        /// <summary>Why the candidate is in its tier.</summary>
+        public string TierReason { get; set; } = string.Empty;
+
+        /// <summary>The tier as shown: meeting the rule always shows as such, and a stored "meets" without the rule does not.</summary>
+        [JsonIgnore]
+        public IdentificationTier EffectiveTier =>
+            MeetsIdentificationRule ? IdentificationTier.MeetsRule
+            : Tier == IdentificationTier.MeetsRule ? IdentificationTier.Possible : Tier;
+
+        public string TierDisplay => EffectiveTier switch
+        {
+            IdentificationTier.MeetsRule => "Meets rule, not confirmed",
+            IdentificationTier.Probable => "Probable, needs selected cells",
+            _ => "Possible, not excluded",
+        };
+
         public string IdentificationRuleLabel =>
             $"{IdentificationRequired} + {IdentificationRequired}";
 
         public string IdentificationStatus =>
-            MeetsIdentificationRule ? $"Meets {IdentificationRuleLabel}" : "Incomplete";
+            MeetsIdentificationRule ? $"Meets {IdentificationRuleLabel}"
+            : EffectiveTier == IdentificationTier.Probable ? "Incomplete (probable)" : "Incomplete";
 
         /// <summary>Why the rule is not met although the cell counts are; empty otherwise.</summary>
         public string NotMetReason
@@ -287,7 +325,7 @@ namespace HemoIQ.Models
         }
 
         public string IdentificationDetail =>
-            $"{IdentificationStatus} ({PositiveAgPositiveCount}/{IdentificationRequired} Ag+ reactive, " +
+            $"{TierDisplay}: {IdentificationStatus} ({PositiveAgPositiveCount}/{IdentificationRequired} Ag+ reactive, " +
             $"{NegativeAgNegativeCount}/{IdentificationRequired} Ag- nonreactive" +
             (NotMetReason.Length > 0 ? $"; {NotMetReason}" : string.Empty) + ")";
     }

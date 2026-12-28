@@ -1,7 +1,7 @@
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 22. Treated-versus-untreated comparisons: enzyme (ficin, papain), DTT and adsorption
+/// Stage 24. Treated-versus-untreated comparisons: enzyme (ficin, papain), DTT and adsorption
 /// (allogeneic and autoadsorption) patterns, then the sorted list of runs left out of ordinary
 /// scores (<see cref="Models.AnalysisResult.AdsorptionScoreExclusions"/>).
 /// </summary>
