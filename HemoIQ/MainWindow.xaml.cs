@@ -24,11 +24,23 @@ namespace HemoIQ
         {
         }
 
-        /// <summary>Resolved from <see cref="AppServices"/> by <see cref="App.OnStartup"/>.</summary>
+        /// <summary>For tests: a laboratory (not UI-test) window on <paramref name="vm"/>.</summary>
         public MainWindow(MainViewModel vm)
+            : this(vm, LaunchOptions.Normal)
+        {
+        }
+
+        /// <summary>The command line of this run (#44): a UI-automation run suppresses first-run prompts and the quit confirmation.</summary>
+        private readonly LaunchOptions _launch;
+
+        /// <summary>Resolved from <see cref="AppServices"/> by <see cref="App.OnStartup"/>.</summary>
+        public MainWindow(MainViewModel vm, LaunchOptions launch)
         {
             ArgumentNullException.ThrowIfNull(vm);
+            ArgumentNullException.ThrowIfNull(launch);
+            _launch = launch;
             InitializeComponent();
+            if (launch.IsUiTest) Title += " — UI TEST (throwaway database)";
             DataContext = vm;
 
             // Wire commands onto the VM
@@ -67,6 +79,7 @@ namespace HemoIQ
             vm.CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
 
             WireTrainingCommands(vm);
+            WireOperationsCommands(vm);
 
             // Inactivity lock and the barcode-scan listener see all input to this window.
             InputManager.Current.PreProcessInput += OnPreProcessInput;
@@ -81,6 +94,16 @@ namespace HemoIQ
                 if (vm.IsTrainingMode)
                 {
                     ConfirmLeaveTraining(vm, e);
+                    return;
+                }
+                if (_launch.IsUiTest)
+                {
+                    // UI automation closes the window itself; nothing here is laboratory data.
+                    vm.ReactionsVM.DiscardDraft();
+                    _housekeeping.Stop();
+                    InputManager.Current.PreProcessInput -= OnPreProcessInput;
+                    HelpService.Close();
+                    vm.Dispose();
                     return;
                 }
                 var unsaved = UnsavedWorkGuard.QuitWarning(
@@ -123,13 +146,16 @@ namespace HemoIQ
             ViewModel.RefreshSession();
             if (ViewModel.SessionViewOnly)
                 ViewModel.SetStatus(ViewModel.SessionText + ". Commands that change laboratory data are disabled.");
-            ViewModel.ReactionsVM.OfferDraftRecovery();
-            _ = CheckForUpdatesAtStartupAsync();
+            if (!_launch.IsUiTest)
+            {
+                ViewModel.ReactionsVM.OfferDraftRecovery();
+                _ = CheckForUpdatesAtStartupAsync();
+            }
             _lastScheduledCheck = System.DateTime.Now;
             await RunScheduledChecksOnceAsync();
             _housekeeping.Start();
             ViewModel.NotifyCapacityIfNeeded();
-            if (!ViewModel.IsDatabaseNearCapacity) return;
+            if (!ViewModel.IsDatabaseNearCapacity || _launch.IsUiTest) return;
 
             var cap = ViewModel.GetCapacityStatus();
             var result = MessageBox.Show(
@@ -373,7 +399,7 @@ namespace HemoIQ
 
         private void AcknowledgeIntendedUseIfNeeded()
         {
-            if (AppSettings.Current.IntendedUseAcknowledged) return;
+            if (AppSettings.Current.IntendedUseAcknowledged || _launch.IsUiTest) return;
             MessageBox.Show(SoftwareIdentity.IntendedUse, "Intended use",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             AppSettings.Current.IntendedUseAcknowledged = true;

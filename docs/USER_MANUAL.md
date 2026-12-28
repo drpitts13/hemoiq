@@ -55,10 +55,12 @@ This file is the same text as **Help → User Manual**. Chapters follow the topi
 - Audit log
 - Security, backups and de-identified export
     - Shared database (SQL Server)
+    - Validation report, self-test and diagnostics
 - Import a molecular genotype report
 - Antigen-negative unit calculator
 - Demo data
 - Training mode
+- Proficiency testing (CAP surveys)
 - Keyboard shortcuts
 
 ---
@@ -1614,6 +1616,10 @@ These two settings belong to this workstation. They are not part of the Preferen
 
 HemoIQ also follows the Windows **Text size** setting (**Settings > Accessibility > Text size**). See **Keyboard shortcuts** for keyboard and screen-reader use.
 
+## Log level
+
+**Log level** sets how much this workstation writes to the application log: **Information** (the default), **Debug** (more detail, when support asks for it), **Warning** or **Error**. Like the theme and language it belongs to this workstation, is not part of the Preferences export, and applies when you choose **Save**. The log never names a patient; see Validation report, self-test and diagnostics.
+
 ---
 
 # Purge database
@@ -1766,6 +1772,41 @@ The copy is one transaction: every table is copied with its ids, the row count o
 
 ---
 
+# Validation report, self-test and diagnostics
+
+## Validation report (IQ/OQ evidence)
+
+**Tools > Validation Report…** (or `HemoIQ.exe --validation-report <folder>`) writes a new folder of installation and operational qualification evidence for the laboratory's validation file:
+
+- **summary.html**: the readable summary with a review and signature table. Print it to PDF for the file.
+- **evidence.json**: every section, machine-readable.
+- **installed-files.csv**: the size and SHA-256 of every file in the program folder.
+- **self-test.txt**: the built-in self-test.
+
+The report checks:
+
+- the program files against the installed-files list the release build puts in the program folder (missing, changed or extra files are reported; a developer build has no list);
+- the release manifest and its signature, when `release-manifest.json` lies beside the program or is given with `--manifest <file>`;
+- the built-in self-test (below);
+- the environment (Windows, .NET, workstation);
+- the laboratory database's schema version. The database is opened read-only, only to read that number; nothing in it is changed.
+
+A report that fails names the failing check. It is evidence for the laboratory's review, which decides whether the installation is acceptable.
+
+## Self-test
+
+`HemoIQ.exe --self-test [file]` runs the built-in self-test without opening a window and exits with code 0 when it passes and 1 when it fails (the release pipeline runs it on the installed program). The self-test works in a scratch database in memory, never the laboratory's: it checks the embedded reference data, the database schema and audit chain, antigen case sensitivity, the grade ladder, known-answer cases from the antibody study, and the whole 406-case antibody study against the release baseline. `--skip-study` leaves the study out (faster).
+
+## Diagnostics bundle
+
+**Help > Create Diagnostics Bundle…** saves a zip for support: the application logs, the settings with passwords, keys and connection strings removed, the database connection with the user name and password removed, the software, Windows and .NET versions and the database schema version. It never contains the database or any patient record.
+
+## Application log
+
+The log is written to the `logs` folder of the HemoIQ data folder, one file a day (a new file after 5 MB), keeping the last 30 files. Log entries never name a patient, MRN, accession number, date of birth or comment. **Log level** in Preferences sets how much is written: **Information** (the default), **Debug** (more detail, for support), **Warning** or **Error**. It is a setting of this workstation and is not transferred with the laboratory's preferences.
+
+---
+
 # Import a molecular genotype report
 
 **Tools → Import Molecular Genotype Report…** reads a genotyping report and stores it as the patient's structured genotype.
@@ -1863,6 +1904,33 @@ Sample records are still stored in the same database as laboratory work. Delete 
 ## Competency results
 
 **Tools > Competency Results…** (Supervisors and Administrators) lists the recorded sessions, newest first. Select one to see each case. **Export CSV…** saves the list for training records.
+
+---
+
+# Proficiency testing (CAP surveys)
+
+**Tools > Proficiency Testing…** keeps the laboratory's proficiency-survey cases (for example a CAP J survey) and their grading, apart from patient work.
+
+- Survey cases are stored in their own table. They are not specimens: they never appear on the Worklist, Specimens, Search or Analytics, are never sent to the LIS, and are not counted in turnaround or antibody statistics.
+- Survey cases cannot be entered in training mode, and the menu item is disabled there.
+- Every step is recorded in the audit log (`add_proficiency_case`, `edit_proficiency_case`, `record_proficiency_answer`, `record_proficiency_grade`). Entering cases and answers needs permission to record results; anyone can view them.
+
+## Entering a survey case
+
+1. **New case**. Enter the program (for example CAP J), the survey id, the survey specimen id, the date received and the technologist who worked it up. Program, survey and specimen together must be unique.
+2. Choose the **Panel tested**. Its antigen typing is copied into the case, so later edits to the panel do not change the survey record.
+3. Enter the grades for each cell (IS, 37, AHG and CC; the AC row too) in the grid, then **Save case**. Until the answer is recorded, the case can be edited and saved again.
+4. **Show analysis** runs HemoIQ's analysis on the case in a scratch workspace and shows the evidence (suspected antibodies, whether each meets the 3+3 rule, and what is ruled out). It is evidence for the technologist, not the answer, and it is not saved.
+
+## Answer and grade
+
+1. **Record answer…** records the laboratory's answer (for example `anti-E, anti-K`, or `none`) and an optional comment. The answer can be recorded once, after the grades are entered; it cannot be changed afterwards.
+2. When the provider's evaluation arrives, **Enter graded answer…** records the expected answer and the provider's grade (**Acceptable**, **Unacceptable** or **Not graded**). This can only be done after the laboratory's answer is recorded, and only once.
+3. The comparison below the case shows whether the laboratory's answer agrees with the graded answer, antibody by antibody (antigen names are case-sensitive: anti-K is not anti-k). `none` and `negative` mean no antibody.
+
+## Trend by technologist
+
+The **Trend by technologist** tab counts each technologist's graded cases, how many were acceptable and how many agreed with the graded answer, for all time and per year, with the date of the last grade. **Export CSV…** saves the cases for the laboratory's proficiency-testing records.
 
 ---
 

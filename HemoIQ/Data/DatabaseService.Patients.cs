@@ -17,14 +17,12 @@ namespace HemoIQ.Data
     {
         public List<Patient> GetAllPatients()
         {
+            // One query, not one per patient (#48: 25,000 patients took over 3 s one by one).
             var list = new List<Patient>();
             using var cmd = CreateCommand();
-            cmd.CommandText = "SELECT mrn FROM patients ORDER BY mrn";
-            var mrns = new List<string>();
-            using (var r = cmd.ExecuteReader())
-                while (r.Read()) mrns.Add(r.GetString(0));
-            foreach (var m in mrns)
-                if (GetPatient(m) is Patient p) list.Add(p);
+            cmd.CommandText = "SELECT * FROM patients ORDER BY mrn";
+            using var r = new OrdinalCachingReader(cmd.ExecuteReader());
+            while (r.Read()) list.Add(ReadPatient(r));
             return list;
         }
 
@@ -37,7 +35,11 @@ namespace HemoIQ.Data
             cmd.Parameters.AddWithValue("$mrn", key);
             using var r = cmd.ExecuteReader();
             if (!r.Read()) return null;
-            return new Patient
+            return ReadPatient(r);
+        }
+
+        private static Patient ReadPatient(DbDataReader r) =>
+            new Patient
             {
                 Mrn = r.GetString(r.GetOrdinal("mrn")),
                 Name = SafeGetString(r, "name"),
@@ -50,7 +52,6 @@ namespace HemoIQ.Data
                 Sex = Models.PatientSex.Normalize(SafeGetString(r, "sex")),
                 UpdatedAt = SafeGetString(r, "updated_at"),
             };
-        }
 
         /// <summary>
         /// Creates or updates the permanent patient record for an MRN.

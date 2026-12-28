@@ -114,6 +114,29 @@ namespace HemoIQ.Data
                     )")),
             new Migration(9, RowVersionMigrationDescription,
                 db => db.SqlServerRowVersions()),
+            new Migration(10, ProficiencyMigrationDescription,
+                db => db.ExecNonQuery($@"
+                    CREATE TABLE proficiency_surveys (
+                        id INT IDENTITY(1,1) PRIMARY KEY,
+                        program {T(40)} NOT NULL CHECK (LEN(program) BETWEEN 1 AND 40),
+                        survey_id {T(40)} NOT NULL CHECK (LEN(survey_id) BETWEEN 1 AND 40),
+                        specimen_id {T(40)} NOT NULL CHECK (LEN(specimen_id) BETWEEN 1 AND 40),
+                        received_date {TMax},
+                        technologist {TMax} NOT NULL CHECK (LEN(technologist) BETWEEN 1 AND 128),
+                        panel_json {TMax} NOT NULL,
+                        grades_json {TMax} NOT NULL,
+                        lab_answer {TMax},
+                        lab_comment {TMax},
+                        answered_by {TMax},
+                        answered_at {TMax},
+                        graded_answer {TMax},
+                        provider_grade {T(16)} CHECK (provider_grade IS NULL OR provider_grade IN ('acceptable', 'unacceptable', 'not_graded')),
+                        graded_by {TMax},
+                        graded_at {TMax},
+                        created_by {TMax} NOT NULL,
+                        created_at {TMax} NOT NULL,
+                        UNIQUE (program, survey_id, specimen_id)
+                    )")),
         };
 
         // ── Schema version and schema lock ──────────────────────────────────

@@ -40,24 +40,28 @@ namespace HemoIQ.Services
             var toText = to?.ToString("yyyy-MM-dd");
 
             var rows = new List<InvestigationSearchRow>();
-            foreach (var s in db.GetAllSpecimens())
+            // Match on the searchable columns only; read the whole record of a match (#48: 50,000 specimens within 500 ms).
+            foreach (var f in db.GetSpecimenSearchFields())
             {
-                var created = s.CreatedDate.Length >= 10 ? s.CreatedDate[..10] : s.CreatedDate;
-                if (fromText != null && string.CompareOrdinal(created, fromText) < 0) continue;
-                if (toText != null && string.CompareOrdinal(created, toText) > 0) continue;
-
-                Patient? p = null;
-                if (s.Mrn != null) patients.TryGetValue(s.Mrn, out p);
-                panelsBySpecimen.TryGetValue(s.AccessionNumber, out var panels);
-                var panelText = panels == null ? string.Empty : DescribePanels(panels);
-                var fields = new[]
+                var created0 = f.CreatedDate.Length >= 10 ? f.CreatedDate[..10] : f.CreatedDate;
+                if (fromText != null && string.CompareOrdinal(created0, fromText) < 0) continue;
+                if (toText != null && string.CompareOrdinal(created0, toText) > 0) continue;
+                Patient? p0 = null;
+                if (f.Mrn != null) patients.TryGetValue(f.Mrn, out p0);
+                panelsBySpecimen.TryGetValue(f.AccessionNumber, out var panels0);
+                var candidate = new[]
                 {
-                    panelText,
-                    s.AccessionNumber, s.Mrn, p?.Name, p?.DateOfBirth, s.FinalAntibodies,
-                    s.IdentifiedBy, s.PreviousAntibodies, s.FinalComment,
-                    s.Collector, s.CollectionLocation, s.OrderingLocation, s.OrderingProvider, s.EncounterNumber,
+                    panels0 == null ? string.Empty : DescribePanels(panels0),
+                    f.AccessionNumber, f.Mrn, p0?.Name, p0?.DateOfBirth, f.FinalAntibodies,
+                    f.IdentifiedBy, f.PreviousAntibodies, f.FinalComment,
+                    f.Collector, f.CollectionLocation, f.OrderingLocation, f.OrderingProvider, f.EncounterNumber,
                 };
-                if (!words.All(w => TextFilter.Matches(w, fields))) continue;
+                if (!words.All(w => TextFilter.Matches(w, candidate))) continue;
+                if (db.GetSpecimen(f.AccessionNumber) is not Specimen s) continue;
+
+                var created = created0;
+                var p = p0;
+                var panelText = candidate[0] ?? string.Empty;
 
                 rows.Add(new InvestigationSearchRow
                 {

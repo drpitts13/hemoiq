@@ -57,3 +57,5 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+# Stryker.NET mutation reports (docs/MUTATION_TESTING.md)
+StrykerOutput/

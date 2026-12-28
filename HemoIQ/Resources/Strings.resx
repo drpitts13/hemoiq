@@ -71,6 +71,12 @@
   <data name="Main_CommandPalette" xml:space="preserve"><value>Command _Palette...</value></data>
   <data name="Main_CommandPaletteTypeACommandName" xml:space="preserve"><value>Command palette: type a command, tab, help topic, accession, panel lot or MRN</value></data>
   <data name="Main_CompetencyResults" xml:space="preserve"><value>Competency _Results...</value></data>
+  <data name="Main_ProficiencyTesting" xml:space="preserve"><value>Proficiency Testing (CAP _Surveys)...</value></data>
+  <data name="Main_ProficiencyTestingTip" xml:space="preserve"><value>Enter proficiency-survey specimens, record the answer you reported, compare it with the graded answer and see the trend per technologist. Survey data is kept apart from clinical specimens and never sent to the LIS.</value></data>
+  <data name="Main_ValidationReport" xml:space="preserve"><value>_Validation Report...</value></data>
+  <data name="Main_ValidationReportTip" xml:space="preserve"><value>Write the installation and operational qualification evidence for your validation file: versions, file hashes, the release manifest, the built-in self-test and the environment. Reads only the database's schema version.</value></data>
+  <data name="Main_CreateDiagnosticsBundle" xml:space="preserve"><value>Create _Diagnostics Bundle...</value></data>
+  <data name="Main_CreateDiagnosticsBundleTip" xml:space="preserve"><value>Save a zip for support with the application logs, Preferences without secrets, versions and the schema version. It never contains the database or patient data.</value></data>
   <data name="Main_CopySqliteDataToSqlServer" xml:space="preserve"><value>Copy SQLite Data to S_QL Server...</value></data>
   <data name="Main_CopySqliteDataToSqlServerTip" xml:space="preserve"><value>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row counts and the audit chain verified (Administrators only)</value></data>
   <data name="Main_DatabaseConnection" xml:space="preserve"><value>Databas_e Connection...</value></data>

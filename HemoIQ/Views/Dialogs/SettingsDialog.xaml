@@ -77,6 +77,8 @@
                 <!-- Display (#31, #40): per workstation, not transferred -->
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <!-- Application log level (#47): per workstation, not transferred -->
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -328,6 +330,11 @@
             <ComboBox x:Name="LanguageBox" Grid.Row="46" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       DisplayMemberPath="Display" SelectedValuePath="Name"
                       AutomationProperties.Name="Language" ToolTip="{loc:Str Prefs_LanguageTip}"/>
+            <Label Content="Log level:" Grid.Row="47" VerticalAlignment="Center" Target="{Binding ElementName=LogLevelBox}"
+                   ToolTip="Lowest level written to this workstation's application log (Help > Create Diagnostics Bundle collects it). Information is the normal level; Debug writes more for support. The log never holds patient data."/>
+            <ComboBox x:Name="LogLevelBox" Grid.Row="47" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                      AutomationProperties.Name="Log level"
+                      ToolTip="Lowest level written to this workstation's application log. The log never holds patient data."/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

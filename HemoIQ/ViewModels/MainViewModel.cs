@@ -76,6 +76,15 @@ namespace HemoIQ.ViewModels
 
         public ICommand? ShowTrainingModeCommand { get; set; }
         public ICommand? ShowCompetencyResultsCommand { get; set; }
+
+        /// <summary>Tools &gt; Proficiency Testing (CAP surveys, #50).</summary>
+        public ICommand? ShowProficiencyCommand { get; set; }
+
+        /// <summary>Tools &gt; Validation Report (IQ/OQ evidence, #45).</summary>
+        public ICommand? ShowValidationReportCommand { get; set; }
+
+        /// <summary>Help &gt; Create Diagnostics Bundle (#47).</summary>
+        public ICommand? CreateDiagnosticsBundleCommand { get; set; }
         public ICommand? ShowTrainingCasesCommand { get; set; }
         public ICommand? LeaveTrainingCommand { get; set; }
 

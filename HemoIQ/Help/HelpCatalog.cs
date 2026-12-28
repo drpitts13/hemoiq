@@ -80,6 +80,8 @@ public static class HelpCatalog
         ("antigen-negative-calculator", "Antigen-negative unit calculator", null),
         ("demo-data", "Demo data", null),
         ("training", "Training mode", null),
+        ("proficiency", "Proficiency testing (CAP surveys)", null),
+        ("validation-diagnostics", "Validation report, self-test and diagnostics", "security-records"),
         ("shortcuts", "Keyboard shortcuts", null)
     ];
 

@@ -182,8 +182,10 @@ public class Fda510kControlTests
     public void AppLog_WritesVersionedLineWithoutThrowing()
     {
         AppLog.Info("fda-510k-control-test");
-        var today = Path.Combine(AppLog.LogDirectory, $"app-{DateTime.Now:yyyy-MM-dd}.log");
-        Assert.True(File.Exists(today));
+        // Round 2 (#47): the rolling sink names files hemoiq-yyyyMMdd[.n].log; the newest is today's.
+        var today = HemoIQ.Services.Logging.RollingFileLoggerProvider.LogFiles(AppLog.LogDirectory).FirstOrDefault()?.FullName;
+        Assert.NotNull(today);
+        Assert.StartsWith($"hemoiq-{DateTime.Now:yyyyMMdd}", Path.GetFileName(today));
         var text = File.ReadAllText(today);
         Assert.Contains("fda-510k-control-test", text);
         Assert.Contains($"v{SoftwareIdentity.Version}", text);

@@ -22,6 +22,9 @@ namespace HemoIQ.Data.Repositories
 
         List<Specimen> GetActiveSpecimens();
 
+        /// <summary>The searchable text of every specimen (unordered), without the rest of the record (#48).</summary>
+        List<SpecimenSearchFields> GetSpecimenSearchFields();
+
         void UpdateSpecimen(string accessionNumber, string type, string? expirationDate, bool isActive = true,
             string? notes = null, string? phenotype = null, string? previousAntibodies = null, string? datResult = null,
             string? genotype = null);

@@ -74,6 +74,7 @@ public class DialogHeightGuardTests
             ("Prenatal details", () => new PrenatalDialog("ACC-1", null), false),
             ("Start training", () => new TrainingStartDialog(HemoIQ.Services.TrainingCaseLibrary.LoadEmbedded(), "trainee"), false),
             ("Competency results", () => new CompetencyResultsDialog(Array.Empty<CompetencyRecord>()), false),
+            ("Proficiency testing", () => new ProficiencyDialog(iso.Db), false),
             ("Compare investigations", () => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" }), false),
         };
         var tooTall = new List<string>();

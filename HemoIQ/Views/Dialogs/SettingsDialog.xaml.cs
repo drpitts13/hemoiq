@@ -94,12 +94,15 @@ namespace HemoIQ.Views.Dialogs
             ThemeBox.SelectedValue = Themes.ThemeManager.Normalize(s.Theme);
             LanguageBox.ItemsSource = Localization.UiLanguages.All.Select(l => new DisplayChoice(l.Name, l.Display)).ToList();
             LanguageBox.SelectedValue = Localization.UiLanguages.Normalize(s.UiLanguage);
+            LogLevelBox.ItemsSource = Services.Logging.LogLevelSwitch.Names;
+            LogLevelBox.SelectedItem = Services.Logging.LogLevelSwitch.Normalize(s.LogLevel);
         }
 
         private void SaveDisplayChoices(LabSettings s)
         {
             s.Theme = Themes.ThemeManager.Normalize(ThemeBox.SelectedValue as string);
             s.UiLanguage = Localization.UiLanguages.Normalize(LanguageBox.SelectedValue as string);
+            s.LogLevel = Services.Logging.LogLevelSwitch.Normalize(LogLevelBox.SelectedItem as string);
         }
 
         // ── Report template (#37): edited on a copy, saved and audited with the Preferences ──

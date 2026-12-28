@@ -141,7 +141,7 @@ namespace HemoIQ.Services.Lis
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                            or ArgumentException or NotSupportedException or System.Security.SecurityException)
             {
-                AppLog.Error($"HL7 message {controlId} for {accession} was not written", ex);
+                AppLog.Error($"HL7 message {controlId} was not written", ex);
                 _db.AppendAudit(FailedAction, "specimen", accession, Truncate(ex.Message, 300),
                     afterJson: JsonSerializer.Serialize(new { controlId, trigger = TriggerName(trigger) }));
                 return new LisSendResult(false, false, controlId, null, $"The HL7 message for {accession} was not written: {ex.Message}");

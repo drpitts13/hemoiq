@@ -1,4 +1,4 @@
-namespace HemoIQ.Tests.AntibodyStudy;
+namespace HemoIQ.Validation.Study;
 
 /// <summary>How an antibody reacts across the test phases.</summary>
 public enum AbClass

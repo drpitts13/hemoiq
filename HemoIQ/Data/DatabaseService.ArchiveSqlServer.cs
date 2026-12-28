@@ -56,6 +56,7 @@ namespace HemoIQ.Data
         {
             ["selected_cells"] = "reagent inventory, not patient data",
             ["competency_records"] = "staff competency records, not patient data",
+            ["proficiency_surveys"] = "proficiency-testing survey records, not patient data",
             ["users"] = "staff accounts",
             ["role_permissions"] = "configuration",
             ["rules"] = "configuration",

@@ -128,14 +128,18 @@ namespace HemoIQ.Resources
         public static string Main_CompetencyResults => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CompetencyResults));
         /// <summary>Copy SQLite Data to S_QL Server...</summary>
         public static string Main_CopySqliteDataToSqlServer => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CopySqliteDataToSqlServer));
-        /// <summary>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row counts and the audit chain verified (Administrators only)</summary>
+        /// <summary>One-time move: copy every table of this SQLite database into a new, empty SQL Server database, with row cou...</summary>
         public static string Main_CopySqliteDataToSqlServerTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CopySqliteDataToSqlServerTip));
-        /// <summary>Databas_e Connection...</summary>
-        public static string Main_DatabaseConnection => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnection));
-        /// <summary>Use this workstation's SQLite file or a shared SQL Server database (Administrators only; takes effect at the next start)</summary>
-        public static string Main_DatabaseConnectionTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnectionTip));
+        /// <summary>Create _Diagnostics Bundle...</summary>
+        public static string Main_CreateDiagnosticsBundle => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CreateDiagnosticsBundle));
+        /// <summary>Save a zip for support with the application logs, Preferences without secrets, versions and the schema vers...</summary>
+        public static string Main_CreateDiagnosticsBundleTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_CreateDiagnosticsBundleTip));
         /// <summary>Data _Consistency Report...</summary>
         public static string Main_DataConsistencyReport => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DataConsistencyReport));
+        /// <summary>Databas_e Connection...</summary>
+        public static string Main_DatabaseConnection => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnection));
+        /// <summary>Use this workstation's SQLite file or a shared SQL Server database (Administrators only; takes effect at th...</summary>
+        public static string Main_DatabaseConnectionTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_DatabaseConnectionTip));
         /// <summary>_Edit</summary>
         public static string Main_Edit => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Edit));
         /// <summary>Estimate the share of donor units negative for selected antigens and how many to screen (population frequen...</summary>
@@ -222,6 +226,10 @@ namespace HemoIQ.Resources
         public static string Main_PreviewACSVOrTSVTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_PreviewACSVOrTSVTip));
         /// <summary>Preview a configuration file's rules and Preferences, then apply them together in one step</summary>
         public static string Main_PreviewAConfigurationFileSTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_PreviewAConfigurationFileSTip));
+        /// <summary>Proficiency Testing (CAP _Surveys)...</summary>
+        public static string Main_ProficiencyTesting => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ProficiencyTesting));
+        /// <summary>Enter proficiency-survey specimens, record the answer you reported, compare it with the graded answer and s...</summary>
+        public static string Main_ProficiencyTestingTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ProficiencyTestingTip));
         /// <summary>_Purge Database...</summary>
         public static string Main_PurgeDatabase => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_PurgeDatabase));
         /// <summary>Reactions</summary>
@@ -278,6 +286,10 @@ namespace HemoIQ.Resources
         public static string Main_UpAndDownToChoose => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_UpAndDownToChoose));
         /// <summary>_User Manual</summary>
         public static string Main_UserManual => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_UserManual));
+        /// <summary>_Validation Report...</summary>
+        public static string Main_ValidationReport => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ValidationReport));
+        /// <summary>Write the installation and operational qualification evidence for your validation file: versions, file hash...</summary>
+        public static string Main_ValidationReportTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_ValidationReportTip));
         /// <summary>_Verify Audit Log...</summary>
         public static string Main_VerifyAuditLog => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_VerifyAuditLog));
         /// <summary>View the append-only clinical audit trail</summary>

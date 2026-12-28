@@ -23,11 +23,15 @@ namespace HemoIQ.Services
         /// <summary>
         /// Replaces <see cref="Root"/> for the whole process. The test project sets this to a
         /// temporary folder before any test runs so tests never touch a user's database,
-        /// settings, logs, or import artifacts. The application never sets it.
+        /// settings, logs, or import artifacts. The application sets it only for a UI-automation
+        /// run (<c>--ui-test --database</c>, #44), once at startup, to the throwaway database's folder.
         /// </summary>
         public static string? RootOverride { get; set; }
 
-        public static string Root => RootOverride ??
+        public static string Root => RootOverride ?? UserRoot;
+
+        /// <summary>The user's own data folder (%AppData%\HemoIQ), whatever <see cref="RootOverride"/> says. A UI-test run refuses it (#44).</summary>
+        public static string UserRoot =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), FolderName);
 
         /// <summary>

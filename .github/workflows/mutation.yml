@@ -1,0 +1,55 @@
+name: Mutation testing
+
+# Weekly mutation testing of the analysis engine (round 2, #49): Stryker.NET mutates
+# HemoIQ/Services/Analysis and runs the unit tests against each mutant. Slow, so it is not part of the
+# pull-request CI. See docs/MUTATION_TESTING.md.
+
+on:
+  schedule:
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation
+  cancel-in-progress: true
+
+jobs:
+  stryker:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      # Run from the test project; stryker-config.json names HemoIQ.csproj as the project to mutate.
+      - name: Stryker.NET (HemoIQ/Services/Analysis)
+        working-directory: HemoIQ.Tests
+        run: dotnet stryker --config-file ../stryker-config.json --output ../StrykerOutput
+
+      - name: Mutation score in the job summary
+        if: always()
+        shell: pwsh
+        run: |
+          $md = Get-ChildItem StrykerOutput -Recurse -Filter '*.md' | Select-Object -First 1
+          if ($md) { Get-Content $md.FullName | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY }
+
+      - name: Upload the mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: StrykerOutput/**/reports/

@@ -199,7 +199,9 @@ namespace HemoIQ.ViewModels
             var expectedRowVersion = current?.RowVersion;
 
             var overrides = new List<string>();
-            var neverAnalyzed = specimen.LastAnalyzedAt == null;
+            // The specimen read just now, not the one selected earlier: an analysis run since then (for example
+            // Save & Analyze on the Reactions tab, which finishes in the background) must count (#44 UI test).
+            var neverAnalyzed = (current ?? specimen).LastAnalyzedAt == null;
             var staleReason = neverAnalyzed ? null : _db.AnalysisStaleText(specimen.AccessionNumber);
             if (FinalIdentificationPrompts.ConfirmStalePrompt(staleReason, neverAnalyzed) is string staleWarning)
             {

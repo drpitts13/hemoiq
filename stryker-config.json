@@ -1,0 +1,16 @@
+{
+  "stryker-config": {
+    "project": "HemoIQ.csproj",
+    "mutate": [
+      "**/Services/Analysis/**/*.cs"
+    ],
+    "test-case-filter": "Category!=Network&Category!=SqlServer&Category!=UiAutomation&Category!=Performance&Category!=Study",
+    "coverage-analysis": "perTest",
+    "mutation-level": "Standard",
+    "concurrency": 4,
+    "additional-timeout": 15000,
+    "reporters": [ "html", "json", "progress", "markdown" ],
+    "thresholds": { "high": 80, "low": 60, "break": 0 },
+    "ignore-methods": [ "*Log*", "AppLog.*", "ToString" ]
+  }
+}

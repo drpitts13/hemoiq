@@ -220,6 +220,22 @@ comparisons, the import schema check, and Final ID entries.
   Otherwise it runs in parallel with tests that read the settings.
 - Test the intermediate analysis (rule-out evaluations, conflicting cells, suggestions), not
   only the final answer.
+- Categories outside the default run: `UiAutomation` (`HemoIQ.UiTests`, FlaUI; set `HEMOIQ_UI_TESTS=1`
+  on an interactive desktop), `Performance` (`PerformanceBudgetTests`; set `HEMOIQ_PERF_TESTS=1`; the
+  budgets are in `PerformanceBudgets`, change one only with a reason) and `Study` (the full self-test).
+  A UI test starts HemoIQ only through `HemoIQSession.Start`, which uses `--ui-test --database <temp>`
+  and stops the process it started by its id. Never point a test at `%AppData%\HemoIQ`.
+
+## Logging
+
+- Log through `AppLog.Info/Warn/Error/Debug` or an injected `ILogger<T>` (Microsoft.Extensions.Logging;
+  `AppServices` registers the factory). The sink is HemoIQ's own `RollingFileLoggerProvider`.
+- Never put a patient field in a log call: no MRN, name, date of birth, accession, phenotype, genotype,
+  comments or notes, not even in an interpolation hole. Log ids, counts and outcomes.
+  **Guard:** `LogPrivacyGuardTests` scans every log call in `HemoIQ/`.
+- The command line (`Services/LaunchOptions`) is parsed first in `App.OnStartup`: `--ui-test` (requires
+  `--database` outside the user's data folder and moves the data root beside it), `--self-test`,
+  `--validation-report`. Add a new mode there, with a test in `ValidationAndOperationsTests`.
 
 ## The build is strict and CI runs every test
 

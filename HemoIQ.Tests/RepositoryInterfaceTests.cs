@@ -27,6 +27,7 @@ public class RepositoryInterfaceTests
         (typeof(ITiterRepository), new[] { "DatabaseService.Titers.cs" }),
         (typeof(IPrenatalRepository), new[] { "DatabaseService.Prenatal.cs" }),
         (typeof(ICompetencyRepository), new[] { "DatabaseService.Competency.cs" }),
+        (typeof(IProficiencyRepository), new[] { "DatabaseService.Proficiency.cs" }),
     };
 
     [Fact]

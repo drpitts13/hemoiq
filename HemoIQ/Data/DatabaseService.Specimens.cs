@@ -59,8 +59,26 @@ namespace HemoIQ.Data
             var list = new List<Specimen>();
             using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM specimens ORDER BY created_date DESC";
-            using var r = cmd.ExecuteReader();
+            using var r = new OrdinalCachingReader(cmd.ExecuteReader());
             while (r.Read()) list.Add(ReadSpecimen(r));
+            return list;
+        }
+
+        /// <summary>
+        /// The columns the investigation search matches, for every specimen, in no particular order (#48; the search sorts its rows). Reading only these
+        /// keeps a search of 50,000 specimens within its budget; the search reads the whole record of a match only.
+        /// </summary>
+        public List<SpecimenSearchFields> GetSpecimenSearchFields()
+        {
+            var list = new List<SpecimenSearchFields>();
+            using var cmd = CreateCommand();
+            cmd.CommandText = @"SELECT accession_number, created_date, mrn, final_antibodies, identified_by, previous_antibodies, final_comment,
+                collector, collection_location, ordering_location, ordering_provider, encounter_number
+                FROM specimens";
+            using var r = cmd.ExecuteReader();
+            string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
+            while (r.Read())
+                list.Add(new SpecimenSearchFields(r.GetString(0), r.GetString(1), S(2), S(3), S(4), S(5), S(6), S(7), S(8), S(9), S(10), S(11)));
             return list;
         }
 
@@ -69,7 +87,7 @@ namespace HemoIQ.Data
             var list = new List<Specimen>();
             using var cmd = CreateCommand();
             cmd.CommandText = "SELECT * FROM specimens WHERE is_active = 1 ORDER BY created_date DESC";
-            using var r = cmd.ExecuteReader();
+            using var r = new OrdinalCachingReader(cmd.ExecuteReader());
             while (r.Read()) list.Add(ReadSpecimen(r));
             return list;
         }

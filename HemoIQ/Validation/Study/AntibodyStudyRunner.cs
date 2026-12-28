@@ -3,7 +3,7 @@ using HemoIQ.Data;
 using HemoIQ.Models;
 using HemoIQ.Services;
 
-namespace HemoIQ.Tests.AntibodyStudy;
+namespace HemoIQ.Validation.Study;
 
 public enum StudyVerdict { Correct, Partial, Miss }
 

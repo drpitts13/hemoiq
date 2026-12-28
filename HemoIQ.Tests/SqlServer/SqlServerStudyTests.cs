@@ -1,7 +1,7 @@
 using HemoIQ.Data;
 using HemoIQ.Models;
 using HemoIQ.Services;
-using HemoIQ.Tests.AntibodyStudy;
+using HemoIQ.Validation.Study;
 using HemoIQ.Tests.Infrastructure;
 using Xunit.Abstractions;
 
@@ -9,7 +9,7 @@ namespace HemoIQ.Tests.SqlServer;
 
 /// <summary>
 /// The antibody identification study on SQL Server (#44): the same scenarios, panels and analyzer
-/// as <see cref="AntibodyStudyTests"/>, stored in a LocalDB database. Every scenario's verdict must
+/// as <see cref="AntibodyStudy.AntibodyStudyTests"/>, stored in a LocalDB database. Every scenario's verdict must
 /// equal the SQLite run's (the provider must not change any identification); the report is written
 /// to TestData/antibody_study_report_sqlserver.md.
 /// </summary>

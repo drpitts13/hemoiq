@@ -27,10 +27,16 @@ namespace HemoIQ
         /// </param>
         /// <param name="loadSettings">Read settings.json when the settings are first resolved.</param>
         /// <param name="training">A competency session: builds the training window's services on its training database.</param>
-        public static ServiceCollection Register(string? dbPath = null, bool loadSettings = true, TrainingSession? training = null)
+        /// <param name="launch">The command line (#44: a UI-automation run); <see cref="LaunchOptions.Normal"/> when null.</param>
+        public static ServiceCollection Register(string? dbPath = null, bool loadSettings = true, TrainingSession? training = null,
+            LaunchOptions? launch = null)
         {
             var services = new ServiceCollection();
             if (training != null) services.AddSingleton(training);
+            services.AddSingleton(launch ?? LaunchOptions.Normal);
+            // Structured logging (#47): the process's one rolling file sink; ILogger<T> for new code.
+            services.AddSingleton(AppLog.Factory);
+            services.AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(Microsoft.Extensions.Logging.Logger<>));
 
             // Settings are per workstation: the facade's instance is the registered one.
             services.AddSingleton<ISettingsProvider>(_ =>
@@ -96,8 +102,9 @@ namespace HemoIQ
         }
 
         /// <summary>Builds the provider. Disposing it disposes the database.</summary>
-        public static ServiceProvider Build(string? dbPath = null, bool loadSettings = true, TrainingSession? training = null) =>
-            Register(dbPath, loadSettings, training).BuildServiceProvider(new ServiceProviderOptions
+        public static ServiceProvider Build(string? dbPath = null, bool loadSettings = true, TrainingSession? training = null,
+            LaunchOptions? launch = null) =>
+            Register(dbPath, loadSettings, training, launch).BuildServiceProvider(new ServiceProviderOptions
             {
                 ValidateOnBuild = true,
                 ValidateScopes = true,

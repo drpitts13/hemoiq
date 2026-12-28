@@ -83,6 +83,11 @@
                           ToolTip="{loc:Str Main_SwitchToASeparateTrainingTip}"/>
                 <MenuItem Header="{loc:Str Main_CompetencyResults}" Command="{Binding ShowCompetencyResultsCommand}"
                           ToolTip="{loc:Str Main_SupervisorsResultsOfTrainingModeTip}"/>
+                <MenuItem Header="{loc:Str Main_ProficiencyTesting}" Command="{Binding ShowProficiencyCommand}"
+                          ToolTip="{loc:Str Main_ProficiencyTestingTip}"/>
+                <Separator/>
+                <MenuItem Header="{loc:Str Main_ValidationReport}" Command="{Binding ShowValidationReportCommand}"
+                          ToolTip="{loc:Str Main_ValidationReportTip}"/>
             </MenuItem>
             <MenuItem Header="{loc:Str Main_Help}">
                 <MenuItem Header="{loc:Str Main_UserManual}" Command="{Binding ShowManualCommand}"/>
@@ -92,6 +97,8 @@
                 <Separator/>
                 <MenuItem Header="{loc:Str Main_CheckForUpdates}" Command="{Binding CheckForUpdatesCommand}"
                           ToolTip="{loc:Str Main_LookForANewerSignedTip}"/>
+                <MenuItem Header="{loc:Str Main_CreateDiagnosticsBundle}" Command="{Binding CreateDiagnosticsBundleCommand}"
+                          ToolTip="{loc:Str Main_CreateDiagnosticsBundleTip}"/>
                 <MenuItem Header="{loc:Str Main_About}" Command="{Binding ShowAboutCommand}"/>
             </MenuItem>
         </Menu>

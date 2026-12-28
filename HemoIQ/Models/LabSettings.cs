@@ -177,6 +177,8 @@ namespace HemoIQ.Models
         public string Theme { get; set; } = "System";
         /// <summary>User-interface language on this workstation (#40), a culture name such as "en". Per workstation; not transferred.</summary>
         public string UiLanguage { get; set; } = "en";
+        /// <summary>Lowest level written to the application log on this workstation (#47): Debug, Information, Warning or Error. Per workstation; not transferred.</summary>
+        public string LogLevel { get; set; } = "Information";
 
         /// <summary>
         /// Error model of the supporting likelihood ratio (Analysis tab), in percent: the chance that an
@@ -242,6 +244,7 @@ namespace HemoIQ.Models
             AntigramWindowBounds = (AntigramWindowBounds ?? "").Trim();
             Theme = Themes.ThemeManager.Normalize(Theme);
             UiLanguage = Localization.UiLanguages.Normalize(UiLanguage);
+            LogLevel = Services.Logging.LogLevelSwitch.Normalize(LogLevel);
             // Keep the known antigens and drop unknown names from a hand-edited settings file.
             _ = AntigenConstants.TryParseAcsAdditions(AcsAdditionalAntigens, out var acsAdditions, out _);
             AcsAdditionalAntigens = acsAdditions;
