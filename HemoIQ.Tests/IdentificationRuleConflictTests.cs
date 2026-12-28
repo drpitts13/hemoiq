@@ -1,5 +1,5 @@
 using HemoIQ.Models;
-using HemoIQ.Tests.AntibodyStudy;
+using HemoIQ.Validation.Study;
 using HemoIQ.Tests.Infrastructure;
 
 namespace HemoIQ.Tests;

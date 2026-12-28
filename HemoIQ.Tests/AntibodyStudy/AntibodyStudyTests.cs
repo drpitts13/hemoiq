@@ -1,6 +1,7 @@
 using HemoIQ.Data;
 using HemoIQ.Models;
 using HemoIQ.Services;
+using HemoIQ.Validation.Study;
 using Xunit.Abstractions;
 
 namespace HemoIQ.Tests.AntibodyStudy;

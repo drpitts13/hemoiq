@@ -102,6 +102,8 @@ namespace HemoIQ.Data
                 db => db.MigrateSignatures()),
             new Migration(15, ReportingViewsMigrationDescription,
                 db => db.MigrateReportingViews()),
+            new Migration(16, ProficiencyMigrationDescription,
+                db => db.MigrateProficiencySurveys()),
         };
 
         /// <summary>

@@ -1,6 +1,7 @@
+using System.IO;
 using System.Text;
 
-namespace HemoIQ.Tests.AntibodyStudy;
+namespace HemoIQ.Validation.Study;
 
 /// <summary>
 /// The committed study baseline (study-baseline.txt beside this file): the verdict of every
@@ -8,11 +9,27 @@ namespace HemoIQ.Tests.AntibodyStudy;
 /// drops below the baseline, or when a scenario that was Correct is no longer Correct.
 /// Improvements pass; accept them by regenerating the file with
 /// <c>HEMOIQ_STUDY_WRITE_BASELINE=1 dotnet test --filter FullyQualifiedName~AntibodyStudyTests</c>.
+/// The file is also embedded in the application (<see cref="Embedded"/>), so the built-in
+/// self-test (#45, #46) checks the installed program against the same baseline.
 /// </summary>
 public static class StudyBaseline
 {
     public const string FileName = "study-baseline.txt";
     public const string WriteVariable = "HEMOIQ_STUDY_WRITE_BASELINE";
+
+    /// <summary>The manifest resource name of the embedded copy (HemoIQ.csproj).</summary>
+    public const string ResourceName = "HemoIQ.Validation.Study.study-baseline.txt";
+
+    /// <summary>The baseline embedded in this build of the application.</summary>
+    public static Dictionary<string, StudyVerdict> Embedded()
+    {
+        using var stream = typeof(StudyBaseline).Assembly.GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidOperationException("The study baseline is not embedded (" + ResourceName + ").");
+        using var reader = new StreamReader(stream);
+        var lines = new List<string>();
+        while (reader.ReadLine() is { } line) lines.Add(line);
+        return Parse(lines);
+    }
 
     public static string DefaultPath()
     {
@@ -20,7 +37,7 @@ public static class StudyBaseline
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "HemoIQ", "HemoIQ.csproj")))
             dir = dir.Parent;
         if (dir == null) throw new InvalidOperationException("Repository root not found above " + AppContext.BaseDirectory);
-        return Path.Combine(dir.FullName, "HemoIQ.Tests", "AntibodyStudy", FileName);
+        return Path.Combine(dir.FullName, "HemoIQ", "Validation", "Study", FileName);
     }
 
     /// <summary>Reads "ID Verdict" lines; blank lines and lines starting with # are ignored.</summary>

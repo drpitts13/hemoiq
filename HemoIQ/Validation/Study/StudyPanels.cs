@@ -1,7 +1,7 @@
 using HemoIQ.Data;
 using HemoIQ.Models;
 
-namespace HemoIQ.Tests.AntibodyStudy;
+namespace HemoIQ.Validation.Study;
 
 /// <summary>
 /// Commercial-style reagent red cell panels for the antibody identification study.

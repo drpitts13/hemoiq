@@ -72,6 +72,9 @@ if (-not (Test-Path $manualPath)) {
 }
 Copy-Item $manualPath (Join-Path $repoRoot "docs\USER_MANUAL.md") -Force
 
+Write-Host "Writing the installed-files list..."
+& (Join-Path $repoRoot "build\Write-InstalledFilesList.ps1") -PublishDir $publishDir -Version $Version
+
 if (-not (Test-Path $outputDir)) {
     New-Item -ItemType Directory -Path $outputDir | Out-Null
 }

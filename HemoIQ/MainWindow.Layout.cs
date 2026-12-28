@@ -97,6 +97,7 @@ namespace HemoIQ
         /// <summary>At start-up, on a database with no lab profile and no setup on record (never in a test host).</summary>
         private void OfferLabSetupIfNeeded()
         {
+            if (_launch.IsUiTest) return; // UI automation (#44): no first-run prompts on the throwaway database
             if (!Services.LabSetup.ShouldOfferAtStartup(Application.Current is App, ViewModel.IsTrainingMode,
                     ViewModel.Database, ViewModel.Settings.Current))
                 return;

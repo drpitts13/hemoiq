@@ -4,7 +4,7 @@ Run 2026-12-28 07:08. Database: `HemoIQ.Tests/bin/Debug/net8.0-windows/TestData/
 
 **Score: 309 / 416 correct** (74%), 86 partial, 21 missed.
 
-On the 406 scenarios of batches 1-8 the score rose from 267 correct, 111 partial, 28 missed (before round 2) to 304 correct, 83 partial, 19 missed, with no Correct scenario made worse. Batch 9 adds 10 harder cases (5 correct, 3 partial, 2 missed; see the hard-case list below). The verdicts are the committed baseline `HemoIQ.Tests/AntibodyStudy/study-baseline.txt`: the study test fails if the correct count drops below it or a Correct scenario regresses.
+On the 406 scenarios of batches 1-8 the score rose from 267 correct, 111 partial, 28 missed (before round 2) to 304 correct, 83 partial, 19 missed, with no Correct scenario made worse. Batch 9 adds 10 harder cases (5 correct, 3 partial, 2 missed; see the hard-case list below). The verdicts are the committed baseline `HemoIQ/Validation/Study/study-baseline.txt` (also embedded in the program for the built-in self-test): the study test fails if the correct count drops below it or a Correct scenario regresses.
 
 Second pass (reactivity the leading antibody cannot explain): added 25 antibodies, 23 present and 2 absent (anti-Jka in B6-R31, anti-Lea in B7-R23).
 

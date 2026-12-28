@@ -274,10 +274,16 @@ namespace HemoIQ.ViewModels
         /// <summary>
         /// Re-reads the Worklist with the query on a background thread (it reads every open
         /// specimen); the list updates on the UI thread when it finishes. A refresh started later
-        /// wins over this one.
+        /// wins over this one. Without a dispatcher (tests that build the window off-screen) it
+        /// refreshes inline: a continuation on a pool thread must not change the bound list.
         /// </summary>
         public async Task RefreshAsync()
         {
+            if (System.Threading.SynchronizationContext.Current is not System.Windows.Threading.DispatcherSynchronizationContext)
+            {
+                Refresh();
+                return;
+            }
             var generation = ++_refreshGeneration;
             var days = AppSettings.Current.ExpirationWarningDays;
             var items = await RunBusyAsync("Refreshing the Worklist...", () => _db.GetWorklistItems(days), _main);

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    UI automation tests (#44). They drive the real HemoIQ.exe through UI Automation (FlaUI.UIA3), so they need an
+    interactive desktop; they are Category=UiAutomation and are skipped unless HEMOIQ_UI_TESTS=1. Every test starts
+    HemoIQ with the ui-test option and a throwaway database in a temp folder, and closes the process it started by its id.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>false</UseWPF>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.7" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Referenced to seed the throwaway database and to find HemoIQ.exe in its output; HemoIQ is built first. -->
+    <ProjectReference Include="..\HemoIQ\HemoIQ.csproj" />
+  </ItemGroup>
+
+</Project>

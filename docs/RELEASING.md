@@ -9,7 +9,7 @@ Push a tag `vMAJOR.MINOR.PATCH` (for example `v2.1.0`, or `v2.1.0-rc1` for a pre
 run **Release** from the Actions tab with a version. On `windows-latest` it then:
 
 1. Restores, builds in Release with warnings as errors, and runs every test except
-   `Category=Network`. The version comes from the tag: `Version`, `FileVersion` and
+   `Category=Network` (the UI automation and performance tests skip themselves there; CI runs them). The version comes from the tag: `Version`, `FileVersion` and
    `AssemblyVersion` are set on the command line, and the step after publishing fails if the
    built `HemoIQ.dll` reports a different version.
 2. Publishes a self-contained win-x64 folder (`Win64Installer` profile). It is not single-file:
@@ -17,6 +17,9 @@ run **Release** from the Actions tab with a version. On `windows-latest` it then
    place instead of being extracted to `%TEMP%` at every start.
 3. Writes the user manual into the build (`HemoIQ.exe --write-manual`).
 4. Authenticode-signs `HemoIQ.exe` and `HemoIQ.dll` with `signtool`, if the signing secrets exist.
+   Then writes `installed-files.json` into the folder (`build/Write-InstalledFilesList.ps1`): the
+   size and SHA-256 of every file the installer will install. The validation report
+   (`HemoIQ.exe --validation-report`) compares an installation with it.
 5. Builds the Inno Setup installer (`installer/HemoIQ.iss`, Inno Setup installed with
    Chocolatey): a per-machine install to Program Files, a Start Menu shortcut, an optional
    desktop shortcut and an uninstaller. When signing is configured, Inno's SignTool hook signs
@@ -36,6 +39,17 @@ A missing secret never fails the build. Its step is skipped with a warning annot
 draft release notes say "NOT code-signed" or "NOT signed". Secrets are passed only through
 environment variables. The decoded `.pfx` is written to the runner's temp folder and deleted at
 the end of the job. Nothing prints a secret.
+
+## Installer smoke test (every CI run)
+
+The `installer-smoke` job in `.github/workflows/ci.yml` checks on each push and pull request that
+the installer works end to end, on the CI runner only: it publishes, writes the manual and the
+installed-files list, builds the installer, installs it with
+`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=<temp folder>`, runs the installed
+`HemoIQ.exe --self-test` (exit code 0 = pass, 1 = fail), writes a validation report and
+requires its installed-files check to pass, uninstalls with `unins000.exe /VERYSILENT`, and fails
+if any program file is left. The self-test output, the validation report and the install log
+are kept as the `installer-smoke` artifact.
 
 ## Secrets the owner must add
 

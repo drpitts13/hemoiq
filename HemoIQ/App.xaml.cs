@@ -20,8 +20,19 @@ namespace HemoIQ
         {
             // Before anything formats or parses a date: Gregorian calendar and ":" times, whatever the regional settings.
             AppCulture.Apply();
-            AppDataPaths.MigrateUserData();
-            if (Services.Exports.ExportCommandLine.IsExportCommand(e.Args))
+            // The command line first (#44, #45, #46): a UI-test run moves the data folder before anything resolves a path.
+            if (!LaunchOptions.TryParse(e.Args, AppDataPaths.UserRoot, out var launch, out var launchError))
+            {
+                Console.Error.WriteLine("HemoIQ: " + launchError);
+                Shutdown(2);
+                return;
+            }
+            _launch = launch;
+            if (launch.IsUiTest)
+                AppDataPaths.RootOverride = launch.SandboxRoot;
+            else if (launch.Mode is LaunchMode.Normal or LaunchMode.Export)
+                AppDataPaths.MigrateUserData();
+            if (launch.Mode == LaunchMode.Export)
             {
                 // #33: HemoIQ.exe --export ... writes a file from the configured database (read-only) and exits; no window opens.
                 Shutdown(RunExportCommand(e.Args));
@@ -41,6 +52,17 @@ namespace HemoIQ
                 typeof(Window),
                 Keyboard.PreviewKeyDownEvent,
                 new KeyEventHandler(OnPreviewKeyDown));
+
+            if (launch.Mode == LaunchMode.SelfTest)
+            {
+                Shutdown(RunSelfTest(launch));
+                return;
+            }
+            if (launch.Mode == LaunchMode.ValidationReport)
+            {
+                Shutdown(WriteValidationReport(launch));
+                return;
+            }
 
             var manualFlag = Array.FindIndex(e.Args, a =>
                 string.Equals(a, "--write-manual", StringComparison.OrdinalIgnoreCase));
@@ -82,7 +104,7 @@ namespace HemoIQ
 
             base.OnStartup(e);
 
-            _services = AppServices.Build();
+            _services = launch.IsUiTest ? AppServices.Build(launch.DatabasePath, launch: launch) : AppServices.Build();
             ApplyDisplayPreferences(_services.GetRequiredService<ISettingsProvider>());
             if (!DatabaseReachable(_services))
             {
@@ -129,6 +151,7 @@ namespace HemoIQ
             Accessibility.TextScale.RegisterWindowDefaults();
             void Apply()
             {
+                AppLog.ApplyLevel(settings.Current.LogLevel);
                 Themes.ThemeManager.ApplySetting(Resources, settings.Current.Theme);
                 Localization.LocalizedStrings.Instance.SetLanguage(settings.Current.UiLanguage);
                 Accessibility.TextScale.Apply(Resources, Accessibility.TextScale.WindowsFactor());
@@ -164,6 +187,11 @@ namespace HemoIQ
             {
                 var settings = Data.Providers.DatabaseConnectionStore.Load();
                 AppLog.Error($"Database could not be opened ({settings.DisplayName})", ex);
+                if (_launch.IsUiTest)
+                {
+                    Console.Error.WriteLine("HemoIQ: the UI-test database could not be opened: " + ex.Message);
+                    return false;
+                }
                 if (!settings.IsSqlServer)
                 {
                     MessageBox.Show($"The HemoIQ database could not be opened: {ex.Message}", "HemoIQ",
@@ -202,6 +230,45 @@ namespace HemoIQ
             return Services.Exports.ExportCommandLine.Execute(command!,
                 () => Data.DatabaseService.OpenReadOnly(Data.Providers.DatabaseConnectionStore.Load(), Data.DatabaseService.DefaultSqlitePath()),
                 output, DateTime.Now);
+        }
+
+        /// <summary>The command line of this run.</summary>
+        private LaunchOptions _launch = LaunchOptions.Normal;
+
+        /// <summary>
+        /// <c>--self-test [file]</c> (#45, #46): the built-in self-test on in-memory databases. Writes the result to
+        /// the file when one is given (and to standard output); exit code 0 when every check passed, 1 otherwise.
+        /// </summary>
+        private static int RunSelfTest(LaunchOptions launch)
+        {
+            AppLog.Info("Self-test started from the command line");
+            var result = Validation.SelfTest.Run(includeStudy: !launch.SkipStudy);
+            var text = result.ToText();
+            Console.Out.Write(text);
+            if (launch.OutputPath is string path)
+            {
+                var dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                File.WriteAllText(path, text);
+            }
+            AppLog.Info($"Self-test {(result.Passed ? "passed" : "FAILED")}: {result.Checks.Count(c => c.Passed)}/{result.Checks.Count} checks");
+            return result.Passed ? 0 : 1;
+        }
+
+        /// <summary>
+        /// <c>--validation-report &lt;folder&gt; [--manifest file] [--skip-study]</c> (#45): writes the IQ/OQ bundle. The
+        /// laboratory database is only read for its schema version. Exit code 0 when nothing failed, 1 otherwise.
+        /// </summary>
+        private static int WriteValidationReport(LaunchOptions launch)
+        {
+            var connection = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HEMOIQ_DB"))
+                ? Data.Providers.DatabaseConnectionStore.Load()
+                : null;
+            var schema = Validation.ValidationReport.ReadSchema(connection, Data.DatabaseService.DefaultSqlitePath());
+            var result = Validation.ValidationReport.Write(launch.OutputPath!, AppContext.BaseDirectory, launch.ManifestPath, schema,
+                includeStudy: !launch.SkipStudy);
+            Console.Out.WriteLine($"{(result.Passed ? "PASS" : "FAIL")} {result.SummaryPath}");
+            return result.Passed ? 0 : 1;
         }
 
         protected override void OnExit(ExitEventArgs e)

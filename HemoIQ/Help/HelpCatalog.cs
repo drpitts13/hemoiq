@@ -28,7 +28,8 @@ public static class HelpCatalog
         "import-review", "artifact-viewer", "panel-compare", "warehouse-antigen",
         "panel-run", "reason-dialog", "rule-dialog", "preferences", "purge",
         "archive", "audit-log", "lis-messages", "genotype-import", "antigen-negative-calculator", "rule-sandbox",
-        "sql-server", "clinical-workup", "grid-review", "lab-setup", "sign-in"
+        "sql-server", "clinical-workup", "grid-review", "lab-setup", "sign-in",
+        "proficiency"
     ];
 
     private static readonly (string Id, string Title, string? ParentId)[] Definitions =
@@ -84,6 +85,8 @@ public static class HelpCatalog
         ("antigen-negative-calculator", "Antigen-negative unit calculator", null),
         ("demo-data", "Demo data", null),
         ("training", "Training mode", null),
+        ("proficiency", "Proficiency testing (CAP surveys)", null),
+        ("validation-diagnostics", "Validation report, self-test and diagnostics", "security-records"),
         ("shortcuts", "Keyboard shortcuts", null)
     ];
 

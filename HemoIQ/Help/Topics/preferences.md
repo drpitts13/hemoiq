@@ -189,3 +189,7 @@ HemoIQ also follows the Windows **Text size** setting (**Settings > Accessibilit
 - **Evanescent antibodies**: antigens highlighted on the antibody history card (default Jka, Jkb, Fya, Fyb, E). Exact case; unknown names are refused.
 
 These settings are part of the Preferences export.
+
+## Log level
+
+**Log level** sets how much this workstation writes to the application log: **Information** (the default), **Debug** (more detail, when support asks for it), **Warning** or **Error**. Like the theme and language it belongs to this workstation, is not part of the Preferences export, and applies when you choose **Save**. The log never names a patient; see Validation report, self-test and diagnostics.

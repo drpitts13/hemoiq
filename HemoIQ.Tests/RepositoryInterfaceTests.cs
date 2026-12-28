@@ -32,6 +32,7 @@ public class RepositoryInterfaceTests
         (typeof(IChangeFeed), new[] { "DatabaseService.Changes.cs" }),
         (typeof(IAccountRepository), new[] { "DatabaseService.Accounts.cs" }),
         (typeof(ISignatureRepository), new[] { "DatabaseService.Signatures.cs" }),
+        (typeof(IProficiencyRepository), new[] { "DatabaseService.Proficiency.cs" }),
     };
 
     [Fact]

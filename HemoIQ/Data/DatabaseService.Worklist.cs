@@ -57,9 +57,11 @@ namespace HemoIQ.Data
             var savedSettings = GetLatestSnapshotSettingsBySpecimen();
 
             var configChanged = LastAnalysisConfigurationChange();
+            // Read once (#48): three reads of a 50,000-specimen table were most of the Worklist's time.
+            var allSpecimens = GetAllSpecimens();
             // The application refuses both orders (cancel with an ID, confirm when cancelled), so this
             // state only comes from older or imported data. Analytics leaves these records out.
-            foreach (var s in GetAllSpecimens().Where(s => s.IsCancelled && s.HasFinalCall))
+            foreach (var s in allSpecimens.Where(s => s.IsCancelled && s.HasFinalCall))
                 items.Add(new WorklistItem
                 {
                     Kind = WorklistKind.InconsistentStatus,
@@ -72,7 +74,7 @@ namespace HemoIQ.Data
                     AccessionNumber = s.AccessionNumber,
                     TargetTab = "Specimens",
                 });
-            foreach (var s in GetAllSpecimens().Where(s => s.IsActive && !s.IsCancelled))
+            foreach (var s in allSpecimens.Where(s => s.IsActive && !s.IsCancelled))
             {
                 var panels = GetSpecimenPanels(s.AccessionNumber);
                 if (!s.HasFinalCall)
@@ -179,10 +181,10 @@ namespace HemoIQ.Data
                 AddClinicalWorkflowItems(items, s, panels);
             }
             items.AddRange(Services.CriticalResultCalls.WorklistItems(this,
-                GetAllSpecimens().Where(s => s.IsActive).ToList(), Settings.Current, DateTime.Now));
+                allSpecimens.Where(s => s.IsActive).ToList(), Settings.Current, DateTime.Now));
 
             items.AddRange(Services.TiterHistory.WorklistItems(this,
-                GetAllSpecimens().Where(s => s.IsActive && !s.IsCancelled).ToList(),
+                allSpecimens.Where(s => s.IsActive && !s.IsCancelled).ToList(),
                 Services.CriticalTiterTable.From(Settings.Current.CriticalTiters)));
 
             foreach (var (panel, antigen, cells) in FindUnverifiedAllNegativeExtraAntigens())

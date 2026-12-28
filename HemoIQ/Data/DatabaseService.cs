@@ -38,7 +38,8 @@ namespace HemoIQ.Data
     public partial class DatabaseService : IDisposable,
         ISpecimenRepository, IPatientRepository, IPanelRepository, IReactionRepository,
         IAnalysisRepository, IRuleRepository, IAuditLog, IUserRepository, IDatabaseMaintenance,
-        ITiterRepository, IPrenatalRepository, ICompetencyRepository, IClinicalWorkupRepository
+        ITiterRepository, IPrenatalRepository, ICompetencyRepository, IClinicalWorkupRepository,
+        IProficiencyRepository
     {
         private readonly DbConnection _conn;
 
@@ -367,6 +368,11 @@ namespace HemoIQ.Data
         /// <summary>A whole-number column, or null when it is missing or NULL.</summary>
         private static long? SafeGetLong(DbDataReader r, string col)
         {
+            if (r is OrdinalCachingReader cached)
+            {
+                var ord = cached.TryGetOrdinal(col);
+                return ord < 0 || r.IsDBNull(ord) ? null : r.GetInt64(ord);
+            }
             for (var i = 0; i < r.FieldCount; i++)
                 if (string.Equals(r.GetName(i), col, StringComparison.OrdinalIgnoreCase))
                     return r.IsDBNull(i) ? null : r.GetInt64(i);

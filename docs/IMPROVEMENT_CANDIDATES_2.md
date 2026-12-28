@@ -72,10 +72,10 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 44 | UI automation tests (FlaUI) for the main paths: create specimen, enter grades, analyse, confirm, review | The gap analysis notes there is no UI automation | L |
-| 45 | Automated validation report: one command produces the IQ/OQ evidence package (test results, study score, hashes, versions) for a lab's validation file | Each lab must validate the installed version | M |
-| 46 | Installer smoke test in CI: install silently on the runner, launch with `--self-test`, uninstall | The installer itself is never tested | S |
-| 47 | Structured logging with rotation and a "send diagnostics" bundle (no PHI) | Support is hard without logs | S |
-| 48 | Performance budget tests: analysis of a 3-panel case under 1 s, Worklist load of 50k specimens under 2 s | Prevents slowdowns on large databases | S |
-| 49 | Mutation testing (Stryker.NET) on the analysis pipeline | Shows whether the tests would catch a wrong rule | M |
-| 50 | Proficiency-testing (CAP survey) mode: enter the survey case, record the lab's answer, compare with the graded answer, keep the history | Labs report CAP surveys and track results | M |
+| 44 | UI automation tests (FlaUI) for the main paths: create specimen, enter grades, analyse, confirm, review | The gap analysis notes there is no UI automation | L · **Done** |
+| 45 | Automated validation report: one command produces the IQ/OQ evidence package (test results, study score, hashes, versions) for a lab's validation file | Each lab must validate the installed version | M · **Done** |
+| 46 | Installer smoke test in CI: install silently on the runner, launch with `--self-test`, uninstall | The installer itself is never tested | S · **Done** |
+| 47 | Structured logging with rotation and a "send diagnostics" bundle (no PHI) | Support is hard without logs | S · **Done** |
+| 48 | Performance budget tests: analysis of a 3-panel case under 1 s, Worklist load of 50k specimens under 2 s | Prevents slowdowns on large databases | S · **Done** |
+| 49 | Mutation testing (Stryker.NET) on the analysis pipeline | Shows whether the tests would catch a wrong rule | M · **Partial** |
+| 50 | Proficiency-testing (CAP survey) mode: enter the survey case, record the lab's answer, compare with the graded answer, keep the history | Labs report CAP surveys and track results | M · **Done** |

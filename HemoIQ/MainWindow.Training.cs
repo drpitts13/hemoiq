@@ -32,6 +32,7 @@ namespace HemoIQ
                 vm.LoadDemoDataCommand = Disabled;
                 vm.ShowTrainingModeCommand = Disabled;
                 vm.ShowCompetencyResultsCommand = Disabled;
+                vm.ShowProficiencyCommand = Disabled;
                 vm.ShowTrainingCasesCommand = new RelayCommand(ShowTrainingCases);
                 vm.LeaveTrainingCommand = new RelayCommand(Close);
                 return;

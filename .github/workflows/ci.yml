@@ -42,8 +42,10 @@ jobs:
         shell: pwsh
         run: |
           # Live vendor-site tests run only on the weekly schedule or a manual run.
-          # The SQL Server tests (#44) run in their own step below.
+          # The SQL Server tests (#44) run in their own step below; the UI automation tests and the
+          # performance budgets in their own job and step (round 2, #44 and #48).
           $filter = if ('${{ github.event_name }}' -in @('schedule','workflow_dispatch')) { 'Category!=SqlServer' } else { 'Category!=Network&Category!=SqlServer' }
+          $filter += '&Category!=UiAutomation&Category!=Performance'
           $testArgs = @('test','HemoIQ.slnx','--no-build','-c','Release',
                     '--collect:XPlat Code Coverage',
                     '--results-directory','TestResults',
@@ -89,6 +91,18 @@ jobs:
             --results-directory TestResults --logger 'trx;LogFileName=sqlserver-shared.trx'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # Performance budgets (round 2, #48): a 3-panel analysis, the Worklist of 50,000 specimens and a search,
+      # on a seeded temp database. Budgets: HemoIQ.Tests/PerformanceBudgetTests.cs (PerformanceBudgets).
+      - name: Performance budgets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          HEMOIQ_PERF_TESTS: "1"
+        run: |
+          dotnet test HemoIQ.Tests/HemoIQ.Tests.csproj --no-build -c Release --filter 'Category=Performance' `
+            --results-directory TestResults --logger 'trx;LogFileName=performance.trx' --logger 'console;verbosity=normal'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Coverage report
         if: always()
         shell: pwsh
@@ -113,3 +127,117 @@ jobs:
           path: |
             TestResults/**/*.trx
             coverage/
+
+  # UI automation (round 2, #44): drives the real HemoIQ.exe with FlaUI on the runner's interactive desktop.
+  # Every test starts HemoIQ with --ui-test and a throwaway database in a temp folder, and stops it by process id.
+  ui-tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      HEMOIQ_UI_TESTS: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Build
+        run: dotnet build HemoIQ.slnx -c Release
+
+      - name: UI automation tests
+        run: >
+          dotnet test HemoIQ.UiTests/HemoIQ.UiTests.csproj --no-build -c Release --filter "Category=UiAutomation"
+          --results-directory TestResults --logger "trx;LogFileName=ui.trx" --logger "console;verbosity=normal"
+
+      - name: Upload UI test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          path: TestResults/**/*.trx
+
+  # Installer smoke test (round 2, #46): build the installer, install it silently into a temp folder, run the
+  # installed program's self-test (exit code 0 = pass), write a validation report, uninstall silently and check
+  # that the program files are gone. Runs on the CI runner only.
+  installer-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Publish
+        run: dotnet publish HemoIQ/HemoIQ.csproj -c Release -p:PublishProfile=Win64Installer -o publish
+
+      - name: Write the user manual and the installed-files list
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish/HemoIQ.exe -ArgumentList @('--write-manual', "$PWD/publish/USER_MANUAL.md") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The manual was not written." }
+          $version = (Get-Item publish/HemoIQ.dll).VersionInfo.ProductVersion.Split('+')[0]
+          ./build/Write-InstalledFilesList.ps1 -PublishDir publish -Version $version
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $info = (Get-Item publish/HemoIQ.dll).VersionInfo
+          & $iscc "/DMyAppVersion=$($info.ProductVersion.Split('+')[0])" "/DMyFileVersion=$($info.FileVersion)" "/DPublishDir=$PWD\publish" "/O$PWD\dist" installer/HemoIQ.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
+
+      - name: Install, self-test, validation report, uninstall
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist -Filter 'HemoIQ-Setup-*.exe' | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP 'hemoiq-install'
+          $out = Join-Path $env:RUNNER_TEMP 'hemoiq-smoke'
+          New-Item -ItemType Directory -Force $out | Out-Null
+
+          $p = Start-Process -FilePath $setup.FullName -Wait -PassThru -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$dir", "/LOG=$out\install.log")
+          if ($p.ExitCode -ne 0) { throw "Setup failed ($($p.ExitCode))." }
+          $exe = Join-Path $dir 'HemoIQ.exe'
+          if (-not (Test-Path $exe)) { throw "HemoIQ.exe was not installed to $dir." }
+
+          $p = Start-Process -FilePath $exe -Wait -PassThru -ArgumentList @('--self-test', "$out\self-test.txt")
+          Get-Content "$out\self-test.txt" | Write-Host
+          if ($p.ExitCode -ne 0) { throw "The installed program's self-test failed (exit $($p.ExitCode))." }
+
+          $p = Start-Process -FilePath $exe -Wait -PassThru -ArgumentList @('--validation-report', $out, '--skip-study')
+          $evidence = Get-ChildItem $out -Recurse -Filter evidence.json | Select-Object -First 1
+          if (-not $evidence) { throw "The validation report was not written (exit $($p.ExitCode))." }
+          $sections = (Get-Content $evidence.FullName -Raw | ConvertFrom-Json).sections
+          $sections | ForEach-Object { Write-Host "$($_.status)  $($_.title): $($_.summary)" }
+          $iq = $sections | Where-Object { $_.title -like 'Installation qualification: program files*' }
+          if ($iq.status -ne 'Pass') { throw "The installed files do not match installed-files.json." }
+
+          $p = Start-Process -FilePath (Join-Path $dir 'unins000.exe') -Wait -PassThru -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed ($($p.ExitCode))." }
+          # The uninstaller removes itself after it exits; wait for the folder to empty.
+          for ($i = 0; $i -lt 60 -and ((Test-Path $exe) -or (Test-Path (Join-Path $dir 'unins000.exe'))); $i++) { Start-Sleep -Seconds 1 }
+          $left = if (Test-Path $dir) { Get-ChildItem $dir -Recurse -File } else { @() }
+          if ($left) { $left | ForEach-Object { Write-Host "Left behind: $($_.FullName)" }; throw "The uninstaller left $($left.Count) file(s)." }
+          Write-Host "Installed, self-tested and uninstalled cleanly."
+
+      - name: Upload smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-smoke
+          path: ${{ runner.temp }}/hemoiq-smoke

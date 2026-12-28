@@ -69,6 +69,7 @@ namespace HemoIQ.Data
         /// <summary>Tables an archive deliberately leaves out, with the reason (documented and tested).</summary>
         public static readonly IReadOnlyDictionary<string, string> TablesNotArchived = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["proficiency_surveys"] = "proficiency-testing survey records, not patient data",
             ["users"] = "staff accounts",
             ["role_permissions"] = "configuration",
             ["rules"] = "configuration",

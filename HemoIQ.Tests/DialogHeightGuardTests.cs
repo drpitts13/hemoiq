@@ -77,6 +77,7 @@ public class DialogHeightGuardTests
             ("Grid review", () => new GridReviewDialog(iso.Db, "CW-1", HemoIQ.Models.LabSettings.CreateDefault(), true), false),
             ("Start training", () => new TrainingStartDialog(HemoIQ.Services.TrainingCaseLibrary.LoadEmbedded(), "trainee"), false),
             ("Competency results", () => new CompetencyResultsDialog(Array.Empty<CompetencyRecord>()), false),
+            ("Proficiency testing", () => new ProficiencyDialog(iso.Db), false),
             ("Compare investigations", () => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" }), false),
             ("Lab setup wizard", () => new LabSetupWizard(iso.Db, new HemoIQ.Services.SettingsProvider()), false),
             ("Sign in", () => new SignInDialog(iso.Db), false),

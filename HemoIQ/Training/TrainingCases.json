@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Known-answer cases built from the HemoIQ antibody identification study scenarios (HemoIQ.Tests/AntibodyStudy). Synthetic training data, not patient data.",
+  "source": "Known-answer cases built from the HemoIQ antibody identification study scenarios (HemoIQ/Validation/Study). Synthetic training data, not patient data.",
   "panels": [
     {
       "key": "A",

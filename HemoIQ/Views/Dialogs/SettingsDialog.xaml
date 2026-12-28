@@ -90,6 +90,8 @@
                 <RowDefinition Height="36"/>
                 <!-- Live refresh on a shared SQL Server database (#21) -->
                 <RowDefinition Height="36"/>
+                <!-- Application log level (#47): per workstation, not transferred -->
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -390,6 +392,12 @@
             <Label Content="Live refresh (seconds):" Grid.Row="56" VerticalAlignment="Center"
                    ToolTip="Shared SQL Server database only: how often HemoIQ checks for changes made at other workstations, refreshes open lists and warns when the record you have open was changed (5–600 seconds, 0 = off, default 15)."/>
             <TextBox AutomationProperties.Name="Live refresh (seconds)" x:Name="LiveRefreshBox" Grid.Row="56" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+
+            <Label Content="Log level:" Grid.Row="57" VerticalAlignment="Center" Target="{Binding ElementName=LogLevelBox}"
+                   ToolTip="Lowest level written to this workstation's application log (Help > Create Diagnostics Bundle collects it). Information is the normal level; Debug writes more for support. The log never holds patient data."/>
+            <ComboBox x:Name="LogLevelBox" Grid.Row="57" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                      AutomationProperties.Name="Log level"
+                      ToolTip="Lowest level written to this workstation's application log. The log never holds patient data."/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

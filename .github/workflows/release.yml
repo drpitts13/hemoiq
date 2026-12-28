@@ -125,6 +125,12 @@ jobs:
           SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
         run: ./build/Sign-File.ps1 publish/HemoIQ.exe publish/HemoIQ.dll
 
+      # Installation qualification (#45): the list of installed files the validation report compares the
+      # program folder with. Written once the folder is final (manual written, executables signed).
+      - name: Installed-files list
+        shell: pwsh
+        run: ./build/Write-InstalledFilesList.ps1 -PublishDir publish -Version ${{ steps.version.outputs.version }}
+
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
 
