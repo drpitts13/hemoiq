@@ -133,6 +133,35 @@ namespace HemoIQ.ViewModels
             }
         }
 
+        private bool _keyboardGrading;
+
+        /// <summary>
+        /// Keyboard grading mode (round 2 #40): typed grade tokens (0, w, 1+ … 4+, NT, H …) grade the current
+        /// phase cell and move to the next cell; Backspace goes back. Each grade is one undo step.
+        /// </summary>
+        public bool KeyboardGrading
+        {
+            get => _keyboardGrading;
+            set
+            {
+                if (_keyboardGrading == value) return;
+                _keyboardGrading = value;
+                OnPropertyChanged();
+                _main?.SetStatus(value ? KeyboardGradingOnStatus : "Keyboard grading off.");
+            }
+        }
+
+        /// <summary>Keyboard grading: a character no grade on the scale starts with.</summary>
+        public void NoteKeyboardGradeRejected(char typed, GradeScale scale) =>
+            _main?.SetStatus($"'{typed}' is not a grade on the lab's scale ({scale.Describe()}).");
+
+        /// <summary>Keyboard grading: an unfinished spelling (a lab synonym that shares its first letters with another grade).</summary>
+        public void NoteKeyboardGradePending(string pending) =>
+            _main?.SetStatus($"Typed '{pending}' — keep typing, or press Enter to record it.");
+
+        public const string KeyboardGradingOnStatus =
+            "Keyboard grading on: type a grade (0, w, 1+ … 4+, MF, H, NT) in a phase cell; it moves to the next cell. Backspace goes back, Ctrl+Z undoes.";
+
         public bool HideRuledOutAntigenColumns
         {
             get => AppSettings.Current.HideRuledOutAntigenColumns;
