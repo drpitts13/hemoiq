@@ -28,5 +28,15 @@ public class PersistentDatabaseFixture : IDisposable
     public void Dispose() => Db.Dispose();
 }
 
-[CollectionDefinition("PersistentDatabase")]
-public class PersistentDatabaseCollection : ICollectionFixture<PersistentDatabaseFixture> { }
+/// <summary>
+/// The seeded database, and every test that changes the process-wide lab settings
+/// (<see cref="AppSettings.Current"/>). Its tests never run in parallel with any other test:
+/// the analyzer reads those settings, so a test toggling, say, DefaultMinRuleoutCount while the
+/// antibody study analyzes in another thread changes the study's suspected and ruled-out sets
+/// (the STUDY-B8-R04 persistence flake). <see cref="SettingsIsolationGuardTests"/> keeps it so.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public class PersistentDatabaseCollection : ICollectionFixture<PersistentDatabaseFixture>
+{
+    public const string Name = "PersistentDatabase";
+}
