@@ -268,6 +268,8 @@ namespace HemoIQ.Resources
         public static string Main_SetupWizardTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SetupWizardTip));
         /// <summary>Specimens</summary>
         public static string Main_Specimens => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_Specimens));
+        /// <summary>Status bar</summary>
+        public static string Main_StatusBarName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_StatusBarName));
         /// <summary>Supervisors: results of training-mode competency sessions, with export to CSV</summary>
         public static string Main_SupervisorsResultsOfTrainingModeTip => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Main_SupervisorsResultsOfTrainingModeTip));
         /// <summary>Switch to a separate training workspace of known-answer cases (never patient data) for a competency session</summary>

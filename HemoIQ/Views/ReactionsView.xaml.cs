@@ -71,12 +71,26 @@ namespace HemoIQ.Views
             ReactionsGrid.AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(ReactionsGrid_TouchTap), handledEventsToo: false);
             AppSettings.Changed += (_, _) =>
             {
+                // Settings can change on another thread (a background save, or another window's thread):
+                // the columns belong to this view's thread.
+                if (!Dispatcher.CheckAccess())
+                {
+                    if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(new Action(OnSettingsChanged));
+                    return;
+                }
+                OnSettingsChanged();
+            };
+        }
+
+        private void OnSettingsChanged()
+        {
+            {
                 if (!_columnsInjected) return;
                 RebuildExtraPhaseColumns();
                 ApplyPhaseHeadersAndChoices();
                 RebuildCompareExtraColumns();
                 ApplyCompareColumnHeaders();
-            };
+            }
         }
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)

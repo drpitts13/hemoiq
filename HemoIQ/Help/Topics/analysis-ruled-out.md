@@ -10,7 +10,7 @@ This tab shows the rule-out count for each antibody and the cells that produced 
 - **Status** says whether the needed count was met.
 - **Explanation** states why the row passed or failed, including zygosity limits. When a counted cell's check cell is 0, the sentence names that cell and says the check cell did not react. A counted cell at CC 2+ is listed without that phrase.
 
-Green rows met the required count. Yellow rows did not. Hover a row to read the same explanation.
+Green rows met the required count. Yellow rows did not. Hover a row to read the same explanation, followed by **Why**: the antibody's text from **Explain**.
 
 ## Cells that counted
 

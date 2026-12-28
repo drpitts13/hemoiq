@@ -70,6 +70,12 @@ Click a phase cell, then type:
 - **Ctrl+Z** undoes and **Ctrl+Y** redoes the last unsaved edit.
 - **Enter** moves to the next phase, then to the next cell.
 
+**Keyboard grading** (the check box beside Undo and Redo) lets you type grades as you would in a spreadsheet. In a phase cell, type `0`, `w` or `w+`, `1+` to `4+` (the `+` is optional), `MF`, `H` or `NT`, or one of the lab's grade synonyms. The grade is written as soon as what you typed can only mean one grade, and the cursor moves to the next phase, then to the first phase of the next cell. When a synonym starts like another grade (for example *neg* and *NT*), keep typing or press **Enter**. **Backspace** goes back one cell without changing its grade; retype to replace it. Each grade is one step for **Ctrl+Z**. A character that is not a grade on the lab's scale is refused and the status bar lists the grades.
+
+**Touch mode** (Preferences) makes the rows taller. Tapping a phase cell opens a grade picker with a large button for each grade on the lab's scale. Choosing one writes it, as one undo step, and moves to the next cell. **Cancel**, **Esc** or a tap outside closes the picker.
+
+A ruled-out antigen cell (slashed) explains itself: hover over it to read why, taken from Explain Analysis for this cell and that antibody. The text comes from the specimen's last saved analysis; before the first Save & Analyze the tooltip says so.
+
 ## Limit the rows you see
 
 **Filter** shows only cells positive for one antigen. The autocontrol stays visible. Hidden cells are still saved and still analyzed.

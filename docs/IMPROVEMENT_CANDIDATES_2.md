@@ -59,14 +59,14 @@ Effort: S = under a day, M = a few days, L = a week or more.
 | # | Improvement | Why | Effort |
 |---|---|---|---|
 | 35 | Finish localization: every view and dialog through `{loc:Str}`, plus a Spanish translation | Round 1 localized only the main window, Worklist, Home and buttons | L |
-| 36 | Dark-theme menus, context menus and scrollbars | Round 1 left them in the light Windows style | S |
-| 37 | Hands-on screen-reader session (Narrator and NVDA) and fixes for what it finds | Round 1 item 41 is partial | M |
-| 38 | Guided first-run setup: lab name, roles, ACS antigens, report header, backup folder | New installs start with defaults nobody reviewed | M |
-| 39 | Inline "why" tooltips on every candidate and ruled-out cell, linked to the Explain Analysis text | Less tab switching during review | M |
-| 40 | Keyboard-only grading mode: type grades cell by cell like a spreadsheet with auto-advance | Faster data entry | S |
-| 41 | Touch-friendly layout for bench tablets (larger hit targets, grade picker) | Bench workstations are often touchscreens | M |
-| 42 | Notifications centre: one panel for expiring lots, overdue reviews, update available, backup failures | Alerts are spread across Home and dialogs | M |
-| 43 | Per-user layout memory: column widths, splitter positions, last tab, grid zoom | Small daily friction | S |
+| 36 | Dark-theme menus, context menus and scrollbars | Round 1 left them in the light Windows style | S · **Done** |
+| 37 | Hands-on screen-reader session (Narrator and NVDA) and fixes for what it finds | Round 1 item 41 is partial | M · **Partial** |
+| 38 | Guided first-run setup: lab name, roles, ACS antigens, report header, backup folder | New installs start with defaults nobody reviewed | M · **Done** |
+| 39 | Inline "why" tooltips on every candidate and ruled-out cell, linked to the Explain Analysis text | Less tab switching during review | M · **Done** |
+| 40 | Keyboard-only grading mode: type grades cell by cell like a spreadsheet with auto-advance | Faster data entry | S · **Done** |
+| 41 | Touch-friendly layout for bench tablets (larger hit targets, grade picker) | Bench workstations are often touchscreens | M · **Done** |
+| 42 | Notifications centre: one panel for expiring lots, overdue reviews, update available, backup failures | Alerts are spread across Home and dialogs | M · **Done** |
+| 43 | Per-user layout memory: column widths, splitter positions, last tab, grid zoom | Small daily friction | S · **Done** |
 
 ## E. Quality, validation and operations
 

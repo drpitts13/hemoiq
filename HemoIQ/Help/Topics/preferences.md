@@ -158,4 +158,6 @@ These two settings belong to this workstation. They are not part of the Preferen
 
 **Language** sets the language of menus, tabs, buttons and the status bar. **English** is the only translation so far. **Pseudo-localization** is for testing translations: it shows accented, lengthened text in brackets. Clinical text stays in English in every language, so it matches the validated wording and the printed record. This covers antigen and antibody names, grades, analysis and Explain text, reports, LIS messages and the audit log. The language never changes how dates and numbers are read or stored.
 
+**Touch mode** is for a touch screen at the bench. Buttons, boxes, check boxes, tabs, menu items and grid rows become at least 44 pixels high, scroll bars are wider, and tapping a phase cell on the Reactions tab opens a grade picker. It works with every theme. It belongs to this workstation and is not part of the export.
+
 HemoIQ also follows the Windows **Text size** setting (**Settings > Accessibility > Text size**). See **Keyboard shortcuts** for keyboard and screen-reader use.

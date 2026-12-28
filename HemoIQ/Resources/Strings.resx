@@ -207,4 +207,5 @@
   <data name="Prefs_TouchModeTip" xml:space="preserve"><value>For a touch screen at the bench: buttons, boxes, tabs and grid rows at least 44 pixels high, wider scroll bars, and tapping a phase cell on the Reactions tab opens a grade picker. Works with every theme. Applies at once. Per workstation; not transferred.</value></data>
   <data name="GradePicker_Title" xml:space="preserve"><value>Choose a grade</value></data>
   <data name="GradePicker_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Main_StatusBarName" xml:space="preserve"><value>Status bar</value></data>
 </root>

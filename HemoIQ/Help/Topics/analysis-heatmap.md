@@ -12,7 +12,7 @@ Each antigen box shows the cell's typing and a symbol:
 - **!** orange: conflicts with a suspected antibody (antigen-positive but nonreactive), or the cell reacted while negative for every suspect, so the suspects do not explain it. The Reactivity box also shows **!** then.
 - **–** grey: not evaluable for that antigen. The cell was not graded, the cell treatment destroys the antigen (for example Fya on ficin-treated cells), the serum was prewarmed and the antibody is a cold reactor, or the cell was left out of the rule-out for dosage because the rule needs homozygous cells.
 
-Hover over any box for the reason in words. The symbols and the typing text carry the meaning, so the grid reads without colour.
+Hover over any box for the reason in words. Below it, **Why** lists the lines of the antibody's **Explain** text that cite this cell (rule-out, supporting or conflicting) and the rule-out criterion. The symbols and the typing text carry the meaning, so the grid reads without colour.
 
 Rule-out boxes come from the same rule-out evaluation that fills **Ruled Out**, and suspects from **Suspected Antibodies**. A cell that is antigen-positive and nonreactive but shows no symbol was not needed for, or not counted toward, a rule-out; see **Ruled Out** for the cells each rule-out used.
 
