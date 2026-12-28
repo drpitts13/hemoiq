@@ -141,7 +141,7 @@
         </Border>
 
         <!-- Status bar -->
-        <StatusBar DockPanel.Dock="Bottom">
+        <StatusBar DockPanel.Dock="Bottom" AutomationProperties.Name="Status bar">
             <StatusBarItem DockPanel.Dock="Right" ToolTip="{Binding SessionDetail}">
                 <Border Padding="6,1" CornerRadius="2">
                     <Border.Style>

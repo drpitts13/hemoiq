@@ -85,7 +85,7 @@
         </Border>
 
         <!-- Inner tabs -->
-        <TabControl>
+        <TabControl AutomationProperties.Name="Analysis sections">
             <TabItem Header="Explain" help:Help.Topic="analysis-explain">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -120,7 +120,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
-                    <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
+                    <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
                     <TextBox AutomationProperties.Name="Evidence for the selected candidate" Grid.Row="2" Text="{Binding ExplainNarrative, Mode=OneWay}"
                              IsReadOnly="True" TextWrapping="Wrap" Margin="6"
                              FontFamily="Segoe UI" FontSize="13"
@@ -195,7 +195,7 @@
                             <DataGridTextColumn Header="Rule status" Binding="{Binding RuleStatus}" Width="260"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
+                    <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
                     <Grid Grid.Row="2">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -219,7 +219,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch"/>
+                        <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Column="1" Width="6" HorizontalAlignment="Stretch"/>
                         <DockPanel Grid.Column="2">
                             <TextBlock DockPanel.Dock="Top" Text="Conflicting cells (Ag− but reactive)" FontWeight="SemiBold" Margin="4,2"/>
                             <DataGrid AutomationProperties.Name="Conflicting cells" ItemsSource="{Binding ConflictingCells}" IsReadOnly="True"
@@ -317,7 +317,7 @@
                             <DataGridTextColumn Header="Explanation" Binding="{Binding Explanation}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
+                    <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
                     <DockPanel Grid.Row="2">
                         <TextBlock DockPanel.Dock="Top" Text="Nonreactive antigen-positive cells for this rule-out (Counted: No = left out for dosage)" FontWeight="SemiBold" Margin="4,2"/>
                         <DataGrid AutomationProperties.Name="Rule-out detail" ItemsSource="{Binding RuleoutDetailRows}" IsReadOnly="True"

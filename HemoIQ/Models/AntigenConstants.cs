@@ -11,6 +11,9 @@ namespace HemoIQ.Models
         public string TreatmentNote { get; init; } = string.Empty;
 
         public string DisplayLabel => $"{Name}  ({System})  —  {TreatmentNote}";
+
+        /// <summary>What a screen reader reads for the list item (round 2 #37).</summary>
+        public override string ToString() => DisplayLabel;
     }
 
     public static class AntigenConstants

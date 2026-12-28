@@ -29,7 +29,7 @@
                     <TextBox AutomationProperties.Name="Find" x:Name="SearchBox" TextChanged="SearchBox_TextChanged"
                              ToolTip="Filter topics by title or text"/>
                 </DockPanel>
-                <TreeView x:Name="TopicTree"
+                <TreeView x:Name="TopicTree" AutomationProperties.Name="Help topics"
                           BorderThickness="1" BorderBrush="{DynamicResource Border}"
                           VirtualizingPanel.IsVirtualizing="False"
                           SelectedItemChanged="TopicTree_SelectedItemChanged">
@@ -42,9 +42,9 @@
                 </TreeView>
             </DockPanel>
 
-            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
+            <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
 
-            <FlowDocumentScrollViewer x:Name="Viewer" Grid.Column="2" Margin="8,0,0,0"
+            <FlowDocumentScrollViewer x:Name="Viewer" AutomationProperties.Name="Help text" Grid.Column="2" Margin="8,0,0,0"
                                       VerticalScrollBarVisibility="Auto"/>
         </Grid>
     </DockPanel>
