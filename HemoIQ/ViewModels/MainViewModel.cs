@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -105,8 +106,8 @@ namespace HemoIQ.ViewModels
                 });
                 if (results.Count == 0) return;
                 var refused = results.Count(r => !r.Accepted);
-                SetStatus($"HL7 inbound: {results.Count - refused} message(s) applied" +
-                          (refused > 0 ? $", {refused} refused (see Tools > LIS message log)." : "."));
+                SetStatus(Strings.Format(nameof(Strings.Main_Msg_HL7InboundMessageSApplied), results.Count - refused) +
+                          (refused > 0 ? Strings.Format(nameof(Strings.Main_Msg_RefusedSeeToolsLISMessageLog), refused) : "."));
                 if (results.Any(r => r.Accepted && r.Accession != null)) await WorklistVM.RefreshAsync();
             }
             finally
@@ -273,7 +274,7 @@ namespace HemoIQ.ViewModels
         public async Task<ConsistencyReportResult?> RunScheduledChecksAsync()
         {
             ConsistencyReportResult? result;
-            using (BeginBusy("Running the scheduled data consistency check..."))
+            using (BeginBusy(Strings.Main_Msg_RunningScheduledDataConsistencyCheck))
                 result = await Task.Run(() => RunConsistencyCheckIfDue(Database));
             await WorklistVM.RefreshAsync();
             ReportScheduledCheck(result);
@@ -286,7 +287,7 @@ namespace HemoIQ.ViewModels
             try
             {
                 if (NightlyExports.RunIfDue() is { Error: string error })
-                    _pendingBackupMessage ??= "Nightly export failed: " + error;
+                    _pendingBackupMessage ??= Strings.Main_Msg_NightlyExportFailed + error;
             }
             catch (Exception ex)
             {
@@ -321,7 +322,7 @@ namespace HemoIQ.ViewModels
 
         private volatile string? _pendingBackupMessage;
 
-        private string _backupStatusText = "Back up the database now and verify the copy.";
+        private string _backupStatusText = Strings.Main_Msg_BackUpDatabaseNowVerifyCopy;
         /// <summary>The last backup's time and outcome, for the Tools menu and Preferences.</summary>
         public string BackupStatusText
         {
@@ -337,7 +338,7 @@ namespace HemoIQ.ViewModels
         public async Task<BackupResult> BackUpNowAsync()
         {
             BackupResult result;
-            using (BeginBusy("Backing up the database and verifying the copy..."))
+            using (BeginBusy(Strings.Main_Msg_BackingUpDatabaseVerifyingCopy))
                 result = await Task.Run(() => BackupService.RunBackup(Database, Settings.Current, DateTime.Now, scheduled: false));
             RefreshBackupStatus();
             await WorklistVM.RefreshAsync();
@@ -348,12 +349,12 @@ namespace HemoIQ.ViewModels
         private void ReportScheduledCheck(ConsistencyReportResult? result)
         {
             if (result is { Findings.Count: > 0 })
-                SetStatus($"Scheduled data consistency check: {result.Findings.Count} finding(s). See the Worklist or Tools > Data Consistency Report.");
+                SetStatus(Strings.Format(nameof(Strings.Main_Msg_ScheduledDataConsistencyCheckFindingS), result.Findings.Count));
             RefreshBackupStatus();
             if (_pendingBackupMessage is string backup)
             {
                 _pendingBackupMessage = null;
-                SetStatus(backup + " See the Worklist.");
+                SetStatus(backup + Strings.Main_Msg_SeeWorklist);
             }
         }
 
@@ -392,7 +393,7 @@ namespace HemoIQ.ViewModels
             }
             SetStatus(target.Kind == BarcodeTargetKind.None
                 ? $"'{scanned.Trim()}': {target.Description}."
-                : $"Opened {target.Description}.");
+                : Strings.Format(nameof(Strings.Main_Msg_Opened), target.Description));
             return target;
         }
 
@@ -486,7 +487,7 @@ namespace HemoIQ.ViewModels
             var cap = GetCapacityStatus();
             if (!cap.IsNearCapacity) return;
             SetStatus(
-                $"Database {cap.PercentUsed:0}% full ({DatabaseCapacityStatus.FormatBytes(cap.FileBytes)} / {DatabaseCapacityStatus.FormatBytes(cap.MaxBytes)})");
+                Strings.Format(nameof(Strings.Main_Msg_DatabaseFull), cap.PercentUsed, DatabaseCapacityStatus.FormatBytes(cap.FileBytes), DatabaseCapacityStatus.FormatBytes(cap.MaxBytes)));
         }
 
         public void SetStatus(string message) => StatusText = message;
@@ -583,8 +584,8 @@ namespace HemoIQ.ViewModels
             if (plan.RulesChanged) RulesVM.Refresh();
             if (plan.OpenRecordWarning != null) ExternalChangeWarning = plan.OpenRecordWarning;
             var count = plan.Specimens.Count + plan.Panels.Count + plan.Patients.Count;
-            SetStatus($"Updated with changes from other workstations ({count} record(s)" +
-                      (plan.RulesChanged ? ", rules" : "") + (plan.UsersChanged ? ", users" : "") + ").");
+            SetStatus(Strings.Format(nameof(Strings.Main_Msg_UpdatedChangesOtherWorkstationsRecordS), count) +
+                      (plan.RulesChanged ? Strings.Main_Msg_Rules : "") + (plan.UsersChanged ? Strings.Main_Msg_Users : "") + ").");
             return plan;
         }
 
@@ -620,7 +621,7 @@ namespace HemoIQ.ViewModels
             AnalyticsVM.Refresh();
             RulesVM.Refresh();
             HomeVM.Refresh();
-            SetStatus("All tabs refreshed");
+            SetStatus(Strings.Main_Msg_AllTabsRefreshed);
         }
 
         public void NavigateToWorklistItem(WorklistItem item)

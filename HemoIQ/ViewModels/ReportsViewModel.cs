@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -241,7 +242,7 @@ namespace HemoIQ.ViewModels
         private async Task UpdatePreviewInBackgroundAsync(int generation, ReportType type, string? accession, int? panelId)
         {
             // GeneratePreview turns every failure into the preview's error text, so this task never faults.
-            var text = await RunBusyAsync("Generating the report preview...",
+            var text = await RunBusyAsync(Strings.Reports_Msg_GeneratingReportPreview,
                 () => GeneratePreview(type, accession, panelId), _main);
             if (generation == _previewGeneration)
                 PreviewText = text;
@@ -265,11 +266,11 @@ namespace HemoIQ.ViewModels
             try
             {
                 Clipboard.SetText(PreviewText);
-                _main?.SetStatus("Report copied to the clipboard.");
+                _main?.SetStatus(Strings.Reports_Msg_ReportCopiedClipboard);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Could not copy the report: {ex.Message}", "Copy",
+                MessageBox.Show(Strings.Format(nameof(Strings.Reports_Msg_CouldNotCopyReport), ex.Message), Strings.Reports_Msg_Copy,
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -289,11 +290,11 @@ namespace HemoIQ.ViewModels
                     $"{SelectedReportType} report");
                 _reportService.RecordPrint(GetReportType(), SelectedSpecimen?.AccessionNumber,
                     SelectedPanel?.PanelId, PreviewText, RecipientOrNull);
-                _main?.SetStatus($"Sent {SelectedReportType} to the printer.");
+                _main?.SetStatus(Strings.Format(nameof(Strings.Reports_Msg_SentPrinter), SelectedReportType));
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Print failed: {ex.Message}", "Print",
+                MessageBox.Show(Strings.Format(nameof(Strings.Reports_Msg_PrintFailed), ex.Message), Strings.Reports_Msg_Print,
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -358,16 +359,16 @@ namespace HemoIQ.ViewModels
             Services.Lis.LisSendResult result;
             try
             {
-                result = await RunBusyAsync("Writing the HL7 message...", () => _lis.SendNow(accession), _main);
+                result = await RunBusyAsync(Strings.Reports_Msg_WritingHL7Message, () => _lis.SendNow(accession), _main);
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or ArgumentException)
             {
-                MessageBox.Show(ex.Message, "Send to LIS", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Reports_Msg_SendLIS, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _main?.SetStatus(result.Describe());
             if (!result.Sent)
-                MessageBox.Show(result.Describe() + "\n\nTools > LIS Message Log lists recent messages.", "Send to LIS",
+                MessageBox.Show(result.Describe() + Strings.Reports_Msg_ToolsLISMessageLogListsRecent, Strings.Reports_Msg_SendLIS,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
@@ -379,14 +380,14 @@ namespace HemoIQ.ViewModels
                 (GetReportType(), dlg.FileName, SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId, RecipientOrNull);
             try
             {
-                await RunBusyAsync("Exporting CSV...",
+                await RunBusyAsync(Strings.Reports_Msg_ExportingCSV,
                     () => _reportService.ExportToCsv(type, file, accession, panelId, recipient), _main);
-                _main?.SetStatus($"CSV exported: {dlg.FileName}");
-                MessageBox.Show("CSV exported successfully.", "Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                _main?.SetStatus(Strings.Format(nameof(Strings.Reports_Msg_CSVExported), dlg.FileName));
+                MessageBox.Show(Strings.Reports_Msg_CSVExportedSuccessfully, Strings.Reports_Msg_Export, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (System.Exception ex)
             {
-                MessageBox.Show($"Export failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Strings.Format(nameof(Strings.Reports_Msg_ExportFailed), ex.Message), Strings.Reports_Msg_Error, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -398,14 +399,14 @@ namespace HemoIQ.ViewModels
                 (GetReportType(), dlg.FileName, SelectedSpecimen?.AccessionNumber, SelectedPanel?.PanelId, RecipientOrNull);
             try
             {
-                await RunBusyAsync("Exporting PDF...",
+                await RunBusyAsync(Strings.Reports_Msg_ExportingPDF,
                     () => _reportService.ExportToPdf(type, file, accession, panelId, recipient), _main);
-                _main?.SetStatus($"PDF exported: {dlg.FileName}");
-                MessageBox.Show("PDF exported successfully.", "Export", MessageBoxButton.OK, MessageBoxImage.Information);
+                _main?.SetStatus(Strings.Format(nameof(Strings.Reports_Msg_PDFExported), dlg.FileName));
+                MessageBox.Show(Strings.Reports_Msg_PDFExportedSuccessfully, Strings.Reports_Msg_Export, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (System.Exception ex)
             {
-                MessageBox.Show($"Export failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Strings.Format(nameof(Strings.Reports_Msg_ExportFailed), ex.Message), Strings.Reports_Msg_Error, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

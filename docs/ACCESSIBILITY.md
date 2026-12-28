@@ -104,8 +104,9 @@ Reviewed exceptions are listed in each test, with the reason. There are none for
   automated half: names, control types, item text and Tab order. Whether names make sense when
   heard, and whether announcements come at the right time, needs a person. Run the script below
   before validation and record the result here.
-- **Localization.** Only the main window, Worklist, Home and the common dialog buttons are
-  translatable. Clinical text and the other views are English. See `developer-conventions.md`.
+- **Localization.** Every view and dialog is translatable; English, a draft Spanish translation (not yet
+  clinically reviewed) and pseudo-localization are offered. The accessibility tests also run in Spanish
+  and pseudo-localization. Clinical text stays English. See `developer-conventions.md`.
 
 ## Manual screen-reader test script (Narrator and NVDA)
 

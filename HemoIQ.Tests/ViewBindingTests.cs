@@ -155,9 +155,11 @@ public class ViewBindingTests
         Assert.Contains(errors, e => e.Contains("NoSuchProperty", StringComparison.Ordinal));
     });
 
-    [Fact]
-    public void ReactionsView_BindsToItsViewModels_WithoutBindingErrors() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void ReactionsView_BindsToItsViewModels_WithoutBindingErrors(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         using var iso = new IsolatedDatabase();
         Seed(iso, "BIND-R1", analyze: false);
         var vm = new ReactionsViewModel(iso.Db, iso.Analyzer, DetachedMain());
@@ -180,9 +182,11 @@ public class ViewBindingTests
         Assert.Same(vm.Compare.CompareRows, compare.ItemsSource);
     });
 
-    [Fact]
-    public void AnalysisView_BindsToItsViewModels_OnEveryTab_WithoutBindingErrors() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void AnalysisView_BindsToItsViewModels_OnEveryTab_WithoutBindingErrors(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         using var iso = new IsolatedDatabase();
         Seed(iso, "BIND-A1", analyze: true);
         var vm = new AnalysisViewModel(iso.Db, iso.Analyzer, DetachedMain());
@@ -244,9 +248,11 @@ public class ViewBindingTests
         Assert.False(AntigramPopOutWindow.TryParseBounds("", out _));
     }
 
-    [Fact]
-    public void PanelsView_SelectedCellInventory_BindsWithoutErrors() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void PanelsView_SelectedCellInventory_BindsWithoutErrors(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         using var iso = new IsolatedDatabase();
         iso.Db.AddSelectedCell(new HemoIQ.Models.SelectedCellVial
         {

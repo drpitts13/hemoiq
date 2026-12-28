@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Windows;
 using HemoIQ.Services;
@@ -23,7 +24,7 @@ namespace HemoIQ
         /// <summary>Tools &gt; Validation Report: choose a folder, run the self-test in the background, open the summary.</summary>
         private async System.Threading.Tasks.Task WriteValidationReportAsync()
         {
-            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Folder for the validation report" };
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = Strings.Main_Msg_FolderValidationReport };
             if (dlg.ShowDialog(this) != true) return;
             var folder = dlg.FolderName;
             var db = ViewModel.Database;
@@ -31,18 +32,18 @@ namespace HemoIQ
             Validation.ValidationReportResult result;
             try
             {
-                ViewModel.SetStatus("Writing the validation report (the self-test runs the antibody study; this takes a few minutes)…");
+                ViewModel.SetStatus(Strings.Main_Msg_WritingValidationReportSelfTestRuns);
                 result = await System.Threading.Tasks.Task.Run(() =>
                     Validation.ValidationReport.Write(folder, AppContext.BaseDirectory, null, schema));
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
             {
-                MessageBox.Show(this, ex.Message, "Validation report", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Strings.Main_Msg_ValidationReport, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            ViewModel.SetStatus($"Validation report written: {(result.Passed ? "pass" : "FAIL")}.");
-            if (MessageBox.Show(this, $"The validation report was written ({(result.Passed ? "no section failed" : "a section FAILED")}):\n\n{result.Folder}\n\nOpen the summary now?",
-                    "Validation report", MessageBoxButton.YesNo, result.Passed ? MessageBoxImage.Information : MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            ViewModel.SetStatus(Strings.Format(nameof(Strings.Main_Msg_ValidationReportWritten), (result.Passed ? Strings.Main_Msg_Pass : Strings.Main_Msg_FAIL)));
+            if (MessageBox.Show(this, Strings.Format(nameof(Strings.Main_Msg_ValidationReportWasWrittenOpenSummary), (result.Passed ? Strings.Main_Msg_NoSectionFailed : Strings.Main_Msg_SectionFAILED), result.Folder),
+                    Strings.Main_Msg_ValidationReport, MessageBoxButton.YesNo, result.Passed ? MessageBoxImage.Information : MessageBoxImage.Warning) == MessageBoxResult.Yes)
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(result.SummaryPath) { UseShellExecute = true })?.Dispose();
         }
 
@@ -51,7 +52,7 @@ namespace HemoIQ
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "Save the diagnostics bundle",
+                Title = Strings.Main_Msg_SaveDiagnosticsBundle,
                 Filter = "Zip (*.zip)|*.zip",
                 FileName = DiagnosticsBundle.DefaultFileName(DateTime.Now),
             };
@@ -60,13 +61,12 @@ namespace HemoIQ
             {
                 var result = DiagnosticsBundle.Create(dlg.FileName, ViewModel.Settings.Current, Data.Providers.DatabaseConnectionStore.Load(),
                     DatabaseInfo.From(ViewModel.Database));
-                MessageBox.Show(this, $"Saved {result.Path} with {result.LogFiles} log file(s), Preferences (secrets removed) and versions. " +
-                                      "It contains no database and no patient data.", "Diagnostics bundle",
+                MessageBox.Show(this, Strings.Format(nameof(Strings.Main_Msg_SavedLogFileSPreferencesSecrets), result.Path, result.LogFiles), Strings.Main_Msg_DiagnosticsBundle,
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
             {
-                MessageBox.Show(this, ex.Message, "Diagnostics bundle", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Strings.Main_Msg_DiagnosticsBundle, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }

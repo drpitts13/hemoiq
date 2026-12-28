@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.IO;
 using System.Linq;
@@ -43,7 +44,7 @@ namespace HemoIQ.Views.Dialogs
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Molecular genotype report",
+                Title = Strings.GenotypeImportDialog_Msg_MolecularGenotypeReport,
                 Filter = "Genotyping report (*.csv;*.tsv;*.txt)|*.csv;*.tsv;*.txt|All files (*.*)|*.*",
             };
             if (dlg.ShowDialog(this) == true) LoadFile(dlg.FileName);
@@ -60,17 +61,17 @@ namespace HemoIQ.Views.Dialogs
             {
                 _preview = null;
                 PreviewGrid.ItemsSource = null;
-                MessageText.Text = _report?.Errors.Count > 0 ? string.Join(" ", _report.Errors) : "Choose a report file.";
+                MessageText.Text = _report?.Errors.Count > 0 ? string.Join(" ", _report.Errors) : Strings.GenotypeImportDialog_Msg_ChooseReportFile;
                 UpdateImportButton();
                 return;
             }
             _preview = GenotypeReportImport.Preview(_report, sample, MrnBox.Text, _db);
             PreviewGrid.ItemsSource = _preview.Lines;
             var parts = new System.Collections.Generic.List<string>();
-            if (_preview.Errors.Count > 0) parts.Add("Cannot import: " + string.Join(" ", _preview.Errors));
+            if (_preview.Errors.Count > 0) parts.Add(Strings.GenotypeImportDialog_Msg_CannotImport + string.Join(" ", _preview.Errors));
             else parts.Add(_preview.MatchSentence);
-            if (_preview.UnknownCount > 0) parts.Add($"{_preview.UnknownCount} gene(s) have alleles not in the ISBT catalog; they are stored without a prediction.");
-            if (_preview.ConflictCount > 0) parts.Add($"{_preview.ConflictCount} gene(s) conflict with recorded typing or the printed phenotype; review before importing.");
+            if (_preview.UnknownCount > 0) parts.Add(Strings.Format(nameof(Strings.GenotypeImportDialog_Msg_GeneSHaveAllelesNotISBT), _preview.UnknownCount));
+            if (_preview.ConflictCount > 0) parts.Add(Strings.Format(nameof(Strings.GenotypeImportDialog_Msg_GeneSConflictRecordedTypingPrinted), _preview.ConflictCount));
             MessageText.Text = string.Join(" ", parts);
             UpdateImportButton();
         }
@@ -87,7 +88,7 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Import molecular genotype report", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.GenotypeImportDialog_Msg_ImportMolecularGenotypeReport, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             DialogResult = true;

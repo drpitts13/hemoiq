@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Linq;
 using System.Windows;
@@ -74,16 +75,16 @@ namespace HemoIQ.Views
             plot.Clear();
             Themes.ChartTheme.Apply(plot, this);
             var percent = _vm?.PrevalenceShowPercent == true;
-            plot.Title(percent ? "Antibody prevalence (% of patients investigated)" : "Patients with each antibody by month");
-            plot.Axes.Left.Label.Text = percent ? "% of patients" : "Patients";
+            plot.Title(percent ? Strings.Analytics_Msg_AntibodyPrevalencePatientsInvestigated : Strings.Analytics_Msg_PatientsEachAntibodyMonth);
+            plot.Axes.Left.Label.Text = percent ? Strings.Analytics_Msg_Patients : Strings.Analytics_Patients;
 
             var result = _vm?.Prevalence;
             var selected = _vm?.SelectedPrevalenceAntibodies ?? Array.Empty<string>();
             if (result == null || result.Months.Count == 0 || selected.Count == 0)
             {
                 ShowEmptyChart(plot, result == null || result.Months.Count == 0
-                    ? "No confirmed identifications in this range"
-                    : "Check one or more antibodies");
+                    ? Strings.Analytics_Msg_NoConfirmedIdentificationsRange
+                    : Strings.Analytics_Msg_CheckOneMoreAntibodies);
                 PrevalencePlot.Refresh();
                 return;
             }
@@ -116,14 +117,14 @@ namespace HemoIQ.Views
         {
             var plot = BarPlot.Plot;
             plot.Clear();
-            plot.Title("Count by antibody");
-            plot.Axes.Bottom.Label.Text = "Count";
+            plot.Title(Strings.Analytics_Msg_CountAntibody);
+            plot.Axes.Bottom.Label.Text = Strings.Analytics_Count;
             Themes.ChartTheme.Apply(plot, this);
 
             var rows = _vm?.Rows.ToList() ?? new();
             if (rows.Count == 0)
             {
-                ShowEmptyChart(plot, "No confirmed identifications in this range");
+                ShowEmptyChart(plot, Strings.Analytics_Msg_NoConfirmedIdentificationsRange);
                 BarPlot.Refresh();
                 return;
             }
@@ -150,14 +151,14 @@ namespace HemoIQ.Views
         {
             var plot = TrendPlot.Plot;
             plot.Clear();
-            plot.Title("Confirmed specimens by month");
-            plot.Axes.Left.Label.Text = "Specimens";
+            plot.Title(Strings.Analytics_Msg_ConfirmedSpecimensMonth);
+            plot.Axes.Left.Label.Text = Strings.Analytics_Specimens;
             Themes.ChartTheme.Apply(plot, this);
 
             var points = _vm?.Trend.ToList() ?? new();
             if (points.Count == 0)
             {
-                ShowEmptyChart(plot, "No monthly trend for this range");
+                ShowEmptyChart(plot, Strings.Analytics_Msg_NoMonthlyTrendRange);
                 TrendPlot.Refresh();
                 return;
             }

@@ -4,14 +4,14 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="specimens"
-        Title="Patient" SizeToContent="WidthAndHeight" Width="520"
+        Title="{loc:Str PatientDialog_Patient}" SizeToContent="WidthAndHeight" Width="520"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <StackPanel Margin="16,12,16,12">
         <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource DimText}"
-                   Text="Permanent information shared by every specimen with this MRN. Changes are audited."/>
+                   Text="{loc:Str PatientDialog_PermanentInformationSharedEverySpecimen}"/>
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="Auto" MinWidth="170"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
@@ -24,58 +24,58 @@
                 <RowDefinition Height="80"/>
             </Grid.RowDefinitions>
 
-            <Label Content="MRN:" Grid.Row="0" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="MRN" x:Name="MrnBox" Grid.Row="0" Grid.Column="1" IsEnabled="False" Opacity="0.6"
+            <Label Content="{loc:Str PatientDialog_MRNLabel}" Grid.Row="0" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PatientDialog_MRN}" x:Name="MrnBox" Grid.Row="0" Grid.Column="1" IsEnabled="False" Opacity="0.6"
                      VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Name:" Grid.Row="1" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Name" x:Name="NameBox" Grid.Row="1" Grid.Column="1" MaxLength="128"
+            <Label Content="{loc:Str PatientDialog_NameLabel}" Grid.Row="1" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PatientDialog_Name}" x:Name="NameBox" Grid.Row="1" Grid.Column="1" MaxLength="128"
                      VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Date of birth:" Grid.Row="2" VerticalAlignment="Center"/>
+            <Label Content="{loc:Str PatientDialog_DateOfBirthLabel}" Grid.Row="2" VerticalAlignment="Center"/>
             <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <DatePicker AutomationProperties.Name="Date of birth" x:Name="DobPicker" Width="150" Margin="0,2"/>
-                <TextBlock Text="Sex:" VerticalAlignment="Center" Margin="12,0,6,0"/>
-                <ComboBox AutomationProperties.Name="Sex" x:Name="SexBox" Width="120" Margin="0,2" DisplayMemberPath="Label"
-                          ToolTip="Recorded sex. A pregnancy recorded on a specimen for a patient recorded as male is flagged for review."/>
+                <DatePicker AutomationProperties.Name="{loc:Str PatientDialog_DateOfBirth}" x:Name="DobPicker" Width="150" Margin="0,2"/>
+                <TextBlock Text="{loc:Str PatientDialog_SexLabel}" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                <ComboBox AutomationProperties.Name="{loc:Str PatientDialog_Sex}" x:Name="SexBox" Width="120" Margin="0,2" DisplayMemberPath="Label"
+                          ToolTip="{loc:Str PatientDialog_Tip_RecordedSexPregnancyRecordedSpecimenPatient}"/>
             </StackPanel>
 
-            <Label Content="Antigen-negative units:" Grid.Row="3" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Antigen-negative units" x:Name="AntigenNegativeBox" Grid.Row="3" Grid.Column="1" MaxLength="200"
+            <Label Content="{loc:Str PatientDialog_AntigenNegativeUnitsLabel}" Grid.Row="3" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PatientDialog_AntigenNegativeUnits}" x:Name="AntigenNegativeBox" Grid.Row="3" Grid.Column="1" MaxLength="200"
                      VerticalAlignment="Center" Margin="0,2"
-                     ToolTip="Antigens the patient's red cell units must lack, e.g. E, K, Fya or Fy(a-). Case matters for C/c, E/e, K/k, S/s. Analysis checks known antibodies against this list."/>
+                     ToolTip="{loc:Str PatientDialog_Tip_AntigensPatientSRedCellUnits}"/>
 
-            <Label Content="HPC transplant:" Grid.Row="4" VerticalAlignment="Center"/>
+            <Label Content="{loc:Str PatientDialog_HPCTransplantLabel}" Grid.Row="4" VerticalAlignment="Center"/>
             <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <ComboBox AutomationProperties.Name="HPC transplant" x:Name="TransplantBox" Width="150" Margin="0,2,8,2" SelectionChanged="TransplantChanged"
-                          ToolTip="Stem-cell or marrow transplant. After an allogeneic transplant, specimens collected on or after the transplant date have their serologic phenotype treated as unreliable and the genotype flagged as possibly the donor's.">
-                    <ComboBoxItem Content="None" Tag="none"/>
-                    <ComboBoxItem Content="Autologous" Tag="autologous"/>
-                    <ComboBoxItem Content="Allogeneic" Tag="allogeneic"/>
+                <ComboBox AutomationProperties.Name="{loc:Str PatientDialog_HPCTransplant}" x:Name="TransplantBox" Width="150" Margin="0,2,8,2" SelectionChanged="TransplantChanged"
+                          ToolTip="{loc:Str PatientDialog_Tip_StemCellMarrowTransplantAfterAllogeneic}">
+                    <ComboBoxItem Content="{loc:Str PatientDialog_None}" Tag="none"/>
+                    <ComboBoxItem Content="{loc:Str PatientDialog_Autologous}" Tag="autologous"/>
+                    <ComboBoxItem Content="{loc:Str PatientDialog_Allogeneic}" Tag="allogeneic"/>
                 </ComboBox>
-                <TextBlock Text="Date:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <DatePicker AutomationProperties.Name="Date" x:Name="TransplantDatePicker" Width="130" Margin="0,2"/>
+                <TextBlock Text="{loc:Str PatientDialog_DateLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <DatePicker AutomationProperties.Name="{loc:Str PatientDialog_Date}" x:Name="TransplantDatePicker" Width="130" Margin="0,2"/>
             </StackPanel>
 
-            <Label Content="Transfusion requirements:" Grid.Row="5" VerticalAlignment="Top" Margin="0,4,0,0"/>
-            <TextBox AutomationProperties.Name="Transfusion requirements" x:Name="RequirementsBox" Grid.Row="5" Grid.Column="1"
+            <Label Content="{loc:Str PatientDialog_TransfusionRequirementsLabel}" Grid.Row="5" VerticalAlignment="Top" Margin="0,4,0,0"/>
+            <TextBox AutomationProperties.Name="{loc:Str PatientDialog_TransfusionRequirements}" x:Name="RequirementsBox" Grid.Row="5" Grid.Column="1"
                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                      Height="70" Margin="0,2"
-                     ToolTip="Other standing requirements, e.g. irradiated, CMV-safe, washed. Put antigen-negative requirements in Antigen-negative units."/>
+                     ToolTip="{loc:Str PatientDialog_Tip_OtherStandingRequirementsEGIrradiated}"/>
 
-            <Label Content="Blood bank comments:" Grid.Row="6" VerticalAlignment="Top" Margin="0,4,0,0"/>
-            <TextBox AutomationProperties.Name="Blood bank comments" x:Name="CommentsBox" Grid.Row="6" Grid.Column="1"
+            <Label Content="{loc:Str PatientDialog_BloodBankCommentsLabel}" Grid.Row="6" VerticalAlignment="Top" Margin="0,4,0,0"/>
+            <TextBox AutomationProperties.Name="{loc:Str PatientDialog_BloodBankComments}" x:Name="CommentsBox" Grid.Row="6" Grid.Column="1"
                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                      Height="70" Margin="0,2"/>
         </Grid>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="{loc:Str Common_Save}" Width="84" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
-            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            <Button Content="{loc:Str Common_Save}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Cancel}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

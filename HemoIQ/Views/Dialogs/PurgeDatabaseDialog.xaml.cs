@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -37,8 +38,7 @@ namespace HemoIQ.Views.Dialogs
         {
             var cap = CurrentCapacity();
             CapacityText.Text =
-                $"Database size: {DatabaseCapacityStatus.FormatBytes(cap.FileBytes)} of " +
-                $"{DatabaseCapacityStatus.FormatBytes(cap.MaxBytes)} ({cap.PercentUsed:0}% full).";
+                Strings.Format(nameof(Strings.PurgeDatabaseDialog_Msg_DatabaseSizeFull), DatabaseCapacityStatus.FormatBytes(cap.FileBytes), DatabaseCapacityStatus.FormatBytes(cap.MaxBytes), cap.PercentUsed);
         }
 
         private bool TryGetCutoff(out string cutoff, out string? error)
@@ -49,7 +49,7 @@ namespace HemoIQ.Views.Dialogs
             {
                 if (!int.TryParse(KeepDaysBox.Text.Trim(), out var days) || days < 1 || days > 3650)
                 {
-                    error = "Days to keep must be between 1 and 3650.";
+                    error = Strings.PurgeDatabaseDialog_Msg_DaysKeepMustBetween13650;
                     return false;
                 }
                 cutoff = DatabaseService.CutoffForKeepDays(days);
@@ -58,7 +58,7 @@ namespace HemoIQ.Views.Dialogs
 
             if (BeforeDatePicker.SelectedDate is not DateTime date)
             {
-                error = "Choose a cutoff date.";
+                error = Strings.PurgeDatabaseDialog_Msg_ChooseCutoffDate;
                 return false;
             }
             cutoff = date.ToString("yyyy-MM-dd");
@@ -88,8 +88,8 @@ namespace HemoIQ.Views.Dialogs
 
             var count = _db.CountSpecimensCreatedBefore(cutoff);
             PreviewText.Text = count == 0
-                ? $"No specimens were created before {cutoff}."
-                : $"This will permanently delete {count} specimen(s) created before {cutoff}, including their reactions and analysis.";
+                ? Strings.Format(nameof(Strings.PurgeDatabaseDialog_Msg_NoSpecimensWereCreatedBefore), cutoff)
+                : Strings.Format(nameof(Strings.PurgeDatabaseDialog_Msg_WillPermanentlyDeleteSpecimenSCreated), count, cutoff);
         }
 
         // async void: a WPF event handler. The purge (and archive) runs in the background.
@@ -98,15 +98,15 @@ namespace HemoIQ.Views.Dialogs
             if (_busy.IsBusy) return;
             if (!TryGetCutoff(out var cutoff, out var error))
             {
-                MessageBox.Show(error, "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(error, Strings.PurgeDatabaseDialog_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var count = _db.CountSpecimensCreatedBefore(cutoff);
             if (count == 0)
             {
-                MessageBox.Show("No specimens match this cutoff.",
-                    "Purge Database", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.PurgeDatabaseDialog_Msg_NoSpecimensMatchCutoff,
+                    Strings.PurgeDatabaseDialog_Msg_PurgeDatabase, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -115,7 +115,7 @@ namespace HemoIQ.Views.Dialogs
             {
                 var save = new SaveFileDialog
                 {
-                    Title = "Save purged-data archive",
+                    Title = Strings.PurgeDatabaseDialog_Msg_SavePurgedDataArchive,
                     Filter = "SQLite Database|*.db",
                     DefaultExt = "db",
                     FileName = $"hemoiq_archive_{DateTime.Today:yyyyMMdd}.db"
@@ -126,11 +126,11 @@ namespace HemoIQ.Views.Dialogs
             }
 
             var confirm = MessageBox.Show(
-                $"Permanently delete {count} specimen(s) created before {cutoff}?\n\n" +
+                Strings.Format(nameof(Strings.PurgeDatabaseDialog_Msg_PermanentlyDeleteSpecimenSCreatedBefore), count, cutoff) +
                 (archivePath != null
-                    ? "An archive of the purged data will be created first. Archives contain specimen records and should be stored securely."
-                    : "This cannot be undone. No archive will be created."),
-                "Confirm purge",
+                    ? Strings.PurgeDatabaseDialog_Msg_ArchivePurgedDataWillCreatedFirst
+                    : Strings.PurgeDatabaseDialog_Msg_CannotUndoneNoArchiveWillCreated),
+                Strings.PurgeDatabaseDialog_Msg_ConfirmPurge,
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             if (confirm != MessageBoxResult.Yes)
@@ -139,7 +139,7 @@ namespace HemoIQ.Views.Dialogs
             var includeInventory = InventoryCheck.IsChecked == true;
             try
             {
-                var result = await _busy.RunAsync(archivePath != null ? "archiving and purging..." : "purging...",
+                var result = await _busy.RunAsync(archivePath != null ? Strings.PurgeDatabaseDialog_Msg_ArchivingPurging : Strings.PurgeDatabaseDialog_Msg_Purging,
                     // Exclusive: the archive ATTACH, delete and VACUUM must not interleave with other work.
                     () => _db.RunExclusive(() => _db.PurgeSpecimensCreatedBefore(cutoff, archivePath, includeInventory)));
                 DeletedCount = result.SpecimensDeleted;
@@ -149,8 +149,8 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Purge failed:\n{ex.Message}",
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Strings.Format(nameof(Strings.PurgeDatabaseDialog_Msg_PurgeFailed), ex.Message),
+                    Strings.PurgeDatabaseDialog_Msg_Error, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

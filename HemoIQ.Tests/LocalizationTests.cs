@@ -142,35 +142,133 @@ public class LocalizationTests
         Assert.Equal(UiLanguages.Pseudo, UiLanguages.Normalize("QPS-PLOC"));
     }
 
-    // ── Guard: the migrated views have no hard-coded user-visible English ─────────────
+    // ── Guard: no view or dialog has hard-coded user-visible English (round 2 #35) ──────
 
-    /// <summary>Views whose strings are all in the resources.</summary>
-    private static readonly string[] MigratedViews = { "MainWindow.xaml", "WorklistView.xaml", "HomeView.xaml" };
-
-    /// <summary>Reviewed literals in the migrated views: file, attribute and value, with the reason.</summary>
-    private static readonly Dictionary<string, string> ReviewedLiterals = new(StringComparer.Ordinal)
-    {
-        ["MainWindow.xaml:Title=HemoIQ"] = "product name, not translated",
-    };
+    /// <summary>
+    /// Literals a view may keep: antigen names (case-sensitive identifiers, never translated), the
+    /// reaction phase tokens used as grid column names, and the product name. Text without letters
+    /// (symbols such as "…", "×", "+", numbers) is always allowed.
+    /// </summary>
+    internal static readonly HashSet<string> AllowedLiterals = new(
+        HemoIQ.Models.AntigenConstants.Antigens.Concat(new[] { "HemoIQ", "IS", "37°C", "AHG", "CC", "RT" }),
+        StringComparer.Ordinal);
 
     private static readonly Regex VisibleAttribute = new(
-        @"(?<![\w.])(?<attr>Content|Header|Text|ToolTip|Title|AutomationProperties\.Name|AutomationProperties\.HelpText)=""(?<value>[^""{][^""]*)""|" +
-        @"<Setter Property=""(?<attr>ToolTip|Text|Content|Header)"" Value=""(?<value>[^""{][^""]*)""");
+        @"(?<![\w.:])(?<attr>Content|Header|Text|ToolTip|Title|AutomationProperties\.Name|AutomationProperties\.HelpText|ToolTipService\.ToolTip)=""(?<value>[^""{][^""]*)""|" +
+        @"<Setter Property=""(?<attr>[\w.]*(?:ToolTip|Text|Content|Header|Title|Name|HelpText))"" Value=""(?<value>[^""{][^""]*)""|" +
+        @"(?<attr>StringFormat|TargetNullValue|FallbackValue|ContentStringFormat|HeaderStringFormat)=(?:'(?<value>[^'{][^']*)'|""(?<value>[^""{][^""]*)""|(?<value>[^,}'""{][^,}]*))");
 
     internal static List<string> HardCodedStrings(string file, string text) =>
         VisibleAttribute.Matches(text)
-            .Where(m => Regex.IsMatch(System.Net.WebUtility.HtmlDecode(m.Groups["value"].Value), "[A-Za-z]"))
-            .Select(m => $"{Path.GetFileName(file)}:{m.Groups["attr"].Value}={m.Groups["value"].Value}")
-            .Where(entry => !ReviewedLiterals.ContainsKey(entry))
+            .Select(m => (Attr: m.Groups["attr"].Value, Value: System.Net.WebUtility.HtmlDecode(m.Groups["value"].Value)))
+            .Where(m => Regex.IsMatch(m.Value, "[A-Za-z]") && !AllowedLiterals.Contains(m.Value.Trim()))
+            .Where(m => !(m.Attr.EndsWith("StringFormat", StringComparison.Ordinal) && IsFormatPattern(m.Value)))
+            .Select(m => $"{Path.GetFileName(file)}:{m.Attr}={m.Value}")
             .ToList();
 
+    /// <summary>A date or number pattern such as yyyy-MM-dd HH:mm, N2 or 0.0 (not words).</summary>
+    private static bool IsFormatPattern(string value) =>
+        Regex.IsMatch(value.Trim('\'', ' '), @"^(?:yyyy|yy|MMM|MM|dd|d|HH|H|hh|mm|ss|tt|[NPFCE]\d?|[0#.,:%/\- ])+$");
+
     [Fact]
-    public void MigratedViews_HaveNoHardCodedUserVisibleStrings()
+    public void EveryViewAndDialog_HasNoHardCodedUserVisibleStrings()
     {
-        var found = XamlFiles().Where(f => MigratedViews.Contains(Path.GetFileName(f)))
-            .SelectMany(f => HardCodedStrings(f, File.ReadAllText(f))).ToList();
-        Assert.Equal(MigratedViews.Length, XamlFiles().Count(f => MigratedViews.Contains(Path.GetFileName(f))));
-        Assert.True(found.Count == 0, "Move these strings to Resources/Strings.resx and use {loc:Str Key}:\n" + string.Join("\n", found));
+        var files = XamlFiles()
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Themes{Path.DirectorySeparatorChar}", StringComparison.Ordinal) &&
+                        !Path.GetFileName(f).Equals("App.xaml", StringComparison.Ordinal))
+            .ToList();
+        Assert.True(files.Count > 45, "the guard must see every view and dialog");
+        var found = files.SelectMany(f => HardCodedStrings(f, File.ReadAllText(f))).ToList();
+        Assert.True(found.Count == 0,
+            "Move these strings to Resources/Strings.resx (and Strings.es.resx) and use {loc:Str Key}, or " +
+            "{x:Static res:Strings.Key} inside a binding:\n" + string.Join("\n", found));
+    }
+
+    /// <summary>UI code builds message boxes from the resources, not from English literals.</summary>
+    [Fact]
+    public void MessageBoxes_InUiCode_UseTheResources()
+    {
+        var root = AppRoot();
+        var files = Directory.EnumerateFiles(Path.Combine(root, "Views"), "*.cs", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(Path.Combine(root, "ViewModels"), "*.cs", SearchOption.AllDirectories))
+            .Concat(Directory.EnumerateFiles(root, "MainWindow*.cs"))
+            .Append(Path.Combine(root, "App.xaml.cs"));
+        var call = new Regex(@"MessageBox\.Show\((?<args>.*?)\);", RegexOptions.Singleline);
+        var literal = new Regex(@"\$?@?""(?<v>(?:[^""\\]|\\.)*)""");
+        var found = new List<string>();
+        foreach (var file in files)
+            foreach (Match m in call.Matches(File.ReadAllText(file)))
+                foreach (Match l in literal.Matches(m.Groups["args"].Value))
+                {
+                    var text = Regex.Replace(l.Groups["v"].Value, @"\{[^}]*\}", "");
+                    if (Regex.IsMatch(text, "[A-Za-z]{2}") && text.Trim() != "HemoIQ")
+                        found.Add($"{Path.GetFileName(file)}: \"{l.Groups["v"].Value}\"");
+                }
+        Assert.True(found.Count == 0, "Use Strings.Key or Strings.Format(nameof(Strings.Key), ...):\n" + string.Join("\n", found));
+    }
+
+    // ── Spanish (draft) ─────────────────────────────────────────────────────────────────
+
+    private static Dictionary<string, string> ReadResx(string name) =>
+        System.Xml.Linq.XDocument.Load(Path.Combine(AppRoot(), "Resources", name)).Root!
+            .Elements("data")
+            .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value") ?? "", StringComparer.Ordinal);
+
+    private static List<string> Placeholders(string text) =>
+        Regex.Matches(text, @"(?<!\{)\{\d+(?:[,:][^}]*)?\}").Select(m => m.Value).OrderBy(p => p, StringComparer.Ordinal).ToList();
+
+    [Fact]
+    public void Spanish_CoversEveryKey_WithTheSamePlaceholdersAndAccessKeys()
+    {
+        var english = ReadResx("Strings.resx");
+        var spanish = ReadResx("Strings.es.resx");
+        var problems = new List<string>();
+        foreach (var (key, en) in english)
+        {
+            if (!spanish.TryGetValue(key, out var es)) { problems.Add($"{key}: missing"); continue; }
+            if (string.IsNullOrWhiteSpace(es)) problems.Add($"{key}: empty");
+            if (!Placeholders(en).SequenceEqual(Placeholders(es)))
+                problems.Add($"{key}: placeholders {string.Join(" ", Placeholders(en))} vs {string.Join(" ", Placeholders(es))}");
+            if (en.Count(c => c == '_') != es.Count(c => c == '_'))
+                problems.Add($"{key}: access-key underscores differ ({en} / {es})");
+            // A format string must still format.
+            if (Placeholders(en).Count > 0)
+            {
+                try { _ = string.Format(CultureInfo.InvariantCulture, es, Enumerable.Repeat((object)1, 10).ToArray()); }
+                catch (FormatException) { problems.Add($"{key}: not a valid format string"); }
+            }
+        }
+        problems.AddRange(spanish.Keys.Except(english.Keys).Select(k => $"{k}: not in Strings.resx"));
+        Assert.True(problems.Count == 0, "Strings.es.resx:\n" + string.Join("\n", problems));
+    }
+
+    [Fact]
+    public void Spanish_IsOfferedAsAnUnreviewedDraft_AndIsLoadedFromTheSatelliteAssembly()
+    {
+        var spanish = UiLanguages.All.Single(l => l.Name == UiLanguages.Spanish);
+        Assert.Contains("borrador", spanish.Display, StringComparison.Ordinal);
+        Assert.Contains("sin revisar", spanish.Display, StringComparison.Ordinal);
+        Assert.Equal(UiLanguages.Spanish, UiLanguages.Normalize("ES"));
+        var loc = new LocalizedStrings();
+        loc.SetLanguage(UiLanguages.Spanish);
+        Assert.Equal("_Archivo", loc.Get("Main_File"));
+        Assert.Equal("Cancelar", loc.Get("Common_Cancel"));
+        // Every key resolves to Spanish text (none falls back to "[key]").
+        Assert.DoesNotContain(LocalizedStrings.NeutralKeys(), k => loc.Get(k).StartsWith("[" + k, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Spanish_KeepsAntigenNamesAndGradeTokens()
+    {
+        var english = ReadResx("Strings.resx");
+        var spanish = ReadResx("Strings.es.resx");
+        var tokens = new Regex(@"\b(?:anti-[A-Za-z0-9]+|Fy\(a[+-]b[+-]\)|Jk\(a[+-]b[+-]\)|Kpa|Kpb|Jsa|Jsb|Jka|Jkb|Fya|Fyb|Lea|Leb|Lua|Lub|Xga|NT|MF|AHG|IgG|HL7|FHIR)\b");
+        var problems = new List<string>();
+        foreach (var (key, en) in english)
+            foreach (var token in tokens.Matches(en).Select(m => m.Value).Distinct())
+                if (!spanish[key].Contains(token, StringComparison.Ordinal))
+                    problems.Add($"{key}: '{token}' is missing from \"{spanish[key]}\"");
+        Assert.True(problems.Count == 0, "Antigen, antibody, grade and standard names are not translated:\n" + string.Join("\n", problems));
     }
 
     [Fact]
@@ -190,5 +288,9 @@ public class LocalizationTests
         Assert.Empty(HardCodedStrings("x.xaml", "<Button Content=\"{loc:Str Common_Save}\"/>"));
         Assert.Empty(HardCodedStrings("x.xaml", "<TextBlock Text=\"{Binding Name}\"/>"));
         Assert.Empty(HardCodedStrings("x.xaml", "<TextBlock Text=\"&#x2713;\"/>"));
+        Assert.Empty(HardCodedStrings("x.xaml", "<DataGridTextColumn Header=\"Fya\"/>"));
+        Assert.Single(HardCodedStrings("x.xaml", "<TextBlock Text=\"{Binding N, StringFormat='Results: {0}'}\"/>"));
+        Assert.Single(HardCodedStrings("x.xaml", "<Run Text=\"{Binding M, TargetNullValue='Not recorded'}\"/>"));
+        Assert.Empty(HardCodedStrings("x.xaml", "<Run Text=\"{Binding M, StringFormat={x:Static res:Strings.Search_ResultsCountFormat}}\"/>"));
     }
 }

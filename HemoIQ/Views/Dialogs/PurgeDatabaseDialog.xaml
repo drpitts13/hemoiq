@@ -4,26 +4,26 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="purge"
-        Title="Purge Database" SizeToContent="WidthAndHeight" Width="520"
+        Title="{loc:Str PurgeDatabaseDialog_PurgeDatabase}" SizeToContent="WidthAndHeight" Width="520"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <StackPanel Margin="16,12,16,12">
         <TextBlock x:Name="CapacityText" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
-        <GroupBox Header="What to remove" Padding="8,6">
+        <GroupBox Header="{loc:Str PurgeDatabaseDialog_WhatToRemove}" Padding="8,6">
             <StackPanel>
                 <RadioButton x:Name="KeepDaysRadio" IsChecked="True"
                              Checked="CutoffChanged" Margin="0,2,0,6">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Keep specimens from the last" VerticalAlignment="Center"/>
-                        <TextBox AutomationProperties.Name="Keep specimens from the last" x:Name="KeepDaysBox" Width="64" Margin="8,0" VerticalAlignment="Center"
+                        <TextBlock Text="{loc:Str PurgeDatabaseDialog_KeepSpecimensFromTheLast}" VerticalAlignment="Center"/>
+                        <TextBox AutomationProperties.Name="{loc:Str PurgeDatabaseDialog_KeepSpecimensFromTheLast}" x:Name="KeepDaysBox" Width="64" Margin="8,0" VerticalAlignment="Center"
                                  Text="365" TextChanged="CutoffTextChanged" GotFocus="KeepDaysBox_GotFocus"/>
-                        <TextBlock Text="days" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Str PurgeDatabaseDialog_Days}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="BeforeDateRadio" Checked="CutoffChanged" Margin="0,2">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Delete specimens created before" VerticalAlignment="Center"/>
-                        <DatePicker AutomationProperties.Name="Delete specimens created before" x:Name="BeforeDatePicker" Width="160" Margin="8,0"
+                        <TextBlock Text="{loc:Str PurgeDatabaseDialog_DeleteSpecimensCreatedBefore}" VerticalAlignment="Center"/>
+                        <DatePicker AutomationProperties.Name="{loc:Str PurgeDatabaseDialog_DeleteSpecimensCreatedBefore}" x:Name="BeforeDatePicker" Width="160" Margin="8,0"
                                     VerticalAlignment="Center"
                                     SelectedDateChanged="CutoffDateChanged"
                                     GotFocus="BeforeDatePicker_GotFocus"/>
@@ -35,20 +35,20 @@
         <TextBlock x:Name="PreviewText" Margin="0,12,0,8" TextWrapping="Wrap" FontWeight="SemiBold"/>
 
         <CheckBox x:Name="ArchiveCheck" IsChecked="True" Margin="0,0,0,4"
-                  Content="Create an archive of the purged data"/>
+                  Content="{loc:Str PurgeDatabaseDialog_CreateArchivePurgedData}"/>
         <CheckBox x:Name="InventoryCheck" IsChecked="True" Margin="22,0,0,4"
                   IsEnabled="{Binding IsChecked, ElementName=ArchiveCheck}"
-                  Content="Include selected cells and competency records (a snapshot; they stay in the live database)"/>
-        <TextBlock Text="Archives contain specimen records and should be stored securely."
+                  Content="{loc:Str PurgeDatabaseDialog_IncludeSelectedCellsCompetencyRecords}"/>
+        <TextBlock Text="{loc:Str PurgeDatabaseDialog_ArchivesContainSpecimenRecordsShould}"
                    FontStyle="Italic" Foreground="{DynamicResource MutedText}" Margin="22,0,0,12" TextWrapping="Wrap"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="Purge" Width="84" Margin="0,0,8,0" Click="PurgeClick" IsDefault="True"/>
-            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            <Button Content="{loc:Str PurgeDatabaseDialog_Purge}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" Click="PurgeClick" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Cancel}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

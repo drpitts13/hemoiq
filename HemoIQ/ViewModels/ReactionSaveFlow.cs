@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Linq;
 using System.Windows;
@@ -56,16 +57,16 @@ namespace HemoIQ.ViewModels
 
             if (specimen.IsActive == false || panel?.IsActive == false)
             {
-                MessageBox.Show(ReactionMessages.InactiveItem("save", specimen.IsActive == false),
-                    "Inactive Item", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ReactionMessages.InactiveItem(Strings.ReactionSaveFlow_Msg_Save, specimen.IsActive == false),
+                    Strings.ReactionSaveFlow_Msg_InactiveItem, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
 
             if (panel?.IsExpired == true && rows.Any(r => r.HasEnteredGrade) &&
                 MessageBox.Show(ReactionMessages.ExpiredPanelPrompt(panel.LotNumber, panel.ExpirationDate),
-                    "Expired panel", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                    Strings.ReactionSaveFlow_Msg_ExpiredPanel, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             {
-                const string notSaved = "Not saved: the panel lot has expired.";
+                var notSaved = Strings.ReactionSaveFlow_Msg_NotSavedPanelLotExpired;
                 _main.SetStatus(notSaved);
                 _vm.SetSaveStatus(false, notSaved);
                 return false;
@@ -84,7 +85,7 @@ namespace HemoIQ.ViewModels
                         var dlg = new Views.Dialogs.ReasonDialog(ReactionMessages.ChangeReasonPrompt(changes))
                         {
                             Owner = Application.Current?.MainWindow,
-                            Title = "Reason for changing results",
+                            Title = Strings.ReactionSaveFlow_Msg_ReasonChangingResults,
                         };
                         if (dlg.ShowDialog() != true)
                         {
@@ -107,7 +108,7 @@ namespace HemoIQ.ViewModels
             {
                 // Never overwrite: say what happened and show the grades as they are now.
                 const string clash = "Not saved: these grades were changed at another workstation. The grid was reloaded.";
-                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.ReactionSaveFlow_Msg_ChangedAnotherWorkstation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 _vm.LoadReactions();
                 _main.SetStatus(clash);
                 _vm.SetSaveStatus(false, clash);
@@ -115,7 +116,7 @@ namespace HemoIQ.ViewModels
             }
             catch (Exception ex)
             {
-                var msg = $"Save failed: {ex.Message}";
+                var msg = Strings.Format(nameof(Strings.ReactionSaveFlow_Msg_SaveFailed), ex.Message);
                 _main.SetStatus(msg);
                 _vm.SetSaveStatus(false, msg);
                 return false;
@@ -140,8 +141,8 @@ namespace HemoIQ.ViewModels
                 using (_main.BeginBusy(running))
                     result = await Task.Run(() => AnalyzerCalls.Analyze(_analyzer, accession));
                 _vm.RefreshRuledOutAntigens();
-                var msg = $"Analysis complete — {result.Suspected.Count} suspected, " +
-                          $"{result.RuledOut.Count} ruled out.";
+                var msg = Strings.Format(nameof(Strings.ReactionSaveFlow_Msg_AnalysisCompleteSuspected), result.Suspected.Count) +
+                          Strings.Format(nameof(Strings.ReactionSaveFlow_Msg_RuledOut), result.RuledOut.Count);
                 _main.SetStatus(msg);
                 _main.SpecimensVM.Refresh();
                 await _main.WorklistVM.RefreshAsync();
@@ -150,7 +151,7 @@ namespace HemoIQ.ViewModels
             }
             catch (Exception ex)
             {
-                var msg = $"Save & Analyze failed: {ex.Message}";
+                var msg = Strings.Format(nameof(Strings.ReactionSaveFlow_Msg_SaveAnalyzeFailed), ex.Message);
                 _main.SetStatus(msg);
                 _vm.SetSaveStatus(false, msg);
             }

@@ -189,9 +189,11 @@ public class AutomationTreeAuditTests
         Assert.Contains(findings, f => f.Contains("type name", StringComparison.Ordinal));
     });
 
-    [Fact]
-    public void MainTabs_AutomationTree_NamesTypesAndFocusOrder() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void MainTabs_AutomationTree_NamesTypesAndFocusOrder(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         // Never shown: the Loaded handler's start-up prompts are modal. Laid out instead.
         var window = new MainWindow();
         var vm = (MainViewModel)window.DataContext;
@@ -234,9 +236,11 @@ public class AutomationTreeAuditTests
         Assert.True(findings.Count == 0, "Automation tree findings:\n" + string.Join("\n", findings.Distinct()));
     });
 
-    [Fact]
-    public void Dialogs_AutomationTree_NamesTypesAndFocusOrder() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void Dialogs_AutomationTree_NamesTypesAndFocusOrder(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         using var iso = new IsolatedDatabase();
         var findings = new List<string>();
         foreach (var (name, make) in AccessibilityGuardTests.Dialogs())

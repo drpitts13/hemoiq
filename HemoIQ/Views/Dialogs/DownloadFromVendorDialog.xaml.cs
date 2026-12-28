@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -48,7 +49,7 @@ namespace HemoIQ.Views.Dialogs
             RefreshButton.IsEnabled = source.CanListLots;
             ImportSelectedButton.IsEnabled = source.CanListLots;
             StatusText.Text = source.CanListLots
-                ? "Click Refresh lots to load the public catalog."
+                ? Strings.DownloadFromVendorDialog_Msg_ClickRefreshLotsLoadPublicCatalog
                 : source.ListLotsUnavailableReason;
         }
 
@@ -57,18 +58,18 @@ namespace HemoIQ.Views.Dialogs
             var source = SelectedSource;
             if (source == null || !source.CanListLots) return;
             RefreshButton.IsEnabled = false;
-            StatusText.Text = "Loading public lot catalog…";
+            StatusText.Text = Strings.DownloadFromVendorDialog_Msg_LoadingPublicLotCatalog;
             try
             {
                 var lots = await source.ListLotsAsync().ConfigureAwait(true);
                 LotGrid.ItemsSource = lots;
                 StatusText.Text = lots.Count == 0
-                    ? "No public lots were listed. Import a vendor file instead."
-                    : $"Found {lots.Count} public lot(s). Select one and import.";
+                    ? Strings.DownloadFromVendorDialog_Msg_NoPublicLotsWereListedImport
+                    : Strings.Format(nameof(Strings.DownloadFromVendorDialog_Msg_FoundPublicLotSSelectOne), lots.Count);
             }
             catch (Exception ex)
             {
-                StatusText.Text = "Could not list lots: " + ex.Message;
+                StatusText.Text = Strings.DownloadFromVendorDialog_Msg_CouldNotListLots + ex.Message;
             }
             finally
             {
@@ -80,18 +81,18 @@ namespace HemoIQ.Views.Dialogs
         {
             if (LotGrid.SelectedItem is not VendorLotListing lot)
             {
-                MessageBox.Show("Select a lot from the catalog.", "Download",
+                MessageBox.Show(Strings.DownloadFromVendorDialog_Msg_SelectLotCatalog, Strings.DownloadFromVendorDialog_Msg_Download,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             if (string.IsNullOrWhiteSpace(lot.DownloadUrl))
             {
-                MessageBox.Show("That listing has no public download URL. Import a vendor file instead.",
-                    "Download", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.DownloadFromVendorDialog_Msg_ListingHasNoPublicDownloadURL,
+                    Strings.DownloadFromVendorDialog_Msg_Download, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             ImportSelectedButton.IsEnabled = false;
-            StatusText.Text = $"Downloading {lot.LotNumber}…";
+            StatusText.Text = Strings.Format(nameof(Strings.DownloadFromVendorDialog_Msg_Downloading), lot.LotNumber);
             try
             {
                 var parsed = await _catalog.DownloadAndParseAsync(lot).ConfigureAwait(true);
@@ -99,7 +100,7 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Download", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.DownloadFromVendorDialog_Msg_Download, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {
@@ -114,42 +115,42 @@ namespace HemoIQ.Views.Dialogs
             if (source == null || _busy.IsBusy) return;
             var open = new OpenFileDialog
             {
-                Title = "Import vendor panel file",
+                Title = Strings.DownloadFromVendorDialog_Msg_ImportVendorPanelFile,
                 Filter = "Vendor files|*.pdf;*.csv;*.json;*.xml;*.xlsx|PDF|*.pdf|CSV|*.csv|JSON|*.json|XML|*.xml|Excel|*.xlsx|All files|*.*"
             };
             if (open.ShowDialog() != true) return;
             try
             {
                 var (vendorId, file) = (source.VendorId, open.FileName);
-                var parsed = await _busy.RunAsync("reading the file...", () => _catalog.ImportFile(vendorId, file));
+                var parsed = await _busy.RunAsync(Strings.DownloadFromVendorDialog_Msg_ReadingFile, () => _catalog.ImportFile(vendorId, file));
                 parsed.SourceUrl ??= open.FileName;
                 Services.Barcodes.PanelBarcodeFindings? barcodes = null;
                 if (Services.Barcodes.BarcodeImageReader.CanRead(file))
                 {
-                    var read = await _busy.RunAsync("reading barcodes...", () => Services.Barcodes.BarcodeImageReader.ReadFile(file));
+                    var read = await _busy.RunAsync(Strings.DownloadFromVendorDialog_Msg_ReadingBarcodes, () => Services.Barcodes.BarcodeImageReader.ReadFile(file));
                     barcodes = Services.Barcodes.PanelBarcodeCheck.Compare(read, parsed.LotNumber, parsed.ExpirationDate);
                     if (!parsed.Success)
                     {
                         // A barcode-only sheet (no antigen table): say what the barcodes carry, for manual entry.
-                        MessageBox.Show("Could not parse the vendor file:\n" + string.Join("\n", parsed.Errors.Take(12)) +
-                            (read.Barcodes.Count == 0 ? "" : "\n\nThe sheet's barcodes say:\n" + barcodes.Summary() +
-                             "\n\nEnter the antigram on the Panels tab and use Read barcode… in the panel details to fill in the lot and expiry."),
-                            "Import", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        MessageBox.Show(Strings.DownloadFromVendorDialog_Msg_CouldNotParseVendorFile + string.Join("\n", parsed.Errors.Take(12)) +
+                            (read.Barcodes.Count == 0 ? "" : Strings.DownloadFromVendorDialog_Msg_SheetSBarcodesSay + barcodes.Summary() +
+                             Strings.DownloadFromVendorDialog_Msg_EnterAntigramPanelsTabUseRead),
+                            Strings.DownloadFromVendorDialog_Msg_Import, MessageBoxButton.OK, MessageBoxImage.Warning);
                         return;
                     }
                     // Fill only what the sheet text left blank; a disagreement is shown, never resolved here.
                     parsed.LotNumber ??= barcodes.PrefillLot;
                     parsed.ExpirationDate ??= barcodes.PrefillExpiry;
                     if (barcodes.HasMismatch &&
-                        MessageBox.Show(barcodes.Summary() + "\n\nImport this lot anyway? It is stored inactive for review.",
-                            "Barcode mismatch", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                        MessageBox.Show(barcodes.Summary() + Strings.DownloadFromVendorDialog_Msg_ImportLotAnywayStoredInactiveReview,
+                            Strings.DownloadFromVendorDialog_Msg_BarcodeMismatch, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                         return;
                 }
                 await PersistParsedAsync(parsed, barcodes);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Import", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.DownloadFromVendorDialog_Msg_Import, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -158,8 +159,8 @@ namespace HemoIQ.Views.Dialogs
             if (!parsed.Success)
             {
                 MessageBox.Show(
-                    "Could not parse the vendor file:\n" + string.Join("\n", parsed.Errors.Take(12)),
-                    "Import", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Strings.DownloadFromVendorDialog_Msg_CouldNotParseVendorFile + string.Join("\n", parsed.Errors.Take(12)),
+                    Strings.DownloadFromVendorDialog_Msg_Import, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -168,13 +169,13 @@ namespace HemoIQ.Views.Dialogs
             if (existing != null)
             {
                 var answer = MessageBox.Show(
-                    $"Lot {parsed.LotNumber} from {parsed.Vendor} is already stored as '{existing.Name}'. Replace it?",
-                    "Duplicate lot", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    Strings.Format(nameof(Strings.DownloadFromVendorDialog_Msg_LotAlreadyStoredReplace), parsed.LotNumber, parsed.Vendor, existing.Name),
+                    Strings.DownloadFromVendorDialog_Msg_DuplicateLot, MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes) return;
                 replace = true;
             }
 
-            var outcome = await _busy.RunAsync("saving the panel...", () => _importer.Import(parsed, replace));
+            var outcome = await _busy.RunAsync(Strings.DownloadFromVendorDialog_Msg_SavingPanel, () => _importer.Import(parsed, replace));
             ImportedPanelId = outcome.PanelId;
             ImportedPanelName = parsed.Name;
             if (barcodes?.Summary() is { Length: > 0 } barcodeText)
@@ -182,7 +183,7 @@ namespace HemoIQ.Views.Dialogs
             var reviewDlg = new ImportReviewDialog(outcome.Review) { Owner = this };
             if (reviewDlg.ShowDialog() == true && reviewDlg.ActivateRequested)
                 _db.SetPanelActive(outcome.PanelId, true, Services.PanelActivationCoverage.Check(_db, _db.GetPanel(outcome.PanelId)!));
-            StatusText.Text = $"Imported '{parsed.Name}' ({parsed.Cells.Count} cells). {outcome.Review.Explanation}";
+            StatusText.Text = Strings.Format(nameof(Strings.DownloadFromVendorDialog_Msg_ImportedCells), parsed.Name, parsed.Cells.Count, outcome.Review.Explanation);
             DialogResult = true;
         }
     }

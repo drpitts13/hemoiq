@@ -4,17 +4,17 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="rule-sandbox"
-        Title="Rule sandbox" Width="980" Height="680"
+        Title="{loc:Str RuleSandboxDialog_RuleSandbox}" Width="980" Height="680"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="12,10">
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6"
-                   Text="Edit a copy of the rules below and run it against past cases. Each case is analyzed with the current rules and with the proposed rules in memory. Nothing is saved except an audit entry that the sandbox ran; to adopt the rules, change them on the Rules tab."/>
+                   Text="{loc:Str RuleSandboxDialog_EditCopyRulesBelowRun}"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True"/>
+            <Button Content="{loc:Str Common_Close}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
         <Grid>
             <Grid.RowDefinitions>
@@ -23,40 +23,40 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <DataGrid AutomationProperties.Name="Rules" x:Name="RulesGrid" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True"
+            <DataGrid AutomationProperties.Name="{loc:Str RuleSandboxDialog_Rules}" x:Name="RulesGrid" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="160"/>
-                    <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="100"/>
-                    <DataGridTextColumn Header="Rule-out cells" Binding="{Binding MinRuleoutCount}" Width="95"/>
-                    <DataGridCheckBoxColumn Header="Heterozygous OK" Binding="{Binding HeterozygousOk}" Width="110"/>
-                    <DataGridTextColumn Header="Exception antigen" Binding="{Binding ExceptionAntigen}" Width="120"/>
-                    <DataGridCheckBoxColumn Header="Separation exempt" Binding="{Binding SeparationExempt}" Width="120"/>
-                    <DataGridTextColumn Header="Exempt from" Binding="{Binding SeparationExemptFrom}" Width="*"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_Name}" Binding="{Binding Name}" Width="160"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_Antibody}" Binding="{Binding Antibody}" Width="100"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_RuleOutCells}" Binding="{Binding MinRuleoutCount}" Width="95"/>
+                    <DataGridCheckBoxColumn Header="{loc:Str RuleSandboxDialog_HeterozygousOK}" Binding="{Binding HeterozygousOk}" Width="110"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_ExceptionAntigen}" Binding="{Binding ExceptionAntigen}" Width="120"/>
+                    <DataGridCheckBoxColumn Header="{loc:Str RuleSandboxDialog_SeparationExempt}" Binding="{Binding SeparationExempt}" Width="120"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_ExemptFrom}" Binding="{Binding SeparationExemptFrom}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
-                <RadioButton x:Name="DateScope" Content="Specimens created from" IsChecked="True" VerticalAlignment="Center"/>
-                <DatePicker AutomationProperties.Name="From date" x:Name="FromDate" Width="120" Margin="6,0"/>
-                <TextBlock Text="to" VerticalAlignment="Center"/>
-                <DatePicker AutomationProperties.Name="To date" x:Name="ToDate" Width="120" Margin="6,0,16,0"/>
-                <RadioButton x:Name="ListScope" Content="These accession numbers:" VerticalAlignment="Center"/>
-                <TextBox AutomationProperties.Name="Accession" x:Name="AccessionBox" Width="220" Margin="6,0"
-                         ToolTip="Accession numbers separated by commas, semicolons or spaces"/>
-                <Button Content="Run sandbox" Width="100" Margin="8,0,0,0" Click="RunClick" IsDefault="True"/>
+                <RadioButton x:Name="DateScope" Content="{loc:Str RuleSandboxDialog_SpecimensCreatedFrom}" IsChecked="True" VerticalAlignment="Center"/>
+                <DatePicker AutomationProperties.Name="{loc:Str RuleSandboxDialog_FromDate}" x:Name="FromDate" Width="120" Margin="6,0"/>
+                <TextBlock Text="{loc:Str RuleSandboxDialog_To}" VerticalAlignment="Center"/>
+                <DatePicker AutomationProperties.Name="{loc:Str RuleSandboxDialog_ToDate}" x:Name="ToDate" Width="120" Margin="6,0,16,0"/>
+                <RadioButton x:Name="ListScope" Content="{loc:Str RuleSandboxDialog_TheseAccessionNumbersLabel}" VerticalAlignment="Center"/>
+                <TextBox AutomationProperties.Name="{loc:Str RuleSandboxDialog_Accession}" x:Name="AccessionBox" Width="220" Margin="6,0"
+                         ToolTip="{loc:Str RuleSandboxDialog_Tip_AccessionNumbersSeparatedCommasSemicolonsSpaces}"/>
+                <Button Content="{loc:Str RuleSandboxDialog_RunSandbox}" MinWidth="100" HorizontalAlignment="Center" Margin="8,0,0,0" Click="RunClick" IsDefault="True"/>
             </StackPanel>
             <TextBlock x:Name="SummaryText" Grid.Row="2" TextWrapping="Wrap" Margin="0,8,0,4" FontWeight="SemiBold"/>
-            <DataGrid AutomationProperties.Name="Results" x:Name="ResultsGrid" Grid.Row="3" IsReadOnly="True" AutoGenerateColumns="False"
+            <DataGrid AutomationProperties.Name="{loc:Str RuleSandboxDialog_Results}" x:Name="ResultsGrid" Grid.Row="3" IsReadOnly="True" AutoGenerateColumns="False"
                       HeadersVisibility="Column" GridLinesVisibility="Horizontal">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Specimen" Binding="{Binding SpecimenId}" Width="100"/>
-                    <DataGridTextColumn Header="Created" Binding="{Binding CreatedDate}" Width="85"/>
-                    <DataGridTextColumn Header="Final ID" Binding="{Binding FinalId}" Width="110"/>
-                    <DataGridTextColumn Header="Suspected (current)" Binding="{Binding CurrentSuspectedText}" Width="130"/>
-                    <DataGridTextColumn Header="Suspected (proposed)" Binding="{Binding ProposedSuspectedText}" Width="130"/>
-                    <DataGridTextColumn Header="Ruled out (current / proposed)" Binding="{Binding RuledOutCounts}" Width="120"/>
-                    <DataGridTextColumn Header="Final ID agrees (current / proposed)" Binding="{Binding Agreement}" Width="130"/>
-                    <DataGridTextColumn Header="Changes" Binding="{Binding Changes}" Width="*"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_Specimen}" Binding="{Binding SpecimenId}" Width="100"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_Created}" Binding="{Binding CreatedDate}" Width="85"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_FinalID}" Binding="{Binding FinalId}" Width="110"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_SuspectedCurrent}" Binding="{Binding CurrentSuspectedText}" Width="130"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_SuspectedProposed}" Binding="{Binding ProposedSuspectedText}" Width="130"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_RuledOutCurrentProposed}" Binding="{Binding RuledOutCounts}" Width="120"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_FinalIDAgreesCurrentProposed}" Binding="{Binding Agreement}" Width="130"/>
+                    <DataGridTextColumn Header="{loc:Str RuleSandboxDialog_Changes}" Binding="{Binding Changes}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Grid>

@@ -4,24 +4,24 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="lab-setup"
-        Title="Lab Setup Wizard" Width="600" SizeToContent="Height"
+        Title="{loc:Str LabSetupWizard_LabSetupWizard}" Width="600" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <DockPanel Margin="16,12">
         <TextBlock x:Name="StepTitle" DockPanel.Dock="Top" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
         <TextBlock x:Name="StepIntro" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="{DynamicResource SubtleText}"/>
 
         <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0" LastChildFill="False">
-            <Button DockPanel.Dock="Left" Content="{loc:Str Common_Help}" Width="84"
+            <Button DockPanel.Dock="Left" Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button x:Name="SkipSetupButton" DockPanel.Dock="Left" Content="Skip setup" Width="96" Margin="8,0,0,0" IsCancel="True"
+            <Button x:Name="SkipSetupButton" DockPanel.Dock="Left" Content="{loc:Str LabSetupWizard_SkipSetup}" MinWidth="96" HorizontalAlignment="Center" Margin="8,0,0,0" IsCancel="True"
                     Click="SkipSetupClick"
-                    ToolTip="Close the wizard and keep the current settings. It is not offered again at start-up; Tools &gt; Lab Setup Wizard opens it at any time."/>
-            <Button x:Name="NextButton" DockPanel.Dock="Right" Content="_Next" Width="96" Margin="8,0,0,0" IsDefault="True" Click="NextClick"/>
-            <Button x:Name="SkipStepButton" DockPanel.Dock="Right" Content="S_kip this step" Width="110" Margin="8,0,0,0" Click="SkipStepClick"
-                    ToolTip="Leave these settings as they are and go to the next step"/>
-            <Button x:Name="BackButton" DockPanel.Dock="Right" Content="_Back" Width="84" Click="BackClick"/>
+                    ToolTip="{loc:Str LabSetupWizard_Tip_CloseWizardKeepCurrentSettingsNot}"/>
+            <Button x:Name="NextButton" DockPanel.Dock="Right" Content="{loc:Str LabSetupWizard_Next}" MinWidth="96" HorizontalAlignment="Center" Margin="8,0,0,0" IsDefault="True" Click="NextClick"/>
+            <Button x:Name="SkipStepButton" DockPanel.Dock="Right" Content="{loc:Str LabSetupWizard_SKipThisStep}" MinWidth="110" HorizontalAlignment="Center" Margin="8,0,0,0" Click="SkipStepClick"
+                    ToolTip="{loc:Str LabSetupWizard_Tip_LeaveTheseSettingsTheyGoNext}"/>
+            <Button x:Name="BackButton" DockPanel.Dock="Right" Content="{loc:Str LabSetupWizard_Back}" MinWidth="84" HorizontalAlignment="Center" Click="BackClick"/>
         </DockPanel>
 
         <Grid>
@@ -38,17 +38,17 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Label Content="_Laboratory name:" Target="{Binding ElementName=LabNameBox}"/>
-                <TextBox x:Name="LabNameBox" Grid.Column="1" Margin="0,2" AutomationProperties.Name="Laboratory name"/>
-                <Label Grid.Row="1" Content="_Department:" Target="{Binding ElementName=DepartmentBox}"/>
-                <TextBox x:Name="DepartmentBox" Grid.Row="1" Grid.Column="1" Margin="0,2" AutomationProperties.Name="Department"/>
-                <Label Grid.Row="2" Content="Report _address:" Target="{Binding ElementName=AddressBox}"/>
+                <Label Content="{loc:Str LabSetupWizard_LaboratoryNameLabel}" Target="{Binding ElementName=LabNameBox}"/>
+                <TextBox x:Name="LabNameBox" Grid.Column="1" Margin="0,2" AutomationProperties.Name="{loc:Str LabSetupWizard_LaboratoryName}"/>
+                <Label Grid.Row="1" Content="{loc:Str LabSetupWizard_DepartmentLabel}" Target="{Binding ElementName=DepartmentBox}"/>
+                <TextBox x:Name="DepartmentBox" Grid.Row="1" Grid.Column="1" Margin="0,2" AutomationProperties.Name="{loc:Str LabSetupWizard_Department}"/>
+                <Label Grid.Row="2" Content="{loc:Str LabSetupWizard_ReportAddressLabel}" Target="{Binding ElementName=AddressBox}"/>
                 <TextBox x:Name="AddressBox" Grid.Row="2" Grid.Column="1" Margin="0,2" MinHeight="48" AcceptsReturn="True" TextWrapping="Wrap"
-                         AutomationProperties.Name="Report address"/>
-                <Label Grid.Row="3" Content="Report _phone:" Target="{Binding ElementName=PhoneBox}"/>
-                <TextBox x:Name="PhoneBox" Grid.Row="3" Grid.Column="1" Margin="0,2" AutomationProperties.Name="Report phone"/>
-                <Label Grid.Row="4" Content="A_ccreditation:" Target="{Binding ElementName=AccreditationBox}"/>
-                <TextBox x:Name="AccreditationBox" Grid.Row="4" Grid.Column="1" Margin="0,2" AutomationProperties.Name="Accreditation"/>
+                         AutomationProperties.Name="{loc:Str LabSetupWizard_ReportAddress}"/>
+                <Label Grid.Row="3" Content="{loc:Str LabSetupWizard_ReportPhoneLabel}" Target="{Binding ElementName=PhoneBox}"/>
+                <TextBox x:Name="PhoneBox" Grid.Row="3" Grid.Column="1" Margin="0,2" AutomationProperties.Name="{loc:Str LabSetupWizard_ReportPhone}"/>
+                <Label Grid.Row="4" Content="{loc:Str LabSetupWizard_ACcreditationLabel}" Target="{Binding ElementName=AccreditationBox}"/>
+                <TextBox x:Name="AccreditationBox" Grid.Row="4" Grid.Column="1" Margin="0,2" AutomationProperties.Name="{loc:Str LabSetupWizard_Accreditation}"/>
             </Grid>
 
             <!-- Step 2: users and the first Administrator -->
@@ -64,22 +64,22 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <Label Content="_Windows login:" Target="{Binding ElementName=AdminLoginBox}"/>
-                    <TextBox x:Name="AdminLoginBox" Grid.Column="1" Margin="0,2" AutomationProperties.Name="Administrator Windows login"/>
-                    <Label Grid.Row="1" Content="_Initials:" Target="{Binding ElementName=AdminInitialsBox}"/>
+                    <Label Content="{loc:Str LabSetupWizard_WindowsLoginLabel}" Target="{Binding ElementName=AdminLoginBox}"/>
+                    <TextBox x:Name="AdminLoginBox" Grid.Column="1" Margin="0,2" AutomationProperties.Name="{loc:Str LabSetupWizard_AdministratorWindowsLogin}"/>
+                    <Label Grid.Row="1" Content="{loc:Str LabSetupWizard_InitialsLabel}" Target="{Binding ElementName=AdminInitialsBox}"/>
                     <TextBox x:Name="AdminInitialsBox" Grid.Row="1" Grid.Column="1" Margin="0,2" Width="80" HorizontalAlignment="Left"
-                             AutomationProperties.Name="Administrator initials"/>
-                    <Label Grid.Row="2" Content="_Name:" Target="{Binding ElementName=AdminNameBox}"/>
-                    <TextBox x:Name="AdminNameBox" Grid.Row="2" Grid.Column="1" Margin="0,2" AutomationProperties.Name="Administrator name"/>
+                             AutomationProperties.Name="{loc:Str LabSetupWizard_AdministratorInitials}"/>
+                    <Label Grid.Row="2" Content="{loc:Str LabSetupWizard_NameLabel}" Target="{Binding ElementName=AdminNameBox}"/>
+                    <TextBox x:Name="AdminNameBox" Grid.Row="2" Grid.Column="1" Margin="0,2" AutomationProperties.Name="{loc:Str LabSetupWizard_AdministratorName}"/>
                 </Grid>
-                <Button x:Name="ManageUsersButton" Content="_Manage users..." HorizontalAlignment="Left" Margin="0,10,0,0" Padding="10,2"
-                        Click="ManageUsersClick" ToolTip="Add users and roles (Technologist, Supervisor, Administrator…) now"/>
+                <Button x:Name="ManageUsersButton" Content="{loc:Str LabSetupWizard_ManageUsers}" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="10,2"
+                        Click="ManageUsersClick" ToolTip="{loc:Str LabSetupWizard_Tip_AddUsersRolesTechnologistSupervisorAdministrator}"/>
             </StackPanel>
 
             <!-- Step 3: ACS antigens -->
             <StackPanel x:Name="AcsStep" Visibility="Collapsed">
-                <Label Content="_Additional antigens to rule out (ACS):" Target="{Binding ElementName=AcsBox}" Padding="0,0,0,4"/>
-                <TextBox x:Name="AcsBox" AutomationProperties.Name="Additional ACS antigens"/>
+                <Label Content="{loc:Str LabSetupWizard_AdditionalAntigensRuleOutACSLabel}" Target="{Binding ElementName=AcsBox}" Padding="0,0,0,4"/>
+                <TextBox x:Name="AcsBox" AutomationProperties.Name="{loc:Str LabSetupWizard_AdditionalACSAntigens}"/>
                 <TextBlock x:Name="AcsHint" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource SubtleText}"/>
             </StackPanel>
 
@@ -95,24 +95,24 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Label Content="Backup _folder:" Target="{Binding ElementName=BackupFolderBox}"/>
-                <TextBox x:Name="BackupFolderBox" Grid.Column="1" Margin="0,2" AutomationProperties.Name="Backup folder"/>
-                <Button Grid.Column="2" Content="B_rowse..." Margin="6,2,0,2" Padding="8,0" Click="BrowseBackupClick"/>
-                <Label Grid.Row="1" Content="Back up every (_hours):" Target="{Binding ElementName=BackupIntervalBox}"/>
+                <Label Content="{loc:Str LabSetupWizard_BackupFolderLabel}" Target="{Binding ElementName=BackupFolderBox}"/>
+                <TextBox x:Name="BackupFolderBox" Grid.Column="1" Margin="0,2" AutomationProperties.Name="{loc:Str LabSetupWizard_BackupFolder}"/>
+                <Button Grid.Column="2" Content="{loc:Str LabSetupWizard_BRowse}" Margin="6,2,0,2" Padding="8,0" Click="BrowseBackupClick"/>
+                <Label Grid.Row="1" Content="{loc:Str LabSetupWizard_BackUpEveryHoursLabel}" Target="{Binding ElementName=BackupIntervalBox}"/>
                 <TextBox x:Name="BackupIntervalBox" Grid.Row="1" Grid.Column="1" Width="60" HorizontalAlignment="Left" Margin="0,2"
-                         AutomationProperties.Name="Back up every (hours)" ToolTip="0 turns scheduled backups off"/>
-                <Label Grid.Row="2" Content="Backups to _keep:" Target="{Binding ElementName=BackupKeepBox}"/>
+                         AutomationProperties.Name="{loc:Str LabSetupWizard_BackUpEveryHours}" ToolTip="{loc:Str LabSetupWizard_Tip_N0TurnsScheduledBackupsOff}"/>
+                <Label Grid.Row="2" Content="{loc:Str LabSetupWizard_BackupsToKeepLabel}" Target="{Binding ElementName=BackupKeepBox}"/>
                 <TextBox x:Name="BackupKeepBox" Grid.Row="2" Grid.Column="1" Width="60" HorizontalAlignment="Left" Margin="0,2"
-                         AutomationProperties.Name="Backups to keep"/>
+                         AutomationProperties.Name="{loc:Str LabSetupWizard_BackupsToKeep}"/>
             </Grid>
 
             <!-- Step 5: theme -->
             <StackPanel x:Name="ThemeStep" Visibility="Collapsed">
                 <Label Content="{loc:Str Prefs_Theme}" Target="{Binding ElementName=WizardThemeBox}" Padding="0,0,0,4"/>
                 <ComboBox x:Name="WizardThemeBox" Width="220" HorizontalAlignment="Left"
-                          DisplayMemberPath="Display" SelectedValuePath="Name" AutomationProperties.Name="Theme"/>
+                          DisplayMemberPath="Display" SelectedValuePath="Name" AutomationProperties.Name="{loc:Str LabSetupWizard_Theme}"/>
                 <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource SubtleText}"
-                           Text="The theme is kept for this workstation. Finish saves every step you did not skip and records the changes in the audit log."/>
+                           Text="{loc:Str LabSetupWizard_ThemeKeptWorkstationFinishSaves}"/>
             </StackPanel>
         </Grid>
     </DockPanel>

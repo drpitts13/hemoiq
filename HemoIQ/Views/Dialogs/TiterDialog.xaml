@@ -4,7 +4,7 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="titers-prenatal"
-        Title="Record titer" SizeToContent="Height" Width="460"
+        Title="{loc:Str TiterDialog_RecordTiter}" SizeToContent="Height" Width="460"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <StackPanel Margin="16,12">
         <TextBlock x:Name="HeaderText" TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -21,38 +21,38 @@
                 <RowDefinition Height="32"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Label Content="Antibody:" VerticalAlignment="Center"/>
+            <Label Content="{loc:Str TiterDialog_AntibodyLabel}" VerticalAlignment="Center"/>
             <ComboBox x:Name="AntibodyBox" Grid.Column="1" IsEditable="True" VerticalAlignment="Center"
-                      AutomationProperties.Name="Antibody titrated"
-                      ToolTip="The antibody titrated, for example anti-D. The antigen is case-sensitive (anti-K is not anti-k)."/>
-            <Label Content="Method:" Grid.Row="1" VerticalAlignment="Center"/>
+                      AutomationProperties.Name="{loc:Str TiterDialog_AntibodyTitrated}"
+                      ToolTip="{loc:Str TiterDialog_Tip_AntibodyTitratedExampleAntiDAntigen}"/>
+            <Label Content="{loc:Str TiterDialog_MethodLabel}" Grid.Row="1" VerticalAlignment="Center"/>
             <ComboBox x:Name="MethodBox" Grid.Row="1" Grid.Column="1" IsEditable="True" VerticalAlignment="Center"
-                      AutomationProperties.Name="Titration method"
-                      ToolTip="Titers are compared only with earlier titers done by the same method."/>
-            <Label Content="Titer (1:n):" Grid.Row="2" VerticalAlignment="Center"/>
+                      AutomationProperties.Name="{loc:Str TiterDialog_TitrationMethod}"
+                      ToolTip="{loc:Str TiterDialog_Tip_TitersComparedOnlyEarlierTitersDone}"/>
+            <Label Content="{loc:Str TiterDialog_Titer1NLabel}" Grid.Row="2" VerticalAlignment="Center"/>
             <ComboBox x:Name="TiterBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center"
-                      AutomationProperties.Name="Titer endpoint"
-                      ToolTip="The last dilution with the lab's endpoint reaction (usually 1+), as the reciprocal: 1:16 is 16."/>
-            <Label Content="Score (optional):" Grid.Row="3" VerticalAlignment="Center"/>
+                      AutomationProperties.Name="{loc:Str TiterDialog_TiterEndpoint}"
+                      ToolTip="{loc:Str TiterDialog_Tip_LastDilutionLabSEndpointReaction}"/>
+            <Label Content="{loc:Str TiterDialog_ScoreOptionalLabel}" Grid.Row="3" VerticalAlignment="Center"/>
             <TextBox x:Name="ScoreBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center"
-                     AutomationProperties.Name="Titration score"
-                     ToolTip="Titration score, the sum of the tube scores (4+ = 12, 3+ = 10, 2+ = 8, 1+ = 5, w+ = 2). 0–300."/>
-            <Label Content="Tested on:" Grid.Row="4" VerticalAlignment="Center"/>
+                     AutomationProperties.Name="{loc:Str TiterDialog_TitrationScore}"
+                     ToolTip="{loc:Str TiterDialog_Tip_TitrationScoreSumTubeScores4}"/>
+            <Label Content="{loc:Str TiterDialog_TestedOnLabel}" Grid.Row="4" VerticalAlignment="Center"/>
             <DatePicker x:Name="TestedOnPicker" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center"
-                        AutomationProperties.Name="Date tested"/>
-            <Label Content="Notes:" Grid.Row="5" VerticalAlignment="Top" Margin="0,4,0,0"/>
+                        AutomationProperties.Name="{loc:Str TiterDialog_DateTested}"/>
+            <Label Content="{loc:Str TiterDialog_NotesLabel}" Grid.Row="5" VerticalAlignment="Top" Margin="0,4,0,0"/>
             <TextBox x:Name="NotesBox" Grid.Row="5" Grid.Column="1" MinHeight="48" AcceptsReturn="True"
-                     TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.Name="Titer notes"/>
+                     TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.Name="{loc:Str TiterDialog_TiterNotes}"/>
         </Grid>
         <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SubtleText}" FontSize="11"
-                   Text="Recording a titer is audited. It does not change the identification; titers at or above the lab's critical titer are flagged for review."/>
+                   Text="{loc:Str TiterDialog_RecordingTiterAuditedDoesNot}"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="{loc:Str Common_Save}" Width="84" Margin="0,0,8,0" IsDefault="True" Click="OkClick"/>
-            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            <Button Content="{loc:Str Common_Save}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" IsDefault="True" Click="OkClick"/>
+            <Button Content="{loc:Str Common_Cancel}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

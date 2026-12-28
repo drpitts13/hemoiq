@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Windows;
 using HemoIQ.Data;
 using HemoIQ.Services;
@@ -43,8 +44,8 @@ namespace HemoIQ.Views.Dialogs
             if (mode == Mode.ChangePassword) ShowChangeFields(forced: false);
             else if (mode == Mode.Verify)
             {
-                Title = "Confirm with your HemoIQ password";
-                OkButton.Content = "_Confirm";
+                Title = Strings.SignInDialog_Msg_ConfirmYourHemoIQPassword;
+                OkButton.Content = Strings.SignInDialog_Msg_Confirm;
             }
             Loaded += (_, _) =>
             {
@@ -57,16 +58,16 @@ namespace HemoIQ.Views.Dialogs
         {
             _forcedChange = forced;
             _mode = Mode.ChangePassword;
-            Title = "Change your HemoIQ password";
-            PasswordLabel.Content = "_Current password:";
+            Title = Strings.SignInDialog_Msg_ChangeYourHemoIQPassword;
+            PasswordLabel.Content = Strings.SignInDialog_Msg_CurrentPassword;
             PromptText.Text = (forced
-                    ? "You must choose a new password before you continue (a password set by an Administrator is for the first sign-in only). "
+                    ? Strings.SignInDialog_Msg_YouMustChooseNewPasswordBefore
                     : "") +
-                $"Use at least {PasswordPolicy.MinLength} characters, not containing your login.";
+                Strings.Format(nameof(Strings.SignInDialog_Msg_UseLeastCharactersNotContainingYour), PasswordPolicy.MinLength);
             foreach (var c in new UIElement[] { NewPasswordLabel, NewPasswordBox, ConfirmLabel, ConfirmBox })
                 c.Visibility = Visibility.Visible;
             LoginBox.IsReadOnly = true;
-            OkButton.Content = "_Change password";
+            OkButton.Content = Strings.SignInDialog_Msg_ChangePassword;
             NewPasswordBox.Focus();
         }
 
@@ -81,7 +82,7 @@ namespace HemoIQ.Views.Dialogs
             Login = LoginBox.Text.Trim();
             if (Login.Length == 0)
             {
-                Show("Enter your login.");
+                Show(Strings.SignInDialog_Msg_EnterYourLogin);
                 LoginBox.Focus();
                 return;
             }
@@ -101,7 +102,7 @@ namespace HemoIQ.Views.Dialogs
                 case Mode.ChangePassword:
                     if (NewPasswordBox.Password != ConfirmBox.Password)
                     {
-                        Show("The new password and its confirmation do not match.");
+                        Show(Strings.SignInDialog_Msg_NewPasswordItsConfirmationDoNot);
                         ConfirmBox.Clear();
                         ConfirmBox.Focus();
                         return;
@@ -117,7 +118,7 @@ namespace HemoIQ.Views.Dialogs
                 DialogResult = true;
                 return;
             }
-            Show(Result?.Message ?? "The password was not accepted.");
+            Show(Result?.Message ?? Strings.SignInDialog_Msg_PasswordWasNotAccepted);
             PasswordBox.Clear();
             PasswordBox.Focus();
         }

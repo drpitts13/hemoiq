@@ -4,12 +4,12 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="artifact-viewer"
-        Title="Imported source artifact" Width="640" SizeToContent="Height"
+        Title="{loc:Str ArtifactViewerDialog_ImportedSourceArtifact}" Width="640" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" MinHeight="280">
     <DockPanel Margin="16,12,16,12">
         <TextBlock DockPanel.Dock="Top" FontWeight="Bold" Margin="0,0,0,6"
-                   Text="Review the original import file. This is evidence, not a diagnosis."/>
-        <TextBox AutomationProperties.Name="Status" x:Name="StatusBox" DockPanel.Dock="Top" IsReadOnly="True" TextWrapping="Wrap"
+                   Text="{loc:Str ArtifactViewerDialog_ReviewOriginalImportFileEvidence}"/>
+        <TextBox AutomationProperties.Name="{loc:Str ArtifactViewerDialog_Status}" x:Name="StatusBox" DockPanel.Dock="Top" IsReadOnly="True" TextWrapping="Wrap"
                  Margin="0,0,0,8" MinHeight="56" FontSize="13"/>
         <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
             <Grid.ColumnDefinitions>
@@ -20,24 +20,24 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <TextBlock Text="SHA-256:" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="SHA-256" x:Name="HashBox" Grid.Column="1" IsReadOnly="True" FontFamily="Consolas" Margin="0,2"/>
-            <TextBlock Grid.Row="1" Text="Path:" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Path" x:Name="PathBox" Grid.Row="1" Grid.Column="1" IsReadOnly="True" Margin="0,2"
+            <TextBlock Text="{loc:Str ArtifactViewerDialog_SHA256Label}" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str ArtifactViewerDialog_SHA256}" x:Name="HashBox" Grid.Column="1" IsReadOnly="True" FontFamily="Consolas" Margin="0,2"/>
+            <TextBlock Grid.Row="1" Text="{loc:Str ArtifactViewerDialog_PathLabel}" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str ArtifactViewerDialog_Path}" x:Name="PathBox" Grid.Row="1" Grid.Column="1" IsReadOnly="True" Margin="0,2"
                      TextWrapping="Wrap"/>
         </Grid>
-        <TextBlock DockPanel.Dock="Top" Text="Preview (text files only):" Margin="0,0,0,4"/>
+        <TextBlock DockPanel.Dock="Top" Text="{loc:Str ArtifactViewerDialog_PreviewTextFilesOnlyLabel}" Margin="0,0,0,4"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="Open file" Width="100" Margin="0,0,8,0" Click="OpenFileClick" x:Name="OpenFileButton"/>
-            <Button Content="Open folder" Width="100" Margin="0,0,8,0" Click="OpenFolderClick" x:Name="OpenFolderButton"/>
-            <Button Content="Copy hash" Width="90" Margin="0,0,8,0" Click="CopyHashClick"/>
-            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" IsDefault="True"/>
+            <Button Content="{loc:Str ArtifactViewerDialog_OpenFile}" MinWidth="100" HorizontalAlignment="Center" Margin="0,0,8,0" Click="OpenFileClick" x:Name="OpenFileButton"/>
+            <Button Content="{loc:Str ArtifactViewerDialog_OpenFolder}" MinWidth="100" HorizontalAlignment="Center" Margin="0,0,8,0" Click="OpenFolderClick" x:Name="OpenFolderButton"/>
+            <Button Content="{loc:Str ArtifactViewerDialog_CopyHash}" MinWidth="90" HorizontalAlignment="Center" Margin="0,0,8,0" Click="CopyHashClick"/>
+            <Button Content="{loc:Str Common_Close}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True" IsDefault="True"/>
         </StackPanel>
-        <TextBox AutomationProperties.Name="Preview" x:Name="PreviewBox" IsReadOnly="True" TextWrapping="NoWrap"
+        <TextBox AutomationProperties.Name="{loc:Str ArtifactViewerDialog_Preview}" x:Name="PreviewBox" IsReadOnly="True" TextWrapping="NoWrap"
                  FontFamily="Consolas" FontSize="12" MinHeight="140" MaxHeight="260"
                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                  AcceptsReturn="True"/>

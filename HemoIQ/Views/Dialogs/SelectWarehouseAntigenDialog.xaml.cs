@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -29,7 +30,7 @@ namespace HemoIQ.Views.Dialogs
         {
             if (SelectedAntigens.Count == 0)
             {
-                MessageBox.Show("Please select at least one antigen.", "Validation",
+                MessageBox.Show(Strings.SelectWarehouseAntigenDialog_Msg_PleaseSelectLeastOneAntigen, Strings.SelectWarehouseAntigenDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

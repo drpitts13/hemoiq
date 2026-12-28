@@ -162,42 +162,67 @@ comparisons, the import schema check, and Final ID entries.
 
 ## Localization
 
-- User interface strings are in `HemoIQ/Resources/Strings.resx` (neutral English). Name the key
-  after where the string appears: `Main_`, `Worklist_`, `Home_`, `Common_`, `Alert_`, `Prefs_`.
-- In XAML use `{loc:Str Key}`, with `xmlns:loc="clr-namespace:HemoIQ.Localization"`. In code use
-  `Resources.Strings.Key`, or `LocalizedStrings.Instance.Format("Key", args)` for a string with
-  `{0}` placeholders.
+- User interface strings are in `HemoIQ/Resources/Strings.resx` (neutral English). Every view and
+  dialog uses them (round 2 #35). Name the key after where the string appears: the view or dialog
+  (`Analysis_`, `Specimens_`, `PatientDialog_`, ...), or `Main_`, `Common_`, `Alert_`, `Prefs_`.
+  Tool tips use `<Prefix>_Tip_...`; strings built in code use `<Prefix>_Msg_...`.
+- In XAML use `{loc:Str Key}`, with `xmlns:loc="clr-namespace:HemoIQ.Localization"`. Inside a
+  binding (`StringFormat`, `TargetNullValue`), where a markup binding cannot go, use
+  `{x:Static res:Strings.Key}` with `xmlns:res="clr-namespace:HemoIQ.Resources"`.
+- In code use `Strings.Key` (`using HemoIQ.Resources;`), or
+  `Strings.Format(nameof(Strings.Key), args)` for a string with `{0}` placeholders. This covers
+  message boxes, dialog titles, busy captions, status-bar text and control text set in code.
 - After editing the resx, run `python build/generate_strings.py` to regenerate
   `Strings.Designer.cs`. `LocalizationTests` fails if the two disagree. The MSBuild resx
   generator does not run in the WPF markup pass, so the accessor is committed.
 - Keep the access-key underscore (`_File`) and placeholders in every translation. Write plurals as
   two keys (`..._One`, `..._Many`).
+- `LocalizationTests` fails on:
+  - a literal `Content=`, `Header=`, `Text=`, `ToolTip=`, `Title=`, automation name or help text,
+    style setter, `StringFormat` or `TargetNullValue` with words in any view or dialog;
+  - an English literal in a `MessageBox.Show` call in UI code.
+  Allowed literals are text without letters (`…`, `×`, `+`, numbers), antigen names, the phase
+  column names `IS`, `37°C`, `AHG`, `CC`, `RT`, and the product name.
+- Languages: English, **Spanish** (`Strings.es.resx`) and the pseudo-language.
+  - The Spanish translation is a **draft machine translation**, shown in Preferences as
+    "Español (borrador, sin revisar)". A fluent clinical reviewer must review it before any clinical
+    use. Record the review here.
+  - `LocalizationTests` checks that `Strings.es.resx` has every key with the same placeholders and
+    access-key underscores, that every format string still formats, and that antigen, antibody,
+    grade and standard names (anti-K, Fya, NT, AHG, HL7, ...) are left untranslated.
 - To add a language:
   1. Copy `Strings.resx` to `Strings.<culture>.resx`, for example `Strings.de.resx`, and translate the values.
-  2. Add the culture to `UiLanguages.All`.
+  2. Add the culture to `UiLanguages.All`, and to `UiLanguageScope.All` in the tests.
   3. Run the tests.
-  The language is chosen in Preferences, per workstation, and applies without a restart.
+  The language is chosen in Preferences, per workstation, and applies without a restart. Strings
+  built in code (message boxes, status text) follow from the next time they are shown.
 - Check layout with the pseudo-language **qps-ploc** (Preferences > Language > Pseudo-localization).
   - It adds accents, brackets and about 30 % length, so untranslated or clipped text shows at once.
   - `LocalizationTests` checks that every key changes under pseudo-localization and keeps its
     placeholders and access key.
-- `MainWindow.xaml`, `WorklistView.xaml` and `HomeView.xaml` are fully migrated. `LocalizationTests`
-  fails on a literal `Content=`, `Header=`, `Text=`, `ToolTip=`, `Title=` or automation name in
-  them. The only reviewed exception is the product name. Common dialog buttons (OK, Cancel, Save,
-  Close, Help) use `Common_` keys everywhere.
+- Layout tests run in English, Spanish and pseudo-localization (`UiLanguageScope`):
+  `DialogHeightGuardTests`, `ViewBindingTests`, `AccessibilityGuardTests` (accessible names and
+  menu access keys) and `AutomationTreeAuditTests`. `TextClippingGuardTests` fails when a one-line
+  text is wider than the fixed width it sits in. Give text buttons `MinWidth` (not `Width`), give
+  label columns `Width="Auto" MinWidth="..."`, and let long captions wrap.
 - **Clinical text stays English**, whatever the UI language:
   - antigen and antibody names;
-  - grades;
+  - grades and phase names;
   - rule-out reasons;
-  - the Explain and Summary text;
-  - reports;
-  - HL7 messages;
-  - audit entries;
-  - help topics.
+  - the Explain and Summary text and other analysis output;
+  - reports (a clinical record: they stay English for now);
+  - HL7, FHIR and CSV files and their headers, which other systems parse;
+  - audit entries and audit action names;
+  - database values;
+  - application log messages;
+  - help topics (the help stays English).
   These are regulated, case-sensitive terms (K is not k) that are checked against the validated
   English wording, printed in the patient record and exchanged with the LIS. A translation would need
   its own clinical review and validation. The UI language also never changes how dates and numbers
   are stored or parsed. That is `AppCulture`, which is separate.
+- Still English in code, because it is built outside the UI layer: messages from services and the
+  database (exception text shown in a message box, Worklist alert titles), analysis and report
+  text, and file-dialog filters.
 
 ## Accessibility
 

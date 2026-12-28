@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -89,7 +90,7 @@ namespace HemoIQ
             var area = SystemParameters.WorkArea;
             Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
             Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
-            ViewModel.SetStatus("Layout reset to the defaults for " + ViewModel.UserLayout.Login + ".");
+            ViewModel.SetStatus(Strings.Main_Msg_LayoutResetDefaults + ViewModel.UserLayout.Login + ".");
         }
 
         // ── First-run lab setup (round 2 #38) ─────────────────────────────────
@@ -110,9 +111,9 @@ namespace HemoIQ
             if (wizard.ShowDialog() != true) return;
             ViewModel.RefreshSession();
             ViewModel.SetStatus(wizard.Changed.Count == 0
-                ? "Lab setup finished; no setting changed."
-                : $"Lab setup saved {wizard.Changed.Count} setting(s) and recorded them in the audit log" +
-                  (wizard.RegisteredAdministrator != null ? $"; {wizard.RegisteredAdministrator} is the first Administrator." : "."));
+                ? Strings.Main_Msg_LabSetupFinishedNoSettingChanged
+                : Strings.Format(nameof(Strings.Main_Msg_LabSetupSavedSettingSRecorded), wizard.Changed.Count) +
+                  (wizard.RegisteredAdministrator != null ? Strings.Format(nameof(Strings.Main_Msg_FirstAdministrator), wizard.RegisteredAdministrator) : "."));
         }
 
         // ── Notifications popup ───────────────────────────────────────────────

@@ -17,26 +17,26 @@
     </UserControl.Resources>
     <DockPanel Margin="8">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <TextBlock Text="Antibody ID Analytics" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
+            <TextBlock Text="{loc:Str Analytics_AntibodyIDAnalytics}" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                <TextBlock Text="From:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
-                <DatePicker AutomationProperties.Name="From" SelectedDate="{Binding FromDate}" Width="130" Margin="0,0,10,0"
+                <TextBlock Text="{loc:Str Analytics_FromLabel}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
+                <DatePicker AutomationProperties.Name="{loc:Str Analytics_From}" SelectedDate="{Binding FromDate}" Width="130" Margin="0,0,10,0"
                             VerticalAlignment="Center"
-                            ToolTip="Include confirmations on or after this date"/>
-                <TextBlock Text="To:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
-                <DatePicker AutomationProperties.Name="To" SelectedDate="{Binding ToDate}" Width="130" Margin="0,0,12,0"
+                            ToolTip="{loc:Str Analytics_Tip_IncludeConfirmationsAfterDate}"/>
+                <TextBlock Text="{loc:Str Analytics_ToLabel}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
+                <DatePicker AutomationProperties.Name="{loc:Str Analytics_To}" SelectedDate="{Binding ToDate}" Width="130" Margin="0,0,12,0"
                             VerticalAlignment="Center"
-                            ToolTip="Include confirmations on or before this date"/>
-                <Button Content="30 days" Command="{Binding Last30DaysCommand}" Padding="8,2" Margin="0,0,6,0"
-                        ToolTip="Last 30 days through today"/>
-                <Button Content="90 days" Command="{Binding Last90DaysCommand}" Padding="8,2" Margin="0,0,6,0"
-                        ToolTip="Last 90 days through today"/>
-                <Button Content="12 months" Command="{Binding Last12MonthsCommand}" Padding="8,2" Margin="0,0,6,0"
-                        ToolTip="Last 12 months through today"/>
-                <Button Content="All time" Command="{Binding AllTimeCommand}" Padding="8,2" Margin="0,0,12,0"
-                        ToolTip="Every confirmed identification, including those without a date"/>
+                            ToolTip="{loc:Str Analytics_Tip_IncludeConfirmationsBeforeDate}"/>
+                <Button Content="{loc:Str Analytics_N30Days}" Command="{Binding Last30DaysCommand}" Padding="8,2" Margin="0,0,6,0"
+                        ToolTip="{loc:Str Analytics_Tip_Last30DaysThroughToday}"/>
+                <Button Content="{loc:Str Analytics_N90Days}" Command="{Binding Last90DaysCommand}" Padding="8,2" Margin="0,0,6,0"
+                        ToolTip="{loc:Str Analytics_Tip_Last90DaysThroughToday}"/>
+                <Button Content="{loc:Str Analytics_N12Months}" Command="{Binding Last12MonthsCommand}" Padding="8,2" Margin="0,0,6,0"
+                        ToolTip="{loc:Str Analytics_Tip_Last12MonthsThroughToday}"/>
+                <Button Content="{loc:Str Analytics_AllTime}" Command="{Binding AllTimeCommand}" Padding="8,2" Margin="0,0,12,0"
+                        ToolTip="{loc:Str Analytics_Tip_EveryConfirmedIdentificationIncludingThoseWithou}"/>
                 <Button Content="{loc:Str Common_Refresh}" Command="{Binding RefreshCommand}" Padding="8,2" Margin="0,0,6,0"/>
-                <Button Content="Export CSV" Command="{Binding ExportCsvCommand}" Padding="8,2" Margin="0,0,6,0"/>
+                <Button Content="{loc:Str Analytics_ExportCSV}" Command="{Binding ExportCsvCommand}" Padding="8,2" Margin="0,0,6,0"/>
                 <Button Content="{loc:Str Common_Help}" Padding="8,2"
                         Command="{x:Static help:HelpCommands.ShowContext}"
                         CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
@@ -45,34 +45,34 @@
         </DockPanel>
 
         <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap">
-            <Run Text="Confirmed antibody identifications"/>
+            <Run Text="{loc:Str Analytics_ConfirmedAntibodyIdentifications}"/>
             <Run Text=" ("/>
             <Run Text="{Binding RangeLabel, Mode=OneWay}"/>
-            <Run Text="). Counts split multi-specific calls (anti-E; anti-K) into each specificity."/>
+            <Run Text="{loc:Str Analytics_CountsSplitMultiSpecificCalls}"/>
         </TextBlock>
 
         <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,0,0,8">
             <Border Style="{StaticResource StatCard}" Background="{DynamicResource StatBlueBackground}" BorderBrush="{DynamicResource StatBlueBorder}">
                 <StackPanel>
-                    <TextBlock Text="Confirmed specimens" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Text="{loc:Str Analytics_ConfirmedSpecimens}" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
                     <TextBlock Text="{Binding ConfirmedSpecimens}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource StatBlue}"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource StatCard}" Background="{DynamicResource StatCyanBackground}" BorderBrush="{DynamicResource StatCyanBorder}">
                 <StackPanel>
-                    <TextBlock Text="Distinct IDs" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Text="{loc:Str Analytics_DistinctIDs}" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
                     <TextBlock Text="{Binding DistinctSpecificities}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource StatCyan}"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource StatCard}" Background="{DynamicResource StatGreenBackground}" BorderBrush="{DynamicResource StatGreenBorder}">
                 <StackPanel>
-                    <TextBlock Text="Total occurrences" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Text="{loc:Str Analytics_TotalOccurrences}" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
                     <TextBlock Text="{Binding TotalOccurrences}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource StatGreen}"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource StatCard}" Background="{DynamicResource StatOrangeBackground}" BorderBrush="{DynamicResource StatOrangeBorder}" Margin="0">
                 <StackPanel>
-                    <TextBlock Text="Most common" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Text="{loc:Str Analytics_MostCommon}" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
                     <TextBlock Text="{Binding MostCommonId}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource StatOrange}"
                                TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
@@ -81,36 +81,36 @@
 
         <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="0,0,0,8">
             <Border Style="{StaticResource StatCard}" Background="{DynamicResource StatPurpleBackground}" BorderBrush="{DynamicResource StatPurpleBorder}"
-                    ToolTip="Received date to confirmed identification, for investigations received in the range. Received is a date only, so this is an upper bound. Cancelled investigations are excluded.">
+                    ToolTip="{loc:Str Analytics_Tip_ReceivedDateConfirmedIdentificationInvestigation}">
                 <StackPanel>
-                    <TextBlock Text="Received → confirmed (median)" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Text="{loc:Str Analytics_ReceivedConfirmedMedian}" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
                     <TextBlock Text="{Binding ConfirmMedian}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource StatPurple}"/>
                     <TextBlock Text="{Binding ConfirmP90}" FontSize="11" Foreground="{DynamicResource StatPurple}"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource StatCard}" Background="{DynamicResource StatPurpleBackground}" BorderBrush="{DynamicResource StatPurpleBorder}"
-                    ToolTip="Confirmed identification to supervisor review, where a review was recorded.">
+                    ToolTip="{loc:Str Analytics_Tip_ConfirmedIdentificationSupervisorReviewWhereRevi}">
                 <StackPanel>
-                    <TextBlock Text="Confirmed → reviewed (median)" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Text="{loc:Str Analytics_ConfirmedReviewedMedian}" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
                     <TextBlock Text="{Binding ReviewMedian}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource StatPurple}"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource StatCard}" Background="{DynamicResource StatRedBackground}" BorderBrush="{DynamicResource StatRedBorder}"
-                    ToolTip="Active investigations in the range with no confirmed identification, older than the Preferences turnaround threshold.">
+                    ToolTip="{loc:Str Analytics_Tip_ActiveInvestigationsRangeNoConfirmedIdentificati}">
                 <StackPanel>
-                    <TextBlock Text="Overdue open investigations" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Text="{loc:Str Analytics_OverdueOpenInvestigations}" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
                     <TextBlock Text="{Binding OverdueLabel}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource StatRed}"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource StatCard}" Background="{DynamicResource StatOrangeBackground}" BorderBrush="{DynamicResource StatOrangeBorder}" Margin="0"
-                    ToolTip="Warnings a user chose to continue past in the range: identifications confirmed with a stale or missing analysis, testing still open, or the separation criterion not met; and specimens saved with an encounter already on another patient or a pregnancy for a male patient.">
+                    ToolTip="{loc:Str Analytics_Tip_WarningsUserChoseContinuePastRange}">
                 <StackPanel>
-                    <TextBlock Text="Warnings overridden" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
+                    <TextBlock Text="{loc:Str Analytics_WarningsOverridden}" FontSize="11" Foreground="{DynamicResource HeadingText}"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding OverrideCount}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource StatDeepOrange}"/>
-                        <Button Content="Show cases" Command="{Binding ShowOverridesCommand}" Margin="10,0,0,0"
+                        <Button Content="{loc:Str Analytics_ShowCases}" Command="{Binding ShowOverridesCommand}" Margin="10,0,0,0"
                                 Padding="6,0" VerticalAlignment="Center"
-                                ToolTip="List these cases below with the warnings that were overridden."/>
+                                ToolTip="{loc:Str Analytics_Tip_ListTheseCasesBelowWarningsWere}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -121,74 +121,74 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <GroupBox Grid.Column="0" Header="Overdue open investigations" Margin="0,0,8,0">
+            <GroupBox Grid.Column="0" Header="{loc:Str Analytics_OverdueOpenInvestigations}" Margin="0,0,8,0">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="{loc:Str Common_Open}" VerticalAlignment="Top" Padding="10,2" Margin="6,0,0,0"
-                            Command="{Binding OpenOverdueCommand}" ToolTip="Open the selected investigation on the Specimens tab."/>
-                    <DataGrid AutomationProperties.Name="Overdue open investigations" ItemsSource="{Binding Overdue}" SelectedItem="{Binding SelectedOverdue}"
+                            Command="{Binding OpenOverdueCommand}" ToolTip="{loc:Str Analytics_Tip_OpenSelectedInvestigationSpecimensTab}"/>
+                    <DataGrid AutomationProperties.Name="{loc:Str Analytics_OverdueOpenInvestigations}" ItemsSource="{Binding Overdue}" SelectedItem="{Binding SelectedOverdue}"
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Accession" Binding="{Binding Accession}" Width="140"/>
-                            <DataGridTextColumn Header="Received" Binding="{Binding Received}" Width="110"/>
-                            <DataGridTextColumn Header="Age (days)" Binding="{Binding AgeDays}" Width="90"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Analytics_Accession}" Binding="{Binding Accession}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Str Analytics_Received}" Binding="{Binding Received}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Str Analytics_AgeDays}" Binding="{Binding AgeDays}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Str Analytics_Status}" Binding="{Binding Status}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </GroupBox>
-            <TabControl Grid.Column="1" AutomationProperties.Name="Reports">
-                <TabItem Header="Workload by technologist"
-                         ToolTip="Confirmed identifications counted by confirmed date (Identified by) and supervisor reviews by review date (Reviewed by), within the range. Cancelled investigations are excluded. Names come from Users and roles.">
-                <DataGrid AutomationProperties.Name="Workload by technologist" ItemsSource="{Binding Workload}" SelectedItem="{Binding SelectedWorkload}" AutoGenerateColumns="False" IsReadOnly="True"
+            <TabControl Grid.Column="1" AutomationProperties.Name="{loc:Str Analytics_Reports}">
+                <TabItem Header="{loc:Str Analytics_WorkloadByTechnologist}"
+                         ToolTip="{loc:Str Analytics_Tip_ConfirmedIdentificationsCountedConfirmedDateIden}">
+                <DataGrid AutomationProperties.Name="{loc:Str Analytics_WorkloadByTechnologist}" ItemsSource="{Binding Workload}" SelectedItem="{Binding SelectedWorkload}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Technologist" Binding="{Binding Display}" Width="*"/>
-                        <DataGridTextColumn Header="Confirmed" Binding="{Binding Confirmed}" Width="80"/>
-                        <DataGridTextColumn Header="Multiple Ab" Binding="{Binding MultipleAntibodies}" Width="85"/>
-                        <DataGridTextColumn Header="Reviews" Binding="{Binding Reviewed}" Width="70"/>
-                        <DataGridTextColumn Header="Median TAT" Binding="{Binding MedianConfirmDisplay}" Width="85"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Technologist}" Binding="{Binding Display}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Confirmed}" Binding="{Binding Confirmed}" Width="80"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_MultipleAb}" Binding="{Binding MultipleAntibodies}" Width="85"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Reviews}" Binding="{Binding Reviewed}" Width="70"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_MedianTAT}" Binding="{Binding MedianConfirmDisplay}" Width="85"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 </TabItem>
-                <TabItem Header="By ordering location"
-                         ToolTip="Investigations received in the range, grouped by the ordering location recorded on the specimen. Cancelled investigations are excluded.">
-                <DataGrid AutomationProperties.Name="Workload by ordering location" ItemsSource="{Binding LocationWorkload}" SelectedItem="{Binding SelectedLocation}" AutoGenerateColumns="False" IsReadOnly="True"
+                <TabItem Header="{loc:Str Analytics_ByOrderingLocation}"
+                         ToolTip="{loc:Str Analytics_Tip_InvestigationsReceivedRangeGroupedOrderingLocati}">
+                <DataGrid AutomationProperties.Name="{loc:Str Analytics_WorkloadByOrderingLocation}" ItemsSource="{Binding LocationWorkload}" SelectedItem="{Binding SelectedLocation}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Ordering location" Binding="{Binding Location}" Width="*"/>
-                        <DataGridTextColumn Header="Received" Binding="{Binding Received}" Width="75"/>
-                        <DataGridTextColumn Header="Confirmed" Binding="{Binding Confirmed}" Width="80"/>
-                        <DataGridTextColumn Header="Open" Binding="{Binding Open}" Width="60"/>
-                        <DataGridTextColumn Header="Median TAT" Binding="{Binding MedianConfirmDisplay}" Width="85"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_OrderingLocation}" Binding="{Binding Location}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Received}" Binding="{Binding Received}" Width="75"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Confirmed}" Binding="{Binding Confirmed}" Width="80"/>
+                        <DataGridTextColumn Header="{loc:Str Common_Open}" Binding="{Binding Open}" Width="60"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_MedianTAT}" Binding="{Binding MedianConfirmDisplay}" Width="85"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 </TabItem>
-                <TabItem Header="Activity by user"
-                         ToolTip="From the audit log, by Windows login and the local date of each event: reaction cells entered, recorded results changed, specimens worked on, identifications confirmed and cleared, and supervisor reviews.">
-                <DataGrid AutomationProperties.Name="Activity by user" ItemsSource="{Binding UserActivity}" SelectedItem="{Binding SelectedActivity}"
+                <TabItem Header="{loc:Str Analytics_ActivityByUser}"
+                         ToolTip="{loc:Str Analytics_Tip_AuditLogWindowsLoginLocalDate}">
+                <DataGrid AutomationProperties.Name="{loc:Str Analytics_ActivityByUser}" ItemsSource="{Binding UserActivity}" SelectedItem="{Binding SelectedActivity}"
                           AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                          ToolTip="Select a user to list the cases where they continued past a warning.">
+                          ToolTip="{loc:Str Analytics_Tip_SelectUserListCasesWhereThey}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="User" Binding="{Binding Display}" Width="*"/>
-                        <DataGridTextColumn Header="Entered" Binding="{Binding ReactionEntries}" Width="62"/>
-                        <DataGridTextColumn Header="Changed" Binding="{Binding ReactionChanges}" Width="64"/>
-                        <DataGridTextColumn Header="Specimens" Binding="{Binding Specimens}" Width="72"/>
-                        <DataGridTextColumn Header="Confirmed" Binding="{Binding Confirmations}" Width="72"/>
-                        <DataGridTextColumn Header="Cleared" Binding="{Binding Clears}" Width="60"/>
-                        <DataGridTextColumn Header="Reviews" Binding="{Binding Reviews}" Width="60"/>
-                        <DataGridTextColumn Header="Overrides" Binding="{Binding Overrides}" Width="70"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_User}" Binding="{Binding Display}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Entered}" Binding="{Binding ReactionEntries}" Width="62"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Changed}" Binding="{Binding ReactionChanges}" Width="64"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Specimens}" Binding="{Binding Specimens}" Width="72"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Confirmed}" Binding="{Binding Confirmations}" Width="72"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Cleared}" Binding="{Binding Clears}" Width="60"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Reviews}" Binding="{Binding Reviews}" Width="60"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Overrides}" Binding="{Binding Overrides}" Width="70"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 </TabItem>
-                <TabItem Header="Monthly prevalence"
+                <TabItem Header="{loc:Str Analytics_MonthlyPrevalence}"
                          ToolTip="{Binding PrevalenceRule}">
                 <DataGrid ItemsSource="{Binding PrevalenceRows}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" AutomationProperties.Name="Monthly antibody prevalence">
+                          HeadersVisibility="Column" AutomationProperties.Name="{loc:Str Analytics_MonthlyAntibodyPrevalence}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Month" Binding="{Binding MonthLabel}" Width="70"/>
-                        <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="*"/>
-                        <DataGridTextColumn Header="Patients" Binding="{Binding Patients}" Width="65"/>
-                        <DataGridTextColumn Header="Investigated" Binding="{Binding PatientsInvestigated}" Width="85"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Month}" Binding="{Binding MonthLabel}" Width="70"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Antibody}" Binding="{Binding Antibody}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Patients}" Binding="{Binding Patients}" Width="65"/>
+                        <DataGridTextColumn Header="{loc:Str Analytics_Investigated}" Binding="{Binding PatientsInvestigated}" Width="85"/>
                         <DataGridTextColumn Header="%" Binding="{Binding PercentDisplay}" Width="60"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -204,29 +204,29 @@
             <Border Grid.Column="0" BorderBrush="{DynamicResource StrongBorder}" BorderThickness="1" Margin="0,0,8,0">
                 <scottplot:WpfPlot x:Name="BarPlot"/>
             </Border>
-            <TabControl Grid.Column="1" x:Name="TrendTabs" AutomationProperties.Name="Trends">
-                <TabItem Header="Specimens by month">
+            <TabControl Grid.Column="1" x:Name="TrendTabs" AutomationProperties.Name="{loc:Str Analytics_Trends}">
+                <TabItem Header="{loc:Str Analytics_SpecimensByMonth}">
                     <Border BorderBrush="{DynamicResource StrongBorder}" BorderThickness="1">
                         <scottplot:WpfPlot x:Name="TrendPlot"/>
                     </Border>
                 </TabItem>
-                <TabItem Header="Antibody prevalence by month"
+                <TabItem Header="{loc:Str Analytics_AntibodyPrevalenceByMonth}"
                          ToolTip="{Binding PrevalenceRule}">
                     <DockPanel>
-                        <DockPanel DockPanel.Dock="Left" Width="170" Margin="0,0,6,0">
+                        <DockPanel DockPanel.Dock="Left" MinWidth="170" Margin="0,0,6,0">
                             <StackPanel DockPanel.Dock="Top">
-                                <RadioButton Content="Patients" IsChecked="{Binding PrevalenceShowCounts}" Margin="0,0,0,2"
-                                             ToolTip="Patients with the antibody confirmed that month (each patient once per antibody per month)."/>
-                                <RadioButton Content="% of patients investigated" IsChecked="{Binding PrevalenceShowPercent}" Margin="0,0,0,4"
-                                             ToolTip="Patients with the antibody / distinct patients with a confirmed investigation that month."/>
+                                <RadioButton Content="{loc:Str Analytics_Patients}" IsChecked="{Binding PrevalenceShowCounts}" Margin="0,0,0,2"
+                                             ToolTip="{loc:Str Analytics_Tip_PatientsAntibodyConfirmedMonthEachPatient}"/>
+                                <RadioButton Content="{loc:Str Analytics_OfPatientsInvestigated}" IsChecked="{Binding PrevalenceShowPercent}" Margin="0,0,0,4"
+                                             ToolTip="{loc:Str Analytics_Tip_PatientsAntibodyDistinctPatientsConfirmedInvesti}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                    <Button Content="Top 5" Command="{Binding SelectTopPrevalenceCommand}" Padding="6,0" Margin="0,0,4,0"
-                                            ToolTip="Show only the five most frequent antibodies in the range."/>
-                                    <Button Content="Export Excel" Command="{Binding ExportPrevalenceCommand}" Padding="6,0"
-                                            ToolTip="Save the monthly counts and percentages of the checked antibodies, and the de-duplicated per-patient counts behind them, as an .xlsx workbook."/>
+                                    <Button Content="{loc:Str Analytics_Top5}" Command="{Binding SelectTopPrevalenceCommand}" Padding="6,0" Margin="0,0,4,0"
+                                            ToolTip="{loc:Str Analytics_Tip_ShowOnlyFiveMostFrequentAntibodies}"/>
+                                    <Button Content="{loc:Str Analytics_ExportExcel}" Command="{Binding ExportPrevalenceCommand}" Padding="6,0"
+                                            ToolTip="{loc:Str Analytics_Tip_SaveMonthlyCountsPercentagesCheckedAntibodies}"/>
                                 </StackPanel>
                             </StackPanel>
-                            <ListBox ItemsSource="{Binding PrevalenceChoices}" AutomationProperties.Name="Antibodies shown on the prevalence chart">
+                            <ListBox ItemsSource="{Binding PrevalenceChoices}" AutomationProperties.Name="{loc:Str Analytics_AntibodiesShownPrevalenceChart}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <CheckBox IsChecked="{Binding IsSelected}" Content="{Binding Display}"/>
@@ -247,16 +247,16 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <DataGrid AutomationProperties.Name="Antibody counts" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedAntibody}"
+            <DataGrid AutomationProperties.Name="{loc:Str Analytics_AntibodyCounts}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedAntibody}"
                       AutoGenerateColumns="False" IsReadOnly="True"
                       SelectionMode="Single" GridLinesVisibility="Horizontal"
                       HeadersVisibility="Column" Margin="0,0,8,0"
-                      ToolTip="Select an antibody to list the confirmed investigations behind its count.">
+                      ToolTip="{loc:Str Analytics_Tip_SelectAntibodyListConfirmedInvestigationsBehind}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="*"/>
-                    <DataGridTextColumn Header="Count" Binding="{Binding Count}" Width="80"/>
-                    <DataGridTextColumn Header="% of IDs" Binding="{Binding PercentDisplay}" Width="80"/>
-                    <DataGridTextColumn Header="Specimens" Binding="{Binding Specimens}" Width="80"/>
+                    <DataGridTextColumn Header="{loc:Str Analytics_Antibody}" Binding="{Binding Antibody}" Width="*"/>
+                    <DataGridTextColumn Header="{loc:Str Analytics_Count}" Binding="{Binding Count}" Width="80"/>
+                    <DataGridTextColumn Header="{loc:Str Analytics_OfIDs}" Binding="{Binding PercentDisplay}" Width="80"/>
+                    <DataGridTextColumn Header="{loc:Str Analytics_Specimens}" Binding="{Binding Specimens}" Width="80"/>
                 </DataGrid.Columns>
             </DataGrid>
             <GroupBox Grid.Column="1">
@@ -266,15 +266,15 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="{loc:Str Common_Open}" VerticalAlignment="Top" Padding="10,2" Margin="6,0,0,0"
                             Command="{Binding OpenDrillCaseCommand}"
-                            ToolTip="Open the selected investigation on the Specimens tab. Select a row in the antibody table or the technologist and location tabs to fill this list."/>
-                    <DataGrid AutomationProperties.Name="Investigations for the selected row" ItemsSource="{Binding DrillCases}" SelectedItem="{Binding SelectedDrillCase}"
+                            ToolTip="{loc:Str Analytics_Tip_OpenSelectedInvestigationSpecimensTabSelect}"/>
+                    <DataGrid AutomationProperties.Name="{loc:Str Analytics_InvestigationsForTheSelectedRow}" ItemsSource="{Binding DrillCases}" SelectedItem="{Binding SelectedDrillCase}"
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               MouseDoubleClick="DrillCases_MouseDoubleClick" a11y:KeyboardActivation.EnterOpens="True">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Accession" Binding="{Binding Accession}" Width="110"/>
-                            <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="90"/>
-                            <DataGridTextColumn Header="Final ID" Binding="{Binding FinalAntibodies}" Width="*"/>
-                            <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="2*"/>
+                            <DataGridTextColumn Header="{loc:Str Analytics_Accession}" Binding="{Binding Accession}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Str Analytics_Date}" Binding="{Binding Date}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Str Analytics_FinalID}" Binding="{Binding FinalAntibodies}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Analytics_Detail}" Binding="{Binding Detail}" Width="2*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

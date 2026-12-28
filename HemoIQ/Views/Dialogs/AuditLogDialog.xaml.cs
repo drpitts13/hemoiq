@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -32,8 +33,8 @@ namespace HemoIQ.Views.Dialogs
             var shown = _events.Where(ev => ev.MatchesFilter(FindBox.Text)).ToList();
             EventsGrid.ItemsSource = shown;
             CountText.Text = shown.Count == _events.Count
-                ? $"{shown.Count} event(s)"
-                : $"Showing {shown.Count} of {_events.Count}";
+                ? Strings.Format(nameof(Strings.AuditLogDialog_Msg_EventS), shown.Count)
+                : Strings.Format(nameof(Strings.AuditLogDialog_Msg_Showing), shown.Count, _events.Count);
         }
 
         private void ExportClick(object sender, RoutedEventArgs e)

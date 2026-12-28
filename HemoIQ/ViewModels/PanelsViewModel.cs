@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -35,7 +36,7 @@ namespace HemoIQ.ViewModels
             {
                 if (IsEditingAntigens && !ReferenceEquals(_selectedPanel, value))
                 {
-                    _main.SetStatus("Save or Cancel antigen edits before selecting another panel.");
+                    _main.SetStatus(Strings.Panels_Msg_SaveCancelAntigenEditsBeforeSelecting);
                     OnPropertyChanged(nameof(SelectedPanel));
                     return;
                 }
@@ -114,8 +115,8 @@ namespace HemoIQ.ViewModels
                 var hidden = AntigenDisplayOrder.Count - GridAntigens.Count;
                 if (hidden <= 0) return "";
                 return hidden == AntigenDisplayOrder.Count
-                    ? "Every antigen is NT, so those columns are hidden. Press Edit to type them."
-                    : "Columns that are NT on every cell are hidden. Press Edit to type them.";
+                    ? Strings.Panels_Msg_EveryAntigenNTSoThoseColumns
+                    : Strings.Panels_Msg_ColumnsNTEveryCellHiddenPress;
             }
         }
 
@@ -262,7 +263,7 @@ namespace HemoIQ.ViewModels
         {
             if (IsEditingAntigens && _selectedPanel?.PanelId != panelId)
             {
-                _main.SetStatus("Save or Cancel antigen edits before selecting another panel.");
+                _main.SetStatus(Strings.Panels_Msg_SaveCancelAntigenEditsBeforeSelecting);
                 return;
             }
 
@@ -402,7 +403,7 @@ namespace HemoIQ.ViewModels
             var id = _db.AddPanel(dlg.PanelName, dlg.LotNumber, dlg.Vendor,
                 dlg.NumCells, dlg.ExpirationDate, dlg.IncludeAc, dlg.StartCell, dlg.ItemIsActive,
                 dlg.CatalogNumber, dlg.ProductLine, dlg.EnzymeTreated);
-            _main.SetStatus($"Panel '{dlg.PanelName}' created (cells {dlg.StartCell}–{dlg.StartCell + dlg.NumCells - 1}).");
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_PanelCreatedCells), dlg.PanelName, dlg.StartCell, dlg.StartCell + dlg.NumCells - 1));
             NotifyPanelsChanged();
             SelectedPanel = Panels.FirstOrDefault(p => p.PanelId == id);
         }
@@ -416,9 +417,8 @@ namespace HemoIQ.ViewModels
             var dupes = PanelIntegrityCheck.DuplicatesOf(_db.GetAllPanels(), vendor, lot, panelId);
             if (dupes.Count == 0) return true;
             return MessageBox.Show(
-                $"Lot {lot?.Trim()} is already stored: {PanelIntegrityCheck.DescribeDuplicates(dupes)}.\n\n" +
-                "Two panels with the same lot can lead to results being recorded against the wrong copy. Save anyway?",
-                "Duplicate lot", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+                Strings.Format(nameof(Strings.Panels_Msg_LotAlreadyStoredTwoPanelsSame), lot?.Trim(), PanelIntegrityCheck.DescribeDuplicates(dupes)),
+                Strings.Panels_Msg_DuplicateLot, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
         }
 
         private void EditPanel()
@@ -437,34 +437,34 @@ namespace HemoIQ.ViewModels
             }
             catch (Data.ConcurrencyConflictException ex)
             {
-                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Panels_Msg_ChangedAnotherWorkstation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 NotifyPanelsChanged();
                 return;
             }
             catch (System.InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message, "Edit panel", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Panels_Msg_EditPanel, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            _main.SetStatus($"Panel '{dlg.PanelName}' updated.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_PanelUpdated), dlg.PanelName));
             NotifyPanelsChanged();
         }
 
         private void DeletePanel()
         {
             if (SelectedPanel == null) return;
-            if (MessageBox.Show($"Delete panel '{SelectedPanel.Name}'?",
-                "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(Strings.Format(nameof(Strings.Panels_Msg_DeletePanel), SelectedPanel.Name),
+                Strings.Panels_Msg_Confirm, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             try
             {
                 _db.DeletePanel(SelectedPanel.PanelId);
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message, "Panel not deleted", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Panels_Msg_PanelNotDeleted, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            _main.SetStatus("Panel deleted.");
+            _main.SetStatus(Strings.Panels_Msg_PanelDeleted);
             NotifyPanelsChanged();
         }
 
@@ -472,20 +472,19 @@ namespace HemoIQ.ViewModels
         {
             if (SelectedPanel == null || SelectedPanel.IsActive) return;
             var hash = string.IsNullOrWhiteSpace(SelectedPanel.SourceSha256)
-                ? "no source hash"
+                ? Strings.Panels_Msg_NoSourceHash
                 : SelectedPanel.SourceSha256;
             var coverage = Services.PanelActivationCoverage.Check(_db, SelectedPanel);
             if (MessageBox.Show(
-                    $"Activate '{SelectedPanel.Name}' (lot {SelectedPanel.LotNumber ?? "—"}) for analysis?\n\n" +
-                    $"Source SHA-256: {hash}\n\n" +
-                    (coverage == null ? "" : "ANTIGEN COVERAGE: " + coverage.Message + "\n\n") +
-                    "Activate only after reviewing the antigram. This is decision support, not a diagnosis.",
-                    "Activate imported panel",
+                    Strings.Format(nameof(Strings.Panels_Msg_ActivateLotAnalysisSourceSHA256), SelectedPanel.Name, SelectedPanel.LotNumber ?? "—", hash) +
+                    (coverage == null ? "" : Strings.Panels_Msg_ANTIGENCOVERAGE + coverage.Message + "\n\n") +
+                    Strings.Panels_Msg_ActivateOnlyAfterReviewingAntigramDecision,
+                    Strings.Panels_Msg_ActivateImportedPanel,
                     MessageBoxButton.YesNo, coverage == null ? MessageBoxImage.Question : MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 return;
             _db.SetPanelActive(SelectedPanel.PanelId, true, coverage);
-            _main.SetStatus($"Activated panel '{SelectedPanel.Name}'." +
-                            (coverage == null ? "" : $" Coverage gaps against {coverage.PriorLabel} were recorded in the audit log."));
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_ActivatedPanel), SelectedPanel.Name) +
+                            (coverage == null ? "" : Strings.Format(nameof(Strings.Panels_Msg_CoverageGapsAgainstWereRecordedAudit), coverage.PriorLabel)));
             NotifyPanelsChanged();
         }
 
@@ -499,8 +498,8 @@ namespace HemoIQ.ViewModels
                 .ToList();
             if (others.Count == 0)
             {
-                MessageBox.Show("Store another panel to compare antigen typings.",
-                    "Compare panels", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Panels_Msg_StoreAnotherPanelCompareAntigenTypings,
+                    Strings.Panels_Msg_ComparePanels, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var prior = _db.FindPriorVendorPanel(SelectedPanel.Vendor, SelectedPanel.ProductLine,
@@ -510,7 +509,7 @@ namespace HemoIQ.ViewModels
                 Owner = Application.Current?.MainWindow
             };
             dlg.ShowDialog();
-            _main.SetStatus($"Compared '{SelectedPanel.Name}' with another stored panel.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_ComparedAnotherStoredPanel), SelectedPanel.Name));
         }
 
         private void ViewArtifact()
@@ -541,7 +540,7 @@ namespace HemoIQ.ViewModels
                 ProductLine = SelectedPanel.ProductLine,
                 EnzymeTreated = SelectedPanel.EnzymeTreated,
             });
-            dlg.Title = "Copy Panel — Edit Details";
+            dlg.Title = Strings.Panels_Msg_CopyPanelEditDetails;
             if (dlg.ShowDialog() != true) return;
             if (!ConfirmLotNotDuplicate(dlg.Vendor, dlg.LotNumber, null)) return;
             // AddPanel creates placeholder cells; CopyPanelCells then replaces them with the real data.
@@ -554,7 +553,7 @@ namespace HemoIQ.ViewModels
                 _db.CopyPanelCells(sourceId, id);
                 return id;
             });
-            _main.SetStatus($"Panel copied as '{dlg.PanelName}'.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_PanelCopied), dlg.PanelName));
             NotifyPanelsChanged();
             SelectedPanel = Panels.FirstOrDefault(p => p.PanelId == newId);
         }
@@ -572,8 +571,8 @@ namespace HemoIQ.ViewModels
                             ?? _allPanels.FirstOrDefault(p => p.PanelId == id);
             var stored = _db.GetPanel(id);
             _main.SetStatus(stored is { IsActive: true }
-                ? $"Imported and activated vendor panel '{dlg.ImportedPanelName}'."
-                : $"Imported vendor panel '{dlg.ImportedPanelName}' (inactive — review before use).");
+                ? Strings.Format(nameof(Strings.Panels_Msg_ImportedActivatedVendorPanel), dlg.ImportedPanelName)
+                : Strings.Format(nameof(Strings.Panels_Msg_ImportedVendorPanelInactiveReviewBefore), dlg.ImportedPanelName));
         }
 
         private void ImportCsv()
@@ -581,7 +580,7 @@ namespace HemoIQ.ViewModels
             var open = new OpenFileDialog
             {
                 Filter = "Panel files|*.csv;*.json;*.xml;*.xlsx;*.pdf|CSV|*.csv|JSON|*.json|XML|*.xml|Excel|*.xlsx|PDF antigram|*.pdf|All Files|*.*",
-                Title = "Import panel"
+                Title = Strings.Panels_Msg_ImportPanel
             };
             if (open.ShowDialog() != true) return;
 
@@ -605,8 +604,8 @@ namespace HemoIQ.ViewModels
             if (!imported.Success)
             {
                 MessageBox.Show(
-                    "Could not import panel:\n" + string.Join("\n", imported.Errors.Take(12)),
-                    "Import", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Strings.Panels_Msg_CouldNotImportPanel + string.Join("\n", imported.Errors.Take(12)),
+                    Strings.Panels_Msg_Import, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -632,7 +631,7 @@ namespace HemoIQ.ViewModels
                 ExpirationDate = imported.ExpirationDate,
                 Vendor = imported.Vendor,
             });
-            dlg.Title = "Import Panel — Details";
+            dlg.Title = Strings.Panels_Msg_ImportPanelDetails;
             if (dlg.ShowDialog() != true) return;
 
             PanelImportOutcome outcome;
@@ -654,7 +653,7 @@ namespace HemoIQ.ViewModels
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message, "Import", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Panels_Msg_Import, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -671,8 +670,8 @@ namespace HemoIQ.ViewModels
                             ?? _allPanels.FirstOrDefault(p => p.PanelId == outcome.PanelId);
             var stored = _db.GetPanel(outcome.PanelId);
             _main.SetStatus(stored is { IsActive: true }
-                ? $"Imported and activated panel '{dlg.PanelName}'."
-                : $"Imported panel '{dlg.PanelName}' (inactive — review before use).");
+                ? Strings.Format(nameof(Strings.Panels_Msg_ImportedActivatedPanel), dlg.PanelName)
+                : Strings.Format(nameof(Strings.Panels_Msg_ImportedPanelInactiveReviewBeforeUse), dlg.PanelName));
         }
 
         private void ExportCsv()
@@ -689,8 +688,8 @@ namespace HemoIQ.ViewModels
                 _db.GetPanelCells(SelectedPanel.PanelId),
                 save.FileName,
                 _db.GetPanelAntigenOrder(SelectedPanel.PanelId));
-            _main.SetStatus($"Panel CSV exported: {save.FileName}");
-            MessageBox.Show("Panel CSV exported.", "Export", MessageBoxButton.OK, MessageBoxImage.Information);
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_PanelCSVExported2), save.FileName));
+            MessageBox.Show(Strings.Panels_Msg_PanelCSVExported, Strings.Panels_Msg_Export, MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void PrintAntigram()
@@ -707,13 +706,13 @@ namespace HemoIQ.ViewModels
             {
                 new ReportService(_db).ExportToPdf(ReportType.PanelAntigram, save.FileName,
                     panelId: SelectedPanel.PanelId);
-                _main.SetStatus($"Antigram PDF saved: {save.FileName}");
-                MessageBox.Show("Antigram PDF saved.", "Print antigram",
+                _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_AntigramPDFSaved2), save.FileName));
+                MessageBox.Show(Strings.Panels_Msg_AntigramPDFSaved, Strings.Panels_Msg_PrintAntigram,
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (System.Exception ex)
             {
-                MessageBox.Show($"Could not save antigram:\n{ex.Message}", "Error",
+                MessageBox.Show(Strings.Format(nameof(Strings.Panels_Msg_CouldNotSaveAntigram), ex.Message), Strings.Panels_Msg_Error,
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -727,21 +726,21 @@ namespace HemoIQ.ViewModels
                 .ToList();
             if (available.Count == 0)
             {
-                MessageBox.Show("All warehouse antigens are already on this panel.", "Add antigen",
+                MessageBox.Show(Strings.Panels_Msg_AllWarehouseAntigensAlreadyPanel, Strings.Panels_Msg_AddAntigen,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var dlg = new Views.Dialogs.SelectWarehouseAntigenDialog(
                 available,
-                "Add antigen",
-                "Select non-standard antigens to add to this panel. Type +/− on each cell after adding.");
+                Strings.Panels_Msg_AddAntigen,
+                Strings.Panels_Msg_SelectNonStandardAntigensAddPanel);
             if (dlg.ShowDialog() != true) return;
 
             foreach (var ag in dlg.SelectedAntigens)
                 _db.AddPanelExtraAntigen(SelectedPanel.PanelId, ag);
             LoadCells();
-            _main.SetStatus($"Added {string.Join(", ", dlg.SelectedAntigens)} to '{SelectedPanel.Name}'.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_Added), string.Join(", ", dlg.SelectedAntigens), SelectedPanel.Name));
         }
 
         private void RemoveExtraAntigen()
@@ -752,12 +751,12 @@ namespace HemoIQ.ViewModels
                 .ToList();
             var dlg = new Views.Dialogs.SelectWarehouseAntigenDialog(
                 assigned,
-                "Remove antigen",
-                "Remove extra antigens from this panel. Typed values for those columns will be deleted.");
+                Strings.Panels_Msg_RemoveAntigen,
+                Strings.Panels_Msg_RemoveExtraAntigensPanelTypedValues);
             if (dlg.ShowDialog() != true) return;
             if (MessageBox.Show(
-                    $"Remove {string.Join(", ", dlg.SelectedAntigens)} from '{SelectedPanel.Name}'?",
-                    "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                    Strings.Format(nameof(Strings.Panels_Msg_Remove), string.Join(", ", dlg.SelectedAntigens), SelectedPanel.Name),
+                    Strings.Panels_Msg_Confirm, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 return;
 
             try
@@ -767,19 +766,19 @@ namespace HemoIQ.ViewModels
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message, "Antigen not removed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Panels_Msg_AntigenNotRemoved, MessageBoxButton.OK, MessageBoxImage.Warning);
                 LoadCells();
                 return;
             }
             LoadCells();
-            _main.SetStatus($"Removed extra antigen(s) from '{SelectedPanel.Name}'.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_RemovedExtraAntigenS), SelectedPanel.Name));
         }
 
         private void BeginEditAntigens()
         {
             if (SelectedPanel == null) return;
             IsEditingAntigens = true;
-            _main.SetStatus($"Editing antigens for '{SelectedPanel.Name}'. Save or Cancel when done.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Panels_Msg_EditingAntigensSaveCancelWhenDone), SelectedPanel.Name));
         }
 
         public void SaveAllCells()
@@ -792,17 +791,17 @@ namespace HemoIQ.ViewModels
             if (changes.Count > 0 && usage.ProtectsHistory)
             {
                 var dlg = new Views.Dialogs.ReasonDialog(
-                    $"This lot holds test history ({usage.Describe()}). Changing its typing changes the evidence " +
-                    "behind those results the next time they are analyzed or printed.\n\n" +
-                    string.Join("\n", changes.Take(12)) + (changes.Count > 12 ? $"\n… and {changes.Count - 12} more" : "") +
-                    "\n\nEnter the reason (for example, the vendor's corrected antigram).")
+                    Strings.Format(nameof(Strings.Panels_Msg_LotHoldsTestHistoryChangingIts), usage.Describe()) +
+                    Strings.Panels_Msg_BehindThoseResultsNextTimeThey +
+                    string.Join("\n", changes.Take(12)) + (changes.Count > 12 ? Strings.Format(nameof(Strings.Panels_Msg_More), changes.Count - 12) : "") +
+                    Strings.Panels_Msg_EnterReasonExampleVendorSCorrected)
                 {
                     Owner = Application.Current?.MainWindow,
-                    Title = "Reason for changing panel typing",
+                    Title = Strings.Panels_Msg_ReasonChangingPanelTyping,
                 };
                 if (dlg.ShowDialog() != true)
                 {
-                    _main.SetStatus("Typing not saved: no reason was given. Keep editing or Cancel.");
+                    _main.SetStatus(Strings.Panels_Msg_TypingNotSavedNoReasonWas);
                     return;
                 }
                 reason = dlg.Reason;
@@ -813,7 +812,7 @@ namespace HemoIQ.ViewModels
             }
             catch (System.Exception ex)
             {
-                MessageBox.Show($"Typing was not saved.\n\n{ex.Message}", "Panel not saved",
+                MessageBox.Show(Strings.Format(nameof(Strings.Panels_Msg_TypingWasNotSaved), ex.Message), Strings.Panels_Msg_PanelNotSaved,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -821,8 +820,8 @@ namespace HemoIQ.ViewModels
             IsEditingAntigens = false;
             NotifyPanelsChanged();
             _main.SetStatus(changes.Count == 0
-                ? $"Panel '{SelectedPanel.Name}': no typing changes."
-                : $"Panel '{SelectedPanel.Name}': {changes.Count} typing change(s) saved and audited.");
+                ? Strings.Format(nameof(Strings.Panels_Msg_PanelNoTypingChanges), SelectedPanel.Name)
+                : Strings.Format(nameof(Strings.Panels_Msg_PanelTypingChangeSSavedAudited), SelectedPanel.Name, changes.Count));
         }
 
         /// <summary>
@@ -834,8 +833,8 @@ namespace HemoIQ.ViewModels
             if (!IsEditingAntigens) return 0;
             var filled = PanelCellRow.FillNotTestedNegative(CellRows, antigen);
             _main.SetStatus(filled == 0
-                ? $"{antigen}: no NT cells to fill."
-                : $"{antigen}: {filled} NT cell(s) set to negative. Save to keep them.");
+                ? Strings.Format(nameof(Strings.Panels_Msg_NoNTCellsFill), antigen)
+                : Strings.Format(nameof(Strings.Panels_Msg_NTCellSSetNegativeSave), antigen, filled));
             return filled;
         }
 
@@ -843,7 +842,7 @@ namespace HemoIQ.ViewModels
         {
             IsEditingAntigens = false;
             LoadCells();
-            _main.SetStatus("Antigen edits cancelled.");
+            _main.SetStatus(Strings.Panels_Msg_AntigenEditsCancelled);
         }
     }
 

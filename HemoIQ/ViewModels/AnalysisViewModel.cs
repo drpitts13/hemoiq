@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -104,7 +105,7 @@ namespace HemoIQ.ViewModels
         {
             var reason = SelectedSpecimen == null ? null : _db.AnalysisStaleText(SelectedSpecimen.AccessionNumber);
             IsStale = reason != null;
-            StaleMessage = reason == null ? string.Empty : $"⚠ Analysis is stale — {reason} Run Analysis again.";
+            StaleMessage = reason == null ? string.Empty : Strings.Format(nameof(Strings.Analysis_Msg_AnalysisStaleRunAnalysisAgain), reason);
         }
 
         public ICommand AnalyzeCommand { get; }
@@ -152,7 +153,7 @@ namespace HemoIQ.ViewModels
 
         public string ExplainNarrative =>
             SelectedExplanation?.Narrative
-            ?? "Select a candidate to review rule-out, supporting, conflicting, phenotype, and additional-testing evidence.";
+            ?? Strings.Analysis_Msg_SelectCandidateReviewRuleOutSupporting;
 
         private string _treatmentComparisonText = "";
         public string TreatmentComparisonText
@@ -282,25 +283,25 @@ namespace HemoIQ.ViewModels
             if (UnsavedWorkGuard.AnalysisWouldIgnoreUnsavedGrades(SelectedSpecimen.AccessionNumber, reactions.UnsavedAccession))
             {
                 var answer = MessageBox.Show(UnsavedWorkGuard.AnalysisPrompt(reactions.UnsavedGradesDescription!),
-                    "Unsaved reaction grades", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+                    Strings.Analysis_Msg_UnsavedReactionGrades, MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
                 if (answer == MessageBoxResult.Cancel) return;
                 if (answer == MessageBoxResult.Yes && !reactions.SaveUnsavedGrades())
                 {
-                    _main.SetStatus("Analysis not run: the reaction grades were not saved.");
+                    _main.SetStatus(Strings.Analysis_Msg_AnalysisNotRunReactionGradesWere);
                     return;
                 }
             }
-            _main.SetStatus("Running analysis...");
+            _main.SetStatus(Strings.Analysis_Msg_RunningAnalysis);
             var accession = SelectedSpecimen.AccessionNumber;
 
             try
             {
-                var result = await RunBusyAsync("Running analysis...",
+                var result = await RunBusyAsync(Strings.Analysis_Msg_RunningAnalysis,
                     () => AnalyzerCalls.Analyze(_analyzer, accession, updateDb: true), _main);
                 if (SelectedSpecimen?.AccessionNumber != accession)
                 {
                     // The user moved to another specimen while it ran: keep that one on screen.
-                    _main.SetStatus($"Analysis of {accession} complete.");
+                    _main.SetStatus(Strings.Format(nameof(Strings.Analysis_Msg_AnalysisComplete), accession));
                     _main.SpecimensVM.Refresh();
                     await _main.WorklistVM.RefreshAsync();
                     return;
@@ -308,13 +309,13 @@ namespace HemoIQ.ViewModels
                 PopulateFromResult(result);
                 FinalId.OfferAcsException(result);
                 RefreshStaleState();
-                _main.SetStatus($"Analysis complete — {SuspectedRows.Count} suspected, {RuleoutRows.Count} ruled out.");
+                _main.SetStatus(Strings.Format(nameof(Strings.Analysis_Msg_AnalysisCompleteSuspectedRuledOut), SuspectedRows.Count, RuleoutRows.Count));
                 _main.SpecimensVM.Refresh();
                 await _main.WorklistVM.RefreshAsync();
             }
             catch (RecordLockedException ex)
             {
-                MessageBox.Show(ex.Message, "Record locked",
+                MessageBox.Show(ex.Message, Strings.Analysis_Msg_RecordLocked,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -431,7 +432,7 @@ namespace HemoIQ.ViewModels
             if (SelectedSuspected == null) return;
             FinalId.FinalAntibodiesText = FinalIdentificationViewModel.AppendAntibodyToFinalId(
                 FinalId.FinalAntibodiesText, SelectedSuspected.Antibody);
-            _main.SetStatus($"Added {SelectedSuspected.Antibody} to Final ID.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Analysis_Msg_AddedFinalID), SelectedSuspected.Antibody));
         }
 
         private void OpenReactions()

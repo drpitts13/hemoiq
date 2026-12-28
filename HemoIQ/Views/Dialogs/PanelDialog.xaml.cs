@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,7 +25,7 @@ namespace HemoIQ.Views.Dialogs
             InitializeComponent();
             if (existing != null)
             {
-                Title = "Edit Panel";
+                Title = Strings.PanelDialog_Msg_EditPanel;
                 NameBox.Text = existing.Name;
                 LotBox.Text = existing.LotNumber;
                 VendorBox.Text = existing.Vendor;
@@ -42,8 +43,8 @@ namespace HemoIQ.Views.Dialogs
                 {
                     ArtifactHint.Visibility = Visibility.Visible;
                     ArtifactHint.Text = string.IsNullOrWhiteSpace(existing.SourceSha256)
-                        ? "An import artifact path is stored. Use Artifact on the Panels tab to open it."
-                        : "Import SHA-256 " + existing.SourceSha256 + ". Use Artifact on the Panels tab to open and verify the file.";
+                        ? Strings.PanelDialog_Msg_ImportArtifactPathStoredUseArtifact
+                        : Strings.PanelDialog_Msg_ImportSHA256 + existing.SourceSha256 + Strings.PanelDialog_Msg_UseArtifactPanelsTabOpenVerify;
                 }
             }
             else
@@ -60,14 +61,14 @@ namespace HemoIQ.Views.Dialogs
         {
             var open = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Read barcodes from an antigram sheet or panel box",
+                Title = Strings.PanelDialog_Msg_ReadBarcodesAntigramSheetPanelBox,
                 Filter = "Images and PDF|*.png;*.jpg;*.jpeg;*.tif;*.tiff;*.bmp;*.gif;*.pdf|All files|*.*",
             };
             if (open.ShowDialog(this) != true) return;
             BarcodeButton.IsEnabled = false;
             BarcodeText.Visibility = Visibility.Visible;
             BarcodeText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "DimText");
-            BarcodeText.Text = "Reading barcodes…";
+            BarcodeText.Text = Strings.PanelDialog_Msg_ReadingBarcodes;
             try
             {
                 var file = open.FileName;
@@ -76,7 +77,7 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
             {
-                BarcodeText.Text = "The file could not be read: " + ex.Message;
+                BarcodeText.Text = Strings.PanelDialog_Msg_FileCouldNotRead + ex.Message;
             }
             finally
             {
@@ -102,7 +103,7 @@ namespace HemoIQ.Views.Dialogs
                 findings.HasMismatch ? "ErrorText" : "SubtleText");
             BarcodeText.FontWeight = findings.HasMismatch ? FontWeights.SemiBold : FontWeights.Normal;
             var summary = findings.Summary();
-            BarcodeText.Text = summary.Length == 0 ? "No barcode was found." : summary;
+            BarcodeText.Text = summary.Length == 0 ? Strings.PanelDialog_Msg_NoBarcodeWasFound : summary;
         }
 
         private void ExpirationPicker_SelectedDateChanged(object sender, SelectionChangedEventArgs e)
@@ -118,21 +119,21 @@ namespace HemoIQ.Views.Dialogs
         {
             if (string.IsNullOrWhiteSpace(NameBox.Text))
             {
-                MessageBox.Show("Panel name is required.", "Validation",
+                MessageBox.Show(Strings.PanelDialog_Msg_PanelNameRequired, Strings.PanelDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 NameBox.Focus();
                 return;
             }
             if (!int.TryParse(NumCellsBox.Text, out var n) || n < 1 || n > 100)
             {
-                MessageBox.Show("Number of cells must be between 1 and 100.", "Validation",
+                MessageBox.Show(Strings.PanelDialog_Msg_NumberCellsMustBetween1100, Strings.PanelDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 NumCellsBox.Focus();
                 return;
             }
             if (!int.TryParse(StartCellBox.Text, out var s) || s < 1)
             {
-                MessageBox.Show("Starting cell number must be 1 or greater.", "Validation",
+                MessageBox.Show(Strings.PanelDialog_Msg_StartingCellNumberMust1Greater, Strings.PanelDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 StartCellBox.Focus();
                 return;

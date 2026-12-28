@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -32,8 +33,8 @@ namespace HemoIQ.ViewModels
         public bool HasSuggestions => SuggestionItems.Count > 0;
         public bool CanToggleSuggestions => SuggestionItems.Count > CollapsedSuggestionCount;
         public string SuggestionToggleText => SuggestionsExpanded
-            ? "Show fewer ▴"
-            : $"Show all {SuggestionItems.Count} (+{SuggestionItems.Count - CollapsedSuggestionCount} more) ▾";
+            ? Strings.SuggestionsPane_Msg_ShowFewer
+            : Strings.Format(nameof(Strings.SuggestionsPane_Msg_ShowAllMore), SuggestionItems.Count, SuggestionItems.Count - CollapsedSuggestionCount);
         public ICommand ToggleSuggestionsCommand { get; }
 
         /// <summary>The suggestions the pane shows: all when expanded, otherwise the first few.</summary>

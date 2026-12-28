@@ -48,9 +48,11 @@ public class DialogHeightGuardTests
         }
     }
 
-    [Fact]
-    public void EveryDialog_FitsASmallScreen_OrCapsItself() => OnSta(() =>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void EveryDialog_FitsASmallScreen_OrCapsItself(string language) => OnSta(() =>
     {
+        using var uiLanguage = new UiLanguageScope(language);
         using var iso = new IsolatedDatabase();
         var dialogs = new (string Name, Func<Window> Make, bool CapsItself)[]
         {

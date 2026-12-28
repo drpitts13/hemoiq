@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -16,7 +17,7 @@ namespace HemoIQ.Views.Dialogs
         {
             InitializeComponent();
             _library = library;
-            TraineeText.Text = $"Trainee: {traineeLogin} (the signed-in Windows login).";
+            TraineeText.Text = Strings.Format(nameof(Strings.TrainingStartDialog_Msg_TraineeSignedWindowsLogin), traineeLogin);
             var counts = new[] { 3, 5, 8, library.Cases.Count }.Where(n => n <= library.Cases.Count).Distinct().ToList();
             CountBox.ItemsSource = counts;
             CountBox.SelectedItem = counts.Contains(5) ? 5 : counts[^1];

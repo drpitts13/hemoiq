@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Windows;
 using HemoIQ.Data;
@@ -27,7 +28,7 @@ namespace HemoIQ.Views.Dialogs
         {
             var open = new OpenFileDialog
             {
-                Title = "Open specimen archive",
+                Title = Strings.RestoreArchiveDialog_Msg_OpenSpecimenArchive,
                 Filter = "SQLite Database|*.db|All Files|*.*",
                 DefaultExt = "db"
             };
@@ -45,14 +46,10 @@ namespace HemoIQ.Views.Dialogs
                 RestoreButton.IsEnabled = _inspection.RestorableCount > 0;
 
                 var range = _inspection.SpecimenCount == 0
-                    ? "no specimens"
-                    : $"created {_inspection.EarliestCreatedDate} to {_inspection.LatestCreatedDate}";
+                    ? Strings.RestoreArchiveDialog_Msg_NoSpecimens
+                    : Strings.Format(nameof(Strings.RestoreArchiveDialog_Msg_Created), _inspection.EarliestCreatedDate, _inspection.LatestCreatedDate);
                 SummaryText.Text =
-                    $"{_inspection.SpecimenCount} specimen(s) ({range}), " +
-                    $"{_inspection.PanelCount} panel(s), " +
-                    $"{DatabaseCapacityStatus.FormatBytes(_inspection.FileBytes)}. " +
-                    $"{_inspection.RestorableCount} can be restored; " +
-                    $"{_inspection.AlreadyInLiveCount} already in the live database.";
+                    Strings.Format(nameof(Strings.RestoreArchiveDialog_Msg_SpecimenSPanelSCanRestored), _inspection.SpecimenCount, range, _inspection.PanelCount, DatabaseCapacityStatus.FormatBytes(_inspection.FileBytes), _inspection.RestorableCount, _inspection.AlreadyInLiveCount);
             }
             catch (Exception ex)
             {
@@ -61,7 +58,7 @@ namespace HemoIQ.Views.Dialogs
                 RestoreButton.IsEnabled = false;
                 SummaryText.Text = "";
                 PathBox.Text = path;
-                MessageBox.Show(ex.Message, "Open Archive", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.RestoreArchiveDialog_Msg_OpenArchive, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -71,9 +68,8 @@ namespace HemoIQ.Views.Dialogs
             if (_busy.IsBusy || _inspection == null || _inspection.RestorableCount <= 0) return;
 
             var confirm = MessageBox.Show(
-                $"Restore {_inspection.RestorableCount} specimen(s) from this archive into the live database?\n\n" +
-                "Accessions that already exist will be skipped. Archives contain specimen records.",
-                "Confirm restore",
+                Strings.Format(nameof(Strings.RestoreArchiveDialog_Msg_RestoreSpecimenSArchiveIntoLive), _inspection.RestorableCount),
+                Strings.RestoreArchiveDialog_Msg_ConfirmRestore,
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
             if (confirm != MessageBoxResult.Yes) return;
@@ -82,13 +78,13 @@ namespace HemoIQ.Views.Dialogs
             {
                 var path = _inspection.Path;
                 var includeInventory = InventoryCheck.IsChecked == true;
-                RestoreResult = await _busy.RunAsync("restoring...", () => _db.RunExclusive(() => _db.RestoreArchive(path, includeInventory)));
+                RestoreResult = await _busy.RunAsync(Strings.RestoreArchiveDialog_Msg_Restoring, () => _db.RunExclusive(() => _db.RestoreArchive(path, includeInventory)));
                 DialogResult = true;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Restore failed:\n{ex.Message}",
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Strings.Format(nameof(Strings.RestoreArchiveDialog_Msg_RestoreFailed), ex.Message),
+                    Strings.RestoreArchiveDialog_Msg_Error, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

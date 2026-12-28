@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Linq;
 using System.Windows;
 using HemoIQ.Models;
@@ -40,7 +41,7 @@ namespace HemoIQ.Views.Dialogs
         {
             if (string.IsNullOrWhiteSpace(NameBox.Text) || string.IsNullOrWhiteSpace(AntibodyBox.Text))
             {
-                MessageBox.Show("Name and Antibody are required.", "Validation",
+                MessageBox.Show(Strings.RuleDialog_Msg_NameAntibodyRequired, Strings.RuleDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -48,8 +49,7 @@ namespace HemoIQ.Views.Dialogs
                 .Where(a => !AntigenConstants.IsKnown(a)).ToList();
             if (unknown.Count > 0)
             {
-                MessageBox.Show($"Unknown antigen(s) in Exempt from: {string.Join(", ", unknown)}. " +
-                    "Antigen names are case-sensitive (E and e differ).", "Validation",
+                MessageBox.Show(Strings.Format(nameof(Strings.RuleDialog_Msg_UnknownAntigenSExemptAntigenNames), string.Join(", ", unknown)), Strings.RuleDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

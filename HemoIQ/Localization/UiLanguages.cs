@@ -17,10 +17,14 @@ namespace HemoIQ.Localization
         /// <summary>Pseudo-localization for testing: every string bracketed, accented and lengthened.</summary>
         public const string Pseudo = "qps-ploc";
 
+        /// <summary>Spanish: a draft machine translation that a fluent clinical reviewer must review before clinical use.</summary>
+        public const string Spanish = "es";
+
         /// <summary>Culture name and display name. Add a language by adding Strings.&lt;culture&gt;.resx and a row here.</summary>
         public static IReadOnlyList<(string Name, string Display)> All { get; } = new[]
         {
             (Default, "English"),
+            (Spanish, "Español (borrador, sin revisar)"),
             (Pseudo, "Pseudo-localization (test: shows untranslated text)"),
         };
 

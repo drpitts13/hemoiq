@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -19,11 +20,11 @@ namespace HemoIQ.Views.Dialogs
 
         private static readonly (string Label, string Status, string Zygosity)[] Choices =
         {
-            ("Not typed", "", ""),
+            (Strings.PrenatalDialog_Msg_NotTyped, "", ""),
             ("Negative", PartnerAntigenStatus.Negative, PartnerZygosity.Unknown),
-            ("Positive, heterozygous", PartnerAntigenStatus.Positive, PartnerZygosity.Heterozygous),
-            ("Positive, homozygous", PartnerAntigenStatus.Positive, PartnerZygosity.Homozygous),
-            ("Positive, zygosity unknown", PartnerAntigenStatus.Positive, PartnerZygosity.Unknown),
+            (Strings.PrenatalDialog_Msg_PositiveHeterozygous, PartnerAntigenStatus.Positive, PartnerZygosity.Heterozygous),
+            (Strings.PrenatalDialog_Msg_PositiveHomozygous, PartnerAntigenStatus.Positive, PartnerZygosity.Homozygous),
+            (Strings.PrenatalDialog_Msg_PositiveZygosityUnknown, PartnerAntigenStatus.Positive, PartnerZygosity.Unknown),
         };
 
         private static readonly (string Label, string Code)[] RhigChoices =
@@ -40,7 +41,7 @@ namespace HemoIQ.Views.Dialogs
         {
             InitializeComponent();
             _accession = accession;
-            HeaderText.Text = $"Prenatal details for {accession}. These feed the HDFN assessment (decision support). Every field is optional.";
+            HeaderText.Text = Strings.Format(nameof(Strings.PrenatalDialog_Msg_PrenatalDetailsTheseFeedHDFNAssessment), accession);
             RhigGivenBox.ItemsSource = RhigChoices.Select(c => c.Label).ToList();
             foreach (var antigen in PartnerAntigenList)
             {
@@ -83,7 +84,7 @@ namespace HemoIQ.Views.Dialogs
         {
             if (!TryInt(WeeksBox.Text, out var weeks) || !TryInt(DaysBox.Text, out var days))
             {
-                MessageBox.Show("Gestational age weeks and days must be whole numbers.", "Prenatal details",
+                MessageBox.Show(Strings.PrenatalDialog_Msg_GestationalAgeWeeksDaysMustWhole, Strings.PrenatalDialog_Msg_PrenatalDetails,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -111,7 +112,7 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (System.ArgumentException ex)
             {
-                MessageBox.Show(ex.Message, "Prenatal details", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.PrenatalDialog_Msg_PrenatalDetails, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             DialogResult = true;

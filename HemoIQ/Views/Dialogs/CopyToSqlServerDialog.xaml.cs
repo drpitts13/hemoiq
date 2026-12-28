@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Windows;
 using HemoIQ.Data;
@@ -20,7 +21,7 @@ namespace HemoIQ.Views.Dialogs
             InitializeComponent();
             _busy = new DialogBusy(this);
             SourceText.Text = source.IsSqlServer ? source.DatabaseDisplayName : source.DbPath;
-            TargetText.Text = target.IsSqlServer ? target.DisplayName : "No SQL Server database is set. Set one in Tools > Database Connection first.";
+            TargetText.Text = target.IsSqlServer ? target.DisplayName : Strings.CopyToSqlServerDialog_Msg_NoSQLServerDatabaseSetSet;
             var problem = DatabaseCopyService.Problem(source, target);
             CopyButton.IsEnabled = problem == null;
             if (problem != null) ResultText.Text = problem;
@@ -29,19 +30,19 @@ namespace HemoIQ.Views.Dialogs
         private async void Copy_Click(object sender, RoutedEventArgs e)
         {
             if (MessageBox.Show(this,
-                    $"Copy every table of {_source.DbPath} into {_target.DisplayName}?\n\nThe SQL Server database must be empty. Nothing in the SQLite file changes.",
+                    Strings.Format(nameof(Strings.CopyToSqlServerDialog_Msg_CopyEveryTableIntoSQLServer), _source.DbPath, _target.DisplayName),
                     Title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
             try
             {
-                var result = await _busy.RunAsync("copying…", () => DatabaseCopyService.Copy(_source, _target));
-                ResultText.Text = result.Message + " Switch this and the other workstations to it in Tools > Database Connection (restart needed).";
+                var result = await _busy.RunAsync(Strings.CopyToSqlServerDialog_Msg_Copying, () => DatabaseCopyService.Copy(_source, _target));
+                ResultText.Text = result.Message + Strings.CopyToSqlServerDialog_Msg_SwitchOtherWorkstationsToolsDatabaseConnection;
                 CopyButton.IsEnabled = false;
             }
             catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or ArgumentException
                                            or System.Data.Common.DbException or System.IO.IOException)
             {
-                ResultText.Text = "Nothing was copied: " + ex.Message;
+                ResultText.Text = Strings.CopyToSqlServerDialog_Msg_NothingWasCopied + ex.Message;
             }
         }
     }

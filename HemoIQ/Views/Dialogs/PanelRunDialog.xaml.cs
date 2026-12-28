@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,22 +9,22 @@ namespace HemoIQ.Views.Dialogs
 {
     public partial class PanelRunDialog : Window
     {
-        private static readonly Dictionary<string, CellTreatment> CellTreatmentOptions = new()
+        private static Dictionary<string, CellTreatment> CellTreatmentOptions => new()
         {
-            { "Untreated (None)", CellTreatment.None },
-            { "Ficin-treated",    CellTreatment.Ficin  },
-            { "Papain-treated",   CellTreatment.Papain },
-            { "DTT-treated",      CellTreatment.DTT    },
+            { Strings.PanelRunDialog_Msg_UntreatedNone, CellTreatment.None },
+            { Strings.PanelRunDialog_Msg_FicinTreated, CellTreatment.Ficin  },
+            { Strings.PanelRunDialog_Msg_PapainTreated, CellTreatment.Papain },
+            { Strings.PanelRunDialog_Msg_DTTTreated, CellTreatment.DTT    },
         };
 
-        private static readonly Dictionary<string, SerumTreatment> SerumTreatmentOptions = new()
+        private static Dictionary<string, SerumTreatment> SerumTreatmentOptions => new()
         {
-            { "None",                    SerumTreatment.None               },
-            { "Prewarmed serum",         SerumTreatment.Prewarmed           },
-            { "Absorbed: R1R1 (DCe/DCe)", SerumTreatment.AlloAdsorptionR1R1  },
-            { "Absorbed: R2R2 (DcE/DcE)", SerumTreatment.AlloAdsorptionR2R2  },
-            { "Absorbed: rr (ce/ce)",    SerumTreatment.AlloAdsorptionRr    },
-            { "Autoadsorption",          SerumTreatment.AutoAdsorption       },
+            { Strings.PanelRunDialog_Msg_None, SerumTreatment.None               },
+            { Strings.PanelRunDialog_Msg_PrewarmedSerum,         SerumTreatment.Prewarmed           },
+            { Strings.PanelRunDialog_Msg_AbsorbedR1R1DCeDCe, SerumTreatment.AlloAdsorptionR1R1  },
+            { Strings.PanelRunDialog_Msg_AbsorbedR2R2DcEDcE, SerumTreatment.AlloAdsorptionR2R2  },
+            { Strings.PanelRunDialog_Msg_AbsorbedRrCeCe,    SerumTreatment.AlloAdsorptionRr    },
+            { Strings.PanelRunDialog_Msg_Autoadsorption, SerumTreatment.AutoAdsorption       },
         };
 
         // Choices as shown: the lab's method name (Preferences) first when it has one, e.g. "Ficin panel (Ficin-treated)".
@@ -71,20 +72,20 @@ namespace HemoIQ.Views.Dialogs
             var lines = new List<string>();
 
             if (ct == CellTreatment.Ficin || ct == CellTreatment.Papain)
-                lines.Add("Cells: destroys M, N, S, s, Fya, Fyb, Xga, Lea, Leb.  Enhances Rh, Kidd, P1.");
+                lines.Add(Strings.PanelRunDialog_Msg_CellsDestroysMNSS);
             else if (ct == CellTreatment.DTT)
-                lines.Add("Cells: destroys K, k, Kpa, Kpb, Jsa, Jsb, Lua, Lub.");
+                lines.Add(Strings.PanelRunDialog_Msg_CellsDestroysKKKpaKpb);
 
             if (st == SerumTreatment.Prewarmed)
-                lines.Add("Serum: IS phase not interpretable (cold/IgM reactors suppressed).");
+                lines.Add(Strings.PanelRunDialog_Msg_SerumPhaseNotInterpretableColdIgM);
             else if (st == SerumTreatment.AlloAdsorptionR1R1)
-                lines.Add("Serum: absorbed with R1R1 — removes anti-D, anti-C, anti-e.");
+                lines.Add(Strings.PanelRunDialog_Msg_SerumAbsorbedR1R1RemovesAntiD);
             else if (st == SerumTreatment.AlloAdsorptionR2R2)
-                lines.Add("Serum: absorbed with R2R2 — removes anti-D, anti-c, anti-E.");
+                lines.Add(Strings.PanelRunDialog_Msg_SerumAbsorbedR2R2RemovesAntiD);
             else if (st == SerumTreatment.AlloAdsorptionRr)
-                lines.Add("Serum: absorbed with rr — removes anti-c, anti-e.");
+                lines.Add(Strings.PanelRunDialog_Msg_SerumAbsorbedRrRemovesAntiC);
             else if (st == SerumTreatment.AutoAdsorption)
-                lines.Add("Serum: autoadsorbed — autoantibody removed, alloantibodies retained.");
+                lines.Add(Strings.PanelRunDialog_Msg_SerumAutoadsorbedAutoantibodyRemovedAlloantibodi);
 
             InfoText.Text = string.Join("\n", lines);
         }

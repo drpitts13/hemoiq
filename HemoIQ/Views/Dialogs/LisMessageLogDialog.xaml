@@ -4,53 +4,53 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="lis-messages"
-        Title="LIS message log" Height="460" Width="900"
+        Title="{loc:Str LisMessageLogDialog_LISMessageLog}" Height="460" Width="900"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="12">
         <TextBlock x:Name="HeaderText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,8"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
             <TextBlock x:Name="CountText" VerticalAlignment="Center" Margin="0,0,12,0"/>
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button x:Name="ProcessInboundButton" Content="Read inbound now" Width="120" Margin="0,0,8,0" Click="ProcessInboundClick"
-                    AutomationProperties.Name="Read inbound HL7 messages now"
-                    ToolTip="Read the ADT and order messages waiting in the HL7 inbound folder now (HemoIQ also checks every 30 seconds)."/>
-            <Button Content="{loc:Str Common_Refresh}" Width="84" Margin="0,0,8,0" Click="RefreshClick"/>
-            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" IsDefault="True"/>
+            <Button x:Name="ProcessInboundButton" Content="{loc:Str LisMessageLogDialog_ReadInboundNow}" MinWidth="120" HorizontalAlignment="Center" Margin="0,0,8,0" Click="ProcessInboundClick"
+                    AutomationProperties.Name="{loc:Str LisMessageLogDialog_ReadInboundHL7MessagesNow}"
+                    ToolTip="{loc:Str LisMessageLogDialog_Tip_ReadADTOrderMessagesWaitingHL7}"/>
+            <Button Content="{loc:Str Common_Refresh}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" Click="RefreshClick"/>
+            <Button Content="{loc:Str Common_Close}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True" IsDefault="True"/>
         </StackPanel>
-        <TabControl x:Name="LogTabs" AutomationProperties.Name="Message direction">
-        <TabItem Header="Outbound (results)" AutomationProperties.Name="Outbound result messages">
-        <DataGrid AutomationProperties.Name="Messages" x:Name="MessagesGrid" IsReadOnly="True" AutoGenerateColumns="False"
+        <TabControl x:Name="LogTabs" AutomationProperties.Name="{loc:Str LisMessageLogDialog_MessageDirection}">
+        <TabItem Header="{loc:Str LisMessageLogDialog_OutboundResults}" AutomationProperties.Name="{loc:Str LisMessageLogDialog_OutboundResultMessages}">
+        <DataGrid AutomationProperties.Name="{loc:Str LisMessageLogDialog_Messages}" x:Name="MessagesGrid" IsReadOnly="True" AutoGenerateColumns="False"
                   GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="When" Binding="{Binding At}" Width="140"/>
-                <DataGridTextColumn Header="Outcome" Binding="{Binding Outcome}" Width="70"/>
-                <DataGridTextColumn Header="Accession" Binding="{Binding Accession}" Width="110"/>
-                <DataGridTextColumn Header="Trigger" Binding="{Binding Trigger}" Width="80"/>
-                <DataGridTextColumn Header="Status" Binding="{Binding ResultStatus}" Width="55"/>
-                <DataGridTextColumn Header="Control id" Binding="{Binding ControlId}" Width="170"/>
-                <DataGridTextColumn Header="File" Binding="{Binding File}" Width="180"/>
-                <DataGridTextColumn Header="Operator" Binding="{Binding Operator}" Width="90"/>
-                <DataGridTextColumn Header="Error" Binding="{Binding Error}" Width="*"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_When}" Binding="{Binding At}" Width="140"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Outcome}" Binding="{Binding Outcome}" Width="70"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Accession}" Binding="{Binding Accession}" Width="110"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Trigger}" Binding="{Binding Trigger}" Width="80"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Status}" Binding="{Binding ResultStatus}" Width="55"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_ControlId}" Binding="{Binding ControlId}" Width="170"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_File}" Binding="{Binding File}" Width="180"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Operator}" Binding="{Binding Operator}" Width="90"/>
+                <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Error}" Binding="{Binding Error}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
         </TabItem>
-        <TabItem Header="Inbound (patients and orders)" AutomationProperties.Name="Inbound patient and order messages">
+        <TabItem Header="{loc:Str LisMessageLogDialog_InboundPatientsAndOrders}" AutomationProperties.Name="{loc:Str LisMessageLogDialog_InboundPatientAndOrderMessages}">
             <DockPanel>
                 <TextBlock x:Name="InboundHeaderText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,4,0,6"/>
-                <DataGrid AutomationProperties.Name="Inbound messages" x:Name="InboundGrid" IsReadOnly="True" AutoGenerateColumns="False"
+                <DataGrid AutomationProperties.Name="{loc:Str LisMessageLogDialog_InboundMessages}" x:Name="InboundGrid" IsReadOnly="True" AutoGenerateColumns="False"
                           GridLinesVisibility="Horizontal" HeadersVisibility="Column">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="When" Binding="{Binding At}" Width="140"/>
-                        <DataGridTextColumn Header="Outcome" Binding="{Binding Outcome}" Width="95"/>
-                        <DataGridTextColumn Header="Type" Binding="{Binding MessageType}" Width="70"/>
-                        <DataGridTextColumn Header="Accession" Binding="{Binding Accession}" Width="100"/>
-                        <DataGridTextColumn Header="Control id" Binding="{Binding ControlId}" Width="130"/>
-                        <DataGridTextColumn Header="File" Binding="{Binding File}" Width="140"/>
-                        <DataGridTextColumn Header="Operator" Binding="{Binding Operator}" Width="80"/>
-                        <DataGridTextColumn Header="Changes or error" Binding="{Binding Detail}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_When}" Binding="{Binding At}" Width="140"/>
+                        <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Outcome}" Binding="{Binding Outcome}" Width="95"/>
+                        <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Type}" Binding="{Binding MessageType}" Width="70"/>
+                        <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Accession}" Binding="{Binding Accession}" Width="100"/>
+                        <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_ControlId}" Binding="{Binding ControlId}" Width="130"/>
+                        <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_File}" Binding="{Binding File}" Width="140"/>
+                        <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_Operator}" Binding="{Binding Operator}" Width="80"/>
+                        <DataGridTextColumn Header="{loc:Str LisMessageLogDialog_ChangesOrError}" Binding="{Binding Detail}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

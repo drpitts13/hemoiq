@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Windows;
 using HemoIQ.Services;
 
@@ -24,7 +25,7 @@ namespace HemoIQ.Views.Dialogs
         {
             if (!int.TryParse(UnitsBox.Text.Trim(), out var units) || units < 1 || units > 100)
             {
-                ResultBox.Text = "Compatible units needed must be a whole number from 1 to 100.";
+                ResultBox.Text = Strings.AntigenNegativeCalculatorDialog_Msg_CompatibleUnitsNeededMustWholeNumber;
                 return;
             }
             ResultBox.Text = AntigenNegativeUnitCalculator.Report(AntibodiesBox.Text, units);

@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -30,7 +31,7 @@ namespace HemoIQ.Views.Dialogs
         {
             if (OtherPanelBox.SelectedItem is not Models.Panel other)
             {
-                ExplanationBox.Text = "Select another panel to compare.";
+                ExplanationBox.Text = Strings.PanelCompareDialog_Msg_SelectAnotherPanelCompare;
                 TypingBox.Text = string.Empty;
                 DiffGrid.ItemsSource = null;
                 return;
@@ -44,7 +45,7 @@ namespace HemoIQ.Views.Dialogs
                 _db.GetPanelCells(other.PanelId),
                 _db.GetPanelDisplayAntigens(other.PanelId));
             ExplanationBox.Text = result.Explanation;
-            TypingBox.Text = $"Typing — selected: {result.LeftTyping?.Display}; comparison: {result.RightTyping?.Display}";
+            TypingBox.Text = Strings.Format(nameof(Strings.PanelCompareDialog_Msg_TypingSelectedComparison), result.LeftTyping?.Display, result.RightTyping?.Display);
             DiffGrid.ItemsSource = result.TypingDiffs;
         }
     }

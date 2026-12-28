@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Windows;
 using HemoIQ.Services;
@@ -24,7 +25,7 @@ namespace HemoIQ
         {
             if (vm.IsTrainingMode)
             {
-                Title = "HemoIQ — TRAINING MODE (not patient data)";
+                Title = Strings.Main_Msg_HemoIQTRAININGMODENotPatientData;
                 vm.ShowSettingsCommand = Disabled;
                 vm.ShowPurgeDatabaseCommand = Disabled;
                 vm.ShowOpenArchiveCommand = Disabled;
@@ -48,7 +49,7 @@ namespace HemoIQ
             ViewModel.PanelsVM.Refresh();
             ViewModel.RefreshSession();
             await ViewModel.WorklistVM.RefreshAsync();
-            ViewModel.SetStatus("TRAINING MODE: known-answer cases, not patient data. Open Training cases to start.");
+            ViewModel.SetStatus(Strings.Main_Msg_TRAININGMODEKnownAnswerCasesNot);
             ShowTrainingCases();
         }
 
@@ -64,10 +65,10 @@ namespace HemoIQ
         {
             var session = vm.Training;
             var warning = session is { Finished: false, Scores.Count: > 0 }
-                ? "\n\nThis competency session has not been recorded; its scores will be lost. Use Finish session in Training cases to record it."
+                ? Strings.Main_Msg_CompetencySessionHasNotBeenRecorded
                 : "";
-            if (MessageBox.Show(this, "Leave training mode and return to the laboratory database? The training workspace is deleted." + warning,
-                    "Leave training mode", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (MessageBox.Show(this, Strings.Main_Msg_LeaveTrainingModeReturnLaboratoryDatabase + warning,
+                    Strings.Main_Msg_LeaveTrainingMode, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             {
                 e.Cancel = true;
                 return;
@@ -85,7 +86,7 @@ namespace HemoIQ
         {
             if (ViewModel.ReactionsVM.UnsavedGradesDescription is string unsaved)
             {
-                MessageBox.Show(this, $"Save or discard the unsaved grades first ({unsaved}).", "Training mode",
+                MessageBox.Show(this, Strings.Format(nameof(Strings.Main_Msg_SaveDiscardUnsavedGradesFirst), unsaved), Strings.Main_Msg_TrainingMode,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -96,7 +97,7 @@ namespace HemoIQ
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(this, ex.Message, "Training mode", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, ex.Message, Strings.Main_Msg_TrainingMode, MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
             var login = ViewModel.Session.CurrentLogin;
@@ -117,7 +118,7 @@ namespace HemoIQ
                                            or System.Data.Common.DbException)
             {
                 AppLog.Error("Training mode could not start", ex);
-                MessageBox.Show(this, $"Training mode could not start: {ex.Message}", "Training mode",
+                MessageBox.Show(this, Strings.Format(nameof(Strings.Main_Msg_TrainingModeCouldNotStart), ex.Message), Strings.Main_Msg_TrainingMode,
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
@@ -132,7 +133,7 @@ namespace HemoIQ
                 Show();
                 Activate();
                 ViewModel.RefreshAll();
-                ViewModel.SetStatus("Left training mode. You are back in the laboratory database.");
+                ViewModel.SetStatus(Strings.Main_Msg_LeftTrainingModeYouBackLaboratory);
             };
             Hide();
             // Dialogs opened from view models are owned by the application's main window.
@@ -146,7 +147,7 @@ namespace HemoIQ
             var db = ViewModel.Database;
             if (!AccessControl.Can(db, Permission.SupervisorReview))
             {
-                MessageBox.Show(this, "Competency results are available to Supervisors and Administrators.", "Competency results",
+                MessageBox.Show(this, Strings.Main_Msg_CompetencyResultsAvailableSupervisorsAdministrat, Strings.Main_Msg_CompetencyResults,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }

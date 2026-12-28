@@ -4,7 +4,7 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="panel-dialog"
-        Title="Panel" SizeToContent="WidthAndHeight" Width="420"
+        Title="{loc:Str PanelDialog_Panel}" SizeToContent="WidthAndHeight" Width="420"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <StackPanel Margin="16,12,16,12">
         <Grid>
@@ -26,62 +26,62 @@
                 <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
-            <Label Content="Panel Name:" Grid.Row="0" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Panel Name" x:Name="NameBox" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str PanelDialog_PanelNameLabel}" Grid.Row="0" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PanelDialog_PanelName}" x:Name="NameBox" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Lot Number:" Grid.Row="1" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Lot Number" x:Name="LotBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str PanelDialog_LotNumberLabel}" Grid.Row="1" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PanelDialog_LotNumber}" x:Name="LotBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Vendor:" Grid.Row="2" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Vendor" x:Name="VendorBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str PanelDialog_VendorLabel}" Grid.Row="2" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PanelDialog_Vendor}" x:Name="VendorBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Number of Cells:" Grid.Row="3" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Number of Cells" x:Name="NumCellsBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center"
+            <Label Content="{loc:Str PanelDialog_NumberOfCellsLabel}" Grid.Row="3" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PanelDialog_NumberOfCells}" x:Name="NumCellsBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center"
                      Margin="0,2" Text="16"/>
 
-            <Label Content="Starting Cell #:" Grid.Row="4" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Starting Cell #" x:Name="StartCellBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center"
+            <Label Content="{loc:Str PanelDialog_StartingCellLabel}" Grid.Row="4" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PanelDialog_StartingCell}" x:Name="StartCellBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center"
                      Margin="0,2" Text="1"
-                     ToolTip="First cell number (e.g. enter 12 if this panel begins at cell 12)"/>
+                     ToolTip="{loc:Str PanelDialog_Tip_FirstCellNumberEGEnter}"/>
 
-            <Label Content="Expiration Date:" Grid.Row="5" VerticalAlignment="Center"/>
-            <DatePicker AutomationProperties.Name="Expiration Date" x:Name="ExpirationPicker" Grid.Row="5" Grid.Column="1"
+            <Label Content="{loc:Str PanelDialog_ExpirationDateLabel}" Grid.Row="5" VerticalAlignment="Center"/>
+            <DatePicker AutomationProperties.Name="{loc:Str PanelDialog_ExpirationDate}" x:Name="ExpirationPicker" Grid.Row="5" Grid.Column="1"
                         VerticalAlignment="Center" Margin="0,2"
                         SelectedDateChanged="ExpirationPicker_SelectedDateChanged"/>
 
-            <Label Content="Include AC:" Grid.Row="6" VerticalAlignment="Center"/>
-            <CheckBox AutomationProperties.Name="Include AC" x:Name="IncludeAcCheck" Grid.Row="6" Grid.Column="1"
+            <Label Content="{loc:Str PanelDialog_IncludeACLabel}" Grid.Row="6" VerticalAlignment="Center"/>
+            <CheckBox AutomationProperties.Name="{loc:Str PanelDialog_IncludeAC}" x:Name="IncludeAcCheck" Grid.Row="6" Grid.Column="1"
                       VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Active:" Grid.Row="7" VerticalAlignment="Center"/>
-            <CheckBox AutomationProperties.Name="Active" x:Name="ActiveCheck" Grid.Row="7" Grid.Column="1"
+            <Label Content="{loc:Str PanelDialog_ActiveLabel}" Grid.Row="7" VerticalAlignment="Center"/>
+            <CheckBox AutomationProperties.Name="{loc:Str PanelDialog_Active}" x:Name="ActiveCheck" Grid.Row="7" Grid.Column="1"
                       VerticalAlignment="Center" Margin="0,2" IsChecked="True"/>
 
-            <Label Content="Catalog #:" Grid.Row="8" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Catalog #" x:Name="CatalogBox" Grid.Row="8" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str PanelDialog_CatalogLabel}" Grid.Row="8" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PanelDialog_Catalog}" x:Name="CatalogBox" Grid.Row="8" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Product line:" Grid.Row="9" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Product line" x:Name="ProductLineBox" Grid.Row="9" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str PanelDialog_ProductLineLabel}" Grid.Row="9" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str PanelDialog_ProductLine}" x:Name="ProductLineBox" Grid.Row="9" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Enzyme treated:" Grid.Row="10" VerticalAlignment="Center"/>
-            <CheckBox AutomationProperties.Name="Enzyme treated" x:Name="EnzymeCheck" Grid.Row="10" Grid.Column="1"
+            <Label Content="{loc:Str PanelDialog_EnzymeTreatedLabel}" Grid.Row="10" VerticalAlignment="Center"/>
+            <CheckBox AutomationProperties.Name="{loc:Str PanelDialog_EnzymeTreated}" x:Name="EnzymeCheck" Grid.Row="10" Grid.Column="1"
                       VerticalAlignment="Center" Margin="0,2"/>
         </Grid>
         <TextBlock x:Name="ArtifactHint" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SubtleText}"
                    Visibility="Collapsed"/>
         <TextBlock x:Name="BarcodeText" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="380"
                    HorizontalAlignment="Left" Visibility="Collapsed"
-                   AutomationProperties.Name="Barcode check"/>
+                   AutomationProperties.Name="{loc:Str PanelDialog_BarcodeCheck}"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button x:Name="BarcodeButton" Content="Read barcode…" Width="100" Margin="0,0,8,0" Click="ReadBarcodeClick"
-                    ToolTip="Read the barcodes or QR/DataMatrix codes on a scanned antigram sheet or panel box (PNG, JPEG, TIFF or a scanned PDF). A blank lot or expiry is filled in; a different one is flagged, never replaced."/>
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button x:Name="BarcodeButton" Content="{loc:Str PanelDialog_ReadBarcode}" MinWidth="100" HorizontalAlignment="Center" Margin="0,0,8,0" Click="ReadBarcodeClick"
+                    ToolTip="{loc:Str PanelDialog_Tip_ReadBarcodesQRDataMatrixCodesScanned}"/>
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="{loc:Str Common_Save}" Width="84" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
-            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            <Button Content="{loc:Str Common_Save}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Cancel}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

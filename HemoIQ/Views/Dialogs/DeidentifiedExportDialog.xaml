@@ -4,47 +4,49 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="security-records"
-        Title="Export De-identified Cases" Width="520" SizeToContent="Height"
+        Title="{loc:Str DeidentifiedExportDialog_ExportDeIdentifiedCases}" Width="520" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <StackPanel Margin="14,12">
         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource DimText}" Margin="0,0,0,10"
-                   Text="Exports panels, runs and reactions, analysis results, the final identification and comments as a ZIP (JSON and CSV) for teaching or external review. Patient name, MRN, date of birth, encounter, accession numbers and operator names are removed or replaced with random codes that are not saved. The export is recorded in the audit log (who, scope and number of cases, not the content)."/>
+                   Text="{loc:Str DeidentifiedExportDialog_ExportsPanelsRunsReactionsAnalysis}"/>
 
-        <GroupBox Header="Cases" Padding="8,6">
+        <GroupBox Header="{loc:Str DeidentifiedExportDialog_Cases}" Padding="8,6">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,2">
-                    <RadioButton x:Name="OneSpecimenRadio" Content="One specimen:" Width="170" VerticalAlignment="Center" IsChecked="True"/>
+                    <RadioButton x:Name="OneSpecimenRadio" Content="{loc:Str DeidentifiedExportDialog_OneSpecimenLabel}" Width="170" VerticalAlignment="Center" IsChecked="True"/>
                     <TextBox x:Name="AccessionBox" Width="220" VerticalContentAlignment="Center"
-                             AutomationProperties.Name="Accession number to export"/>
+                             AutomationProperties.Name="{loc:Str DeidentifiedExportDialog_AccessionNumberToExport}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,6,0,2">
-                    <RadioButton x:Name="RangeRadio" Content="Confirmed between:" Width="170" VerticalAlignment="Center"/>
-                    <DatePicker x:Name="FromPicker" Width="120" AutomationProperties.Name="Identified from"/>
-                    <TextBlock Text=" and " VerticalAlignment="Center"/>
-                    <DatePicker x:Name="ToPicker" Width="120" AutomationProperties.Name="Identified to"/>
+                    <RadioButton x:Name="RangeRadio" Content="{loc:Str DeidentifiedExportDialog_ConfirmedBetweenLabel}" MinWidth="170" VerticalAlignment="Center"/>
+                    <DatePicker x:Name="FromPicker" Width="120" AutomationProperties.Name="{loc:Str DeidentifiedExportDialog_IdentifiedFrom}"/>
+                    <TextBlock Text="{loc:Str DeidentifiedExportDialog_And}" VerticalAlignment="Center"/>
+                    <DatePicker x:Name="ToPicker" Width="120" AutomationProperties.Name="{loc:Str DeidentifiedExportDialog_IdentifiedTo}"/>
                 </StackPanel>
             </StackPanel>
         </GroupBox>
 
-        <GroupBox Header="Dates" Padding="8,6" Margin="0,8,0,0">
+        <GroupBox Header="{loc:Str DeidentifiedExportDialog_Dates}" Padding="8,6" Margin="0,8,0,0">
             <StackPanel>
                 <RadioButton x:Name="ShiftRadio" IsChecked="True" Margin="0,2"
-                             Content="Shift every date by one random offset (keeps the intervals between dates)"/>
-                <RadioButton x:Name="YearRadio" Margin="0,2" Content="Reduce dates to the year"/>
+                             AutomationProperties.Name="{loc:Str DeidentifiedExportDialog_ShiftEveryDateOneRandom}">
+                    <TextBlock TextWrapping="Wrap" Text="{loc:Str DeidentifiedExportDialog_ShiftEveryDateOneRandom}"/>
+                </RadioButton>
+                <RadioButton x:Name="YearRadio" Margin="0,2" Content="{loc:Str DeidentifiedExportDialog_ReduceDatesToTheYear}"/>
             </StackPanel>
         </GroupBox>
 
         <Border Background="{DynamicResource AlertWarningBackground}" BorderBrush="{DynamicResource AlertWarningBorder}" BorderThickness="1" Padding="8,6" Margin="0,10,0,0">
             <TextBlock TextWrapping="Wrap"
-                       Text="Review free text before sharing. Comments are scrubbed of the identifiers HemoIQ knows (MRN, accession, the patient's names, operators) and of MRN-like and long number patterns, but they can still hold other identifying details."/>
+                       Text="{loc:Str DeidentifiedExportDialog_ReviewFreeTextBeforeSharing}"/>
         </Border>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"/>
-            <Button x:Name="ExportButton" Content="Export…" Width="84" Margin="0,0,8,0" Click="Export_Click" IsDefault="True"/>
-            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            <Button x:Name="ExportButton" Content="{loc:Str DeidentifiedExportDialog_Export}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" Click="Export_Click" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Cancel}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

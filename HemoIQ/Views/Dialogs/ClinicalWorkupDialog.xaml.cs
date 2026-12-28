@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -50,20 +51,19 @@ namespace HemoIQ.Views.Dialogs
         {
             _specimen = _db.GetSpecimen(_specimen.AccessionNumber) ?? _specimen;
             var s = _specimen;
-            HeaderText.Text = $"{s.AccessionNumber} ({s.Type})" + (HasMrn ? $", MRN {s.Mrn}" : ", no MRN: patient-level records cannot be kept");
+            HeaderText.Text = $"{s.AccessionNumber} ({s.Type})" + (HasMrn ? Strings.Format(nameof(Strings.ClinicalWorkupDialog_Msg_MRN), s.Mrn) : Strings.ClinicalWorkupDialog_Msg_NoMRNPatientLevelRecordsCannot);
 
             var (plan, aliquots) = WarmAutoWorkup.ForSpecimen(_db, s, _settings);
-            PlanText.Text = $"DAT: {plan.DatSummary}. Autocontrol: {plan.AutocontrolSummary}." + Environment.NewLine +
+            PlanText.Text = Strings.Format(nameof(Strings.ClinicalWorkupDialog_Msg_DATAutocontrol), plan.DatSummary, plan.AutocontrolSummary) + Environment.NewLine +
                             (plan.Applies
                                 ? plan.Text
-                                : "No warm-autoantibody picture (needs a positive IgG or polyspecific DAT with a reactive autocontrol or a panreactive untreated panel). " +
-                                  "Adsorbed aliquots can still be recorded.");
+                                : Strings.ClinicalWorkupDialog_Msg_NoWarmAutoantibodyPictureNeedsPositive);
             if (MethodBox.SelectedIndex < 0)
                 MethodBox.SelectedIndex = plan.SuggestedMethod == AdsorptionMethod.Auto ? 1 : 0;
             AliquotGrid.ItemsSource = aliquots;
             var runs = _db.GetAllSpecimenRuns(s.AccessionNumber)
                 .Select(r => new RunChoice(r.RunId, $"{r.PanelName} ({r.DisplayLabel})")).ToList();
-            runs.Insert(0, new RunChoice(null, "(not yet tested)"));
+            runs.Insert(0, new RunChoice(null, Strings.ClinicalWorkupDialog_Msg_NotYetTested));
             RunBox.ItemsSource = runs;
             RunBox.SelectedIndex = runs.Count > 1 ? runs.Count - 1 : 0;
 
@@ -73,7 +73,7 @@ namespace HemoIQ.Views.Dialogs
             LastDosePicker.SelectedDate = DateTime.TryParse(medication?.LastDoseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var ld) ? ld : null;
             Cd38Note.Text = AntiCd38Interference.Note(medication, untreatedPanreactive: false,
                 hasDttRun: _db.GetAllSpecimenRuns(s.AccessionNumber).Any(r => r.CellTreatment == CellTreatment.DTT))
-                ?? "Record anti-CD38 therapy so analysis recommends DTT-treated cells and K− units when the panel is panreactive.";
+                ?? Strings.ClinicalWorkupDialog_Msg_RecordAntiCD38TherapySoAnalysis;
 
             var doses = _db.GetRhigDoses(s.Mrn);
             RhigGrid.ItemsSource = doses;
@@ -82,7 +82,7 @@ namespace HemoIQ.Views.Dialogs
             PassiveText.Text = PassiveAntiDAssessment.Note(s, doses,
                                    HasMrn ? _db.GetTiterResultsByMrn(s.Mrn!) : _db.GetTiterResults(s.AccessionNumber),
                                    antiD, _settings.RhigPassiveWindowDays)
-                               ?? (antiD ? "Anti-D is suspected or confirmed; no RhIG dose within the passive window is recorded." : "Anti-D is not suspected or confirmed on this specimen.");
+                               ?? (antiD ? Strings.ClinicalWorkupDialog_Msg_AntiDSuspectedConfirmedNoRhIG : Strings.ClinicalWorkupDialog_Msg_AntiDNotSuspectedConfirmedSpecimen);
 
             RequirementGrid.ItemsSource = TransfusionRequirementList.For(_db, s, _settings);
             CallStatusText.Text = CriticalResultCalls.Status(_db, _db, s, _settings);
@@ -91,17 +91,17 @@ namespace HemoIQ.Views.Dialogs
                 CallAntibodiesBox.Text = string.Join(", ", CriticalResultCalls.Uncalled(
                     CriticalResultCalls.NewSignificantAntibodies(_db, s, _settings), _db.GetCriticalResultCalls(s.AccessionNumber)));
 
-            var lines = new List<string> { "ANTIBODY HISTORY (all of the patient's specimens)" };
+            var lines = new List<string> { Strings.ClinicalWorkupDialog_Msg_ANTIBODYHISTORYAllPatientSSpecimens };
             var history = AntibodyHistoryCard.For(_db, s, _settings.EvanescentAntigenList());
-            lines.AddRange(history.Count == 0 ? new[] { "  No antibody confirmed for this patient." } : history.Select(h => "  " + h.Display));
+            lines.AddRange(history.Count == 0 ? new[] { Strings.ClinicalWorkupDialog_Msg_NoAntibodyConfirmedPatient } : history.Select(h => "  " + h.Display));
             lines.Add(string.Empty);
-            lines.Add("ELUATE INTERPRETATION");
+            lines.Add(Strings.ClinicalWorkupDialog_Msg_ELUATEINTERPRETATION);
             var eluates = EluateInterpretation.ForSpecimen(_db, s, _settings);
-            lines.AddRange(eluates.Count == 0 ? new[] { "  No eluate is linked to this specimen." } : eluates.Select(e => $"  [{e.Category}] {e.Evidence}"));
+            lines.AddRange(eluates.Count == 0 ? new[] { Strings.ClinicalWorkupDialog_Msg_NoEluateLinkedSpecimen } : eluates.Select(e => $"  [{e.Category}] {e.Evidence}"));
             if (SpecimenAgeCheck.Warning(s, _settings, DateTime.Now) is string age)
             {
                 lines.Add(string.Empty);
-                lines.Add("SPECIMEN AGE");
+                lines.Add(Strings.ClinicalWorkupDialog_Msg_SPECIMENAGE);
                 lines.Add("  " + age);
             }
             EluateHistoryText.Text = string.Join(Environment.NewLine, lines);
@@ -147,7 +147,7 @@ namespace HemoIQ.Views.Dialogs
                 Adsorptions = CountBox.SelectedIndex + 1,
                 RunId = (RunBox.SelectedItem as RunChoice)?.RunId,
             };
-            if (Try("Adsorbed aliquot", () => _db.AddAdsorptionAliquot(aliquot), $"Aliquot recorded on {_specimen.AccessionNumber}."))
+            if (Try(Strings.ClinicalWorkupDialog_Msg_AdsorbedAliquot, () => _db.AddAdsorptionAliquot(aliquot), Strings.Format(nameof(Strings.ClinicalWorkupDialog_Msg_AliquotRecorded), _specimen.AccessionNumber)))
             {
                 CellsBox.Clear();
                 AntigensBox.Clear();
@@ -157,8 +157,8 @@ namespace HemoIQ.Views.Dialogs
         private void DeleteAliquotClick(object sender, RoutedEventArgs e)
         {
             if (AliquotGrid.SelectedItem is not AliquotEvaluation a) return;
-            if (AskReason($"Delete the {a.Aliquot.MethodDisplay.ToLowerInvariant()} aliquot ({a.Aliquot.AdsorbingCells})? Give the reason.") is not string reason) return;
-            Try("Adsorbed aliquot", () => _db.DeleteAdsorptionAliquot(a.Aliquot.Id, reason), "Aliquot record deleted.");
+            if (AskReason(Strings.Format(nameof(Strings.ClinicalWorkupDialog_Msg_DeleteAliquotGiveReason), a.Aliquot.MethodDisplay.ToLowerInvariant(), a.Aliquot.AdsorbingCells)) is not string reason) return;
+            Try(Strings.ClinicalWorkupDialog_Msg_AdsorbedAliquot, () => _db.DeleteAdsorptionAliquot(a.Aliquot.Id, reason), Strings.ClinicalWorkupDialog_Msg_AliquotRecordDeleted);
         }
 
         private void SaveMedicationClick(object sender, RoutedEventArgs e)
@@ -170,7 +170,7 @@ namespace HemoIQ.Views.Dialogs
                 Drug = DrugBox.Text,
                 LastDoseDate = LastDosePicker.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             };
-            Try("Anti-CD38 therapy", () => _db.SavePatientMedication(medication), "Medication saved for the patient.");
+            Try(Strings.ClinicalWorkupDialog_Msg_AntiCD38Therapy, () => _db.SavePatientMedication(medication), Strings.ClinicalWorkupDialog_Msg_MedicationSavedPatient);
         }
 
         private void AddRhigClick(object sender, RoutedEventArgs e)
@@ -181,7 +181,7 @@ namespace HemoIQ.Views.Dialogs
             {
                 if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v))
                 {
-                    MessageBox.Show(this, "Enter the dose as a whole number of micrograms (for example 300), or leave it blank.", "RhIG dose",
+                    MessageBox.Show(this, Strings.ClinicalWorkupDialog_Msg_EnterDoseWholeNumberMicrogramsExample, Strings.ClinicalWorkupDialog_Msg_RhIGDose,
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -195,7 +195,7 @@ namespace HemoIQ.Views.Dialogs
                 DoseMicrograms = ug,
                 Notes = RhigNotesBox.Text,
             };
-            if (Try("RhIG dose", () => _db.AddRhigDose(dose), "RhIG dose recorded for the patient."))
+            if (Try(Strings.ClinicalWorkupDialog_Msg_RhIGDose, () => _db.AddRhigDose(dose), Strings.ClinicalWorkupDialog_Msg_RhIGDoseRecordedPatient))
             {
                 RhigDoseBox.Clear();
                 RhigNotesBox.Clear();
@@ -205,15 +205,15 @@ namespace HemoIQ.Views.Dialogs
         private void DeleteRhigClick(object sender, RoutedEventArgs e)
         {
             if (RhigGrid.SelectedItem is not RhigDose d) return;
-            if (AskReason($"Delete the RhIG dose of {d.DoseDate}? Give the reason.") is not string reason) return;
-            Try("RhIG dose", () => _db.DeleteRhigDose(d.Id, reason), "RhIG dose deleted.");
+            if (AskReason(Strings.Format(nameof(Strings.ClinicalWorkupDialog_Msg_DeleteRhIGDoseGiveReason), d.DoseDate)) is not string reason) return;
+            Try(Strings.ClinicalWorkupDialog_Msg_RhIGDose, () => _db.DeleteRhigDose(d.Id, reason), Strings.ClinicalWorkupDialog_Msg_RhIGDoseDeleted);
         }
 
         private void AddProductClick(object sender, RoutedEventArgs e)
         {
             if (ProductBox.SelectedItem is not ProductChoice choice) return;
             var requirement = new SpecialProductRequirement { Mrn = _specimen.Mrn ?? string.Empty, Product = choice.Code, Detail = ProductDetailBox.Text };
-            if (Try("Special product", () => _db.AddSpecialProductRequirement(requirement), $"{choice.Label} added for the patient."))
+            if (Try(Strings.ClinicalWorkupDialog_Msg_SpecialProduct, () => _db.AddSpecialProductRequirement(requirement), Strings.Format(nameof(Strings.ClinicalWorkupDialog_Msg_AddedPatient), choice.Label)))
                 ProductDetailBox.Clear();
         }
 
@@ -221,15 +221,14 @@ namespace HemoIQ.Views.Dialogs
         {
             if (RequirementGrid.SelectedItem is not TransfusionRequirementItem { Kind: "special" } item)
             {
-                MessageBox.Show(this, "Select a special product row to remove. Antigen-negative requirements derived from confirmed antibodies stay; " +
-                                      "manual antigen-negative entries are edited on the patient record.", "Remove requirement",
+                MessageBox.Show(this, Strings.ClinicalWorkupDialog_Msg_SelectSpecialProductRowRemoveAntigen, Strings.ClinicalWorkupDialog_Msg_RemoveRequirement,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var match = _db.GetSpecialProductRequirements(_specimen.Mrn).FirstOrDefault(r => r.Display == item.Requirement);
             if (match == null) return;
-            if (AskReason($"Remove the requirement {match.Display}? Give the reason.") is not string reason) return;
-            Try("Special product", () => _db.RemoveSpecialProductRequirement(match.Id, reason), "Requirement removed.");
+            if (AskReason(Strings.Format(nameof(Strings.ClinicalWorkupDialog_Msg_RemoveRequirementGiveReason), match.Display)) is not string reason) return;
+            Try(Strings.ClinicalWorkupDialog_Msg_SpecialProduct, () => _db.RemoveSpecialProductRequirement(match.Id, reason), Strings.ClinicalWorkupDialog_Msg_RequirementRemoved);
         }
 
         private void AddCallClick(object sender, RoutedEventArgs e)
@@ -243,7 +242,7 @@ namespace HemoIQ.Views.Dialogs
                 ReadBack = ReadBackCheck.IsChecked == true,
                 Notes = CallNotesBox.Text,
             };
-            if (Try("Critical-result call", () => _db.AddCriticalResultCall(call), "Call recorded."))
+            if (Try(Strings.ClinicalWorkupDialog_Msg_CriticalResultCall, () => _db.AddCriticalResultCall(call), Strings.ClinicalWorkupDialog_Msg_CallRecorded))
             {
                 CallPersonBox.Clear();
                 CallTimeBox.Clear();

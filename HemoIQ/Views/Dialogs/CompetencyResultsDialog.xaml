@@ -4,30 +4,30 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="training"
-        Title="Competency results" Height="520" Width="980" MinHeight="300" MinWidth="600"
+        Title="{loc:Str CompetencyResultsDialog_CompetencyResults}" Height="520" Width="980" MinHeight="300" MinWidth="600"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="10">
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource SubtleText}"
-                   Text="Results of training-mode competency sessions, newest first. Each record holds the trainee, date, case ids and scores only; no training case data. Recording a result is audited."/>
+                   Text="{loc:Str CompetencyResultsDialog_ResultsTrainingModeCompetencySessions}"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Content="Export CSV…" Width="100" Margin="0,0,8,0" Click="ExportClick"/>
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str CompetencyResultsDialog_ExportCSV}" MinWidth="100" HorizontalAlignment="Center" Margin="0,0,8,0" Click="ExportClick"/>
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" Click="CloseClick"/>
+            <Button Content="{loc:Str Common_Close}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True" Click="CloseClick"/>
         </StackPanel>
         <TextBox x:Name="DetailBox" DockPanel.Dock="Bottom" Height="110" IsReadOnly="True" TextWrapping="Wrap"
-                 VerticalScrollBarVisibility="Auto" Margin="0,6,0,0" AutomationProperties.Name="Case detail"/>
+                 VerticalScrollBarVisibility="Auto" Margin="0,6,0,0" AutomationProperties.Name="{loc:Str CompetencyResultsDialog_CaseDetail}"/>
         <DataGrid x:Name="ResultsGrid" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column"
-                  SelectionMode="Single" SelectionChanged="ResultsGrid_SelectionChanged" AutomationProperties.Name="Competency results">
+                  SelectionMode="Single" SelectionChanged="ResultsGrid_SelectionChanged" AutomationProperties.Name="{loc:Str CompetencyResultsDialog_CompetencyResults}">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Trainee" Binding="{Binding TraineeLogin}" Width="140"/>
-                <DataGridTextColumn Header="Completed" Binding="{Binding CompletedAt}" Width="130"/>
-                <DataGridTextColumn Header="Score %" Binding="{Binding ScorePercent}" Width="70"/>
-                <DataGridTextColumn Header="Result" Binding="{Binding Summary}" Width="240"/>
-                <DataGridTextColumn Header="Cases" Binding="{Binding Cases}" Width="*"/>
-                <DataGridTextColumn Header="Recorded by" Binding="{Binding RecordedBy}" Width="110"/>
+                <DataGridTextColumn Header="{loc:Str CompetencyResultsDialog_Trainee}" Binding="{Binding TraineeLogin}" Width="140"/>
+                <DataGridTextColumn Header="{loc:Str CompetencyResultsDialog_Completed}" Binding="{Binding CompletedAt}" Width="130"/>
+                <DataGridTextColumn Header="{loc:Str CompetencyResultsDialog_Score}" Binding="{Binding ScorePercent}" Width="70"/>
+                <DataGridTextColumn Header="{loc:Str CompetencyResultsDialog_Result}" Binding="{Binding Summary}" Width="240"/>
+                <DataGridTextColumn Header="{loc:Str CompetencyResultsDialog_Cases}" Binding="{Binding Cases}" Width="*"/>
+                <DataGridTextColumn Header="{loc:Str CompetencyResultsDialog_RecordedBy}" Binding="{Binding RecordedBy}" Width="110"/>
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

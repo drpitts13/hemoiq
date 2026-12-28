@@ -4,26 +4,26 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="grid-review"
-        Title="Second-technologist grid review" Width="720" Height="600"
+        Title="{loc:Str GridReviewDialog_SecondTechnologistGridReview}" Width="720" Height="600"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip">
     <DockPanel Margin="12,10">
         <TextBlock x:Name="HeaderText" DockPanel.Dock="Top" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,4"/>
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource SubtleText}" Margin="0,0,0,6"
-                   Text="Read each tube yourself. Leave Second reading blank when you agree; type your own grade when you read it differently. A different grade is a discrepancy: the review is recorded as discrepant and the grid is not verified until it is corrected and reviewed again. Audited."/>
+                   Text="{loc:Str GridReviewDialog_ReadEachTubeYourselfLeave}"/>
         <TextBlock x:Name="StatusText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6"
-                   AutomationProperties.Name="Grid review status"/>
+                   AutomationProperties.Name="{loc:Str GridReviewDialog_GridReviewStatus}"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Label Content="Notes:" VerticalAlignment="Center"/>
-            <TextBox x:Name="NotesBox" Width="260" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Review notes"/>
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Label Content="{loc:Str GridReviewDialog_NotesLabel}" VerticalAlignment="Center"/>
+            <TextBox x:Name="NotesBox" Width="260" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="{loc:Str GridReviewDialog_ReviewNotes}"/>
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button x:Name="RecordButton" Content="_Record review" Width="110" Margin="0,0,8,0" Click="RecordClick"/>
-            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True"/>
+            <Button x:Name="RecordButton" Content="{loc:Str GridReviewDialog_RecordReview}" MinWidth="110" HorizontalAlignment="Center" Margin="0,0,8,0" Click="RecordClick"/>
+            <Button Content="{loc:Str Common_Close}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
         <DataGrid x:Name="RowsGrid" AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                  CanUserAddRows="False" CanUserDeleteRows="False" AutomationProperties.Name="Reaction grid for second review">
+                  CanUserAddRows="False" CanUserDeleteRows="False" AutomationProperties.Name="{loc:Str GridReviewDialog_ReactionGridForSecondReview}">
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow">
                     <Style.Triggers>
@@ -37,13 +37,13 @@
                 </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Run" Binding="{Binding Run}" Width="170" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Cell" Binding="{Binding Cell}" Width="45" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Phase" Binding="{Binding Phase}" Width="55" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Entered" Binding="{Binding Entered}" Width="65" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Second reading" Binding="{Binding SecondReading, UpdateSourceTrigger=PropertyChanged}" Width="105"/>
-                <DataGridTextColumn Header="Check" Binding="{Binding DiscrepancyText}" Width="*" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Since last review" Binding="{Binding ChangedText}" Width="140" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{loc:Str GridReviewDialog_Run}" Binding="{Binding Run}" Width="170" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{loc:Str GridReviewDialog_Cell}" Binding="{Binding Cell}" Width="45" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{loc:Str GridReviewDialog_Phase}" Binding="{Binding Phase}" Width="55" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{loc:Str GridReviewDialog_Entered}" Binding="{Binding Entered}" Width="65" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{loc:Str GridReviewDialog_SecondReading}" Binding="{Binding SecondReading, UpdateSourceTrigger=PropertyChanged}" Width="105"/>
+                <DataGridTextColumn Header="{loc:Str GridReviewDialog_Check}" Binding="{Binding DiscrepancyText}" Width="*" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{loc:Str GridReviewDialog_SinceLastReview}" Binding="{Binding ChangedText}" Width="140" IsReadOnly="True"/>
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

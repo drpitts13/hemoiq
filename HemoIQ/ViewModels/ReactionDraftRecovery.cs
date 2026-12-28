@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -41,12 +42,12 @@ namespace HemoIQ.ViewModels
             if (specimen.HasFinalCall)
             {
                 MessageBox.Show(ReactionMessages.DraftBehindConfirmedId(draft, when, changed),
-                    "Recovered grades", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Strings.ReactionDraftRecovery_Msg_RecoveredGrades, MessageBoxButton.OK, MessageBoxImage.Warning);
                 drafts.Delete();
                 return;
             }
             var answer = MessageBox.Show(ReactionMessages.DraftRestorePrompt(draft, when, changed.Count),
-                "Recovered grades", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                Strings.ReactionDraftRecovery_Msg_RecoveredGrades, MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes)
             {
                 drafts.Delete();
@@ -59,7 +60,7 @@ namespace HemoIQ.ViewModels
             if (_vm.SelectedRun?.RunId != run.RunId)
             {
                 MessageBox.Show(ReactionMessages.DraftRunNotOpened(draft, drafts.FilePath),
-                    "Recovered grades", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Strings.ReactionDraftRecovery_Msg_RecoveredGrades, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _vm.RestoreDraftRows(changed);

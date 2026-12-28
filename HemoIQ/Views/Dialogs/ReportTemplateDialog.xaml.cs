@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -94,7 +95,7 @@ namespace HemoIQ.Views.Dialogs
             _working.ReportSections = ReportTemplate.Format(_sections.Select(s => new ReportSectionChoice(s.Section, s.Enabled)));
             var logo = ReportLogo.Resolve(_working, _dataFolder);
             LogoText.Text = logo == null
-                ? (string.IsNullOrWhiteSpace(_working.ReportLogoFile) ? "No logo" : "Logo file missing: " + _working.ReportLogoFile)
+                ? (string.IsNullOrWhiteSpace(_working.ReportLogoFile) ? Strings.ReportTemplateDialog_Msg_NoLogo : Strings.ReportTemplateDialog_Msg_LogoFileMissing + _working.ReportLogoFile)
                 : _working.ReportLogoFile;
             LogoPreview.Source = logo == null ? null : LoadImage(logo);
             LogoPreview.Visibility = LogoPreview.Source == null ? Visibility.Collapsed : Visibility.Visible;
@@ -149,7 +150,7 @@ namespace HemoIQ.Views.Dialogs
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Choose report logo",
+                Title = Strings.ReportTemplateDialog_Msg_ChooseReportLogo,
                 Filter = "Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg",
             };
             if (dlg.ShowDialog(this) != true) return;
@@ -159,7 +160,7 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Report logo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.ReportTemplateDialog_Msg_ReportLogo, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             UpdatePreview();

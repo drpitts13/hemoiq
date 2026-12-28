@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Windows;
 using HemoIQ.Models;
@@ -15,7 +16,7 @@ namespace HemoIQ.Views.Dialogs
             InitializeComponent();
             _records = records;
             ResultsGrid.ItemsSource = records;
-            DetailBox.Text = records.Count == 0 ? "No competency sessions have been recorded." : "Select a result to see each case.";
+            DetailBox.Text = records.Count == 0 ? Strings.CompetencyResultsDialog_Msg_NoCompetencySessionsHaveBeenRecorded : Strings.CompetencyResultsDialog_Msg_SelectResultSeeEachCase;
         }
 
         private void ResultsGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
@@ -25,7 +26,7 @@ namespace HemoIQ.Views.Dialogs
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "Export competency results",
+                Title = Strings.CompetencyResultsDialog_Msg_ExportCompetencyResults,
                 Filter = "CSV (*.csv)|*.csv",
                 FileName = $"hemoiq-competency-{System.DateTime.Now:yyyyMMdd}.csv",
             };
@@ -36,10 +37,10 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Export competency results", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.CompetencyResultsDialog_Msg_ExportCompetencyResults, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            MessageBox.Show($"Exported {_records.Count} result(s) to {dlg.FileName}.", "Export competency results",
+            MessageBox.Show(Strings.Format(nameof(Strings.CompetencyResultsDialog_Msg_ExportedResultS), _records.Count, dlg.FileName), Strings.CompetencyResultsDialog_Msg_ExportCompetencyResults,
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
 

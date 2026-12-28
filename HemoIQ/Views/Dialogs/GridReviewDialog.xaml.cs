@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -42,16 +43,15 @@ namespace HemoIQ.Views.Dialogs
             _rows = GridReviewService.Rows(_db, _accession);
             RowsGrid.ItemsSource = _rows;
             var entered = GridReviewService.GradeEnteredBy(_db, _accession);
-            HeaderText.Text = $"{_accession}: {_rows.Count} graded tube(s). Grades entered by {(entered.Count == 0 ? "nobody yet" : string.Join(", ", entered))}; " +
-                              $"you are {_db.Session.CurrentLogin}.";
+            HeaderText.Text = Strings.Format(nameof(Strings.GridReviewDialog_Msg_GradedTubeSGradesEnteredYou), _accession, _rows.Count, (entered.Count == 0 ? Strings.GridReviewDialog_Msg_NobodyYet : string.Join(", ", entered)), _db.Session.CurrentLogin);
             var status = GridReviewService.Status(_db, _accession, _settings);
-            StatusText.Text = status.Text + (status.ChangedSinceReview.Count == 0 ? "" : " Changed: " + string.Join("; ", status.ChangedSinceReview.Take(10)));
+            StatusText.Text = status.Text + (status.ChangedSinceReview.Count == 0 ? "" : Strings.GridReviewDialog_Msg_Changed + string.Join("; ", status.ChangedSinceReview.Take(10)));
         }
 
         /// <summary>The discrepancy lines the review would record.</summary>
         public List<string> Discrepancies() =>
             _rows.Where(r => r.IsDiscrepant)
-                .Select(r => $"{r.Run} cell {r.Cell} {r.Phase}: entered {r.Entered}, second reading {r.SecondReading.Trim()}")
+                .Select(r => Strings.Format(nameof(Strings.GridReviewDialog_Msg_CellEnteredSecondReading), r.Run, r.Cell, r.Phase, r.Entered, r.SecondReading.Trim()))
                 .ToList();
 
         private void RecordClick(object sender, RoutedEventArgs e)
@@ -64,14 +64,14 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
             {
-                MessageBox.Show(this, ex.Message, "Grid review", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Strings.GridReviewDialog_Msg_GridReview, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             Recorded = true;
             MessageBox.Show(this, discrepancies.Count == 0
-                    ? "The grid is verified. Any later change to a grade makes the review out of date."
-                    : $"{discrepancies.Count} discrepancy(ies) recorded. Correct the grid on the Reactions tab and ask for the review again.",
-                "Grid review", MessageBoxButton.OK, discrepancies.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                    ? Strings.GridReviewDialog_Msg_GridVerifiedAnyLaterChangeGrade
+                    : Strings.Format(nameof(Strings.GridReviewDialog_Msg_DiscrepancyIesRecordedCorrectGridReactions), discrepancies.Count),
+                Strings.GridReviewDialog_Msg_GridReview, MessageBoxButton.OK, discrepancies.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
             Reload();
         }
     }

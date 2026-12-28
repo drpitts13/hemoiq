@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -80,11 +81,11 @@ namespace HemoIQ.ViewModels
         {
             if (string.IsNullOrWhiteSpace(InvestigationQuery) && FromDate == null && ToDate == null)
             {
-                InvestigationMessage = "Enter search text or a date range before saving.";
+                InvestigationMessage = Strings.Search_Msg_EnterSearchTextDateRangeBefore;
                 return;
             }
-            var name = Views.Dialogs.NamePromptDialog.Ask("Save search",
-                "Name for this search (saved for your login). A date range ending today is kept as \"last N days\".",
+            var name = Views.Dialogs.NamePromptDialog.Ask(Strings.Search_Msg_SaveSearch,
+                Strings.Search_Msg_NameSearchSavedYourLoginDate,
                 _selectedSavedSearch?.Name ?? InvestigationQuery.Trim());
             if (name == null) return;
             try
@@ -99,18 +100,18 @@ namespace HemoIQ.ViewModels
             LoadSavedSearches();
             _selectedSavedSearch = SavedSearches.FirstOrDefault(s => string.Equals(s.Name, name.Trim(), System.StringComparison.OrdinalIgnoreCase));
             OnPropertyChanged(nameof(SelectedSavedSearch));
-            InvestigationMessage = $"Saved search '{name.Trim()}'.";
+            InvestigationMessage = Strings.Format(nameof(Strings.Search_Msg_SavedSearch), name.Trim());
         }
 
         private void DeleteSearch()
         {
             if (_selectedSavedSearch is not { } search) return;
-            if (System.Windows.MessageBox.Show($"Delete the saved search '{search.Name}'?", "Delete search",
+            if (System.Windows.MessageBox.Show(Strings.Format(nameof(Strings.Search_Msg_DeleteSavedSearch), search.Name), Strings.Search_Msg_DeleteSearch,
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
             Services.SavedViews.DeleteSearch(_session.CurrentLogin, search.Name);
             _selectedSavedSearch = null;
             LoadSavedSearches();
-            InvestigationMessage = $"Deleted saved search '{search.Name}'.";
+            InvestigationMessage = Strings.Format(nameof(Strings.Search_Msg_DeletedSavedSearch), search.Name);
         }
 
         private string _investigationQuery = string.Empty;
@@ -141,7 +142,7 @@ namespace HemoIQ.ViewModels
             set => SetField(ref _selectedInvestigation, value);
         }
 
-        private string _investigationMessage = "Search by accession, MRN, patient name, DOB, final antibody, or technologist initials.";
+        private string _investigationMessage = Strings.Search_Msg_SearchAccessionMRNPatientNameDOB;
         public string InvestigationMessage
         {
             get => _investigationMessage;
@@ -163,7 +164,7 @@ namespace HemoIQ.ViewModels
         {
             if (!ValidateInvestigationSearch()) return;
             var (query, from, to) = (InvestigationQuery, FromDate, ToDate);
-            var rows = await RunBusyAsync("Searching investigations...",
+            var rows = await RunBusyAsync(Strings.Search_Msg_SearchingInvestigations,
                 () => Services.InvestigationSearch.Search(_db, query, from, to), _main);
             ShowInvestigationResults(rows);
         }
@@ -173,12 +174,12 @@ namespace HemoIQ.ViewModels
             InvestigationResults.Clear();
             if (string.IsNullOrWhiteSpace(InvestigationQuery) && FromDate == null && ToDate == null)
             {
-                InvestigationMessage = "Enter search text or a date range.";
+                InvestigationMessage = Strings.Search_Msg_EnterSearchTextDateRange;
                 return false;
             }
             if (FromDate != null && ToDate != null && FromDate > ToDate)
             {
-                InvestigationMessage = "The From date is after the To date.";
+                InvestigationMessage = Strings.Search_Msg_DateAfterDate;
                 return false;
             }
             return true;
@@ -190,8 +191,8 @@ namespace HemoIQ.ViewModels
             foreach (var row in rows)
                 InvestigationResults.Add(row);
             InvestigationMessage = InvestigationResults.Count == 0
-                ? "No investigations match."
-                : $"{InvestigationResults.Count} investigation(s), newest first. Double-click or Open to view.";
+                ? Strings.Search_Msg_NoInvestigationsMatch
+                : Strings.Format(nameof(Strings.Search_Msg_InvestigationSNewestFirstDoubleClick), InvestigationResults.Count);
             _main.SetStatus(InvestigationMessage);
         }
 
@@ -319,7 +320,7 @@ namespace HemoIQ.ViewModels
 
             if (criteria.Count == 0)
             {
-                _main.SetStatus("Please select at least one antigen criterion.");
+                _main.SetStatus(Strings.Search_Msg_PleaseSelectLeastOneAntigenCriterion);
                 return;
             }
 
@@ -341,11 +342,11 @@ namespace HemoIQ.ViewModels
         public static string FormatResultStatus(int cells, int criteria, string? zygosity)
         {
             var word = criteria == 1 ? "criterion" : "criteria";
-            var line = $"Found {cells} matching cells for {criteria} {word}.";
+            var line = Strings.Format(nameof(Strings.Search_Msg_FoundMatchingCells), cells, criteria, word);
             if (string.Equals(zygosity, AntigenConstants.ZygosityHomozygous, StringComparison.Ordinal))
-                return line + " Positive cells are homozygous.";
+                return line + Strings.Search_Msg_PositiveCellsHomozygous;
             if (string.Equals(zygosity, AntigenConstants.ZygosityHeterozygous, StringComparison.Ordinal))
-                return line + " Positive cells are heterozygous.";
+                return line + Strings.Search_Msg_PositiveCellsHeterozygous;
             return line;
         }
 
@@ -353,7 +354,7 @@ namespace HemoIQ.ViewModels
         {
             foreach (var c in Criteria) c.Selected = "Any";
             SelectedZygosity = AntigenConstants.ZygosityBoth;
-            _completedStatus = "Search criteria cleared.";
+            _completedStatus = Strings.Search_Msg_SearchCriteriaCleared;
             SelectedResult = null;
             Results.Clear();
             PublishResultAntigen(null, null);

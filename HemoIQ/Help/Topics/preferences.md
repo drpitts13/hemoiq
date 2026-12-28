@@ -175,7 +175,12 @@ These two settings belong to this workstation. They are not part of the Preferen
 - Charts follow the theme. In Dark and High contrast, menus, right-click menus, scroll bars and tooltips follow it too.
 - Colour never carries meaning alone. Grades, rule-outs, heat-map boxes and worklist categories are also shown in text or symbols.
 
-**Language** sets the language of menus, tabs, buttons and the status bar. **English** is the only translation so far. **Pseudo-localization** is for testing translations: it shows accented, lengthened text in brackets. Clinical text stays in English in every language, so it matches the validated wording and the printed record. This covers antigen and antibody names, grades, analysis and Explain text, reports, LIS messages and the audit log. The language never changes how dates and numbers are read or stored.
+**Language** sets the language of menus, tabs, buttons, dialogs, messages and the status bar:
+- **English** is the default.
+- **Español (borrador, sin revisar)** is a draft Spanish translation. A fluent clinical reviewer has not checked it yet. Do not use it for patient work until your laboratory has had it reviewed and validated.
+- **Pseudo-localization** is for testing translations. It shows accented, lengthened text in brackets.
+
+Clinical text stays in English in every language, so it matches the validated wording and the printed record. This covers antigen and antibody names (K and k stay different), grades and phase names (IS, 37°C, AHG), analysis and Explain text, reports, exported files (HL7, FHIR, CSV), LIS messages, the audit log and these help topics. The language never changes how dates and numbers are read or stored.
 
 **Touch mode** is for a touch screen at the bench. Buttons, boxes, check boxes, tabs, menu items and grid rows become at least 44 pixels high, scroll bars are wider, and tapping a phase cell on the Reactions tab opens a grade picker. It works with every theme. It belongs to this workstation and is not part of the export.
 

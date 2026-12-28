@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -18,7 +19,7 @@ namespace HemoIQ.Views.Dialogs
             HashBox.Text = inspection.ActualSha256 ?? inspection.ExpectedSha256 ?? "—";
             PathBox.Text = inspection.Path ?? "—";
             PreviewBox.Text = string.IsNullOrWhiteSpace(inspection.TextPreview)
-                ? "(No text preview. Use Open file for PDF or other binary artifacts.)"
+                ? Strings.ArtifactViewerDialog_Msg_NoTextPreviewUseOpenFile
                 : inspection.TextPreview;
             OpenFileButton.IsEnabled = inspection.CanOpen;
             OpenFolderButton.IsEnabled = !string.IsNullOrWhiteSpace(inspection.Path);

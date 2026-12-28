@@ -21,12 +21,12 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Label Content="Find:" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Find" Grid.Column="1" Text="{Binding SpecimenFilter, UpdateSourceTrigger=PropertyChanged}"
+            <Label Content="{loc:Str Analysis_FindLabel}" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str Analysis_Find}" Grid.Column="1" Text="{Binding SpecimenFilter, UpdateSourceTrigger=PropertyChanged}"
                      VerticalAlignment="Center" Margin="0,2"
-                     ToolTip="Filter specimens by accession, type, phenotype, previous antibodies, notes, or final ID"/>
-            <Label Grid.Column="3" Content="Specimen:" VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Specimen" Grid.Column="4" ItemsSource="{Binding Specimens}"
+                     ToolTip="{loc:Str Analysis_Tip_FilterSpecimensAccessionTypePhenotypePrevious}"/>
+            <Label Grid.Column="3" Content="{loc:Str Analysis_SpecimenLabel}" VerticalAlignment="Center"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Analysis_Specimen}" Grid.Column="4" ItemsSource="{Binding Specimens}"
                       SelectedItem="{Binding SelectedSpecimen}"
                       DisplayMemberPath="ListDisplay"
                       IsEnabled="{Binding IsNotBusy}"
@@ -35,13 +35,13 @@
                        Text="{Binding StaleMessage}" TextWrapping="Wrap"
                        Foreground="{DynamicResource WarningStrong}" FontWeight="Bold"
                        Visibility="{Binding IsStale, Converter={x:Static local:BoolToVisibilityConverter.Instance}}"/>
-            <Button Grid.Column="6" Content="Enter Reactions" Command="{Binding OpenReactionsCommand}"
+            <Button Grid.Column="6" Content="{loc:Str Analysis_EnterReactions}" Command="{Binding OpenReactionsCommand}"
                     Padding="10,2" Margin="0,0,6,0"
-                    ToolTip="Open this specimen on the Reactions tab"/>
-            <Button Grid.Column="7" Content="Clinical Report" Command="{Binding OpenReportCommand}"
+                    ToolTip="{loc:Str Analysis_Tip_OpenSpecimenReactionsTab}"/>
+            <Button Grid.Column="7" Content="{loc:Str Analysis_ClinicalReport}" Command="{Binding OpenReportCommand}"
                     Padding="10,2" Margin="0,0,6,0"
-                    ToolTip="Open the clinical identification report for this specimen"/>
-            <Button Grid.Column="8" Content="Run Analysis" Command="{Binding AnalyzeCommand}"
+                    ToolTip="{loc:Str Analysis_Tip_OpenClinicalIdentificationReportSpecimen}"/>
+            <Button Grid.Column="8" Content="{loc:Str Analysis_RunAnalysis}" Command="{Binding AnalyzeCommand}"
                     Padding="10,2" FontWeight="Bold"/>
             <Button Grid.Column="9" Content="{loc:Str Common_Help}" Margin="8,0,0,0" Padding="10,2"
                     Command="{x:Static help:HelpCommands.ShowContext}"
@@ -59,8 +59,8 @@
                             Visibility="{Binding Suggestions.CanToggleSuggestions, Converter={x:Static local:BoolToVisibilityConverter.Instance}}"
                             Background="Transparent" BorderThickness="0" Padding="4,0" Cursor="Hand"
                             Foreground="{DynamicResource Accent}"
-                            ToolTip="Warnings and review items are listed first. Show every suggestion, or collapse back to the first few."/>
-                    <TextBlock Text="Suggestions" FontWeight="Bold" VerticalAlignment="Center"/>
+                            ToolTip="{loc:Str Analysis_Tip_WarningsReviewItemsListedFirstShow}"/>
+                    <TextBlock Text="{loc:Str Analysis_Suggestions}" FontWeight="Bold" VerticalAlignment="Center"/>
                 </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ScrollViewer.Style>
@@ -85,8 +85,8 @@
         </Border>
 
         <!-- Inner tabs -->
-        <TabControl AutomationProperties.Name="Analysis sections">
-            <TabItem Header="Explain" help:Help.Topic="analysis-explain">
+        <TabControl AutomationProperties.Name="{loc:Str Analysis_AnalysisSections}">
+            <TabItem Header="{loc:Str Analysis_Explain}" help:Help.Topic="analysis-explain">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
@@ -95,39 +95,39 @@
                     </Grid.RowDefinitions>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Margin="4,2,4,4"
-                                   Text="Every candidate below has reviewable evidence. Scores and rule-outs are analytical, not a diagnosis."
+                                   Text="{loc:Str Analysis_EveryCandidateBelowHasReviewable}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
-                        <DataGrid AutomationProperties.Name="Candidate explanations" ItemsSource="{Binding ExplanationRows}"
+                        <DataGrid AutomationProperties.Name="{loc:Str Analysis_CandidateExplanations}" ItemsSource="{Binding ExplanationRows}"
                                   SelectedItem="{Binding SelectedExplanation}"
                                   IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="110"/>
-                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="180"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="110"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Status}" Binding="{Binding Status}" Width="180"/>
                                 <DataGridTextColumn Binding="{Binding Supporting}" Width="70">
                                     <DataGridTextColumn.Header>
-                                        <TextBlock Text="Support"
-                                                   ToolTip="Antigen-positive cells that reacted. These support this antibody as a candidate."/>
+                                        <TextBlock Text="{loc:Str Analysis_Support}"
+                                                   ToolTip="{loc:Str Analysis_Tip_AntigenPositiveCellsReactedTheseSupport}"/>
                                     </DataGridTextColumn.Header>
                                 </DataGridTextColumn>
                                 <DataGridTextColumn Binding="{Binding Conflicting}" Width="110">
                                     <DataGridTextColumn.Header>
-                                        <TextBlock Text="Blocks rule-out"
-                                                   ToolTip="Antigen-positive cells that reacted, so they cannot be used to rule this antibody out. This is not the same as Conflicting cells (Ag− but reactive) on the Suspected Antibodies tab."/>
+                                        <TextBlock Text="{loc:Str Analysis_BlocksRuleOut}"
+                                                   ToolTip="{loc:Str Analysis_Tip_AntigenPositiveCellsReactedSoThey}"/>
                                     </DataGridTextColumn.Header>
                                 </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
-                    <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
-                    <TextBox AutomationProperties.Name="Evidence for the selected candidate" Grid.Row="2" Text="{Binding ExplainNarrative, Mode=OneWay}"
+                    <GridSplitter AutomationProperties.Name="{loc:Str Analysis_ResizeThePanes}" ToolTip="{loc:Str Analysis_Tip_DragPressArrowKeysResizePanes}" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
+                    <TextBox AutomationProperties.Name="{loc:Str Analysis_EvidenceForTheSelectedCandidate}" Grid.Row="2" Text="{Binding ExplainNarrative, Mode=OneWay}"
                              IsReadOnly="True" TextWrapping="Wrap" Margin="6"
                              FontFamily="Segoe UI" FontSize="13"
                              VerticalScrollBarVisibility="Auto"/>
                 </Grid>
             </TabItem>
-            <TabItem Header="Suspected Antibodies" help:Help.Topic="analysis-suspected">
+            <TabItem Header="{loc:Str Analysis_SuspectedAntibodies}" help:Help.Topic="analysis-suspected">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
@@ -135,7 +135,7 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <DataGrid AutomationProperties.Name="Suspected antibodies" ItemsSource="{Binding SuspectedRows}"
+                    <DataGrid AutomationProperties.Name="{loc:Str Analysis_SuspectedAntibodies2}" ItemsSource="{Binding SuspectedRows}"
                               SelectedItem="{Binding SelectedSuspected}"
                               IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
@@ -157,24 +157,24 @@
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="*"/>
-                            <DataGridTextColumn Header="Score" Binding="{Binding Score}" Width="80"/>
-                            <DataGridTextColumn Header="Fisher p-value" Binding="{Binding FisherPValue}" Width="100"/>
-                            <DataGridTextColumn Header="Pattern Score" Binding="{Binding PatternScore}" Width="100"/>
-                            <DataGridTextColumn Header="Ag+ reactive" Binding="{Binding AgPositiveReactive}" Width="100"/>
-                            <DataGridTextColumn Header="Ag- nonreactive" Binding="{Binding AgNegativeNonreactive}" Width="120"/>
-                            <DataGridTextColumn Header="ID rule" Binding="{Binding IdentificationRule}" Width="110"/>
-                            <DataGridTextColumn Header="Tier" Binding="{Binding Tier}" Width="170">
+                            <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Score}" Binding="{Binding Score}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_FisherPValue}" Binding="{Binding FisherPValue}" Width="100"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_PatternScore}" Binding="{Binding PatternScore}" Width="100"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_AgReactive}" Binding="{Binding AgPositiveReactive}" Width="100"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_AgNonreactive}" Binding="{Binding AgNegativeNonreactive}" Width="120"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_IDRule}" Binding="{Binding IdentificationRule}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Tier}" Binding="{Binding Tier}" Width="170">
                                 <DataGridTextColumn.CellStyle>
                                     <Style TargetType="DataGridCell">
                                         <Setter Property="ToolTip" Value="{Binding TierReason}"/>
                                     </Style>
                                 </DataGridTextColumn.CellStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="Separation" Binding="{Binding Separation}" Width="110">
+                            <DataGridTextColumn Header="{loc:Str Analysis_Separation}" Binding="{Binding Separation}" Width="110">
                                 <DataGridTextColumn.CellStyle>
                                     <Style TargetType="DataGridCell">
-                                        <Setter Property="ToolTip" Value="Reactive cells for this antigen that are negative for the other called antigens, out of the number required. Shown when two or more antibodies meet the ID rule."/>
+                                        <Setter Property="ToolTip" Value="{loc:Str Analysis_Tip_ReactiveCellsAntigenNegativeOtherCalled}"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding SeparationShort}" Value="True">
                                                 <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
@@ -185,24 +185,24 @@
                                 </DataGridTextColumn.CellStyle>
                             </DataGridTextColumn>
                             <!-- Supporting evidence (likelihood model, item 20): changes no verdict. -->
-                            <DataGridTextColumn Header="LR (supporting)" Binding="{Binding LikelihoodRatio}" Width="105">
+                            <DataGridTextColumn Header="{loc:Str Analysis_LRSupporting}" Binding="{Binding LikelihoodRatio}" Width="105">
                                 <DataGridTextColumn.CellStyle>
                                     <Style TargetType="DataGridCell">
                                         <Setter Property="ToolTip" Value="{Binding LikelihoodDetail}"/>
                                     </Style>
                                 </DataGridTextColumn.CellStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="Posterior (model)" Binding="{Binding Posterior}" Width="110">
+                            <DataGridTextColumn Header="{loc:Str Analysis_PosteriorModel}" Binding="{Binding Posterior}" Width="110">
                                 <DataGridTextColumn.CellStyle>
                                     <Style TargetType="DataGridCell">
                                         <Setter Property="ToolTip" Value="{Binding LikelihoodDetail}"/>
                                     </Style>
                                 </DataGridTextColumn.CellStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="Rule status" Binding="{Binding RuleStatus}" Width="260"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_RuleStatus}" Binding="{Binding RuleStatus}" Width="260"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
+                    <GridSplitter AutomationProperties.Name="{loc:Str Analysis_ResizeThePanes}" ToolTip="{loc:Str Analysis_Tip_DragPressArrowKeysResizePanes}" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
                     <Grid Grid.Row="2">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -210,37 +210,37 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Supporting cells" FontWeight="SemiBold" Margin="4,2"/>
-                            <DataGrid AutomationProperties.Name="Supporting cells" ItemsSource="{Binding SupportingCells}" IsReadOnly="True"
+                            <TextBlock DockPanel.Dock="Top" Text="{loc:Str Analysis_SupportingCells}" FontWeight="SemiBold" Margin="4,2"/>
+                            <DataGrid AutomationProperties.Name="{loc:Str Analysis_SupportingCells}" ItemsSource="{Binding SupportingCells}" IsReadOnly="True"
                                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                       HeadersVisibility="Column">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Panel" Binding="{Binding PanelName}" Width="*"/>
-                                    <DataGridTextColumn Header="Run" Binding="{Binding RunLabel}" Width="90"/>
-                                    <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}" Width="50"/>
+                                    <DataGridTextColumn Header="{loc:Str Analysis_Panel}" Binding="{Binding PanelName}" Width="*"/>
+                                    <DataGridTextColumn Header="{loc:Str Analysis_Run}" Binding="{Binding RunLabel}" Width="90"/>
+                                    <DataGridTextColumn Header="{loc:Str Analysis_Cell}" Binding="{Binding CellNumber}" Width="50"/>
                                     <DataGridTextColumn Header="IS" Binding="{Binding IS}" Width="40"/>
                                     <DataGridTextColumn Header="37°C" Binding="{Binding C37}" Width="45"/>
                                     <DataGridTextColumn Header="AHG" Binding="{Binding AHG}" Width="45"/>
                                     <DataGridTextColumn Header="CC" Binding="{Binding CC}" Width="45"/>
-                                    <DataGridTextColumn Header="Strongest" Binding="{Binding Strongest}" Width="80"/>
+                                    <DataGridTextColumn Header="{loc:Str Analysis_Strongest}" Binding="{Binding Strongest}" Width="80"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Column="1" Width="6" HorizontalAlignment="Stretch"/>
+                        <GridSplitter AutomationProperties.Name="{loc:Str Analysis_ResizeThePanes}" ToolTip="{loc:Str Analysis_Tip_DragPressArrowKeysResizePanes}" Grid.Column="1" Width="6" HorizontalAlignment="Stretch"/>
                         <DockPanel Grid.Column="2">
-                            <TextBlock DockPanel.Dock="Top" Text="Conflicting cells (Ag− but reactive)" FontWeight="SemiBold" Margin="4,2"/>
-                            <DataGrid AutomationProperties.Name="Conflicting cells" ItemsSource="{Binding ConflictingCells}" IsReadOnly="True"
+                            <TextBlock DockPanel.Dock="Top" Text="{loc:Str Analysis_ConflictingCellsAgButReactive}" FontWeight="SemiBold" Margin="4,2"/>
+                            <DataGrid AutomationProperties.Name="{loc:Str Analysis_ConflictingCells}" ItemsSource="{Binding ConflictingCells}" IsReadOnly="True"
                                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                       HeadersVisibility="Column">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Panel" Binding="{Binding PanelName}" Width="*"/>
-                                    <DataGridTextColumn Header="Run" Binding="{Binding RunLabel}" Width="90"/>
-                                    <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}" Width="50"/>
+                                    <DataGridTextColumn Header="{loc:Str Analysis_Panel}" Binding="{Binding PanelName}" Width="*"/>
+                                    <DataGridTextColumn Header="{loc:Str Analysis_Run}" Binding="{Binding RunLabel}" Width="90"/>
+                                    <DataGridTextColumn Header="{loc:Str Analysis_Cell}" Binding="{Binding CellNumber}" Width="50"/>
                                     <DataGridTextColumn Header="IS" Binding="{Binding IS}" Width="40"/>
                                     <DataGridTextColumn Header="37°C" Binding="{Binding C37}" Width="45"/>
                                     <DataGridTextColumn Header="AHG" Binding="{Binding AHG}" Width="45"/>
                                     <DataGridTextColumn Header="CC" Binding="{Binding CC}" Width="45"/>
-                                    <DataGridTextColumn Header="Strongest" Binding="{Binding Strongest}" Width="80"/>
+                                    <DataGridTextColumn Header="{loc:Str Analysis_Strongest}" Binding="{Binding Strongest}" Width="80"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -267,37 +267,37 @@
                                        FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <!-- Antigen-negative unit estimate for the Final ID (item 26). -->
                             <Button Grid.Column="6" Grid.ColumnSpan="3" HorizontalAlignment="Right" Margin="0,0,0,6"
-                                    Content="Antigen-negative units..." Click="AntigenNegativeUnits_Click"
-                                    ToolTip="Estimate how many donor units to screen for units negative for the Final ID antigens (population frequencies; planning estimate only)"/>
-                            <Label Grid.Row="1" Content="Final ID:" VerticalAlignment="Center"/>
-                            <TextBox AutomationProperties.Name="Final ID" Grid.Row="1" Grid.Column="1" Text="{Binding FinalId.FinalAntibodiesText, UpdateSourceTrigger=PropertyChanged}"
+                                    Content="{loc:Str Analysis_AntigenNegativeUnits}" Click="AntigenNegativeUnits_Click"
+                                    ToolTip="{loc:Str Analysis_Tip_EstimateHowManyDonorUnitsScreen}"/>
+                            <Label Grid.Row="1" Content="{loc:Str Analysis_FinalIDLabel}" VerticalAlignment="Center"/>
+                            <TextBox AutomationProperties.Name="{loc:Str Analysis_FinalID}" Grid.Row="1" Grid.Column="1" Text="{Binding FinalId.FinalAntibodiesText, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"
-                                     ToolTip="Confirmed antibody identification, e.g. anti-E; anti-K. Green suspected rows are pre-filled when they meet the ID rule."/>
-                            <Label Grid.Row="1" Grid.Column="2" Content="Comment:" VerticalAlignment="Center"/>
-                            <TextBox AutomationProperties.Name="Comment" Grid.Row="1" Grid.Column="3" Text="{Binding FinalId.FinalComment, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="{loc:Str Analysis_Tip_ConfirmedAntibodyIdentificationEGAnti}"/>
+                            <Label Grid.Row="1" Grid.Column="2" Content="{loc:Str Analysis_CommentLabel}" VerticalAlignment="Center"/>
+                            <TextBox AutomationProperties.Name="{loc:Str Analysis_Comment}" Grid.Row="1" Grid.Column="3" Text="{Binding FinalId.FinalComment, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"/>
-                            <Label Grid.Row="1" Grid.Column="4" Content="Initials:" VerticalAlignment="Center"/>
-                            <TextBox AutomationProperties.Name="Initials" Grid.Row="1" Grid.Column="5" Text="{Binding FinalId.IdentifiedBy, UpdateSourceTrigger=PropertyChanged}"
+                            <Label Grid.Row="1" Grid.Column="4" Content="{loc:Str Analysis_InitialsLabel}" VerticalAlignment="Center"/>
+                            <TextBox AutomationProperties.Name="{loc:Str Analysis_Initials}" Grid.Row="1" Grid.Column="5" Text="{Binding FinalId.IdentifiedBy, UpdateSourceTrigger=PropertyChanged}"
                                      VerticalAlignment="Center" Margin="0,2,8,2"/>
-                            <Button Grid.Row="1" Grid.Column="6" Content="Add selected" Command="{Binding AddSelectedToFinalIdCommand}"
+                            <Button Grid.Row="1" Grid.Column="6" Content="{loc:Str Analysis_AddSelected}" Command="{Binding AddSelectedToFinalIdCommand}"
                                     Margin="0,0,6,0"
-                                    ToolTip="Add the highlighted suspected antibody to Final ID"/>
-                            <Button Grid.Row="1" Grid.Column="7" Content="Confirm ID" Command="{Binding FinalId.ConfirmIdCommand}"
+                                    ToolTip="{loc:Str Analysis_Tip_AddHighlightedSuspectedAntibodyFinalID}"/>
+                            <Button Grid.Row="1" Grid.Column="7" Content="{loc:Str Analysis_ConfirmID}" Command="{Binding FinalId.ConfirmIdCommand}"
                                     Margin="0,0,6,0" FontWeight="Bold"/>
-                            <Button Grid.Row="1" Grid.Column="8" Content="Clear" Command="{Binding FinalId.ClearConfirmationCommand}"/>
+                            <Button Grid.Row="1" Grid.Column="8" Content="{loc:Str Analysis_Clear}" Command="{Binding FinalId.ClearConfirmationCommand}"/>
                         </Grid>
                     </Border>
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Ruled Out" help:Help.Topic="analysis-ruled-out">
+            <TabItem Header="{loc:Str Analysis_RuledOut}" help:Help.Topic="analysis-ruled-out">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="6"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DataGrid AutomationProperties.Name="Ruled-out antibodies" ItemsSource="{Binding RuleoutRows}"
+                    <DataGrid AutomationProperties.Name="{loc:Str Analysis_RuledOutAntibodies}" ItemsSource="{Binding RuleoutRows}"
                               SelectedItem="{Binding SelectedRuleout}"
                               IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
@@ -317,25 +317,25 @@
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="110"/>
-                            <DataGridTextColumn Header="Count" Binding="{Binding Count}" Width="60"/>
-                            <DataGridTextColumn Header="Needed" Binding="{Binding Required}" Width="60"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="115"/>
-                            <DataGridTextColumn Header="Explanation" Binding="{Binding Explanation}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Count}" Binding="{Binding Count}" Width="60"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Needed}" Binding="{Binding Required}" Width="60"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Status}" Binding="{Binding Status}" Width="115"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Explanation}" Binding="{Binding Explanation}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
+                    <GridSplitter AutomationProperties.Name="{loc:Str Analysis_ResizeThePanes}" ToolTip="{loc:Str Analysis_Tip_DragPressArrowKeysResizePanes}" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/>
                     <DockPanel Grid.Row="2">
-                        <TextBlock DockPanel.Dock="Top" Text="Nonreactive antigen-positive cells for this rule-out (Counted: No = left out for dosage)" FontWeight="SemiBold" Margin="4,2"/>
-                        <DataGrid AutomationProperties.Name="Rule-out detail" ItemsSource="{Binding RuleoutDetailRows}" IsReadOnly="True"
+                        <TextBlock DockPanel.Dock="Top" Text="{loc:Str Analysis_NonreactiveAntigenPositiveCellsRule}" FontWeight="SemiBold" Margin="4,2"/>
+                        <DataGrid AutomationProperties.Name="{loc:Str Analysis_RuleOutDetail}" ItemsSource="{Binding RuleoutDetailRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Panel" Binding="{Binding PanelName}" Width="*"/>
-                                <DataGridTextColumn Header="Run" Binding="{Binding RunLabel}" Width="100"/>
-                                <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}" Width="50"/>
-                                <DataGridTextColumn Header="Zygosity" Binding="{Binding Zygosity}" Width="140"/>
-                                <DataGridTextColumn Header="Counted" Binding="{Binding Counted}" Width="85"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Panel}" Binding="{Binding PanelName}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Run}" Binding="{Binding RunLabel}" Width="100"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Cell}" Binding="{Binding CellNumber}" Width="50"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Zygosity}" Binding="{Binding Zygosity}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Counted}" Binding="{Binding Counted}" Width="85"/>
                                 <DataGridTextColumn Header="IS" Binding="{Binding IS}" Width="40"/>
                                 <DataGridTextColumn Header="37°C" Binding="{Binding C37}" Width="45"/>
                                 <DataGridTextColumn Header="AHG" Binding="{Binding AHG}" Width="45"/>
@@ -346,7 +346,7 @@
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsCcInvalid}" Value="True">
                                                     <Setter Property="Background" Value="{DynamicResource InvalidBackground}"/>
-                                                    <Setter Property="ToolTip" Value="Check cells should react when AHG is 0"/>
+                                                    <Setter Property="ToolTip" Value="{loc:Str Analysis_Tip_CheckCellsShouldReactWhenAHG}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -358,167 +358,167 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Pattern Matches" help:Help.Topic="analysis-patterns">
-                <DataGrid AutomationProperties.Name="Pattern matches" ItemsSource="{Binding PatternRows}" IsReadOnly="True"
+            <TabItem Header="{loc:Str Analysis_PatternMatches}" help:Help.Topic="analysis-patterns">
+                <DataGrid AutomationProperties.Name="{loc:Str Analysis_PatternMatches2}" ItemsSource="{Binding PatternRows}" IsReadOnly="True"
                           AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                           HeadersVisibility="Column">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="*"/>
-                        <DataGridTextColumn Header="Matches" Binding="{Binding Matches}" Width="80"/>
-                        <DataGridTextColumn Header="Mismatches" Binding="{Binding Mismatches}" Width="90"/>
-                        <DataGridTextColumn Header="Confidence" Binding="{Binding Confidence}" Width="90"/>
+                        <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="*"/>
+                        <DataGridTextColumn Header="{loc:Str Analysis_Matches}" Binding="{Binding Matches}" Width="80"/>
+                        <DataGridTextColumn Header="{loc:Str Analysis_Mismatches}" Binding="{Binding Mismatches}" Width="90"/>
+                        <DataGridTextColumn Header="{loc:Str Analysis_Confidence}" Binding="{Binding Confidence}" Width="90"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
 
-            <TabItem Header="Combinations" help:Help.Topic="analysis-combinations">
+            <TabItem Header="{loc:Str Analysis_Combinations}" help:Help.Topic="analysis-combinations">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,4"
-                               Text="Antibody pairs where the combination score exceeds 50% — suggesting both antibodies may be present together."
+                               Text="{loc:Str Analysis_AntibodyPairsWhereCombinationScore}"
                                TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
-                    <DataGrid AutomationProperties.Name="Antibody combinations" ItemsSource="{Binding CombinationRows}" IsReadOnly="True"
+                    <DataGrid AutomationProperties.Name="{loc:Str Analysis_AntibodyCombinations}" ItemsSource="{Binding CombinationRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Antibody Pair" Binding="{Binding Antibodies}" Width="*"/>
-                            <DataGridTextColumn Header="Individual Scores" Binding="{Binding IndividualScores}" Width="140"/>
-                            <DataGridTextColumn Header="Combination Score" Binding="{Binding CombinationScore}" Width="130"/>
-                            <DataGridTextColumn Header="Both +" Binding="{Binding BothSupport}" Width="65"/>
-                            <DataGridTextColumn Header="Ab1 Only" Binding="{Binding Ab1Only}" Width="75"/>
-                            <DataGridTextColumn Header="Ab2 Only" Binding="{Binding Ab2Only}" Width="75"/>
-                            <DataGridTextColumn Header="Neither" Binding="{Binding Neither}" Width="65"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_AntibodyPair}" Binding="{Binding Antibodies}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_IndividualScores}" Binding="{Binding IndividualScores}" Width="140"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_CombinationScore}" Binding="{Binding CombinationScore}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Both}" Binding="{Binding BothSupport}" Width="65"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Ab1Only}" Binding="{Binding Ab1Only}" Width="75"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Ab2Only}" Binding="{Binding Ab2Only}" Width="75"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Neither}" Binding="{Binding Neither}" Width="65"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="Dosage" help:Help.Topic="analysis-dosage">
+            <TabItem Header="{loc:Str Analysis_Dosage}" help:Help.Topic="analysis-dosage">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,4"
-                               Text="Homozygous vs heterozygous reaction strength for suspected antibodies."
+                               Text="{loc:Str Analysis_HomozygousVsHeterozygousReactionStrength}"
                                TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
-                    <DataGrid AutomationProperties.Name="Dosage" ItemsSource="{Binding DosageRows}" IsReadOnly="True"
+                    <DataGrid AutomationProperties.Name="{loc:Str Analysis_Dosage}" ItemsSource="{Binding DosageRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="*"/>
-                            <DataGridTextColumn Header="Antigen" Binding="{Binding Antigen}" Width="80"/>
-                            <DataGridTextColumn Header="Homo avg" Binding="{Binding AvgHomozygous}" Width="90"/>
-                            <DataGridTextColumn Header="Het avg" Binding="{Binding AvgHeterozygous}" Width="90"/>
-                            <DataGridTextColumn Header="Homo n" Binding="{Binding HomozygousCount}" Width="70"/>
-                            <DataGridTextColumn Header="Het n" Binding="{Binding HeterozygousCount}" Width="70"/>
-                            <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Antigen}" Binding="{Binding Antigen}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_HomoAvg}" Binding="{Binding AvgHomozygous}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_HetAvg}" Binding="{Binding AvgHeterozygous}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_HomoN}" Binding="{Binding HomozygousCount}" Width="70"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_HetN}" Binding="{Binding HeterozygousCount}" Width="70"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Severity}" Binding="{Binding Severity}" Width="80"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="Special Panels" help:Help.Topic="analysis-special">
+            <TabItem Header="{loc:Str Analysis_SpecialPanels}" help:Help.Topic="analysis-special">
                 <ScrollViewer>
                     <StackPanel Margin="8">
-                        <TextBlock Text="Treatment comparison" FontWeight="Bold" FontSize="14"
+                        <TextBlock Text="{loc:Str Analysis_TreatmentComparison}" FontWeight="Bold" FontSize="14"
                                    Margin="0,0,0,4"/>
-                        <TextBlock Text="Enzyme and DTT runs are compared only with an untreated run on the same panel. A note names a run that was not compared, a comparison with fewer than three paired cells, or a comparison that fit no pattern. Scores are evidence, not a diagnosis."
+                        <TextBlock Text="{loc:Str Analysis_EnzymeDTTRunsComparedOnly}"
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding TreatmentComparisonText}"
                                    TextWrapping="Wrap" Margin="0,0,0,14"/>
                         <!-- Cross-panel treatment pairing (item 21): own section. -->
-                        <TextBlock Text="Cross-panel treatment comparison" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
-                        <TextBlock Text="When the treated run has no untreated run on its own panel, cells of an untreated run on another panel (another lot or vendor) are matched by antigen profile. Match quality is the number of antigens typed on both cells that agree; matched cells are different donors. Evidence, not a diagnosis."
+                        <TextBlock Text="{loc:Str Analysis_CrossPanelTreatmentComparison}" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
+                        <TextBlock Text="{loc:Str Analysis_WhenTreatedRunHasNo}"
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding CrossPanelText}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                        <DataGrid AutomationProperties.Name="Cross-panel pairs" ItemsSource="{Binding CrossPanelPairRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="{loc:Str Analysis_CrossPanelPairs}" ItemsSource="{Binding CrossPanelPairRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="180" Margin="0,0,0,14">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Comparison" Binding="{Binding Comparison}" Width="150"/>
-                                <DataGridTextColumn Header="Untreated cell" Binding="{Binding UntreatedCell}" Width="140"/>
-                                <DataGridTextColumn Header="Treated cell" Binding="{Binding TreatedCell}" Width="140"/>
-                                <DataGridTextColumn Header="Match" Binding="{Binding MatchQuality}" Width="140"/>
-                                <DataGridTextColumn Header="Differ on" Binding="{Binding Disagreeing}" Width="90"/>
-                                <DataGridTextColumn Header="Change" Binding="{Binding Change}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Comparison}" Binding="{Binding Comparison}" Width="150"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_UntreatedCell}" Binding="{Binding UntreatedCell}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_TreatedCell}" Binding="{Binding TreatedCell}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Match}" Binding="{Binding MatchQuality}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_DifferOn}" Binding="{Binding Disagreeing}" Width="90"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Change}" Binding="{Binding Change}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock Text="Gated Rule-outs" FontWeight="Bold" FontSize="14"
+                        <TextBlock Text="{loc:Str Analysis_GatedRuleOuts}" FontWeight="Bold" FontSize="14"
                                    Margin="0,0,0,4"/>
-                        <TextBlock Text="These rule-outs were suppressed because the antigen is destroyed by the cell treatment used."
+                        <TextBlock Text="{loc:Str Analysis_TheseRuleOutsWereSuppressed}"
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                        <DataGrid AutomationProperties.Name="Gated rule-outs" ItemsSource="{Binding GatedRuleoutRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="{loc:Str Analysis_GatedRuleOuts2}" ItemsSource="{Binding GatedRuleoutRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="180" Margin="0,0,0,14">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="100"/>
-                                <DataGridTextColumn Header="Treatment" Binding="{Binding TreatmentLabel}" Width="140"/>
-                                <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="100"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Treatment}" Binding="{Binding TreatmentLabel}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Reason}" Binding="{Binding Reason}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <TextBlock Text="Treatment Inferences" FontWeight="Bold" FontSize="14"
+                        <TextBlock Text="{loc:Str Analysis_TreatmentInferences}" FontWeight="Bold" FontSize="14"
                                    Margin="0,0,0,4"/>
-                        <TextBlock Text="Clinical interpretations derived from comparing treated vs untreated runs."
+                        <TextBlock Text="{loc:Str Analysis_ClinicalInterpretationsDerivedComparingTreated}"
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                        <DataGrid AutomationProperties.Name="Treatment inference" ItemsSource="{Binding TreatmentInferenceRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="{loc:Str Analysis_TreatmentInference}" ItemsSource="{Binding TreatmentInferenceRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="180" Margin="0,0,0,14">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Run" Binding="{Binding RunLabel}" Width="140"/>
-                                <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="100"/>
-                                <DataGridTextColumn Header="Observation" Binding="{Binding Observation}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Run}" Binding="{Binding RunLabel}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="100"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Observation}" Binding="{Binding Observation}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <TextBlock Text="Absorption comparison" FontWeight="Bold" FontSize="14"
+                        <TextBlock Text="{loc:Str Analysis_AbsorptionComparison}" FontWeight="Bold" FontSize="14"
                                    Margin="0,0,0,4"/>
-                        <TextBlock Text="Untreated serum compared with an adsorbed aliquot on the same panel. Cell lists and scores are analytical evidence for review, not an identification. Ordinary probability and pattern scores omit specificities an aliquot is expected to remove, and omit a panreactive untreated run when an autoadsorbed or allogeneic aliquot is paired with it."
+                        <TextBlock Text="{loc:Str Analysis_UntreatedSerumComparedAdsorbedAliquot}"
                                    FontStyle="Italic" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding AdsorptionScoreExclusionText}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource BodyText}" Margin="0,0,0,8"/>
-                        <DataGrid AutomationProperties.Name="Absorption conclusions" ItemsSource="{Binding AbsorptionConclusionRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="{loc:Str Analysis_AbsorptionConclusions}" ItemsSource="{Binding AbsorptionConclusionRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="260">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Adsorption" Binding="{Binding AbsorptionLabel}" Width="140"/>
-                                <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="90"/>
-                                <DataGridTextColumn Header="Finding" Binding="{Binding Finding}" Width="130"/>
-                                <DataGridTextColumn Header="Supporting cells" Binding="{Binding SupportingCells}" Width="140"/>
-                                <DataGridTextColumn Header="Conflicting cells" Binding="{Binding ConflictingCells}" Width="140"/>
-                                <DataGridTextColumn Header="Score" Binding="{Binding EvidenceScore}" Width="55"/>
-                                <DataGridTextColumn Header="Explanation" Binding="{Binding Explanation}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Adsorption}" Binding="{Binding AbsorptionLabel}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="90"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Finding}" Binding="{Binding Finding}" Width="130"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_SupportingCells}" Binding="{Binding SupportingCells}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_ConflictingCells}" Binding="{Binding ConflictingCells}" Width="140"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Score}" Binding="{Binding EvidenceScore}" Width="55"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Explanation}" Binding="{Binding Explanation}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Patient Typing" help:Help.Topic="analysis-typing">
+            <TabItem Header="{loc:Str Analysis_PatientTyping}" help:Help.Topic="analysis-typing">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,4"
-                               Text="Patient phenotype and historical antibodies are shown as evidence for or against a candidate. Recent transfusion (the specimen transfusion status and date, within the Preferences window) makes phenotype uninterpretable. This is not a diagnosis."
+                               Text="{loc:Str Analysis_PatientPhenotypeHistoricalAntibodiesShown}"
                                TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
-                    <DataGrid AutomationProperties.Name="Patient typing" ItemsSource="{Binding PatientTypingRows}" IsReadOnly="True"
+                    <DataGrid AutomationProperties.Name="{loc:Str Analysis_PatientTyping2}" ItemsSource="{Binding PatientTypingRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Antibody" Binding="{Binding Antibody}" Width="110"/>
-                            <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="130"/>
-                            <DataGridTextColumn Header="Patient" Binding="{Binding PatientValue}" Width="70"/>
-                            <DataGridTextColumn Header="Explanation" Binding="{Binding Explanation}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Kind}" Binding="{Binding Kind}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Patient}" Binding="{Binding PatientValue}" Width="70"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Explanation}" Binding="{Binding Explanation}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="Selected Cells" help:Help.Topic="analysis-selected">
+            <TabItem Header="{loc:Str Analysis_SelectedCells}" help:Help.Topic="analysis-selected">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,4"
-                               Text="Unused inventory cells ranked by how well they discriminate remaining candidate antibodies. These are testing suggestions, not identifications."
+                               Text="{loc:Str Analysis_UnusedInventoryCellsRankedHow}"
                                TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic"/>
                     <!-- In-stock vials from the Panels tab's selected-cell inventory, scored the same way. -->
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
                         <TextBlock Margin="6,0,6,4" FontWeight="SemiBold"
-                                   Text="In stock: selected-cell inventory (active, in date, vials left)"/>
+                                   Text="{loc:Str Analysis_StockSelectedCellInventoryActive}"/>
                         <TextBlock Margin="6,0,6,4" Foreground="{DynamicResource SecondaryText}" FontStyle="Italic" TextWrapping="Wrap"
-                                   Text="No in-stock inventory cell would help here. Add single cells and rare-cell vials on the Panels tab (Selected cell inventory).">
+                                   Text="{loc:Str Analysis_NoStockInventoryCellWould}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -530,37 +530,37 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <DataGrid AutomationProperties.Name="Selected cell inventory matches" x:Name="InventoryMatchGrid" ItemsSource="{Binding InventoryMatchRows}" IsReadOnly="True"
+                        <DataGrid AutomationProperties.Name="{loc:Str Analysis_SelectedCellInventoryMatches}" x:Name="InventoryMatchGrid" ItemsSource="{Binding InventoryMatchRows}" IsReadOnly="True"
                                   AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                                   HeadersVisibility="Column" MaxHeight="180">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Cell" Binding="{Binding CellLabel}" Width="150"/>
-                                <DataGridTextColumn Header="Source / lot" Binding="{Binding Source}" Width="120"/>
-                                <DataGridTextColumn Header="Profile" Binding="{Binding Profile}" Width="160"/>
-                                <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="120"/>
-                                <DataGridTextColumn Header="Expires" Binding="{Binding Expires}" Width="80"/>
-                                <DataGridTextColumn Header="Score" Binding="{Binding Score}" Width="55"/>
-                                <DataGridTextColumn Header="Why this cell" Binding="{Binding Explanation}" Width="*"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Cell}" Binding="{Binding CellLabel}" Width="150"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_SourceLot}" Binding="{Binding Source}" Width="120"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Profile}" Binding="{Binding Profile}" Width="160"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Stock}" Binding="{Binding Stock}" Width="120"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Expires}" Binding="{Binding Expires}" Width="80"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Score}" Binding="{Binding Score}" Width="55"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_WhyThisCell}" Binding="{Binding Explanation}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
-                    <DataGrid AutomationProperties.Name="Selected cells" ItemsSource="{Binding SelectedCellRows}" IsReadOnly="True"
+                    <DataGrid AutomationProperties.Name="{loc:Str Analysis_SelectedCells2}" ItemsSource="{Binding SelectedCellRows}" IsReadOnly="True"
                               AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Panel" Binding="{Binding PanelName}" Width="160"/>
-                            <DataGridTextColumn Header="Lot" Binding="{Binding LotNumber}" Width="90"/>
-                            <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}" Width="50"/>
-                            <DataGridTextColumn Header="Profile" Binding="{Binding Profile}" Width="120"/>
-                            <DataGridTextColumn Header="Score" Binding="{Binding Score}" Width="55"/>
-                            <DataGridTextColumn Header="Why this cell" Binding="{Binding Explanation}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Panel}" Binding="{Binding PanelName}" Width="160"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Lot}" Binding="{Binding LotNumber}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Cell}" Binding="{Binding CellNumber}" Width="50"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Profile}" Binding="{Binding Profile}" Width="120"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Score}" Binding="{Binding Score}" Width="55"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_WhyThisCell}" Binding="{Binding Explanation}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </TabItem>
 
             <!-- Exclusion heat map (#27): read-only view of the shown result, built by ExclusionMatrix. -->
-            <TabItem Header="Heat map" help:Help.Topic="analysis-heatmap">
+            <TabItem Header="{loc:Str Analysis_HeatMap}" help:Help.Topic="analysis-heatmap">
                 <DockPanel DataContext="{Binding HeatMap}">
                     <TextBlock DockPanel.Dock="Top" Margin="6,6,6,2" Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                     <TextBlock DockPanel.Dock="Top" Margin="6,0,6,6" Text="{Binding Legend, Mode=OneTime}"
@@ -569,9 +569,9 @@
                         <StackPanel Margin="6,0,6,6" Grid.IsSharedSizeScope="True">
                             <!-- Header: run / cell / reactivity, then one fixed-width column per antigen. -->
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Run" Width="150" FontWeight="SemiBold"/>
-                                <TextBlock Text="Cell" Width="44" FontWeight="SemiBold"/>
-                                <TextBlock Text="Reactivity" Width="90" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Str Analysis_Run}" Width="150" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Str Analysis_Cell}" Width="44" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Str Analysis_Reactivity}" Width="90" FontWeight="SemiBold"/>
                                 <ItemsControl ItemsSource="{Binding Antigens}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
@@ -626,9 +626,9 @@
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="Summary" help:Help.Topic="analysis-summary">
+            <TabItem Header="{loc:Str Analysis_Summary}" help:Help.Topic="analysis-summary">
                 <ScrollViewer>
-                    <TextBox AutomationProperties.Name="Analysis summary" Text="{Binding SummaryText, Mode=OneWay}"
+                    <TextBox AutomationProperties.Name="{loc:Str Analysis_AnalysisSummary}" Text="{Binding SummaryText, Mode=OneWay}"
                              IsReadOnly="True" FontFamily="Consolas" FontSize="13"
                              TextWrapping="Wrap" Margin="6"/>
                 </ScrollViewer>

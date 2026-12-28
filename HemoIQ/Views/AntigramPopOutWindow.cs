@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -38,8 +39,8 @@ namespace HemoIQ.Views
                 FontSize = 11,
                 Margin = new Thickness(0, 0, 0, 6),
                 TextWrapping = TextWrapping.Wrap,
-                Text = "Read-only view of the Reactions tab: grades shown are as entered, saved or not. " +
-                       "Slashes mark antigens a nonreactive cell can rule out. Evidence for review, not a diagnosis.",
+                Text = Strings.AntigramPopOutWindow_Msg_ReadOnlyViewReactionsTabGrades +
+                       Strings.AntigramPopOutWindow_Msg_SlashesMarkAntigensNonreactiveCellCan,
             };
             _note.SetResourceReference(TextBlock.ForegroundProperty, "SubtleText");
             Grid = new DataGrid
@@ -101,7 +102,7 @@ namespace HemoIQ.Views
             var parts = new[] { _vm.SelectedSpecimen?.AccessionNumber, _vm.SelectedRun?.PanelName ?? _vm.SelectedPanel?.Name, _vm.SelectedRun?.DisplayLabel }
                 .Where(s => !string.IsNullOrWhiteSpace(s));
             var text = string.Join(" · ", parts);
-            TitleText = text.Length == 0 ? "Antigram (no specimen selected)" : $"{text} — {_vm.Rows.Count} cell(s)";
+            TitleText = text.Length == 0 ? Strings.AntigramPopOutWindow_Msg_AntigramNoSpecimenSelected : $"{text} — {_vm.Rows.Count} cell(s)";
             _title.Text = TitleText;
             TitleChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -130,7 +131,7 @@ namespace HemoIQ.Views
             Phase("CC", nameof(ReactionRow.CC), cc: true);
             Grid.Columns.Add(new DataGridTextColumn
             {
-                Header = "Ruled Out",
+                Header = Strings.AntigramPopOutWindow_Msg_RuledOut,
                 Binding = new Binding(nameof(ReactionRow.RuledOutNote)) { Mode = BindingMode.OneWay },
                 Width = DataGridLength.Auto,
                 MinWidth = 120,
@@ -158,8 +159,8 @@ namespace HemoIQ.Views
             ResizeMode = ResizeMode.CanResize;
             ShowInTaskbar = true;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            Title = "HemoIQ antigram — " + View.TitleText;
-            View.TitleChanged += (_, _) => Title = "HemoIQ antigram — " + View.TitleText;
+            Title = Strings.AntigramPopOutWindow_Msg_HemoIQAntigram + View.TitleText;
+            View.TitleChanged += (_, _) => Title = Strings.AntigramPopOutWindow_Msg_HemoIQAntigram + View.TitleText;
             if (TryParseBounds(AppSettings.Current.AntigramWindowBounds, out var bounds) && IsOnScreen(bounds))
             {
                 WindowStartupLocation = WindowStartupLocation.Manual;

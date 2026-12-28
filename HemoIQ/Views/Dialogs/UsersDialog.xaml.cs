@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Linq;
 using System.Windows;
@@ -29,10 +30,10 @@ namespace HemoIQ.Views.Dialogs
             InAppModeCheck.IsChecked = _db.InAppAccountsEnabled;
             var me = AccessControl.CurrentUser(_db);
             CurrentUserText.Text = !AccessControl.RegistryEnabled(_db)
-                ? $"No users registered. Signed in as Windows login '{_db.Session.CurrentLogin}'."
+                ? Strings.Format(nameof(Strings.UsersDialog_Msg_NoUsersRegisteredSignedWindowsLogin), _db.Session.CurrentLogin)
                 : me == null
-                    ? $"Windows login '{_db.Session.CurrentLogin}' is not an active user."
-                    : $"Signed in as {me.DisplayName}, {me.RoleLabel}.";
+                    ? Strings.Format(nameof(Strings.UsersDialog_Msg_WindowsLoginNotActiveUser), _db.Session.CurrentLogin)
+                    : Strings.Format(nameof(Strings.UsersDialog_Msg_Signed), me.DisplayName, me.RoleLabel);
         }
 
         private void UsersGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -61,13 +62,13 @@ namespace HemoIQ.Views.Dialogs
                 NewPasswordBox.Clear();
                 Reload();
                 MessageBox.Show(own
-                        ? "Your HemoIQ password was set."
-                        : $"The HemoIQ password for {login} was set. They must choose a new password at their next sign-in.",
-                    "Users and roles", MessageBoxButton.OK, MessageBoxImage.Information);
+                        ? Strings.UsersDialog_Msg_YourHemoIQPasswordWasSet
+                        : Strings.Format(nameof(Strings.UsersDialog_Msg_HemoIQPasswordWasSetTheyMust), login),
+                    Strings.UsersDialog_Msg_UsersRoles, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Users and roles", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.UsersDialog_Msg_UsersRoles, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -80,28 +81,27 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Users and roles", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.UsersDialog_Msg_UsersRoles, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
         private void InAppMode_Click(object sender, RoutedEventArgs e)
         {
             var mode = InAppModeCheck.IsChecked == true ? SignInMode.InApp : SignInMode.Windows;
-            var reason = new ReasonDialog($"Change how people sign in to: {SignInMode.Label(mode)}. Enter the reason.") { Owner = this };
+            var reason = new ReasonDialog(Strings.Format(nameof(Strings.UsersDialog_Msg_ChangeHowPeopleSignEnterReason), SignInMode.Label(mode))) { Owner = this };
             if (reason.ShowDialog() == true)
             {
                 try
                 {
                     _db.SetSignInMode(mode, reason.Reason);
                     MessageBox.Show(mode == SignInMode.InApp
-                            ? "HemoIQ accounts are on. From the next start, everyone signs in with their HemoIQ login and password; " +
-                              "set a password for each user (they change it at their first sign-in)."
-                            : "Windows logins are used again from the next start.",
-                        "Users and roles", MessageBoxButton.OK, MessageBoxImage.Information);
+                            ? Strings.UsersDialog_Msg_HemoIQAccountsNextStartEveryoneSigns
+                            : Strings.UsersDialog_Msg_WindowsLoginsUsedAgainNextStart,
+                        Strings.UsersDialog_Msg_UsersRoles, MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
                 {
-                    MessageBox.Show(ex.Message, "Users and roles", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(ex.Message, Strings.UsersDialog_Msg_UsersRoles, MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             Reload();
@@ -127,12 +127,12 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (ConcurrencyConflictException ex)
             {
-                MessageBox.Show(ex.Message, "Users and roles", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.UsersDialog_Msg_UsersRoles, MessageBoxButton.OK, MessageBoxImage.Warning);
                 Reload();
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Users and roles", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.UsersDialog_Msg_UsersRoles, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }

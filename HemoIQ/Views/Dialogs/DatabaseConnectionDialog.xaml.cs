@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Text.Json;
 using System.Windows;
@@ -31,7 +32,7 @@ namespace HemoIQ.Views.Dialogs
             _original = (current ?? throw new ArgumentNullException(nameof(current))).Clone();
             _path = path ?? DatabaseConnectionStore.UserFilePath;
             InitializeComponent();
-            CurrentText.Text = $"In use now: {db.DatabaseDisplayName}" + (db.IsSqlServer ? "" : $" ({db.DbPath})") + ".";
+            CurrentText.Text = Strings.Format(nameof(Strings.DatabaseConnectionDialog_Msg_UseNow), db.DatabaseDisplayName) + (db.IsSqlServer ? "" : $" ({db.DbPath})") + ".";
             ServerBox.Text = _original.Server;
             DatabaseBox.Text = _original.Database;
             UserBox.Text = _original.UserName ?? "";
@@ -43,7 +44,7 @@ namespace HemoIQ.Views.Dialogs
             var admin = AccessControl.IsAdministrator(db);
             SaveButton.IsEnabled = admin;
             if (!admin)
-                TestResultText.Text = "View only: only an Administrator can change the database connection.";
+                TestResultText.Text = Strings.DatabaseConnectionDialog_Msg_ViewOnlyOnlyAdministratorCanChange;
             UpdateEnabled();
         }
 
@@ -91,7 +92,7 @@ namespace HemoIQ.Views.Dialogs
         {
             var settings = Entered();
             TestButton.IsEnabled = false;
-            TestResultText.Text = "Connecting…";
+            TestResultText.Text = Strings.DatabaseConnectionDialog_Msg_Connecting;
             try
             {
                 var result = await System.Threading.Tasks.Task.Run(() => SqlServerConnectionTest.Run(settings));
@@ -122,9 +123,9 @@ namespace HemoIQ.Views.Dialogs
             }
             Saved = settings;
             MessageBox.Show(this,
-                $"Saved. HemoIQ will use {settings.DisplayName} from the next start. Close and reopen HemoIQ to switch." +
+                Strings.Format(nameof(Strings.DatabaseConnectionDialog_Msg_SavedHemoIQWillUseNextStart), settings.DisplayName) +
                 (settings.IsSqlServer && !_db.IsSqlServer
-                    ? "\n\nTo bring this workstation's existing data into the new database, use Tools > Copy SQLite Data to SQL Server before you switch."
+                    ? Strings.DatabaseConnectionDialog_Msg_BringWorkstationSExistingDataInto
                     : ""),
                 Title, MessageBoxButton.OK, MessageBoxImage.Information);
             DialogResult = true;
@@ -146,7 +147,7 @@ namespace HemoIQ.Views.Dialogs
                 user = settings.IsSqlServer ? settings.UserName : null,
                 encrypt = settings.Encrypt,
                 trustServerCertificate = settings.TrustServerCertificate,
-                takesEffect = "next start",
+                takesEffect = Strings.DatabaseConnectionDialog_Msg_NextStart,
             }));
         }
     }

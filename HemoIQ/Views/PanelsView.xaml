@@ -18,42 +18,42 @@
 
         <!-- Left: Panel List -->
         <DockPanel Grid.Column="0" Margin="6">
-            <TextBlock DockPanel.Dock="Top" Text="Panels" FontWeight="Bold" FontSize="14" Margin="0,0,0,6"/>
+            <TextBlock DockPanel.Dock="Top" Text="{loc:Str Panels_Panels}" FontWeight="Bold" FontSize="14" Margin="0,0,0,6"/>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
-                <TextBox AutomationProperties.Name="Find" Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}"
+                <TextBlock Text="{loc:Str Panels_FindLabel}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
+                <TextBox AutomationProperties.Name="{loc:Str Panels_Find}" Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}"
                          IsEnabled="{Binding IsEditingAntigens, Converter={x:Static views:InverseBoolConverter.Instance}}"
-                         ToolTip="Filter by name, lot, vendor, or expiration date"/>
+                         ToolTip="{loc:Str Panels_Tip_FilterNameLotVendorExpirationDate}"/>
             </DockPanel>
             <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
-                <Button Content="Add" Command="{Binding AddCommand}" Width="60" Margin="0,0,4,4"/>
-                <Button Content="Edit" Command="{Binding EditCommand}" Width="60" Margin="0,0,4,4"/>
-                <Button Content="Details" Command="{Binding EditDetailsCommand}" Width="60" Margin="0,0,4,4"/>
-                <Button Content="Copy" Command="{Binding CopyCommand}" Width="60" Margin="0,0,4,4"/>
-                <Button Content="Import" Command="{Binding ImportCsvCommand}" Width="60" Margin="0,0,4,4"
-                        ToolTip="Create a panel from a CSV lot sheet (Cell, D, C, c, ...)"/>
-                <Button Content="Download…" Command="{Binding DownloadVendorCommand}" Width="84" Margin="0,0,4,4"
-                        ToolTip="Download a lot sheet from a vendor catalog or import a vendor PDF/CSV"/>
-                <Button Content="Export" Command="{Binding ExportCsvCommand}" Width="60" Margin="0,0,4,4"
-                        ToolTip="Export the selected panel antigen grid as CSV"/>
-                <Button Content="Antigram" Command="{Binding PrintAntigramCommand}" Width="70" Margin="0,0,4,4"
-                        ToolTip="Save a bench-copy PDF of this panel's antigen grid"/>
-                <Button Content="Add antigen…" Command="{Binding AddExtraAntigenCommand}" Width="100" Margin="0,0,4,4"
-                        ToolTip="Add a non-standard antigen from the warehouse catalog to this panel only"/>
-                <Button Content="Remove antigen…" Command="{Binding RemoveExtraAntigenCommand}" Width="120" Margin="0,0,4,4"
-                        ToolTip="Remove a non-standard antigen column from this panel"/>
-                <Button Content="Activate" Command="{Binding ActivateCommand}" Width="70" Margin="0,0,4,4"
-                        ToolTip="Activate an imported panel after reviewing the antigram and source hash"/>
-                <Button Content="Artifact" Command="{Binding ViewArtifactCommand}" Width="70" Margin="0,0,4,4"
-                        ToolTip="Open the retained import file and verify its SHA-256"/>
-                <Button Content="Compare…" Command="{Binding CompareCommand}" Width="80" Margin="0,0,4,4"
-                        ToolTip="Compare this panel's typed antigens with another stored lot"/>
-                <Button Content="Delete" Command="{Binding DeleteCommand}" Width="60" Margin="0,0,8,4"/>
-                <Button Content="{loc:Str Common_Help}" Width="60" Margin="0,0,4,4"
+                <Button Content="{loc:Str Panels_Add}" Command="{Binding AddCommand}" MinWidth="60" HorizontalAlignment="Center" Margin="0,0,4,4"/>
+                <Button Content="{loc:Str Panels_Edit}" Command="{Binding EditCommand}" MinWidth="60" HorizontalAlignment="Center" Margin="0,0,4,4"/>
+                <Button Content="{loc:Str Panels_Details}" Command="{Binding EditDetailsCommand}" MinWidth="60" HorizontalAlignment="Center" Margin="0,0,4,4"/>
+                <Button Content="{loc:Str Panels_Copy}" Command="{Binding CopyCommand}" MinWidth="60" HorizontalAlignment="Center" Margin="0,0,4,4"/>
+                <Button Content="{loc:Str Panels_Import}" Command="{Binding ImportCsvCommand}" MinWidth="60" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_CreatePanelCSVLotSheetCell}"/>
+                <Button Content="{loc:Str Panels_Download}" Command="{Binding DownloadVendorCommand}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_DownloadLotSheetVendorCatalogImport}"/>
+                <Button Content="{loc:Str Panels_Export}" Command="{Binding ExportCsvCommand}" MinWidth="60" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_ExportSelectedPanelAntigenGridCSV}"/>
+                <Button Content="{loc:Str Panels_Antigram}" Command="{Binding PrintAntigramCommand}" MinWidth="70" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_SaveBenchCopyPDFPanelS}"/>
+                <Button Content="{loc:Str Panels_AddAntigen}" Command="{Binding AddExtraAntigenCommand}" MinWidth="100" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_AddNonStandardAntigenWarehouseCatalog}"/>
+                <Button Content="{loc:Str Panels_RemoveAntigen}" Command="{Binding RemoveExtraAntigenCommand}" MinWidth="120" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_RemoveNonStandardAntigenColumnPanel}"/>
+                <Button Content="{loc:Str Panels_Activate}" Command="{Binding ActivateCommand}" MinWidth="70" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_ActivateImportedPanelAfterReviewingAntigram}"/>
+                <Button Content="{loc:Str Panels_Artifact}" Command="{Binding ViewArtifactCommand}" MinWidth="70" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_OpenRetainedImportFileVerifyIts}"/>
+                <Button Content="{loc:Str Panels_Compare}" Command="{Binding CompareCommand}" MinWidth="80" HorizontalAlignment="Center" Margin="0,0,4,4"
+                        ToolTip="{loc:Str Panels_Tip_ComparePanelSTypedAntigensAnother}"/>
+                <Button Content="{loc:Str Panels_Delete}" Command="{Binding DeleteCommand}" MinWidth="60" HorizontalAlignment="Center" Margin="0,0,8,4"/>
+                <Button Content="{loc:Str Common_Help}" MinWidth="60" HorizontalAlignment="Center" Margin="0,0,4,4"
                         Command="{x:Static help:HelpCommands.ShowContext}"
                         CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                         ToolTip="{loc:Str Common_HelpToolTip}"/>
-                <CheckBox Content="Show Inactive" IsChecked="{Binding ShowInactive}"
+                <CheckBox Content="{loc:Str Panels_ShowInactive}" IsChecked="{Binding ShowInactive}"
                           IsEnabled="{Binding IsEditingAntigens, Converter={x:Static views:InverseBoolConverter.Instance}}"
                           VerticalAlignment="Center" Margin="0,0,0,4"/>
             </WrapPanel>
@@ -62,22 +62,22 @@
                       Header="{Binding Header}" IsExpanded="False">
                 <DockPanel Margin="0,4,0,0">
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <CheckBox DockPanel.Dock="Right" Content="In stock only" IsChecked="{Binding InStockOnly}"
+                        <CheckBox DockPanel.Dock="Right" Content="{loc:Str Panels_InStockOnly}" IsChecked="{Binding InStockOnly}"
                                   VerticalAlignment="Center" Margin="6,0,0,0"/>
-                        <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
-                        <TextBox AutomationProperties.Name="Find panel inventory" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="A profile such as Jk(a-b-) K- or Lu(b-), or words in the label, source, lot, location or notes"/>
+                        <TextBlock Text="{loc:Str Panels_FindLabel}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource SubtleText}"/>
+                        <TextBox AutomationProperties.Name="{loc:Str Panels_FindPanelInventory}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="{loc:Str Panels_Tip_ProfileSuchJkBKLu}"/>
                     </DockPanel>
                     <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
-                        <Button Content="Add cell…" Command="{Binding AddCommand}" Margin="0,0,4,4" Padding="8,2"/>
-                        <Button Content="Edit…" Command="{Binding EditCommand}" Margin="0,0,4,4" Padding="8,2"/>
-                        <Button Content="Use 1 vial" Command="{Binding UseVialCommand}" Margin="0,0,4,4" Padding="8,2"
-                                ToolTip="Record one vial taken for testing (audited); the cell is marked used up at zero"/>
-                        <Button Content="Mark used up" Command="{Binding MarkUsedUpCommand}" Margin="0,0,4,4" Padding="8,2"/>
-                        <Button Content="Mark expired" Command="{Binding MarkExpiredCommand}" Margin="0,0,4,4" Padding="8,2"/>
-                        <Button Content="Reactivate" Command="{Binding ReactivateCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="{loc:Str Panels_AddCell}" Command="{Binding AddCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="{loc:Str Panels_Edit2}" Command="{Binding EditCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="{loc:Str Panels_Use1Vial}" Command="{Binding UseVialCommand}" Margin="0,0,4,4" Padding="8,2"
+                                ToolTip="{loc:Str Panels_Tip_RecordOneVialTakenTestingAudited}"/>
+                        <Button Content="{loc:Str Panels_MarkUsedUp}" Command="{Binding MarkUsedUpCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="{loc:Str Panels_MarkExpired}" Command="{Binding MarkExpiredCommand}" Margin="0,0,4,4" Padding="8,2"/>
+                        <Button Content="{loc:Str Panels_Reactivate}" Command="{Binding ReactivateCommand}" Margin="0,0,4,4" Padding="8,2"/>
                     </WrapPanel>
-                    <DataGrid AutomationProperties.Name="Panel inventory" x:Name="InventoryGrid" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                    <DataGrid AutomationProperties.Name="{loc:Str Panels_PanelInventory}" x:Name="InventoryGrid" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
                               AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="200">
                         <DataGrid.RowStyle>
@@ -90,18 +90,18 @@
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Cell" Binding="{Binding CellLabel}" Width="130"/>
-                            <DataGridTextColumn Header="Profile" Binding="{Binding ProfileDisplay}" Width="170"/>
-                            <DataGridTextColumn Header="Vials" Binding="{Binding VialCount}" Width="45"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding StatusDisplay}" Width="70"/>
-                            <DataGridTextColumn Header="Expires" Binding="{Binding ExpirationDate}" Width="80"/>
-                            <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="90"/>
-                            <DataGridTextColumn Header="Source / lot" Binding="{Binding LotNumber}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str Panels_Cell}" Binding="{Binding CellLabel}" Width="130"/>
+                            <DataGridTextColumn Header="{loc:Str Panels_Profile}" Binding="{Binding ProfileDisplay}" Width="170"/>
+                            <DataGridTextColumn Header="{loc:Str Panels_Vials}" Binding="{Binding VialCount}" Width="45"/>
+                            <DataGridTextColumn Header="{loc:Str Panels_Status}" Binding="{Binding StatusDisplay}" Width="70"/>
+                            <DataGridTextColumn Header="{loc:Str Panels_Expires}" Binding="{Binding ExpirationDate}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str Panels_Location}" Binding="{Binding Location}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Str Panels_SourceLot}" Binding="{Binding LotNumber}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </Expander>
-            <DataGrid AutomationProperties.Name="Panels" x:Name="PanelList"
+            <DataGrid AutomationProperties.Name="{loc:Str Panels_Panels}" x:Name="PanelList"
                       ItemsSource="{Binding Panels}"
                       SelectedItem="{Binding SelectedPanel}"
                       AutoGenerateColumns="False" IsReadOnly="True"
@@ -116,17 +116,17 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsExpiringSoon}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource ExpiringBackground}"/>
-                                <Setter Property="ToolTip" Value="Panel lot is nearing expiration"/>
+                                <Setter Property="ToolTip" Value="{loc:Str Panels_Tip_PanelLotNearingExpiration}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsExpired}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource ExpiredBackground}"/>
-                                <Setter Property="ToolTip" Value="Panel lot is expired"/>
+                                <Setter Property="ToolTip" Value="{loc:Str Panels_Tip_PanelLotExpired}"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="120">
+                    <DataGridTextColumn Header="{loc:Str Panels_Name}" Binding="{Binding Name}" Width="*" MinWidth="120">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="TextWrapping" Value="NoWrap"/>
@@ -136,7 +136,7 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Lot #" Binding="{Binding LotNumber}" Width="200">
+                    <DataGridTextColumn Header="{loc:Str Panels_Lot}" Binding="{Binding LotNumber}" Width="200">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="TextWrapping" Value="NoWrap"/>
@@ -146,14 +146,14 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Cells" Binding="{Binding NumCells}" Width="40"/>
-                    <DataGridTextColumn Header="Expires" Binding="{Binding ExpirationDate}" Width="72"/>
-                    <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" IsReadOnly="True" Width="44"/>
+                    <DataGridTextColumn Header="{loc:Str Panels_Cells}" Binding="{Binding NumCells}" Width="40"/>
+                    <DataGridTextColumn Header="{loc:Str Panels_Expires}" Binding="{Binding ExpirationDate}" Width="72"/>
+                    <DataGridCheckBoxColumn Header="{loc:Str Panels_Active}" Binding="{Binding IsActive}" IsReadOnly="True" Width="44"/>
                     <DataGridTextColumn Binding="{Binding TypingDisplay}" Width="Auto" MinWidth="80" SortMemberPath="TypingDisplay">
                         <!-- A header element (not a header style) carries the tooltip, so the theme's header style still applies. -->
                         <DataGridTextColumn.Header>
-                            <TextBlock Text="Typing"
-                                       ToolTip="Antigens typed on every cell. 'Partial' lists antigens typed on some cells but NT on others; 'untyped' lists cells with nothing typed positive. Both usually mean the antigram entry is incomplete."/>
+                            <TextBlock Text="{loc:Str Panels_Typing}"
+                                       ToolTip="{loc:Str Panels_Tip_AntigensTypedEveryCellPartialLists}"/>
                         </DataGridTextColumn.Header>
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
@@ -172,18 +172,18 @@
             </DataGrid>
         </DockPanel>
 
-        <GridSplitter AutomationProperties.Name="Resize the panes" ToolTip="Drag, or press the arrow keys, to resize the panes" Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
+        <GridSplitter AutomationProperties.Name="{loc:Str Panels_ResizeThePanes}" ToolTip="{loc:Str Panels_Tip_DragPressArrowKeysResizePanes}" Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
 
         <!-- Right: Antigen Grid -->
         <DockPanel Grid.Column="2" Margin="6">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                 <TextBlock FontWeight="Bold" FontSize="13">
-                    <Run Text="Antigen Grid: "/>
+                    <Run Text="{loc:Str Panels_AntigenGridLabel}"/>
                     <Run Text="{Binding SelectedPanel.Name}"/>
                 </TextBlock>
             </DockPanel>
-            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" Foreground="{DynamicResource SubtleText}" FontSize="13"
-                       Text="Press Edit to change antigens (click or Space cycles NT → + → ++ → −; antigens without an antithetical pair skip ++; keys + − N set a value directly). New cells start NT. Enter the positives, then Fill NT with − for each column the antigram lists. Green = +/++, light gray = −, NT = not typed. Drag headers to reorder. Save or Cancel to leave edit mode."/>
+            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" Foreground="{DynamicResource SubtleText}" FontSize="13" TextWrapping="Wrap"
+                       Text="{loc:Str Panels_PressEditChangeAntigensClick}"/>
             <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" Foreground="{DynamicResource SubtleText}" FontSize="13"
                        Text="{Binding PanelColumnNote}" TextWrapping="Wrap">
                 <TextBlock.Style>
@@ -198,7 +198,7 @@
                 </TextBlock.Style>
             </TextBlock>
 
-            <DataGrid AutomationProperties.Name="Antigram" x:Name="AntigenGrid"
+            <DataGrid AutomationProperties.Name="{loc:Str Panels_Antigram}" x:Name="AntigenGrid"
                           ItemsSource="{Binding CellRows}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"
@@ -226,7 +226,7 @@
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}" Width="50" IsReadOnly="True">
+                        <DataGridTextColumn Header="{loc:Str Panels_Cell}" Binding="{Binding CellNumber}" Width="50" IsReadOnly="True">
                             <DataGridTextColumn.CellStyle>
                                 <Style TargetType="DataGridCell">
                                     <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -246,8 +246,8 @@
 
         <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal"
                     HorizontalAlignment="Right" Margin="6,0,6,6">
-            <Button Content="Fill NT with −" Click="FillColumnNegative_Click" Padding="12,4" Margin="0,0,16,0"
-                    ToolTip="Type every NT cell in the selected antigen column as negative (the autocontrol row is skipped). Use after entering the positives from the vendor antigram. Nothing is stored until Save."
+            <Button Content="{loc:Str Panels_FillNTWith}" Click="FillColumnNegative_Click" Padding="12,4" Margin="0,0,16,0"
+                    ToolTip="{loc:Str Panels_Tip_TypeEveryNTCellSelectedAntigen}"
                     Visibility="{Binding IsEditingAntigens, Converter={x:Static views:BoolToVisibilityConverter.Instance}}"/>
             <Button Content="{loc:Str Common_Save}" Command="{Binding SaveCellsCommand}" Padding="12,4" Margin="0,0,8,0" MinWidth="80"
                     Visibility="{Binding IsEditingAntigens, Converter={x:Static views:BoolToVisibilityConverter.Instance}}"/>

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HemoIQ.Resources;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -194,15 +195,13 @@ namespace HemoIQ
                 }
                 if (!settings.IsSqlServer)
                 {
-                    MessageBox.Show($"The HemoIQ database could not be opened: {ex.Message}", "HemoIQ",
+                    MessageBox.Show(Strings.Format(nameof(Strings.App_Msg_HemoIQDatabaseCouldNotOpened), ex.Message), "HemoIQ",
                         MessageBoxButton.OK, MessageBoxImage.Error);
                     return false;
                 }
                 var answer = MessageBox.Show(
-                    $"The shared database ({settings.DisplayName}) could not be opened:\n\n{ex.Message}\n\n" +
-                    "Yes: work in this workstation's local SQLite database for this session (results saved there are NOT in the shared database).\n" +
-                    "No: close HemoIQ (ask IT to check the server, or change it in Tools > Database Connection).",
-                    "HemoIQ — database connection", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                    Strings.Format(nameof(Strings.App_Msg_SharedDatabaseCouldNotOpenedYes), settings.DisplayName, ex.Message),
+                    Strings.App_Msg_HemoIQDatabaseConnection, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
                 if (answer != MessageBoxResult.Yes) return false;
                 services.Dispose();
                 _services = AppServices.Build(Data.DatabaseService.DefaultSqlitePath());
