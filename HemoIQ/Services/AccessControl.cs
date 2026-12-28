@@ -182,7 +182,7 @@ namespace HemoIQ.Services
             if (Can(db, permission, login)) return;
             var user = UserFor(db, login);
             var who = user == null
-                ? $"Windows login '{login}' is not an active HemoIQ user"
+                ? string.IsNullOrEmpty(login) ? "No one is signed in, so HemoIQ" : $"Windows login '{login}' is not an active HemoIQ user"
                 : $"{user.DisplayName} ({UserRole.Label(user.Role)})";
             var roles = db.GetRolePermissions().RolesWith(permission);
             var allowed = roles.Count == 0

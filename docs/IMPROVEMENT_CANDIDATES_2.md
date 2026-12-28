@@ -39,20 +39,20 @@ Effort: S = under a day, M = a few days, L = a week or more.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 21 | SQL Server live refresh: notify other workstations when a specimen or panel changes (polling the row version) | Round 1 left SQL Server without live refresh | M |
-| 22 | Optimistic concurrency for every edit, not just specimen confirm and panel typing | Round 1 detected clashes only in two places | M |
-| 23 | Keyed audit hash (HMAC with a key held by the Administrator, or anchored to an external timestamp) | Round 1's hash chain is unkeyed, so someone with database access could rebuild it | M |
-| 24 | In-app user accounts and roles independent of Windows logons, for shared bench PCs | UA-04; shared Windows logons hide who did what | L |
-| 25 | Part 11 electronic signature: signature manifest (name, date, meaning) on confirm and review, linked to the record | UA-03 | M |
+| 21 | SQL Server live refresh: notify other workstations when a specimen or panel changes (polling the row version) | Round 1 left SQL Server without live refresh | M · **Done** |
+| 22 | Optimistic concurrency for every edit, not just specimen confirm and panel typing | Round 1 detected clashes only in two places | M · **Done** |
+| 23 | Keyed audit hash (HMAC with a key held by the Administrator, or anchored to an external timestamp) | Round 1's hash chain is unkeyed, so someone with database access could rebuild it | M · **Done** |
+| 24 | In-app user accounts and roles independent of Windows logons, for shared bench PCs | UA-04; shared Windows logons hide who did what | L · **Done** |
+| 25 | Part 11 electronic signature: signature manifest (name, date, meaning) on confirm and review, linked to the record | UA-03 | M · **Done** |
 | 26 | HL7 inbound ADT/ORM: receive patient and order messages to create specimens automatically | Removes re-keying patient demographics | L · **Done** |
 | 27 | FHIR R4 export (DiagnosticReport + Observation) alongside HL7 v2 | Newer LIS and EHR integrations prefer FHIR | M · **Done** |
 | 28 | Read antigen typing from Ortho barcodes/QR when a format becomes available, and add Bio-Rad and Immucor sheet barcodes | Round 1 item 45 is partial | M · **Partial** |
 | 29 | Vendor PDF antigram import (text extraction plus table detection), with the same review step as XLSX | Many vendors publish only PDF antigrams | L · **Done** |
-| 30 | SQL Server backups from inside the app (BACKUP DATABASE with copy-only and verify) for labs without a DBA | Round 1 leaves SQL Server backups to the DBA | S |
-| 31 | Archive and restore for selected cells and competency records | Round 1 archives skip these deliberately; some labs need them | S |
+| 30 | SQL Server backups from inside the app (BACKUP DATABASE with copy-only and verify) for labs without a DBA | Round 1 leaves SQL Server backups to the DBA | S · **Done** |
+| 31 | Archive and restore for selected cells and competency records | Round 1 archives skip these deliberately; some labs need them | S · **Done** |
 | 32 | Free-text de-identification with a reviewed allow-list and a manual redaction step before export | Round 1's de-identification is pattern-based only | M · **Done** |
 | 33 | Command-line and scheduled exports (nightly CSV/Excel of the day's identifications) | QA staff want data without opening the app | S · **Done** |
-| 34 | Read-only reporting database view (SQL views) for BI tools such as Power BI | Lab managers build their own dashboards | S |
+| 34 | Read-only reporting database view (SQL views) for BI tools such as Power BI | Lab managers build their own dashboards | S · **Done** |
 
 ## D. User experience
 

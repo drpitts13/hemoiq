@@ -133,6 +133,12 @@ public class RecordResultsPermissionTests
         ("GetOrCreateDefaultRun", "creates the empty run a viewer needs to open the reaction grid; no results"),
         ("OpenConfigured", "factory: opens the configured database (the constructor's schema creation and migrations)"),
         ("ImportFromSqlite", "Administrator only (AccessControl.DemandAdministrator): the one-time copy into an empty SQL Server database"),
+        ("SetSignInMode", "Administrator only (AccessControl.DemandAdministrator): how people sign in"),
+        ("ChangeOwnPassword", "a person's own password: the current password is the check; audited"),
+        ("SignIn", "signing in establishes who the user is, so it cannot require a permission first; audited"),
+        ("SignOut", "ends the session's own sign-in; audited"),
+        ("VerifyUserPassword", "re-checks a password (re-authentication); writes only the failure count and lockout; audited"),
+        ("StartNewAuditKey", "Administrator only (AccessControl.DemandAdministrator): starts a new audit key period"),
     };
 
     [Fact]

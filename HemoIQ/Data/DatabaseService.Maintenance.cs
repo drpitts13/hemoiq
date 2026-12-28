@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Data.Common;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 using HemoIQ.Data.Providers;
 
@@ -40,6 +41,71 @@ namespace HemoIQ.Data
                     ((SqliteConnection)_conn).BackupDatabase(destination);
                 }
                 return CountRows((SqliteConnection)_conn);
+            });
+        }
+
+        /// <summary>
+        /// SQL Server (#30): a copy-only full backup (<c>BACKUP DATABASE ... TO DISK WITH COPY_ONLY, CHECKSUM</c>)
+        /// to <paramref name="serverFolder"/> on the database server (the instance's default backup directory
+        /// when empty), followed by <c>RESTORE VERIFYONLY ... WITH CHECKSUM</c>. COPY_ONLY leaves the
+        /// administrator's backup chain (differential base, log chain) untouched. The path is a path on the
+        /// server, not on this workstation. Throws <see cref="SqlServerBackupException"/> with a plain message
+        /// when the login lacks BACKUP DATABASE permission or the server cannot write the folder.
+        /// Returns the backup file path on the server.
+        /// </summary>
+        public string BackUpSqlServer(string? serverFolder, DateTime nowLocal)
+        {
+            if (!IsSqlServer) throw new NotSupportedException("BackUpSqlServer is for a SQL Server database; use BackupTo for SQLite.");
+            return RunExclusive(() =>
+            {
+                string folder;
+                using (var cmd = CreateCommand())
+                {
+                    cmd.CommandText = "SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS NVARCHAR(4000))";
+                    folder = string.IsNullOrWhiteSpace(serverFolder)
+                        ? cmd.ExecuteScalar() as string ?? ""
+                        : serverFolder.Trim();
+                }
+                if (string.IsNullOrWhiteSpace(folder))
+                    throw new SqlServerBackupException(
+                        "The SQL Server instance has no default backup folder. Set ServerBackupFolder in database.json " +
+                        "to a folder on the database server that the SQL Server service can write.");
+                string dbName;
+                using (var cmd = CreateCommand())
+                {
+                    cmd.CommandText = "SELECT DB_NAME()";
+                    dbName = (string)cmd.ExecuteScalar()!;
+                }
+                var safeName = string.Concat(dbName.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_'));
+                var separator = folder.Contains('/') && !folder.Contains('\\') ? "/" : "\\";
+                var path = folder.TrimEnd('\\', '/') + separator +
+                           $"{safeName}_HemoIQ_copyonly_{nowLocal.ToString("yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture)}.bak";
+                try
+                {
+                    using (var cmd = CreateCommand())
+                    {
+                        cmd.CommandTimeout = 0;
+                        cmd.CommandText = @"
+                            DECLARE @sql NVARCHAR(MAX) = N'BACKUP DATABASE ' + QUOTENAME(DB_NAME()) +
+                                N' TO DISK = @p WITH COPY_ONLY, CHECKSUM, INIT, NAME = @n';
+                            EXEC sp_executesql @sql, N'@p NVARCHAR(4000), @n NVARCHAR(128)', $path, $name;";
+                        cmd.Parameters.AddWithValue("$path", path);
+                        cmd.Parameters.AddWithValue("$name", "HemoIQ copy-only backup");
+                        cmd.ExecuteNonQuery();
+                    }
+                    using (var cmd = CreateCommand())
+                    {
+                        cmd.CommandTimeout = 0;
+                        cmd.CommandText = "RESTORE VERIFYONLY FROM DISK = $path WITH CHECKSUM";
+                        cmd.Parameters.AddWithValue("$path", path);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                catch (Microsoft.Data.SqlClient.SqlException ex)
+                {
+                    throw new SqlServerBackupException(SqlServerBackupException.Explain(ex, path), ex);
+                }
+                return path;
             });
         }
 

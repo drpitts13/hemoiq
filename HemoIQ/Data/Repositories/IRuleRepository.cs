@@ -23,7 +23,7 @@ namespace HemoIQ.Data.Repositories
 
         void UpdateRule(int ruleId, string name, string? description, string antibody,
             string? exceptionAntigen, bool heterozygousOk, int minRuleoutCount,
-            bool separationExempt = false, string? separationExemptFrom = null);
+            bool separationExempt = false, string? separationExemptFrom = null, long? expectedRowVersion = null);
 
         Rule? GetRule(int ruleId);
 
@@ -33,6 +33,6 @@ namespace HemoIQ.Data.Repositories
         /// </summary>
         string? LastAnalysisConfigurationChange();
 
-        void DeleteRule(int ruleId);
+        void DeleteRule(int ruleId, long? expectedRowVersion = null);
     }
 }

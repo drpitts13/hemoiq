@@ -97,7 +97,7 @@ namespace HemoIQ.Data
         public void UpdatePanel(int panelId, string name, string? lotNumber, string? vendor,
             int numCells, string? expirationDate, bool includeAc, int startCell = 1, bool isActive = true,
             string? catalogNumber = null, string? productLine = null, bool enzymeTreated = false,
-            string? specialNotes = null)
+            string? specialNotes = null, long? expectedRowVersion = null)
         {
             EnsureCanRecord();
             // Keep the cells that stay in range, with their typing; add only new cells and
@@ -120,8 +120,12 @@ namespace HemoIQ.Data
                     $"Cell(s) {string.Join(", ", blocked)} have recorded reactions and cannot be removed from this panel. " +
                     "Keep the cell range, or copy the panel to a new lot.");
 
-            RunInTransaction(() => UpdatePanelCore(panelId, name, lotNumber, vendor, numCells, expirationDate,
-                includeAc, startCell, isActive, catalogNumber, productLine, enzymeTreated, specialNotes, removed, added));
+            RunInTransaction(() =>
+            {
+                EnsureRowVersion("panels", "panel_id", panelId, expectedRowVersion, $"Panel #{panelId.ToString(CultureInfo.InvariantCulture)}");
+                UpdatePanelCore(panelId, name, lotNumber, vendor, numCells, expirationDate,
+                    includeAc, startCell, isActive, catalogNumber, productLine, enzymeTreated, specialNotes, removed, added);
+            });
         }
 
         private HashSet<string> CellsWithReactions(int panelId)

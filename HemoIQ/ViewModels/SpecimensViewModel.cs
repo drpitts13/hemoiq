@@ -266,12 +266,20 @@ namespace HemoIQ.ViewModels
         {
             var mrn = SelectedSpecimen?.Mrn;
             if (string.IsNullOrWhiteSpace(mrn)) return;
-            var dlg = new Views.Dialogs.PatientDialog(mrn, _db.GetPatient(mrn));
+            var existing = _db.GetPatient(mrn);
+            var dlg = new Views.Dialogs.PatientDialog(mrn, existing);
             if (dlg.ShowDialog() != true) return;
             try
             {
-                _db.SavePatient(dlg.Result);
+                var edited = dlg.Result;
+                edited.RowVersion = existing?.RowVersion; // checked again on save (#22)
+                _db.SavePatient(edited);
                 _main.SetStatus($"Patient {mrn} saved.");
+                LoadSpecimenDetails();
+            }
+            catch (Data.ConcurrencyConflictException ex)
+            {
+                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
                 LoadSpecimenDetails();
             }
             catch (System.Exception ex)
@@ -492,9 +500,10 @@ namespace HemoIQ.ViewModels
         }
 
         private static Services.SpecimenEdit ToEdit(Views.Dialogs.SpecimenDialog dlg, string accession,
-            System.Collections.Generic.IReadOnlyList<string>? savedPast = null) => new()
+            System.Collections.Generic.IReadOnlyList<string>? savedPast = null, long? expectedRowVersion = null) => new()
         {
             AccessionNumber = accession,
+            ExpectedRowVersion = expectedRowVersion,
             SavedPastWarnings = savedPast ?? System.Array.Empty<string>(),
             Type = dlg.SpecimenType,
             ExpirationDate = dlg.ExpirationDate,
@@ -528,15 +537,24 @@ namespace HemoIQ.ViewModels
         private void EditSpecimen()
         {
             if (SelectedSpecimen == null) return;
-            var dlg = new Views.Dialogs.SpecimenDialog(SelectedSpecimen);
+            // Edit the record as it is now (#22): its row version is checked again when saving, so a
+            // change made at another workstation while the dialog is open is refused, never overwritten.
+            var current = _db.GetSpecimen(SelectedSpecimen.AccessionNumber) ?? SelectedSpecimen;
+            var dlg = new Views.Dialogs.SpecimenDialog(current);
             if (dlg.ShowDialog() != true) return;
             var savedPast = new System.Collections.Generic.List<string>();
-            if (!ConfirmEncounter(SelectedSpecimen.AccessionNumber, dlg.EncounterNumber, dlg.Mrn, savedPast)) return;
+            if (!ConfirmEncounter(current.AccessionNumber, dlg.EncounterNumber, dlg.Mrn, savedPast)) return;
             if (!ConfirmPregnancy(dlg.Mrn, dlg.PregnancyStatusCode, savedPast)) return;
             try
             {
-                Services.SpecimenSaveService.Save(_db, ToEdit(dlg, SelectedSpecimen.AccessionNumber, savedPast), isNew: false);
-                _main.SetStatus($"Specimen {SelectedSpecimen.AccessionNumber} updated.");
+                Services.SpecimenSaveService.Save(_db,
+                    ToEdit(dlg, current.AccessionNumber, savedPast, current.RowVersion), isNew: false);
+                _main.SetStatus($"Specimen {current.AccessionNumber} updated.");
+                NotifySpecimensChanged();
+            }
+            catch (Data.ConcurrencyConflictException ex)
+            {
+                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
                 NotifySpecimensChanged();
             }
             catch (System.Exception ex)

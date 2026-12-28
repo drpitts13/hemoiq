@@ -72,14 +72,21 @@ namespace HemoIQ.Data
                     Id = rowId, OccurredAtUtc = at, Operator = op, Action = action, EntityType = entityType,
                     EntityId = entityId, Reason = reason, BeforeJson = beforeJson, AfterJson = afterJson,
                 };
+                var rowHash = AuditChain.Hash(entry, prev);
+                // The keyed hash (#23): HMAC of the chain hash under the current audit key, when there is one.
+                var mac = AuditMacFor(rowId, rowHash);
                 using (var cmd = CreateCommand())
                 {
-                    cmd.CommandText = "UPDATE audit_events SET prev_hash = $p, row_hash = $h WHERE id = $id";
+                    cmd.CommandText = mac == null
+                        ? "UPDATE audit_events SET prev_hash = $p, row_hash = $h WHERE id = $id"
+                        : "UPDATE audit_events SET prev_hash = $p, row_hash = $h, row_hmac = $m WHERE id = $id";
                     cmd.Parameters.AddWithValue("$p", prev);
-                    cmd.Parameters.AddWithValue("$h", AuditChain.Hash(entry, prev));
+                    cmd.Parameters.AddWithValue("$h", rowHash);
+                    if (mac != null) cmd.Parameters.AddWithValue("$m", mac);
                     cmd.Parameters.AddWithValue("$id", rowId);
                     cmd.ExecuteNonQuery();
                 }
+                OnOwnAuditEntry(rowId);
                 if (IsSqlServer)
                 {
                     // The audit sequence, in the same transaction (SQL Server never rolls identities back).
@@ -101,10 +108,11 @@ namespace HemoIQ.Data
         public List<AuditChainEntry> GetAuditChain()
         {
             var list = new List<AuditChainEntry>();
+            var keyed = AuditHmacEnabled();
             using var cmd = CreateCommand();
             cmd.CommandText = @"
                 SELECT id, occurred_at_utc, operator, action, entity_type, entity_id, reason, before_json, after_json,
-                       prev_hash, row_hash
+                       prev_hash, row_hash" + (keyed ? ", row_hmac" : "") + @"
                 FROM audit_events ORDER BY id";
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -121,6 +129,7 @@ namespace HemoIQ.Data
                     AfterJson = r.IsDBNull(8) ? null : r.GetString(8),
                     PrevHash = r.IsDBNull(9) ? null : r.GetString(9),
                     RowHash = r.IsDBNull(10) ? null : r.GetString(10),
+                    RowHmac = !keyed || r.IsDBNull(11) ? null : r.GetString(11),
                 });
             return list;
         }

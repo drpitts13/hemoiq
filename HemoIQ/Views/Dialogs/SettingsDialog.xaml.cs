@@ -11,9 +11,13 @@ namespace HemoIQ.Views.Dialogs
     {
         private readonly DatabaseService? _db;
 
+        /// <summary>The settings file's content stamp when the dialog opened.</summary>
+        private readonly string _openedStamp;
+
         public SettingsDialog(DatabaseService? db = null)
         {
             _db = db;
+            _openedStamp = SettingsFileStamp.Of(SettingsService.DefaultPath);
             InitializeComponent();
             // Never taller than the screen's working area, so Save and Cancel stay reachable on small displays.
             MaxHeight = Math.Max(300, SystemParameters.WorkArea.Height - 40);
@@ -48,6 +52,7 @@ namespace HemoIQ.Views.Dialogs
             CriticalCallLookbackBox.Text = s.CriticalCallLookbackDays.ToString(CultureInfo.InvariantCulture);
             EvanescentBox.Text = s.EvanescentAntibodies;
             SessionLockBox.Text = s.SessionLockMinutes.ToString();
+            LiveRefreshBox.Text = s.LiveRefreshSeconds.ToString(CultureInfo.InvariantCulture);
             LikelihoodFpBox.Text = s.LikelihoodFalsePositivePercent.ToString();
             LikelihoodFnBox.Text = s.LikelihoodFalseNegativePercent.ToString();
             LikelihoodHetFnBox.Text = s.LikelihoodHeterozygousFalseNegativePercent.ToString();
@@ -375,6 +380,14 @@ namespace HemoIQ.Views.Dialogs
                 SessionLockBox.Focus();
                 return;
             }
+            if (!int.TryParse(LiveRefreshBox.Text.Trim(), out var liveRefresh) || liveRefresh < 0 ||
+                liveRefresh > LiveRefresh.MaxSeconds || (liveRefresh > 0 && liveRefresh < LiveRefresh.MinSeconds))
+            {
+                MessageBox.Show($"Live refresh must be 0 (off) or between {LiveRefresh.MinSeconds} and {LiveRefresh.MaxSeconds} seconds.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                LiveRefreshBox.Focus();
+                return;
+            }
             if (!int.TryParse(MaxDbSizeBox.Text.Trim(), out var maxMb) || maxMb < 50 || maxMb > 10240)
             {
                 MessageBox.Show("Maximum database size must be between 50 and 10240 MB.",
@@ -495,6 +508,15 @@ namespace HemoIQ.Views.Dialogs
                 return;
             }
 
+            // Optimistic concurrency for the settings file (#22): another HemoIQ window (or an import)
+            // that saved Preferences while this dialog was open is never silently overwritten.
+            if (!string.Equals(SettingsFileStamp.Of(SettingsService.DefaultPath), _openedStamp, StringComparison.Ordinal))
+            {
+                MessageBox.Show(SettingsFileStamp.ConflictMessage, "Preferences", MessageBoxButton.OK, MessageBoxImage.Warning);
+                SettingsService.Load();
+                DialogResult = false;
+                return;
+            }
             var entryBefore = EntrySettingsJson(AppSettings.Current);
             AppSettings.Current.ReactionGradeScale = string.IsNullOrWhiteSpace(gradeScaleText) ? "" : GradeScale.FormatGrades(scale.Grades);
             AppSettings.Current.ReactionGradeSynonyms = GradeScale.FormatSynonyms(scale.Synonyms);
@@ -555,6 +577,7 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.OpenHomeOnStartup = OpenHomeCheck.IsChecked == true;
             SaveDisplayChoices(AppSettings.Current);
             AppSettings.Current.SessionLockMinutes = lockMinutes;
+            AppSettings.Current.LiveRefreshSeconds = liveRefresh;
             AppSettings.Current.SessionLockLocksWindows = lockWindows;
             var backupBefore = JsonSerializer.Serialize(new { AppSettings.Current.BackupIntervalHours, AppSettings.Current.BackupKeepCount, AppSettings.Current.BackupFolder });
             AppSettings.Current.RequireReauthentication = requireReauth;

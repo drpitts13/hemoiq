@@ -158,7 +158,8 @@ returns values as SQLite does (64-bit integers, doubles, text). Statements whose
   `panel_cells.row_version`, incremented by an update trigger. Confirm ID passes the version it read
   (`SetSpecimenFinalCall(expectedRowVersion)`) and panel typing saves check each cell's version inside
   the transaction (`SavePanelCellEdits`); a change made elsewhere raises `ConcurrencyConflictException`
-  with what changed, and nothing is saved.
+  with what changed, and nothing is saved. Migration 11 adds the same column and trigger to patients,
+  panels, panel_runs (also bumped by reaction changes), rules and users (round 2 #22).
 - **SQLite-only features:** archives and training workspaces are always SQLite files (on SQL Server,
   purge copies rows into a new SQLite archive and restore copies them back,
   `DatabaseService.ArchiveSqlServer.cs`); scheduled backups do not run on SQL Server and the backup

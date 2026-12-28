@@ -100,7 +100,9 @@ Analysis rules are exported and imported separately, on the Rules tab, or togeth
 
 ## Inactivity lock
 
-**Lock after idle (minutes)** hides HemoIQ behind a lock screen after that many minutes without keyboard or mouse input (0 = never, the default; up to 240). The screens are hidden, not just covered, and change shortcuts are blocked until you choose **Unlock**. Unsaved reaction grades are kept. Tick **When the session locks, also lock Windows** so unlocking needs the Windows password. Changing either setting is recorded in the audit log (`update_session_lock`), and both transfer with the Preferences export.
+**Lock after idle (minutes)** hides HemoIQ behind a lock screen after that many minutes without keyboard or mouse input (0 = never, the default; up to 240). The screens are hidden, not just covered, and change shortcuts are blocked until you choose **Unlock**. Unsaved reaction grades are kept. Tick **When the session locks, also lock Windows** so unlocking needs the Windows password. Changing either setting is recorded in the audit log (`update_session_lock`), and both transfer with the Preferences export. With HemoIQ accounts (see *Sign in*), **Unlock** asks for your HemoIQ password.
+
+**Live refresh (seconds)** applies only to a shared SQL Server database: how often HemoIQ checks for changes made at other workstations, refreshes the open lists and shows a banner when the record you have open was changed (5–600 seconds, 0 = off, default 15). It transfers with the Preferences export.
 
 ## Windows password and backups
 

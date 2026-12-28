@@ -19,16 +19,23 @@ namespace HemoIQ.Data
         {
             var list = new List<AppUser>();
             using var cmd = CreateCommand();
-            cmd.CommandText = "SELECT login, initials, name, role, active FROM users ORDER BY active DESC, login";
+            // SELECT * so the optional columns of later migrations (row_version, the in-app account
+            // state) are read when present; the password hash and salt are never put on AppUser.
+            cmd.CommandText = "SELECT * FROM users ORDER BY active DESC, login";
             using var r = cmd.ExecuteReader();
             while (r.Read())
                 list.Add(new AppUser
                 {
-                    Login = r.GetString(0),
-                    Initials = r.GetString(1),
-                    Name = r.IsDBNull(2) ? string.Empty : r.GetString(2),
-                    Role = r.GetString(3),
-                    Active = r.GetInt32(4) != 0,
+                    Login = r.GetString(r.GetOrdinal("login")),
+                    RowVersion = SafeGetLong(r, "row_version"),
+                    Initials = r.GetString(r.GetOrdinal("initials")),
+                    Name = SafeGetString(r, "name") ?? string.Empty,
+                    Role = r.GetString(r.GetOrdinal("role")),
+                    Active = SafeGetInt(r, "active", 1) != 0,
+                    HasPassword = !string.IsNullOrEmpty(SafeGetString(r, "password_hash")),
+                    MustChangePassword = SafeGetInt(r, "must_change_password") != 0,
+                    FailedSignIns = SafeGetInt(r, "failed_sign_ins"),
+                    LockedUntilUtc = SafeGetString(r, "locked_until_utc"),
                 });
             return list;
         }
@@ -49,6 +56,10 @@ namespace HemoIQ.Data
 
             var users = GetUsers();
             var before = users.FirstOrDefault(u => string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase));
+            if (before != null && user.RowVersion is long expected && before.RowVersion is long current && expected != current)
+                throw new ConcurrencyConflictException(
+                    $"User {login} was changed at another workstation after you opened it. Your changes were not saved. " +
+                    "The list will be reloaded as it is now; review it and make your change again.");
             var otherActiveAdmins = users.Count(u => u.Active && u.Role == UserRole.Administrator &&
                 !string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase));
             var willBeActiveAdmin = user.Active && user.Role == UserRole.Administrator;
@@ -109,7 +120,7 @@ namespace HemoIQ.Data
         /// permission that changes data (<see cref="AccessControl.Problem"/>). Audited with the
         /// matrix before and after; a save that changes nothing writes nothing.
         /// </summary>
-        public void SaveRolePermissions(RolePermissionMatrix matrix, string reason)
+        public void SaveRolePermissions(RolePermissionMatrix matrix, string reason, RolePermissionMatrix? expectedBefore = null)
         {
             ArgumentNullException.ThrowIfNull(matrix);
             Services.AccessControl.Demand(this, Services.Permission.ManageUsers);
@@ -117,7 +128,12 @@ namespace HemoIQ.Data
                 throw new ReasonRequiredException("Enter the reason for changing role permissions.", new[] { "role permissions" });
             if (Services.AccessControl.Problem(matrix) is string problem)
                 throw new InvalidOperationException(problem);
+            _rolePermissions = null; // compare with what is stored now, not this workstation's cache
             var before = GetRolePermissions();
+            if (expectedBefore != null && !before.SameAs(expectedBefore))
+                throw new ConcurrencyConflictException(
+                    "Role permissions were changed at another workstation after you opened Roles and Permissions. " +
+                    "Your changes were not saved. The grid will be reloaded as it is now; review it and make your change again.");
             if (before.SameAs(matrix)) return;
             try
             {

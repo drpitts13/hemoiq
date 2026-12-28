@@ -58,15 +58,24 @@ namespace HemoIQ.Data
             ("special_product_requirements", "mrn IN (SELECT mrn FROM specimens WHERE created_date < $cutoff AND mrn IS NOT NULL)"),
         };
 
+        /// <summary>
+        /// Laboratory records an archive also carries by default (#31): the whole selected-cell inventory and
+        /// every competency record, as a snapshot taken at the purge. They are not patient data and they stay
+        /// live (a purge never deletes them); restore brings back rows that are no longer live, and a live row
+        /// always wins. The purge and restore dialogs can leave them out.
+        /// </summary>
+        public static readonly IReadOnlyList<string> InventoryTables = new[] { "selected_cells", "competency_records" };
+
         /// <summary>Tables an archive deliberately leaves out, with the reason (documented and tested).</summary>
         public static readonly IReadOnlyDictionary<string, string> TablesNotArchived = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["selected_cells"] = "reagent inventory, not patient data",
-            ["competency_records"] = "staff competency records, not patient data",
             ["users"] = "staff accounts",
             ["role_permissions"] = "configuration",
             ["rules"] = "configuration",
             ["audit_events"] = "the audit log stays complete in the live database",
+            ["audit_keys"] = "the audit log's key periods stay with the audit log",
+            ["security_settings"] = "the laboratory's sign-in mode is configuration, not patient data",
+            ["signatures"] = "electronic signature records are kept with the audit log for the retention period (21 CFR 11.10(c)); a purge does not remove them",
         };
 
         /// <summary>SQLite path: copies one table's selected rows into the attached archive by common column names.</summary>
@@ -114,7 +123,7 @@ namespace HemoIQ.Data
         }
 
         /// <summary>Purge on SQL Server: writes the archive (a new SQLite file) row by row in one transaction.</summary>
-        private void CreateSpecimenArchiveFromSqlServer(string cutoffDate, string archivePath)
+        private void CreateSpecimenArchiveFromSqlServer(string cutoffDate, string archivePath, bool includeInventory)
         {
             var dir = Path.GetDirectoryName(archivePath);
             if (!string.IsNullOrEmpty(dir))
@@ -128,7 +137,10 @@ namespace HemoIQ.Data
 
             using var archive = OpenArchiveForWriting(archivePath);
             using var tx = archive.BeginTransaction();
-            foreach (var (table, where) in ArchiveSelection)
+            var selection = ArchiveSelection.Concat(includeInventory
+                ? InventoryTables.Select(t => (Table: t, Where: "1 = 1"))
+                : Enumerable.Empty<(string Table, string Where)>());
+            foreach (var (table, where) in selection)
             {
                 var archiveCols = new HashSet<string>(SqliteColumns(archive, table), StringComparer.OrdinalIgnoreCase);
                 var cols = SqlServerColumnNames(table).Where(archiveCols.Contains).ToList();
@@ -157,7 +169,7 @@ namespace HemoIQ.Data
         /// keeping every live record (a key that already exists is skipped, as INSERT OR IGNORE does) and
         /// skipping every specimen that is already live, with its child rows.
         /// </summary>
-        private RestoreResult RestoreArchiveIntoSqlServer(string path)
+        private RestoreResult RestoreArchiveIntoSqlServer(string path, bool includeInventory)
         {
             var panelsBefore = CountRows("panels");
             var restored = 0;
@@ -202,9 +214,13 @@ namespace HemoIQ.Data
                 CopyArchiveTable(archive, "rhig_doses");
                 CopyArchiveTable(archive, "patient_medications");
                 CopyArchiveTable(archive, "special_product_requirements");
+                var inventory = new Dictionary<string, int>(StringComparer.Ordinal);
+                if (includeInventory)
+                    foreach (var table in InventoryTables)
+                        inventory[table] = CopyArchiveTable(archive, table);
 
                 AppendAudit("restore", "archive", path, null,
-                    afterJson: JsonSerializer.Serialize(new { restored, skipped = archiveSpecimenCount - restored }));
+                    afterJson: JsonSerializer.Serialize(new { restored, skipped = archiveSpecimenCount - restored, includeInventory, inventoryRestored = inventory }));
             });
 
             return new RestoreResult

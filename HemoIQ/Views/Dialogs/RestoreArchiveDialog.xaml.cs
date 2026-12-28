@@ -81,7 +81,8 @@ namespace HemoIQ.Views.Dialogs
             try
             {
                 var path = _inspection.Path;
-                RestoreResult = await _busy.RunAsync("restoring...", () => _db.RunExclusive(() => _db.RestoreArchive(path)));
+                var includeInventory = InventoryCheck.IsChecked == true;
+                RestoreResult = await _busy.RunAsync("restoring...", () => _db.RunExclusive(() => _db.RestoreArchive(path, includeInventory)));
                 DialogResult = true;
             }
             catch (Exception ex)

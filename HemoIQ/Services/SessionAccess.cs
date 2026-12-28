@@ -25,6 +25,11 @@ namespace HemoIQ.Services
                     CanRecord: true, ViewOnly: false);
             var canRecord = AccessControl.Can(db, Permission.RecordResults, login);
             var user = AccessControl.UserFor(db, login);
+            var inApp = db.InAppAccountsEnabled;
+            if (user == null && inApp)
+                return new SessionInfo("Not signed in — view only",
+                    "HemoIQ accounts are in use: sign in with your HemoIQ login and password (File > Switch User).",
+                    canRecord, ViewOnly: !canRecord);
             if (user == null)
                 return new SessionInfo($"Login '{login}' not registered — view only",
                     "This Windows login is not an active HemoIQ user, so it can view but not change laboratory data. " +
@@ -34,7 +39,8 @@ namespace HemoIQ.Services
             return new SessionInfo(
                 $"Signed in: {user.DisplayName} ({role}){(canRecord ? "" : " — view only")}",
                 canRecord
-                    ? $"Windows login '{user.Login}', initials {user.Initials}. Changes are recorded under this login."
+                    ? (inApp ? $"HemoIQ account '{user.Login}'" : $"Windows login '{user.Login}'") +
+                      $", initials {user.Initials}. Changes are recorded under this login."
                     : $"The {role} role can view investigations, reports and analytics but not change laboratory data.",
                 canRecord, ViewOnly: !canRecord);
         }

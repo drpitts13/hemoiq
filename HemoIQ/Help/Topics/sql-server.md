@@ -28,9 +28,13 @@ The copy is one transaction: every table is copied with its ids, the row count o
 - Saves from different workstations happen one after another, so the audit log never forks.
 - **Confirm ID** checks that nobody changed the specimen since you opened it. If another workstation confirmed, cleared or re-analyzed it meanwhile, nothing is saved and HemoIQ shows what changed; review and confirm again.
 - Saving panel typing checks that nobody changed the panel's cells since you started editing. If they did, nothing is saved; cancel, review the panel as it is now, and edit again.
+- The same check protects every other edit: specimens, patients, panel details, reaction grades, rules, users and role permissions, and Preferences. If someone else saved first, HemoIQ says so, saves nothing and reloads what you were editing; nothing is ever silently overwritten.
+- **Live refresh**: every 15 seconds (Preferences → **Live refresh (seconds)**, 0 = off) HemoIQ reads what other workstations changed, refreshes the open lists and, when the record you have open was changed, shows a yellow banner saying who changed what. Unsaved grades and panel typing are never reloaded under you.
 
 ## What stays local
 
-- **Backups**: HemoIQ does not back up a SQL Server database. Backups, log backups and restore tests are the database administrator's job. Preferences, **Back Up Now** and the Worklist say so.
+- **Backups**: HemoIQ makes no scheduled backups of a SQL Server database; backups, log backups and restore tests are the database administrator's job. **Back Up Now** makes an extra copy-only backup on the server and verifies it (see *Security, backups and de-identified export*).
+- **Audit key**: set **AuditKeyFile** in `database.json` on every workstation to the same key file on a share that HemoIQ users can read and the database administrator cannot. The first workstation creates it.
 - **Archives**: **Purge Database** still writes the archive as a SQLite file, and **Open Archive** reads and restores it into the shared database.
+- **Reporting views**: read-only views for Power BI or Excel (identifications, turnaround, antibody prevalence, audit summary) exist on both database types; see *docs/REPORTING_VIEWS.md*.
 - **Training mode** always uses a separate local training workspace.

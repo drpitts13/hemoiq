@@ -516,6 +516,7 @@ namespace HemoIQ.Services
                     sb.AppendLine("  Supervisor review: PENDING");
                 if (!string.IsNullOrWhiteSpace(s.FinalComment))
                     sb.AppendLine($"  Comment: {s.FinalComment}");
+                AppendSignatures(sb, s.AccessionNumber);
                 AppendAmendmentHistory(sb, ctx.Amendments, s.AccessionNumber);
             }
             else
@@ -524,6 +525,16 @@ namespace HemoIQ.Services
                 AppendAmendmentHistory(sb, ctx.Amendments, s.AccessionNumber);
             }
             sb.AppendLine();
+        }
+
+        /// <summary>The electronic signatures in force on the identification (#25, 21 CFR 11.50).</summary>
+        private void AppendSignatures(StringBuilder sb, string accession)
+        {
+            var valid = _db.GetSignatures("specimen", accession).Where(g => g.IsValid).ToList();
+            if (valid.Count == 0) return;
+            sb.AppendLine("  Electronic signatures:");
+            foreach (var g in valid)
+                sb.AppendLine($"    {g.Manifestation}");
         }
 
         private void AppendAnalysisSection(StringBuilder sb, ClinicalReportContext ctx)

@@ -55,6 +55,11 @@
         </StackPanel>
         <Menu x:Name="MainMenu">
             <MenuItem Header="{loc:Str Main_File}">
+                <MenuItem Header="{loc:Str Main_SwitchUser}" Command="{Binding SwitchUserCommand}"
+                          ToolTip="{loc:Str Main_SwitchUserTip}"/>
+                <MenuItem Header="{loc:Str Main_ChangePassword}" Command="{Binding ChangePasswordCommand}"
+                          ToolTip="{loc:Str Main_ChangePasswordTip}"/>
+                <Separator/>
                 <MenuItem Header="{loc:Str Main_Exit}" Command="{Binding ExitCommand}" InputGestureText="Alt+F4"/>
             </MenuItem>
             <MenuItem Header="{loc:Str Main_Edit}">
@@ -81,6 +86,10 @@
                           ToolTip="{loc:Str Main_CheckStoredReactionsAgainstTheirTip}"/>
                 <MenuItem Header="{loc:Str Main_VerifyAuditLog}" Command="{Binding VerifyAuditLogCommand}"
                           ToolTip="{loc:Str Main_CheckTheAuditLogSTip}"/>
+                <MenuItem Header="{loc:Str Main_ExportAuditChainHead}" Command="{Binding ExportAuditChainHeadCommand}"
+                          ToolTip="{loc:Str Main_ExportAuditChainHeadTip}"/>
+                <MenuItem Header="{loc:Str Main_StartNewAuditKey}" Command="{Binding StartNewAuditKeyCommand}"
+                          ToolTip="{loc:Str Main_StartNewAuditKeyTip}"/>
                 <MenuItem Header="{loc:Str Main_BackUpNow}" Command="{Binding BackUpNowCommand}"
                           ToolTip="{Binding BackupStatusText}"/>
                 <MenuItem Header="{loc:Str Main_RolesAndPermissions}" Command="{Binding ShowRolePermissionsCommand}"
@@ -136,6 +145,19 @@
                 <Button DockPanel.Dock="Right" Content="{loc:Str Main_TrainingCases}" Padding="8,2"
                         Command="{Binding ShowTrainingCasesCommand}"/>
                 <TextBlock Text="{Binding TrainingBannerText}" Foreground="{DynamicResource TrainingBannerText}" FontWeight="Bold" FontSize="14"
+                           VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Live refresh (#21): the record open here was changed at another workstation. -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource WarningBackground}" Padding="10,6"
+                Visibility="{Binding HasExternalChangeWarning, Converter={StaticResource AlertVisibility}}"
+                AutomationProperties.Name="{loc:Str Main_ExternalChangeBannerName}"
+                AutomationProperties.LiveSetting="Assertive">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{loc:Str Main_ExternalChangeDismiss}" Padding="8,2" Margin="6,0,0,0"
+                        Command="{Binding DismissExternalChangeCommand}"/>
+                <TextBlock Text="{Binding ExternalChangeWarning}" Foreground="{DynamicResource Warning}" FontWeight="SemiBold"
                            VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
         </Border>

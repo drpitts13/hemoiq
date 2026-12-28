@@ -11,6 +11,8 @@ namespace HemoIQ.Models
     public class PanelRun
     {
         public int RunId { get; set; }
+        /// <summary>Incremented on every change (row versions migration); passed back on save so a change made meanwhile at another workstation is detected. Null when not read from the database.</summary>
+        public long? RowVersion { get; set; }
         public string SpecimenId { get; set; } = string.Empty;
         public int PanelId { get; set; }
         public CellTreatment CellTreatment { get; set; } = CellTreatment.None;

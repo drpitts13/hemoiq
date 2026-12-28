@@ -713,6 +713,8 @@ namespace HemoIQ.ViewModels
             SaveStatusMessage = string.Empty;
             Rows.Clear();
 
+            // Read before the grades, so a change made after this point is detected on save (#22).
+            LoadedRunVersion = _db.GetPanelRun(SelectedRun.RunId)?.RowVersion;
             var cells = _db.GetPanelCells(SelectedRun.PanelId);
             var reactions = _db.GetReactions(SelectedRun.RunId)
                 .ToDictionary(r => r.CellNumber);
@@ -735,9 +737,16 @@ namespace HemoIQ.ViewModels
                 AnnounceStatus();
         }
 
+        /// <summary>
+        /// The run's row version when its grades were loaded or last saved here (#22). A save passes it
+        /// back, so grades another workstation saved meanwhile are never silently overwritten.
+        /// </summary>
+        internal long? LoadedRunVersion { get; set; }
+
         /// <summary>After Clear: empties the grid and the banners, and recounts the rule-outs.</summary>
         internal void ClearGrid()
         {
+            LoadedRunVersion = SelectedRun == null ? null : _db.GetPanelRun(SelectedRun.RunId)?.RowVersion;
             SaveStatusMessage = string.Empty;
             Rows.Clear();
             Compare.Reset();

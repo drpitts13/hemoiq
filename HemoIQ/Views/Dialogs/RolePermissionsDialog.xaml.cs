@@ -19,12 +19,16 @@ namespace HemoIQ.Views.Dialogs
         private readonly DatabaseService _db;
         private readonly Dictionary<(string Role, Permission Permission), CheckBox> _boxes = new();
 
+        /// <summary>The stored matrix when the dialog opened (#22): a save is refused if it changed meanwhile.</summary>
+        private RolePermissionMatrix _opened;
+
         public RolePermissionsDialog(DatabaseService db)
         {
             _db = db ?? throw new ArgumentNullException(nameof(db));
             InitializeComponent();
             BuildGrid();
-            ShowMatrix(db.GetRolePermissions());
+            _opened = db.GetRolePermissions();
+            ShowMatrix(_opened);
             var canEdit = AccessControl.Can(db, Permission.ManageUsers);
             AccessText.Text = canEdit
                 ? "You can change these permissions."
@@ -105,7 +109,14 @@ namespace HemoIQ.Views.Dialogs
             }
             try
             {
-                _db.SaveRolePermissions(matrix, ReasonBox.Text);
+                _db.SaveRolePermissions(matrix, ReasonBox.Text, _opened);
+            }
+            catch (ConcurrencyConflictException ex)
+            {
+                MessageBox.Show(ex.Message, "Roles and Permissions", MessageBoxButton.OK, MessageBoxImage.Warning);
+                _opened = _db.GetRolePermissions();
+                ShowMatrix(_opened);
+                return;
             }
             catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or ArgumentException)
             {

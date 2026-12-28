@@ -508,12 +508,17 @@ namespace HemoIQ.Data
             EnsureCanRecord();
             if (antibodies != null && GetSpecimen(accessionNumber)?.IsCancelled == true)
                 throw new RecordLockedException(accessionNumber, cancelled: true);
-            // Round 2 #16: when the lab requires it, a second technologist must have verified the current grid.
-            if (antibodies != null)
-                Services.GridReviewService.EnsureVerifiedForConfirmation(this, accessionNumber, Settings.Current);
-            // One unit: the identification and its audit entry are saved together or not at all.
-            RunInTransaction(() => SetSpecimenFinalCallCore(accessionNumber, antibodies, comment, identifiedBy,
-                identifiedAt, overrides, expectedRowVersion));
+            // One unit: the identification, its audit entry and its signature (#25) are saved together or
+            // not at all. Round 2 #16: when the lab requires it, a second technologist must have verified the
+            // current grid; checked inside the transaction (under the write lock on SQL Server), before
+            // anything is written, so no signature is ever recorded for a refused confirmation.
+            RunInTransaction(() =>
+            {
+                if (antibodies != null)
+                    Services.GridReviewService.EnsureVerifiedForConfirmation(this, accessionNumber, Settings.Current);
+                SetSpecimenFinalCallCore(accessionNumber, antibodies, comment, identifiedBy,
+                    identifiedAt, overrides, expectedRowVersion);
+            });
         }
 
         private void SetSpecimenFinalCallCore(string accessionNumber,
@@ -541,6 +546,8 @@ namespace HemoIQ.Data
             cmd.Parameters.AddWithValue("$acc", accessionNumber);
             if (cmd.ExecuteNonQuery() == 0 && expectedRowVersion is long)
                 throw SpecimenChangedConflict(accessionNumber);
+            // A new or cleared identification withdraws the signatures on the one before it (#25).
+            WithdrawSignatures(accessionNumber, antibodies == null ? "Identification cleared" : "Identification confirmed again");
             if (antibodies != null)
             {
                 // Warnings confirmed past are part of the confirmation record (one entry, written together).
@@ -550,6 +557,7 @@ namespace HemoIQ.Data
                     afterJson: overridden is { Count: > 0 }
                         ? JsonSerializer.Serialize(new { antibodies, comment, identifiedBy, overrides = overridden })
                         : JsonSerializer.Serialize(new { antibodies, comment, identifiedBy }));
+                RecordSignature(accessionNumber, ElectronicSignature.IdentifiedBy, identifiedBy, antibodies);
                 OnFinalIdentificationChanged(new FinalIdentificationChangedEventArgs(accessionNumber, cleared: false));
             }
         }
@@ -581,21 +589,28 @@ namespace HemoIQ.Data
                     "The supervisor review must be recorded by someone other than the person who confirmed the identification.");
 
             var at = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-            using var cmd = CreateCommand();
-            cmd.CommandText = "UPDATE specimens SET reviewed_by = $by, reviewed_at = $at WHERE accession_number = $acc";
-            cmd.Parameters.AddWithValue("$by", initials);
-            cmd.Parameters.AddWithValue("$at", at);
-            cmd.Parameters.AddWithValue("$acc", accessionNumber);
-            cmd.ExecuteNonQuery();
-            AppendAudit("supervisor_review", "specimen", accessionNumber,
-                string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
-                afterJson: JsonSerializer.Serialize(new
+            // One unit: the review, its audit entry and its signature (#25) are saved together or not at all.
+            RunInTransaction(() =>
+            {
+                using (var cmd = CreateCommand())
                 {
-                    reviewedBy = initials,
-                    reviewedAt = at,
-                    finalAntibodies = s.FinalAntibodies,
-                    identifiedBy = s.IdentifiedBy,
-                }));
+                    cmd.CommandText = "UPDATE specimens SET reviewed_by = $by, reviewed_at = $at WHERE accession_number = $acc";
+                    cmd.Parameters.AddWithValue("$by", initials);
+                    cmd.Parameters.AddWithValue("$at", at);
+                    cmd.Parameters.AddWithValue("$acc", accessionNumber);
+                    cmd.ExecuteNonQuery();
+                }
+                AppendAudit("supervisor_review", "specimen", accessionNumber,
+                    string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
+                    afterJson: JsonSerializer.Serialize(new
+                    {
+                        reviewedBy = initials,
+                        reviewedAt = at,
+                        finalAntibodies = s.FinalAntibodies,
+                        identifiedBy = s.IdentifiedBy,
+                    }));
+                RecordSignature(accessionNumber, ElectronicSignature.ReviewedBy, initials, s.FinalAntibodies);
+            });
         }
 
         /// <summary>

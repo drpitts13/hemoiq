@@ -58,9 +58,11 @@ namespace HemoIQ.Data.Repositories
         /// <summary>
         /// Saves a run's grades in one transaction. Once the specimen has been analyzed,
         /// changing a recorded result needs a reason, which is stored on each change's
-        /// audit entry; without one, nothing is saved.
+        /// audit entry; without one, nothing is saved. With <paramref name="expectedRowVersion"/> (the
+        /// run's version when its grades were loaded), refused with <see cref="ConcurrencyConflictException"/>
+        /// when the run's grades changed meanwhile at another workstation.
         /// </summary>
-        void SaveReactions(int runId, IReadOnlyList<ReactionInput> rows, string? reason = null);
+        void SaveReactions(int runId, IReadOnlyList<ReactionInput> rows, string? reason = null, long? expectedRowVersion = null);
 
         /// <summary>Primary overload: saves a reaction for a specific run.</summary>
         void SaveReaction(int runId, string cellNumber,

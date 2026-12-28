@@ -76,6 +76,20 @@ namespace HemoIQ.Data.Providers
         /// </summary>
         public string? ArtifactFolder { get; set; }
 
+        /// <summary>
+        /// The keyed audit hash key file (#23), for example <c>\\labfs01\HemoIQ-keys\audit.key</c>: on a share
+        /// every HemoIQ user can read but the database administrator cannot. Created by the first
+        /// workstation that needs it. Empty: the SQL Server audit log carries the unkeyed chain only.
+        /// </summary>
+        public string? AuditKeyFile { get; set; }
+
+        /// <summary>
+        /// SQL Server (#30): the folder <em>on the database server</em> (or a UNC share the SQL Server service
+        /// account can write) that Tools &gt; Back Up Now writes its copy-only backup to. Empty: the instance's
+        /// default backup directory.
+        /// </summary>
+        public string? ServerBackupFolder { get; set; }
+
         [JsonIgnore]
         public bool IsSqlServer => Provider == DatabaseProviderKind.SqlServer;
 

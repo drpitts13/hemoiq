@@ -76,6 +76,7 @@ namespace HemoIQ.Data
         private void Initialize()
         {
             ApplyMigrations();
+            if (IsSqlServer) EnsureSqlServerAuditKey();
             DeactivateExpiredSpecimens();
             DeactivateExpiredPanels();
         }
@@ -169,6 +170,7 @@ namespace HemoIQ.Data
         private static Panel ReadPanel(DbDataReader r) => new Panel
         {
             PanelId = r.GetInt32(r.GetOrdinal("panel_id")),
+            RowVersion = SafeGetLong(r, "row_version"),
             Name = r.GetString(r.GetOrdinal("name")),
             LotNumber = r.IsDBNull(r.GetOrdinal("lot_number")) ? null : r.GetString(r.GetOrdinal("lot_number")),
             Vendor = r.IsDBNull(r.GetOrdinal("vendor")) ? null : r.GetString(r.GetOrdinal("vendor")),
@@ -221,6 +223,7 @@ namespace HemoIQ.Data
                 SpecimenId = r.GetString(r.GetOrdinal("specimen_id")),
                 PanelId = r.GetInt32(r.GetOrdinal("panel_id")),
                 Label = SafeGetString(r, "label") ?? string.Empty,
+                RowVersion = SafeGetLong(r, "row_version"),
                 CreatedDate = SafeGetString(r, "created_date") ?? string.Empty,
                 PanelName = SafeGetString(r, "panel_name") ?? string.Empty,
             };
@@ -260,6 +263,7 @@ namespace HemoIQ.Data
         private static Rule ReadRule(DbDataReader r) => new Rule
         {
             RuleId = r.GetInt32(r.GetOrdinal("rule_id")),
+            RowVersion = SafeGetLong(r, "row_version"),
             Name = r.GetString(r.GetOrdinal("name")),
             Description = r.IsDBNull(r.GetOrdinal("description")) ? null : r.GetString(r.GetOrdinal("description")),
             Antibody = r.GetString(r.GetOrdinal("antibody")),

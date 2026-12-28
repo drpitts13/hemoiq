@@ -66,6 +66,11 @@ namespace HemoIQ.Models
         /// screen (0 = never, up to 240). A HIPAA workstation safeguard.
         /// </summary>
         public int SessionLockMinutes { get; set; }
+        /// <summary>
+        /// Shared SQL Server database (#21): seconds between checks for changes made at other workstations
+        /// (0 = off, 5–600, default 15). No effect on a SQLite database, which one workstation uses.
+        /// </summary>
+        public int LiveRefreshSeconds { get; set; } = Services.LiveRefresh.DefaultSeconds;
         /// <summary>When the session locks, lock Windows too, so unlocking needs the Windows password.</summary>
         public bool SessionLockLocksWindows { get; set; }
         public bool WorklistShowIncomplete { get; set; } = true;
@@ -288,6 +293,7 @@ namespace HemoIQ.Models
             if (RecentTransfusionWindowDays < 1) RecentTransfusionWindowDays = 1;
             if (RecentTransfusionWindowDays > 365) RecentTransfusionWindowDays = 365;
             if (SessionLockMinutes < 0) SessionLockMinutes = 0;
+            LiveRefreshSeconds = Services.LiveRefresh.ClampSeconds(LiveRefreshSeconds);
             if (SessionLockMinutes > Services.InactivityLock.MaxMinutes) SessionLockMinutes = Services.InactivityLock.MaxMinutes;
             if (MaxDatabaseSizeMb < 50) MaxDatabaseSizeMb = 50;
             LikelihoodFalsePositivePercent = Math.Clamp(LikelihoodFalsePositivePercent, 1, 20);

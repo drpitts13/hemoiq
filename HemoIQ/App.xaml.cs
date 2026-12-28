@@ -89,9 +89,34 @@ namespace HemoIQ
                 Shutdown(3);
                 return;
             }
+            if (!SignInIfInAppAccounts(_services.GetRequiredService<DatabaseService>()))
+            {
+                Shutdown(0);
+                return;
+            }
             var window = _services.GetRequiredService<MainWindow>();
             MainWindow = window;
             window.Show();
+        }
+
+        /// <summary>
+        /// HemoIQ accounts (#24): nobody acts under the Windows logon; the person signs in first. Returns
+        /// false when they cancel (the application closes). Windows-login mode: nothing to do.
+        /// </summary>
+        private bool SignInIfInAppAccounts(DatabaseService db)
+        {
+            if (!db.InAppAccountsEnabled) return true;
+            db.Session.CurrentLogin = string.Empty;
+            var mode = ShutdownMode;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown; // the sign-in dialog is not the main window
+            try
+            {
+                return new Views.Dialogs.SignInDialog(db).ShowDialog() == true;
+            }
+            finally
+            {
+                ShutdownMode = mode;
+            }
         }
 
         /// <summary>

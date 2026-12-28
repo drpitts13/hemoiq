@@ -16,5 +16,7 @@ namespace HemoIQ.Models
         public string? PrevHash { get; init; }
         /// <summary>SHA-256 (hex) over this row's canonical form and <see cref="PrevHash"/>.</summary>
         public string? RowHash { get; init; }
+        /// <summary>HMAC-SHA256 (hex) of <see cref="RowHash"/> under the audit key of its period (#23); null before keyed hashing or when the key was not available.</summary>
+        public string? RowHmac { get; init; }
     }
 }

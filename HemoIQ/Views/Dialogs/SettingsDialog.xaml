@@ -88,6 +88,8 @@
                 <RowDefinition Height="36"/>
                 <!-- Touch mode (round 2 #41) -->
                 <RowDefinition Height="36"/>
+                <!-- Live refresh on a shared SQL Server database (#21) -->
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
@@ -384,6 +386,10 @@
             <TextBox AutomationProperties.Name="Evanescent antibodies" x:Name="EvanescentBox" Grid.Row="54" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
             <CheckBox x:Name="TouchModeBox" Grid.Row="55" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       Content="{loc:Str Prefs_TouchMode}" AutomationProperties.Name="Touch mode" ToolTip="{loc:Str Prefs_TouchModeTip}"/>
+
+            <Label Content="Live refresh (seconds):" Grid.Row="56" VerticalAlignment="Center"
+                   ToolTip="Shared SQL Server database only: how often HemoIQ checks for changes made at other workstations, refreshes open lists and warns when the record you have open was changed (5–600 seconds, 0 = off, default 15)."/>
+            <TextBox AutomationProperties.Name="Live refresh (seconds)" x:Name="LiveRefreshBox" Grid.Row="56" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

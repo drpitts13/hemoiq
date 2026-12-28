@@ -36,6 +36,9 @@
 
         <CheckBox x:Name="ArchiveCheck" IsChecked="True" Margin="0,0,0,4"
                   Content="Create an archive of the purged data"/>
+        <CheckBox x:Name="InventoryCheck" IsChecked="True" Margin="22,0,0,4"
+                  IsEnabled="{Binding IsChecked, ElementName=ArchiveCheck}"
+                  Content="Include selected cells and competency records (a snapshot; they stay in the live database)"/>
         <TextBlock Text="Archives contain specimen records and should be stored securely."
                    FontStyle="Italic" Foreground="{DynamicResource MutedText}" Margin="22,0,0,12" TextWrapping="Wrap"/>
 

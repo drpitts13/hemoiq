@@ -4,7 +4,7 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="preferences"
-        Title="Users and Roles" Width="640" Height="460"
+        Title="Users and Roles" Width="680" Height="560"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="12">
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource DimText}" Margin="0,0,0,8"
@@ -21,6 +21,8 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="32"/>
                 <RowDefinition Height="32"/>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="40"/>
             </Grid.RowDefinitions>
             <Label Content="Windows login:" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"/>
@@ -34,7 +36,19 @@
                 <ComboBox AutomationProperties.Name="Role" x:Name="RoleBox" Width="140" Margin="0,2" DisplayMemberPath="Label"/>
                 <CheckBox x:Name="ActiveCheck" Content="Active" IsChecked="True" Margin="10,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
-            <StackPanel Grid.Row="2" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+            <Label Content="HemoIQ password:" Grid.Row="2" Grid.Column="0" VerticalAlignment="Center"/>
+            <PasswordBox AutomationProperties.Name="New HemoIQ password for this user" x:Name="NewPasswordBox" Grid.Row="2" Grid.Column="1" Margin="0,2,8,2" VerticalContentAlignment="Center"/>
+            <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal">
+                <Button Content="Set password" Width="100" Margin="0,2,8,2" Click="SetPassword_Click"
+                        ToolTip="Set the selected user's HemoIQ password (HemoIQ accounts). They must choose a new one at their next sign-in."/>
+                <Button Content="Unlock" Width="70" Margin="0,2" Click="Unlock_Click"
+                        ToolTip="Clear a lockout after too many failed sign-ins."/>
+            </StackPanel>
+            <CheckBox x:Name="InAppModeCheck" Grid.Row="3" Grid.ColumnSpan="4" Margin="4,4,0,4"
+                      Content="People sign in with HemoIQ accounts (login and HemoIQ password) instead of their Windows login"
+                      Click="InAppMode_Click"
+                      ToolTip="For bench PCs that share one Windows logon. Session lock and re-authentication then ask for the HemoIQ password. Administrators only; needs a reason; audited."/>
+            <StackPanel Grid.Row="4" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
                 <Button Content="Use my login" Width="100" Margin="0,0,8,0" Click="UseMyLogin_Click"/>
                 <Button Content="Save user" Width="90" Margin="0,0,8,0" Click="Save_Click" IsDefault="True"/>
                 <Button Content="{loc:Str Common_Close}" Width="80" IsCancel="True"/>
@@ -49,6 +63,7 @@
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
                 <DataGridTextColumn Header="Role" Binding="{Binding RoleLabel}" Width="110"/>
                 <DataGridTextColumn Header="Status" Binding="{Binding ActiveLabel}" Width="70"/>
+                <DataGridTextColumn Header="HemoIQ password" Binding="{Binding PasswordLabel}" Width="130"/>
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

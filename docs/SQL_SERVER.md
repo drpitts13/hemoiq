@@ -88,9 +88,27 @@ overrides all of these. Example for Windows authentication:
   "Encrypt": true,
   "TrustServerCertificate": false,
   "ConnectTimeoutSeconds": 15,
-  "ArtifactFolder": "\\\\labfs01\\HemoIQ\\artifacts"
+  "ArtifactFolder": "\\\\labfs01\\HemoIQ\\artifacts",
+  "AuditKeyFile": "\\\\labfs01\\HemoIQ-keys\\audit.key",
+  "ServerBackupFolder": "D:\\SQLBackups\\HemoIQ"
 }
 ```
+
+`AuditKeyFile` (optional, recommended) is the secret key of the **keyed audit hash**: every audit
+entry also carries an HMAC-SHA256 of its chain hash under this key, so someone who can edit the
+database but cannot read the key cannot rebuild the audit log unnoticed. Put it on a share that every
+HemoIQ user can read but the **database administrator cannot** (separation of duties); give every
+workstation the same path. The first workstation that starts with the setting creates the file (32
+random bytes, base64). Keyed hashing starts there: earlier entries stay covered by the unkeyed chain,
+and Tools > Verify Audit Log reports both checks. **Tools > Start New Audit Key** (Administrators)
+renews the file and keeps the previous key beside it as `audit.key.<fingerprint>.retired`, which must
+be kept so earlier entries still verify. Back up the key files with the laboratory's other secrets:
+without them the keyed check reports the entries as not checkable (the unkeyed chain still verifies).
+Without `AuditKeyFile` the SQL Server audit log has the unkeyed chain only. (On a SQLite database the
+key is created automatically and protected by DPAPI for the computer.)
+
+`ServerBackupFolder` (optional) is a folder **on the database server** for Back Up Now (below);
+empty means the instance's default backup folder.
 
 `ArtifactFolder` is where imported panel source files (vendor PDFs and spreadsheets) are kept; use a
 share every HemoIQ user can read and write, so every workstation can open what another imported.
@@ -118,16 +136,29 @@ the error and offers to work in the workstation's local SQLite database for that
   cannot get the lock within 30 seconds fails with a message and saves nothing.
 - Schema migrations take a session lock (`HemoIQ.schema`), so two workstations starting a new
   version together cannot both upgrade.
-- `specimens` and `panel_cells` carry a `row_version` (incremented by a trigger on every update).
-  Confirming an identification and saving panel typing are refused, with a message saying what
-  changed, when another workstation changed the record since it was opened.
+- `specimens`, `panel_cells`, `patients`, `panels`, `panel_runs`, `rules` and `users` carry a
+  `row_version` (incremented by a trigger on every update; a reaction change bumps its run's).
+  Every edit (specimen record, patient, panel details and typing, reaction grades, rules, users,
+  role permissions, confirmation) is refused, with a message, when another workstation changed the
+  record since it was opened, and the screen reloads it; nothing is silently overwritten. Preferences
+  are compared with the settings file as it was when the dialog opened.
+- **Live refresh**: every 15 seconds (Preferences > Live refresh, 0 = off) each workstation reads the
+  audit entries other workstations wrote since its last look (`audit_events` is the change counter),
+  refreshes its open lists and shows a banner when the record open on its screen was changed.
 - The connection uses `SET LOCK_TIMEOUT 30000` and one connection per workstation (no pooling).
 
 ## Backups and maintenance (the DBA's job)
 
-HemoIQ does **not** back up a SQL Server database: its scheduled backups and **Back Up Now** apply
-only to the SQLite file, and on SQL Server Preferences and the Worklist say backups are the DBA's
-job. Recommended:
+HemoIQ makes **no scheduled backups** of a SQL Server database: scheduled backups apply only to the
+SQLite file, and on SQL Server Preferences and the Worklist say backups are the DBA's job.
+
+**Tools > Back Up Now** makes an extra backup for laboratories without a DBA on call:
+`BACKUP DATABASE <db> TO DISK = '<ServerBackupFolder>\<db>_HemoIQ_copyonly_<time>.bak' WITH COPY_ONLY,
+CHECKSUM, INIT`, then `RESTORE VERIFYONLY ... WITH CHECKSUM`. `COPY_ONLY` leaves the DBA's backup
+chain (differential base and log chain) untouched. The path is on the server and must be writable by
+the SQL Server service account. The login needs `BACKUP DATABASE` permission (`db_backupoperator` or
+`db_owner`); without it HemoIQ says so and changes nothing. The outcome is audited
+(`backup_completed` / `backup_failed`). Recommended for the DBA:
 
 - Full recovery model; nightly full backups, log backups every 15–60 minutes; keep copies off the
   server; test a restore regularly (and record it, as the laboratory's procedures require).
@@ -143,7 +174,15 @@ store them on a backed-up share. Training mode always uses a local training work
 
 Tables: the same as the SQLite schema (specimens, panels, panel_cells, panel_runs, reactions,
 analysis_snapshots, audit_events, users, role_permissions, patients, patient_genotype,
-specimen_titers, prenatal_records, selected_cells, competency_records and their link tables), plus
-`schema_version` (the schema version) and `audit_chain_head` (the highest audit id issued). Triggers:
-`trg_specimens_row_version`, `trg_panel_cells_row_version`. No stored procedures, jobs, logins or
-server-level objects.
+specimen_titers, prenatal_records, selected_cells, competency_records, the clinical workup tables
+rhig_doses, patient_medications, special_product_requirements, adsorption_aliquots,
+critical_result_calls and grid_reviews, and their link tables), plus
+`schema_version` (the schema version) and `audit_chain_head` (the highest audit id issued), and
+`audit_keys` (key periods of the keyed audit hash; fingerprints only, never a key file's key),
+`security_settings` (the sign-in mode) and `signatures` (electronic signature manifestations).
+Triggers: `trg_specimens_row_version`, `trg_panel_cells_row_version`, `trg_patients_row_version`,
+`trg_panels_row_version`, `trg_panel_runs_row_version`, `trg_rules_row_version`,
+`trg_users_row_version`, `trg_reactions_run_version`. Views (read-only, for reporting; see
+[REPORTING_VIEWS.md](REPORTING_VIEWS.md)): `v_identifications`, `v_turnaround`,
+`v_identified_antibodies`, `v_antibody_prevalence`, `v_audit_summary`. No stored procedures, jobs,
+logins or server-level objects.

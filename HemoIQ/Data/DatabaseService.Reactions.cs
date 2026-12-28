@@ -228,7 +228,7 @@ namespace HemoIQ.Data
         /// changing a recorded result needs a reason, which is stored on each change's
         /// audit entry; without one, nothing is saved.
         /// </summary>
-        public void SaveReactions(int runId, IReadOnlyList<ReactionInput> rows, string? reason = null)
+        public void SaveReactions(int runId, IReadOnlyList<ReactionInput> rows, string? reason = null, long? expectedRowVersion = null)
         {
             EnsureCanRecord();
             var run = GetPanelRun(runId);
@@ -243,6 +243,8 @@ namespace HemoIQ.Data
             }
             RunInTransaction(() =>
             {
+                EnsureRowVersion("panel_runs", "run_id", runId, expectedRowVersion,
+                    $"The grades of {(run == null ? "this run" : $"specimen {run.SpecimenId}, {run.PanelName}{(string.IsNullOrEmpty(run.Label) ? "" : " (" + run.Label + ")")}")}");
                 foreach (var r in rows)
                     SaveReaction(runId, r.CellNumber, r.IS, r.C37, r.AHG, r.CC, r.ExtraPhases, reason);
             });

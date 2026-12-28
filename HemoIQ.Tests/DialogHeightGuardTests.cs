@@ -79,6 +79,9 @@ public class DialogHeightGuardTests
             ("Competency results", () => new CompetencyResultsDialog(Array.Empty<CompetencyRecord>()), false),
             ("Compare investigations", () => new CompareInvestigationsWindow(iso.Db, new Specimen { AccessionNumber = "CMP-1", Mrn = "M-1" }), false),
             ("Lab setup wizard", () => new LabSetupWizard(iso.Db, new HemoIQ.Services.SettingsProvider()), false),
+            ("Sign in", () => new SignInDialog(iso.Db), false),
+            ("Change password", () => new SignInDialog(iso.Db, SignInDialog.Mode.ChangePassword, "tester"), false),
+            ("Users", () => new UsersDialog(iso.Db), false),
         };
         var tooTall = new List<string>();
         foreach (var (name, make, caps) in dialogs)
