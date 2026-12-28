@@ -4,23 +4,23 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="import-review"
-        Title="Review imported panel" Width="560" SizeToContent="Height"
+        Title="{loc:Str ImportReviewDialog_ReviewImportedPanel}" Width="560" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <DockPanel Margin="16,12,16,12">
-        <TextBlock DockPanel.Dock="Top" FontWeight="Bold" Margin="0,0,0,8"
-                   Text="Imported panels stay inactive until a qualified user reviews them."/>
+        <TextBlock DockPanel.Dock="Top" FontWeight="Bold" Margin="0,0,0,8" TextWrapping="Wrap"
+                   Text="{loc:Str ImportReviewDialog_ImportedPanelsStayInactiveUntil}"/>
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource SecondaryText}"
-                   Text="Scores and rule-outs are analytical evidence, not a diagnosis. Activate only after you confirm the antigram and lot metadata."/>
-        <TextBox AutomationProperties.Name="Import review" x:Name="ReviewBox" DockPanel.Dock="Top" MinHeight="140" MaxHeight="260"
+                   Text="{loc:Str ImportReviewDialog_ScoresRuleOutsAnalyticalEvidence}"/>
+        <TextBox AutomationProperties.Name="{loc:Str ImportReviewDialog_ImportReview}" x:Name="ReviewBox" DockPanel.Dock="Top" MinHeight="140" MaxHeight="260"
                  IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                  Margin="0,0,0,12" FontFamily="Segoe UI" FontSize="13"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="Activate now" Width="120" Margin="0,0,8,0" IsDefault="True" Click="ActivateClick"/>
-            <Button Content="Keep inactive" Width="120" IsCancel="True" Click="KeepInactiveClick"/>
+            <Button Content="{loc:Str ImportReviewDialog_ActivateNow}" MinWidth="120" HorizontalAlignment="Center" Margin="0,0,8,0" IsDefault="True" Click="ActivateClick"/>
+            <Button Content="{loc:Str ImportReviewDialog_KeepInactive}" MinWidth="120" HorizontalAlignment="Center" IsCancel="True" Click="KeepInactiveClick"/>
         </StackPanel>
     </DockPanel>
 </Window>

@@ -4,23 +4,23 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="sql-server"
-        Title="Database Connection" Width="620" SizeToContent="Height"
+        Title="{loc:Str DatabaseConnectionDialog_DatabaseConnection}" Width="620" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <StackPanel Margin="12">
         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource DimText}" Margin="0,0,0,8"
-                   Text="Where this workstation keeps the laboratory database. A local SQLite file serves one workstation; a shared SQL Server database lets several workstations work on the same specimens. Only an Administrator can change this. A change takes effect when HemoIQ is restarted."/>
+                   Text="{loc:Str DatabaseConnectionDialog_WhereWorkstationKeepsLaboratoryDatabase}"/>
         <TextBlock x:Name="CurrentText" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-            <RadioButton x:Name="SqliteRadio" Content="Local SQLite file (one workstation)" Margin="0,0,16,0"
-                         Checked="Provider_Changed" AutomationProperties.Name="Use the local SQLite file"/>
-            <RadioButton x:Name="SqlServerRadio" Content="Shared SQL Server database"
-                         Checked="Provider_Changed" AutomationProperties.Name="Use a shared SQL Server database"/>
+            <RadioButton x:Name="SqliteRadio" Content="{loc:Str DatabaseConnectionDialog_LocalSQLiteFileOneWorkstation}" Margin="0,0,16,0"
+                         Checked="Provider_Changed" AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_UseTheLocalSQLiteFile}"/>
+            <RadioButton x:Name="SqlServerRadio" Content="{loc:Str DatabaseConnectionDialog_SharedSQLServerDatabase}"
+                         Checked="Provider_Changed" AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_UseSharedSQLServerDatabase}"/>
         </StackPanel>
 
         <Grid x:Name="ServerFields">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="160"/>
+                <ColumnDefinition Width="Auto" MinWidth="160"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
@@ -32,42 +32,42 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Label Grid.Row="0" Content="Server:" Target="{Binding ElementName=ServerBox}"/>
-            <TextBox Grid.Row="0" Grid.Column="1" x:Name="ServerBox" Margin="0,2" AutomationProperties.Name="SQL Server name"
-                     ToolTip="The server and instance, for example LABSQL01\HEMOIQ"/>
-            <Label Grid.Row="1" Content="Database:" Target="{Binding ElementName=DatabaseBox}"/>
-            <TextBox Grid.Row="1" Grid.Column="1" x:Name="DatabaseBox" Margin="0,2" AutomationProperties.Name="Database name"/>
-            <Label Grid.Row="2" Content="Sign in with:"/>
+            <Label Grid.Row="0" Content="{loc:Str DatabaseConnectionDialog_ServerLabel}" Target="{Binding ElementName=ServerBox}"/>
+            <TextBox Grid.Row="0" Grid.Column="1" x:Name="ServerBox" Margin="0,2" AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_SQLServerName}"
+                     ToolTip="{loc:Str DatabaseConnectionDialog_Tip_ServerInstanceExampleLABSQL01HEMOIQ}"/>
+            <Label Grid.Row="1" Content="{loc:Str DatabaseConnectionDialog_DatabaseLabel}" Target="{Binding ElementName=DatabaseBox}"/>
+            <TextBox Grid.Row="1" Grid.Column="1" x:Name="DatabaseBox" Margin="0,2" AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_DatabaseName}"/>
+            <Label Grid.Row="2" Content="{loc:Str DatabaseConnectionDialog_SignInWithLabel}"/>
             <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
-                <RadioButton x:Name="WindowsAuthRadio" Content="Windows account (recommended)" Margin="0,0,16,0"
-                             Checked="Auth_Changed" AutomationProperties.Name="Sign in with the Windows account"/>
-                <RadioButton x:Name="SqlLoginRadio" Content="SQL Server login" Checked="Auth_Changed"
-                             AutomationProperties.Name="Sign in with a SQL Server login"/>
+                <RadioButton x:Name="WindowsAuthRadio" Content="{loc:Str DatabaseConnectionDialog_WindowsAccountRecommended}" Margin="0,0,16,0"
+                             Checked="Auth_Changed" AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_SignWindowsAccount}"/>
+                <RadioButton x:Name="SqlLoginRadio" Content="{loc:Str DatabaseConnectionDialog_SQLServerLogin}" Checked="Auth_Changed"
+                             AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_SignSQLServerLogin}"/>
             </StackPanel>
-            <Label Grid.Row="3" Content="SQL login:" Target="{Binding ElementName=UserBox}"/>
-            <TextBox Grid.Row="3" Grid.Column="1" x:Name="UserBox" Margin="0,2" AutomationProperties.Name="SQL login name"/>
-            <Label Grid.Row="4" Content="Password:" Target="{Binding ElementName=PasswordBox}"/>
-            <PasswordBox Grid.Row="4" Grid.Column="1" x:Name="PasswordBox" Margin="0,2" AutomationProperties.Name="SQL login password"
-                         ToolTip="Stored encrypted for this computer (Windows DPAPI), never in plain text. Leave empty to keep the stored password."/>
+            <Label Grid.Row="3" Content="{loc:Str DatabaseConnectionDialog_SQLLoginLabel}" Target="{Binding ElementName=UserBox}"/>
+            <TextBox Grid.Row="3" Grid.Column="1" x:Name="UserBox" Margin="0,2" AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_SQLLoginName}"/>
+            <Label Grid.Row="4" Content="{loc:Str DatabaseConnectionDialog_PasswordLabel}" Target="{Binding ElementName=PasswordBox}"/>
+            <PasswordBox Grid.Row="4" Grid.Column="1" x:Name="PasswordBox" Margin="0,2" AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_SQLLoginPassword}"
+                         ToolTip="{loc:Str DatabaseConnectionDialog_Tip_StoredEncryptedComputerWindowsDPAPINever}"/>
             <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
-                <CheckBox x:Name="EncryptBox" Content="Encrypt the connection" Margin="0,0,16,0"/>
-                <CheckBox x:Name="TrustBox" Content="Trust the server certificate"
-                          ToolTip="Only for a server without a certificate this workstation trusts"/>
+                <CheckBox x:Name="EncryptBox" Content="{loc:Str DatabaseConnectionDialog_EncryptTheConnection}" Margin="0,0,16,0"/>
+                <CheckBox x:Name="TrustBox" Content="{loc:Str DatabaseConnectionDialog_TrustTheServerCertificate}"
+                          ToolTip="{loc:Str DatabaseConnectionDialog_Tip_OnlyServerWithoutCertificateWorkstationTrusts}"/>
             </StackPanel>
-            <Label Grid.Row="6" Content="Imported files folder:" Target="{Binding ElementName=ArtifactBox}"/>
-            <TextBox Grid.Row="6" Grid.Column="1" x:Name="ArtifactBox" Margin="0,2" AutomationProperties.Name="Folder for imported panel files"
-                     ToolTip="A share every workstation can reach, for imported panel source files. Empty: this user's data folder."/>
+            <Label Grid.Row="6" Content="{loc:Str DatabaseConnectionDialog_ImportedFilesFolderLabel}" Target="{Binding ElementName=ArtifactBox}"/>
+            <TextBox Grid.Row="6" Grid.Column="1" x:Name="ArtifactBox" Margin="0,2" AutomationProperties.Name="{loc:Str DatabaseConnectionDialog_FolderForImportedPanelFiles}"
+                     ToolTip="{loc:Str DatabaseConnectionDialog_Tip_ShareEveryWorkstationCanReachImported}"/>
         </Grid>
 
         <TextBlock x:Name="TestResultText" TextWrapping="Wrap" Margin="0,8,0,0"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button x:Name="TestButton" Content="Test connection" Width="120" Margin="0,0,8,0" Click="Test_Click"/>
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button x:Name="TestButton" Content="{loc:Str DatabaseConnectionDialog_TestConnection}" MinWidth="120" HorizontalAlignment="Center" Margin="0,0,8,0" Click="Test_Click"/>
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"/>
-            <Button x:Name="SaveButton" Content="{loc:Str Common_Save}" Width="84" Margin="0,0,8,0" Click="Save_Click" IsDefault="True"/>
-            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            <Button x:Name="SaveButton" Content="{loc:Str Common_Save}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" Click="Save_Click" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Cancel}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

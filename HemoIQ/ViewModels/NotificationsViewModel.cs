@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -53,14 +54,14 @@ namespace HemoIQ.ViewModels
         /// <summary>What a screen reader says for the bell.</summary>
         public string AccessibleName => Items.Count switch
         {
-            0 => "Notifications: none",
-            1 => "Notifications: 1" + (AnyUrgent ? ", needs action" : ""),
-            _ => $"Notifications: {Items.Count}" + (AnyUrgent ? ", some need action" : ""),
+            0 => Strings.Notifications_Msg_NotificationsNone,
+            1 => "Notifications: 1" + (AnyUrgent ? Strings.Notifications_Msg_NeedsAction : ""),
+            _ => $"Notifications: {Items.Count}" + (AnyUrgent ? Strings.Notifications_Msg_SomeNeedAction : ""),
         };
 
         public string EmptyText => DismissedCount == 0
-            ? "Nothing needs attention."
-            : $"Nothing new. {DismissedCount} dismissed notification(s) are hidden.";
+            ? Strings.Notifications_Msg_NothingNeedsAttention
+            : Strings.Format(nameof(Strings.Notifications_Msg_NothingNewDismissedNotificationSHidden), DismissedCount);
 
         private bool _isOpen;
         /// <summary>True while the list is showing.</summary>

@@ -18,12 +18,12 @@
                             <DataTrigger Binding="{Binding IsRuledOut}" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource RuledOutText}"/>
                                 <Setter Property="FontWeight" Value="Bold"/>
-                                <Setter Property="ToolTip" Value="Ruled out for this specimen"/>
+                                <Setter Property="ToolTip" Value="{loc:Str Reactions_Tip_RuledOutSpecimen}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsDestroyed}" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource DestroyedText}"/>
                                 <Setter Property="TextDecorations" Value="Strikethrough"/>
-                                <Setter Property="ToolTip" Value="Antigen destroyed by cell treatment"/>
+                                <Setter Property="ToolTip" Value="{loc:Str Reactions_Tip_AntigenDestroyedCellTreatment}"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -45,18 +45,18 @@
                 <ColumnDefinition Width="240"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Label Content="Find:" Grid.Column="0" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Find" Grid.Column="1" Text="{Binding SpecimenFilter, UpdateSourceTrigger=PropertyChanged}"
+            <Label Content="{loc:Str Reactions_FindLabel}" Grid.Column="0" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str Reactions_Find}" Grid.Column="1" Text="{Binding SpecimenFilter, UpdateSourceTrigger=PropertyChanged}"
                      VerticalAlignment="Center" Margin="0,2"
-                     ToolTip="Filter the specimen list by accession, type, phenotype, previous antibodies, notes, or final ID"/>
-            <Label Content="Specimen:" Grid.Column="3" VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Specimen" Grid.Column="4" ItemsSource="{Binding Specimens}"
+                     ToolTip="{loc:Str Reactions_Tip_FilterSpecimenListAccessionTypePhenotype}"/>
+            <Label Content="{loc:Str Reactions_SpecimenLabel}" Grid.Column="3" VerticalAlignment="Center"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Reactions_Specimen}" Grid.Column="4" ItemsSource="{Binding Specimens}"
                       SelectedItem="{Binding SelectedSpecimen}"
                       DisplayMemberPath="ListDisplay"
                       IsEnabled="{Binding IsNotBusy}"
                       IsEditable="True" IsTextSearchEnabled="True"/>
-            <Label Content="Panel:" Grid.Column="6" VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Panel" Grid.Column="7" ItemsSource="{Binding Panels}"
+            <Label Content="{loc:Str Reactions_PanelLabel}" Grid.Column="6" VerticalAlignment="Center"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Reactions_Panel}" Grid.Column="7" ItemsSource="{Binding Panels}"
                       SelectedItem="{Binding SelectedPanel}"
                       DisplayMemberPath="ListDisplay"
                       IsEditable="True" IsTextSearchEnabled="True"/>
@@ -77,53 +77,53 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Label Content="Run:" Grid.Column="0" VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Run" Grid.Column="1" ItemsSource="{Binding Runs}"
+            <Label Content="{loc:Str Reactions_RunLabel}" Grid.Column="0" VerticalAlignment="Center"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Reactions_Run}" Grid.Column="1" ItemsSource="{Binding Runs}"
                       SelectedItem="{Binding SelectedRun}"
                       DisplayMemberPath="DisplayLabel"/>
-            <Button Grid.Column="2" Content="+ Run" Command="{Binding AddRunCommand}"
+            <Button Grid.Column="2" Content="{loc:Str Reactions_Run2}" Command="{Binding AddRunCommand}"
                     Margin="6,0,4,0" Padding="6,2"
-                    ToolTip="Add a new special-panel run (enzyme, DTT, absorption, etc.)"/>
-            <Button Grid.Column="3" Content="Delete Run" Command="{Binding DeleteRunCommand}"
+                    ToolTip="{loc:Str Reactions_Tip_AddNewSpecialPanelRunEnzyme}"/>
+            <Button Grid.Column="3" Content="{loc:Str Reactions_DeleteRun}" Command="{Binding DeleteRunCommand}"
                     Margin="0,0,4,0" Padding="6,2"/>
             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,8,0">
-                <Button Content="↶ Undo" Command="{Binding UndoCommand}" Padding="6,2" Margin="0,0,4,0"
-                        ToolTip="Undo the last unsaved grid edit: a grade, a paste, Fill 0s or a clear (Ctrl+Z). History starts again at each load and save."/>
-                <Button Content="↷ Redo" Command="{Binding RedoCommand}" Padding="6,2" Margin="0,0,8,0"
-                        ToolTip="Redo the last undone grid edit (Ctrl+Y)"/>
-                <Button Content="Pop out antigram" Command="{Binding PopOutAntigramCommand}" Padding="6,2" Margin="0,0,12,0"
-                        ToolTip="Open this panel's antigram with the entered grades in a separate window, for example on a second monitor. Read-only; follows the specimen, panel and run selected here."/>
-                <CheckBox x:Name="KeyboardGradingToggle" Content="Keyboard grading" IsChecked="{Binding KeyboardGrading}"
-                          AutomationProperties.Name="Keyboard grading"
+                <Button Content="{loc:Str Reactions_Undo}" Command="{Binding UndoCommand}" Padding="6,2" Margin="0,0,4,0"
+                        ToolTip="{loc:Str Reactions_Tip_UndoLastUnsavedGridEditGrade}"/>
+                <Button Content="{loc:Str Reactions_Redo}" Command="{Binding RedoCommand}" Padding="6,2" Margin="0,0,8,0"
+                        ToolTip="{loc:Str Reactions_Tip_RedoLastUndoneGridEditCtrl}"/>
+                <Button Content="{loc:Str Reactions_PopOutAntigram}" Command="{Binding PopOutAntigramCommand}" Padding="6,2" Margin="0,0,12,0"
+                        ToolTip="{loc:Str Reactions_Tip_OpenPanelSAntigramEnteredGrades}"/>
+                <CheckBox x:Name="KeyboardGradingToggle" Content="{loc:Str Reactions_KeyboardGrading}" IsChecked="{Binding KeyboardGrading}"
+                          AutomationProperties.Name="{loc:Str Reactions_KeyboardGrading}"
                           VerticalAlignment="Center" Margin="0,0,8,0"
-                          ToolTip="Type grades into the grid: 0, w, 1+ … 4+, MF, H or NT (and the lab's synonyms) grade the current phase cell and move to the next cell, then the next row. Backspace goes back a cell; Ctrl+Z undoes."/>
-                <CheckBox Content="Compare" IsChecked="{Binding Compare.CompareMode}"
+                          ToolTip="{loc:Str Reactions_Tip_TypeGradesIntoGrid0W}"/>
+                <CheckBox Content="{loc:Str Reactions_Compare}" IsChecked="{Binding Compare.CompareMode}"
                           VerticalAlignment="Center" Margin="0,0,8,0"
-                          ToolTip="Show another run's grades beside this one"/>
-                <ComboBox AutomationProperties.Name="Run to compare against" ItemsSource="{Binding Compare.CompareRunChoices}"
+                          ToolTip="{loc:Str Reactions_Tip_ShowAnotherRunSGradesBeside}"/>
+                <ComboBox AutomationProperties.Name="{loc:Str Reactions_RunToCompareAgainst}" ItemsSource="{Binding Compare.CompareRunChoices}"
                           SelectedItem="{Binding Compare.CompareRun}"
                           DisplayMemberPath="DisplayLabel"
                           Width="160"
                           Visibility="{Binding Compare.ComparePanelVisibility}"
-                          ToolTip="Run to compare against"/>
-                <CheckBox Content="Hide ruled-out" IsChecked="{Binding HideRuledOutAntigenColumns}"
+                          ToolTip="{loc:Str Reactions_Tip_RunCompareAgainst}"/>
+                <CheckBox Content="{loc:Str Reactions_HideRuledOut}" IsChecked="{Binding HideRuledOutAntigenColumns}"
                           VerticalAlignment="Center" Margin="12,0,0,0"
-                          ToolTip="Hide antigen columns already ruled out for this specimen"/>
-                <CheckBox Content="Show dosage" IsChecked="{Binding ShowAntigramDosage}"
+                          ToolTip="{loc:Str Reactions_Tip_HideAntigenColumnsAlreadyRuledOut}"/>
+                <CheckBox Content="{loc:Str Reactions_ShowDosage}" IsChecked="{Binding ShowAntigramDosage}"
                           VerticalAlignment="Center" Margin="12,0,0,0"
-                          ToolTip="Group columns by blood-group system and mark homozygous ++, heterozygous +, or +/? when the antithetical antigen was not typed. Display only — does not change rule-out."/>
+                          ToolTip="{loc:Str Reactions_Tip_GroupColumnsBloodGroupSystemMark}"/>
             </StackPanel>
-            <Button Grid.Column="5" Content="Load Reactions" Command="{Binding LoadCommand}"
+            <Button Grid.Column="5" Content="{loc:Str Reactions_LoadReactions}" Command="{Binding LoadCommand}"
                     Margin="4,0,4,0" Padding="8,2"/>
             <Button Grid.Column="6" Content="{loc:Str Common_Save}" Command="{Binding SaveCommand}"
                     Margin="0,0,4,0" Padding="8,2"
-                    ToolTip="Save grades without running analysis (Ctrl+S)"/>
-            <Button Grid.Column="7" Content="Save &amp; Analyze" Command="{Binding SaveAnalyzeCommand}"
+                    ToolTip="{loc:Str Reactions_Tip_SaveGradesWithoutRunningAnalysisCtrl}"/>
+            <Button Grid.Column="7" Content="{loc:Str Reactions_SaveAnalyze}" Command="{Binding SaveAnalyzeCommand}"
                     Margin="0,0,4,0" Padding="8,2" FontWeight="Bold"/>
-            <Button Grid.Column="8" Content="Fill 0s" Command="{Binding FillNegativesCommand}"
+            <Button Grid.Column="8" Content="{loc:Str Reactions_Fill0s}" Command="{Binding FillNegativesCommand}"
                     Margin="0,0,4,0" Padding="8,2"
-                    ToolTip="Set remaining NT phases to 0. Check cells become 2+ when AHG is 0. Does not overwrite grades already entered."/>
-            <Button Grid.Column="9" Content="Clear" Command="{Binding ClearCommand}" Padding="8,2"/>
+                    ToolTip="{loc:Str Reactions_Tip_SetRemainingNTPhases0Check}"/>
+            <Button Grid.Column="9" Content="{loc:Str Reactions_Clear}" Command="{Binding ClearCommand}" Padding="8,2"/>
             <Button Grid.Column="10" Content="{loc:Str Common_Help}" Margin="8,0,0,0" Padding="8,2"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
@@ -182,20 +182,20 @@
                 <ColumnDefinition Width="170"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Label Content="Filter:" VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Filter by antigen" Grid.Column="1" ItemsSource="{Binding Filter.FilterAntigenChoices}"
+            <Label Content="{loc:Str Reactions_FilterLabel}" VerticalAlignment="Center"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Reactions_FilterByAntigen}" Grid.Column="1" ItemsSource="{Binding Filter.FilterAntigenChoices}"
                       SelectedItem="{Binding Filter.FilterAntigen}"
                       VerticalAlignment="Center"
-                      ToolTip="Show only cells positive for this antigen. Autocontrol stays visible. Hidden cells are still saved and analyzed."/>
-            <ComboBox AutomationProperties.Name="Zygosity filter" Grid.Column="3" ItemsSource="{Binding Filter.FilterZygosityChoices}"
+                      ToolTip="{loc:Str Reactions_Tip_ShowOnlyCellsPositiveAntigenAutocontrol}"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Reactions_ZygosityFilter}" Grid.Column="3" ItemsSource="{Binding Filter.FilterZygosityChoices}"
                       SelectedItem="{Binding Filter.FilterZygosity}"
                       IsEnabled="{Binding Filter.FilterAntigenIsSpecific}"
                       VerticalAlignment="Center"
-                      ToolTip="When an antigen is selected, limit to homozygous or heterozygous expression"/>
-            <ComboBox AutomationProperties.Name="Row order" Grid.Column="5" ItemsSource="{Binding Filter.FilterSortChoices}"
+                      ToolTip="{loc:Str Reactions_Tip_WhenAntigenSelectedLimitHomozygousHeterozygous}"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Reactions_RowOrder}" Grid.Column="5" ItemsSource="{Binding Filter.FilterSortChoices}"
                       SelectedItem="{Binding Filter.FilterSort}"
                       VerticalAlignment="Center"
-                      ToolTip="Reorder the visible rows. Does not change stored cell numbers."/>
+                      ToolTip="{loc:Str Reactions_Tip_ReorderVisibleRowsDoesNotChange}"/>
             <TextBlock Grid.Column="6" Margin="12,0,0,0" VerticalAlignment="Center"
                        Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap"
                        Text="{Binding Filter.FilterExplanation}"/>
@@ -208,7 +208,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-        <DataGrid AutomationProperties.Name="Reactions" x:Name="ReactionsGrid"
+        <DataGrid AutomationProperties.Name="{loc:Str Reactions_Reactions}" x:Name="ReactionsGrid"
                   ItemsSource="{Binding Filter.VisibleRows}"
                   IsReadOnly="{Binding GradesReadOnly}"
                   AutoGenerateColumns="False"
@@ -234,7 +234,7 @@
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsIncomplete}" Value="True">
                             <Setter Property="Background" Value="{DynamicResource IncompleteRowBackground}"/>
-                            <Setter Property="ToolTip" Value="No grades entered yet"/>
+                            <Setter Property="ToolTip" Value="{loc:Str Reactions_Tip_NoGradesEnteredYet}"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding HasRuleout}" Value="True">
                             <Setter Property="Background" Value="{DynamicResource RuledOutRowBackground}"/>
@@ -244,7 +244,7 @@
                 </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}"
+                <DataGridTextColumn Header="{loc:Str Reactions_Cell}" Binding="{Binding CellNumber}"
                                     Width="60" IsReadOnly="True"/>
                 <!-- antigen columns inserted here by code-behind -->
                 <DataGridComboBoxColumn Header="IS" Width="90"
@@ -273,9 +273,9 @@
             <TextBlock Grid.Row="1" Margin="0,4,0,2" Foreground="{DynamicResource SubtleText}" FontSize="11"
                        TextWrapping="Wrap">
                 <Run Text="{Binding EntryProgressText, Mode=OneWay}"/>
-                <Run Text="  Grades load when you pick a specimen, panel, or run. Keys: 0–4 = grade, W = w+, M = MF, H = hemolysis, N = NT, Delete = NT, Enter = next phase; Ctrl+Z / Ctrl+Y undo and redo unsaved edits (right-click to clear a cell's or all grades). Grades offered, synonyms and method names are set in Lab Preferences. Extra phases (RT, PEG, Gel) are configured in Lab Preferences. Compare runs includes those extra columns. Colors: incomplete blue, w+/1+ yellow, 2+ orange, 3+/4+/H red, MF purple. Pink CC = invalid when AHG is 0. Extra-phase reactivity and w+/MF/H cannot rule out."/>
+                <Run Text="{loc:Str Reactions_GradesLoadWhenYouPick}"/>
             </TextBlock>
-            <DataGrid AutomationProperties.Name="Run comparison" x:Name="CompareGrid" Grid.Row="2" Margin="0,4,0,0"
+            <DataGrid AutomationProperties.Name="{loc:Str Reactions_RunComparison}" x:Name="CompareGrid" Grid.Row="2" Margin="0,4,0,0"
                       ItemsSource="{Binding Compare.CompareRows}"
                       AutoGenerateColumns="False" IsReadOnly="True"
                       CanUserAddRows="False" CanUserDeleteRows="False"
@@ -293,19 +293,19 @@
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}" Width="48"/>
-                    <DataGridTextColumn Header="This IS" Binding="{Binding LeftIS}" Width="70"/>
-                    <DataGridTextColumn Header="Other IS" Binding="{Binding RightIS}" Width="70"/>
-                    <DataGridTextColumn Header="This 37°C" Binding="{Binding LeftC37}" Width="78"/>
-                    <DataGridTextColumn Header="Other 37°C" Binding="{Binding RightC37}" Width="78"/>
-                    <DataGridTextColumn Header="This AHG" Binding="{Binding LeftAHG}" Width="78"/>
-                    <DataGridTextColumn Header="Other AHG" Binding="{Binding RightAHG}" Width="78"/>
-                    <DataGridTextColumn Header="This CC" Binding="{Binding LeftCC}" Width="70"/>
-                    <DataGridTextColumn Header="Other CC" Binding="{Binding RightCC}" Width="70"/>
-                    <DataGridTemplateColumn Header="Changed" IsReadOnly="True" Width="70">
+                    <DataGridTextColumn Header="{loc:Str Reactions_Cell}" Binding="{Binding CellNumber}" Width="48"/>
+                    <DataGridTextColumn Header="{loc:Str Reactions_ThisIS}" Binding="{Binding LeftIS}" Width="70"/>
+                    <DataGridTextColumn Header="{loc:Str Reactions_OtherIS}" Binding="{Binding RightIS}" Width="70"/>
+                    <DataGridTextColumn Header="{loc:Str Reactions_This37C}" Binding="{Binding LeftC37}" Width="78"/>
+                    <DataGridTextColumn Header="{loc:Str Reactions_Other37C}" Binding="{Binding RightC37}" Width="78"/>
+                    <DataGridTextColumn Header="{loc:Str Reactions_ThisAHG}" Binding="{Binding LeftAHG}" Width="78"/>
+                    <DataGridTextColumn Header="{loc:Str Reactions_OtherAHG}" Binding="{Binding RightAHG}" Width="78"/>
+                    <DataGridTextColumn Header="{loc:Str Reactions_ThisCC}" Binding="{Binding LeftCC}" Width="70"/>
+                    <DataGridTextColumn Header="{loc:Str Reactions_OtherCC}" Binding="{Binding RightCC}" Width="70"/>
+                    <DataGridTemplateColumn Header="{loc:Str Reactions_Changed}" IsReadOnly="True" Width="70">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <CheckBox AutomationProperties.Name="Changed" IsChecked="{Binding AnyChanged, Mode=OneWay}"
+                                <CheckBox AutomationProperties.Name="{loc:Str Reactions_Changed}" IsChecked="{Binding AnyChanged, Mode=OneWay}"
                                           IsHitTestVisible="False"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"/>

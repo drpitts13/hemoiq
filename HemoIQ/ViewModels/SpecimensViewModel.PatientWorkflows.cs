@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -47,8 +48,8 @@ namespace HemoIQ.ViewModels
         public bool HasTiterHistory => TiterHistory.Count > 0;
 
         public string TiterHistoryHeader => TiterHistory.Count == 0
-            ? "Titer history (none recorded)"
-            : $"Titer history ({TiterHistory.Count} titer(s); {TiterHistory.Count(t => t.IsFlagged)} flagged)";
+            ? Strings.Specimens_Msg_TiterHistoryNoneRecorded
+            : Strings.Format(nameof(Strings.Specimens_Msg_TiterHistoryTiterSFlagged), TiterHistory.Count, TiterHistory.Count(t => t.IsFlagged));
 
         private string _prenatalText = string.Empty;
         /// <summary>The prenatal / HDFN assessment of the selected specimen.</summary>
@@ -90,13 +91,13 @@ namespace HemoIQ.ViewModels
                 var record = _db.GetPrenatalRecord(s.AccessionNumber);
                 IsPrenatal = record != null || string.Equals(s.PregnancyStatus, "pregnant", System.StringComparison.OrdinalIgnoreCase);
                 PrenatalText = record == null
-                    ? "No prenatal details recorded. Use Edit prenatal details to record gestational age, RhIG and the partner's typing."
+                    ? Strings.Specimens_Msg_NoPrenatalDetailsRecordedUseEdit
                     : string.Join(System.Environment.NewLine, PrenatalAssessment.ForSpecimen(_db, s, settings) ?? new List<string>());
             }
             catch (System.Data.Common.DbException ex)
             {
                 AppLog.Error("Titer history or prenatal assessment could not be loaded", ex);
-                PrenatalText = "The titer history and prenatal assessment could not be loaded: " + ex.Message;
+                PrenatalText = Strings.Specimens_Msg_TiterHistoryPrenatalAssessmentCouldNot + ex.Message;
             }
             OnPropertyChanged(nameof(HasTiterHistory));
             OnPropertyChanged(nameof(TiterHistoryHeader));
@@ -126,10 +127,10 @@ namespace HemoIQ.ViewModels
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.InvalidOperationException or System.UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Record titer", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Specimens_Msg_RecordTiter, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            _main.SetStatus($"Titer {dlg.Result.Antibody} 1:{dlg.Result.Titer} recorded on {s.AccessionNumber}.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Specimens_Msg_Titer1Recorded), dlg.Result.Antibody, dlg.Result.Titer, s.AccessionNumber));
             ReloadSelected();
             _ = _main.WorklistVM.RefreshAsync();
         }
@@ -137,7 +138,7 @@ namespace HemoIQ.ViewModels
         private void DeleteTiter()
         {
             if (SelectedTiter is not { TiterId: int id } t) return;
-            var dlg = new Views.Dialogs.ReasonDialog($"Delete the titer {t.Antibody} {t.TiterDisplay} ({t.Method}) on {t.Accession}? Give the reason.")
+            var dlg = new Views.Dialogs.ReasonDialog(Strings.Format(nameof(Strings.Specimens_Msg_DeleteTiterGiveReason), t.Antibody, t.TiterDisplay, t.Method, t.Accession))
             {
                 Owner = Application.Current?.MainWindow,
             };
@@ -148,7 +149,7 @@ namespace HemoIQ.ViewModels
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.InvalidOperationException or System.UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Delete titer", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Specimens_Msg_DeleteTiter, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             ReloadSelected();
@@ -169,10 +170,10 @@ namespace HemoIQ.ViewModels
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.InvalidOperationException or System.UnauthorizedAccessException)
             {
-                MessageBox.Show(ex.Message, "Prenatal details", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Specimens_Msg_PrenatalDetails, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            _main.SetStatus($"Prenatal details saved for {s.AccessionNumber}.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Specimens_Msg_PrenatalDetailsSaved), s.AccessionNumber));
             ReloadSelected();
         }
 
@@ -187,14 +188,14 @@ namespace HemoIQ.ViewModels
         {
             if (PatientHistory.NormalizeMrn(specimen.Mrn) == null)
             {
-                MessageBox.Show($"{specimen.AccessionNumber} has no MRN, so there are no other investigations of the patient to compare.",
-                    "Compare investigations", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Format(nameof(Strings.Specimens_Msg_HasNoMRNSoThereNo), specimen.AccessionNumber),
+                    Strings.Specimens_Msg_CompareInvestigations, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             if (db.GetSpecimensByMrn(specimen.Mrn!).Count < InvestigationComparison.MinColumns)
             {
-                MessageBox.Show($"The patient of {specimen.AccessionNumber} has only one investigation.",
-                    "Compare investigations", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Format(nameof(Strings.Specimens_Msg_PatientHasOnlyOneInvestigation), specimen.AccessionNumber),
+                    Strings.Specimens_Msg_CompareInvestigations, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             new Views.Dialogs.CompareInvestigationsWindow(db, specimen) { Owner = Application.Current?.MainWindow }.Show();

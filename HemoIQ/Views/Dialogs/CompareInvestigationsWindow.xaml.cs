@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -40,7 +41,7 @@ namespace HemoIQ.Views.Dialogs
             var mrn = PatientHistory.NormalizeMrn(specimen.Mrn);
             var all = mrn == null ? new List<Specimen> { specimen } : db.GetSpecimensByMrn(mrn);
             all = all.OrderByDescending(TiterHistory.CollectionDate, System.StringComparer.Ordinal).ToList();
-            HeaderText.Text = mrn == null ? $"Compare investigations: {specimen.AccessionNumber} has no MRN" : $"Compare investigations for MRN {mrn}";
+            HeaderText.Text = mrn == null ? Strings.Format(nameof(Strings.CompareInvestigationsWindow_Msg_CompareInvestigationsHasNoMRN), specimen.AccessionNumber) : Strings.Format(nameof(Strings.CompareInvestigationsWindow_Msg_CompareInvestigationsMRN), mrn);
             var ticked = (preselect ?? new[] { specimen.AccessionNumber }
                     .Concat(all.Where(s => s.AccessionNumber != specimen.AccessionNumber).Take(1).Select(s => s.AccessionNumber)))
                 .ToHashSet(System.StringComparer.Ordinal);
@@ -67,12 +68,12 @@ namespace HemoIQ.Views.Dialogs
             if (chosen.Count < InvestigationComparison.MinColumns || chosen.Count > InvestigationComparison.MaxColumns)
             {
                 MessageText.Text = chosen.Count < InvestigationComparison.MinColumns
-                    ? "Tick at least two investigations."
-                    : $"Tick at most {InvestigationComparison.MaxColumns} investigations.";
+                    ? Strings.CompareInvestigationsWindow_Msg_TickLeastTwoInvestigations
+                    : Strings.Format(nameof(Strings.CompareInvestigationsWindow_Msg_TickMostInvestigations), InvestigationComparison.MaxColumns);
                 return;
             }
             Current = InvestigationComparison.ForAccessions(_db, chosen, _critical);
-            MessageText.Text = $"{Current.Columns.Count} investigations, oldest on the left.";
+            MessageText.Text = Strings.Format(nameof(Strings.CompareInvestigationsWindow_Msg_InvestigationsOldestLeft), Current.Columns.Count);
             CompareGrid.Columns.Add(new DataGridTextColumn
             {
                 Header = "", Binding = new Binding(nameof(ComparisonRow.Label)), Width = 150, FontWeight = FontWeights.SemiBold,
@@ -91,7 +92,7 @@ namespace HemoIQ.Views.Dialogs
             }
             CompareGrid.ItemsSource = Current.Rows;
             FindingsList.ItemsSource = Current.Findings.Count == 0
-                ? new[] { new ComparisonFinding(ComparisonFindingKind.NewAntibody, "No new or lost antibody, phenotype change or DAT change between these investigations.") }
+                ? new[] { new ComparisonFinding(ComparisonFindingKind.NewAntibody, Strings.CompareInvestigationsWindow_Msg_NoNewLostAntibodyPhenotypeChange) }
                 : Current.Findings;
         }
 

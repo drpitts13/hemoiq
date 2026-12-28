@@ -4,28 +4,28 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="preferences"
-        Title="Report Template" Width="900" Height="640"
+        Title="{loc:Str ReportTemplateDialog_ReportTemplate}" Width="900" Height="640"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip" ShowInTaskbar="False">
     <DockPanel Margin="12">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Content="Restore defaults" Width="120" Margin="0,0,8,0" Click="DefaultsClick"
-                    ToolTip="Default section order with every section printed. Header, footer and logo are kept."/>
-            <Button Content="{loc:Str Common_OK}" Width="84" Margin="0,0,8,0" Click="OkClick" IsDefault="True"
-                    ToolTip="Keep these choices. They are saved (and audited) when you choose Save in Preferences."/>
-            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            <Button Content="{loc:Str ReportTemplateDialog_RestoreDefaults}" MinWidth="120" HorizontalAlignment="Center" Margin="0,0,8,0" Click="DefaultsClick"
+                    ToolTip="{loc:Str ReportTemplateDialog_Tip_DefaultSectionOrderEverySectionPrinted}"/>
+            <Button Content="{loc:Str Common_OK}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" Click="OkClick" IsDefault="True"
+                    ToolTip="{loc:Str ReportTemplateDialog_Tip_KeepTheseChoicesTheySavedAudited}"/>
+            <Button Content="{loc:Str Common_Cancel}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource SubtleText}" Margin="0,0,0,8"
-                   Text="Layout of the Clinical Identification report (preview, print and PDF). Patient identifiers, the final identification with who confirmed and reviewed it, the decision-support statement, and the report version and amendment status are always printed."/>
+                   Text="{loc:Str ReportTemplateDialog_LayoutClinicalIdentificationReportPreview}"/>
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="400"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                <Label Content="Address (one line per row):" Padding="0,0,0,2"/>
+                <Label Content="{loc:Str ReportTemplateDialog_AddressOneLinePerRowLabel}" Padding="0,0,0,2"/>
                 <TextBox x:Name="AddressBox" Height="52" AcceptsReturn="True" TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" TextChanged="FieldChanged"
-                         AutomationProperties.Name="Report address"/>
+                         AutomationProperties.Name="{loc:Str ReportTemplateDialog_ReportAddress}"/>
                 <Grid Margin="0,6,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -33,33 +33,33 @@
                         <ColumnDefinition Width="140"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <Label Content="CLIA / accreditation number:" Padding="0,0,0,2"/>
+                        <Label Content="{loc:Str ReportTemplateDialog_CLIAAccreditationNumberLabel}" Padding="0,0,0,2"/>
                         <TextBox x:Name="AccreditationBox" TextChanged="FieldChanged"
-                                 AutomationProperties.Name="CLIA or accreditation number"/>
+                                 AutomationProperties.Name="{loc:Str ReportTemplateDialog_CLIAOrAccreditationNumber}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <Label Content="Phone:" Padding="0,0,0,2"/>
-                        <TextBox x:Name="PhoneBox" TextChanged="FieldChanged" AutomationProperties.Name="Report phone"/>
+                        <Label Content="{loc:Str ReportTemplateDialog_PhoneLabel}" Padding="0,0,0,2"/>
+                        <TextBox x:Name="PhoneBox" TextChanged="FieldChanged" AutomationProperties.Name="{loc:Str ReportTemplateDialog_ReportPhone}"/>
                     </StackPanel>
                 </Grid>
-                <Label Content="Footer text:" Padding="0,6,0,2"/>
+                <Label Content="{loc:Str ReportTemplateDialog_FooterTextLabel}" Padding="0,6,0,2"/>
                 <TextBox x:Name="FooterBox" Height="40" AcceptsReturn="True" TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" TextChanged="FieldChanged"
-                         AutomationProperties.Name="Report footer"/>
-                <Label Content="Logo (PNG or JPEG, up to 512 KB):" Padding="0,6,0,2"/>
+                         AutomationProperties.Name="{loc:Str ReportTemplateDialog_ReportFooter}"/>
+                <Label Content="{loc:Str ReportTemplateDialog_LogoPNGJPEGUp512Label}" Padding="0,6,0,2"/>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Remove" Width="70" Margin="6,0,0,0" Click="RemoveLogoClick"/>
-                    <Button DockPanel.Dock="Right" Content="Choose…" Width="70" Margin="6,0,0,0" Click="ChooseLogoClick"
-                            ToolTip="The image is copied into the HemoIQ data folder; the original file is not needed afterwards."/>
+                    <Button DockPanel.Dock="Right" Content="{loc:Str ReportTemplateDialog_Remove}" MinWidth="70" HorizontalAlignment="Center" Margin="6,0,0,0" Click="RemoveLogoClick"/>
+                    <Button DockPanel.Dock="Right" Content="{loc:Str ReportTemplateDialog_Choose}" MinWidth="70" HorizontalAlignment="Center" Margin="6,0,0,0" Click="ChooseLogoClick"
+                            ToolTip="{loc:Str ReportTemplateDialog_Tip_ImageCopiedIntoHemoIQDataFolder}"/>
                     <TextBlock x:Name="LogoText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
-                <Label Content="Sections (printed in this order):" Padding="0,8,0,2"/>
+                <Label Content="{loc:Str ReportTemplateDialog_SectionsPrintedInThisOrderLabel}" Padding="0,8,0,2"/>
                 <DockPanel Height="230">
                     <StackPanel DockPanel.Dock="Right" Margin="6,0,0,0">
-                        <Button Content="Move up" Width="80" Margin="0,0,0,6" Click="MoveUpClick"/>
-                        <Button Content="Move down" Width="80" Click="MoveDownClick"/>
+                        <Button Content="{loc:Str ReportTemplateDialog_MoveUp}" MinWidth="80" HorizontalAlignment="Center" Margin="0,0,0,6" Click="MoveUpClick"/>
+                        <Button Content="{loc:Str ReportTemplateDialog_MoveDown}" MinWidth="80" HorizontalAlignment="Center" Click="MoveDownClick"/>
                     </StackPanel>
-                    <ListBox x:Name="SectionList" AutomationProperties.Name="Report sections">
+                    <ListBox x:Name="SectionList" AutomationProperties.Name="{loc:Str ReportTemplateDialog_ReportSections}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <CheckBox IsChecked="{Binding Enabled}" IsEnabled="{Binding CanTurnOff}"
@@ -71,13 +71,13 @@
                     </ListBox>
                 </DockPanel>
             </StackPanel>
-            <GroupBox Grid.Column="1" Header="Preview">
+            <GroupBox Grid.Column="1" Header="{loc:Str ReportTemplateDialog_Preview}">
                 <DockPanel>
                     <Image x:Name="LogoPreview" DockPanel.Dock="Top" Height="48" HorizontalAlignment="Right"
                            Stretch="Uniform" Margin="0,4,4,4" Visibility="Collapsed"/>
                     <TextBox x:Name="PreviewBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                             AutomationProperties.Name="Report template preview"/>
+                             AutomationProperties.Name="{loc:Str ReportTemplateDialog_ReportTemplatePreview}"/>
                 </DockPanel>
             </GroupBox>
         </Grid>

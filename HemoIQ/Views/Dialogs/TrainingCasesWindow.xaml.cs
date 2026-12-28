@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -33,13 +34,13 @@ namespace HemoIQ.Views.Dialogs
         {
             keep ??= (CasesGrid.SelectedItem as CaseRow)?.Id;
             var rows = _session.Cases.Select(c => new CaseRow(c.Id, c.Accession, c.Title, c.Scenario,
-                _session.Scores.TryGetValue(c.Id, out var s) ? s.VerdictLabel : "Not scored")).ToList();
+                _session.Scores.TryGetValue(c.Id, out var s) ? s.VerdictLabel : Strings.TrainingCasesWindow_Msg_NotScored)).ToList();
             CasesGrid.ItemsSource = rows;
             CasesGrid.SelectedItem = rows.FirstOrDefault(r => r.Id == keep) ?? rows.FirstOrDefault();
             var scored = _session.Scores.Count;
             SessionText.Text = _session.Finished
-                ? $"TRAINING MODE: not patient data. Session recorded for {_session.TraineeLogin}."
-                : $"TRAINING MODE: not patient data. Trainee {_session.TraineeLogin}: {scored} of {_session.CaseIds.Count} case(s) scored.";
+                ? Strings.Format(nameof(Strings.TrainingCasesWindow_Msg_TRAININGMODENotPatientDataSession), _session.TraineeLogin)
+                : Strings.Format(nameof(Strings.TrainingCasesWindow_Msg_TRAININGMODENotPatientDataTrainee), _session.TraineeLogin, scored, _session.CaseIds.Count);
             ScoreButton.IsEnabled = !_session.Finished;
             FinishButton.IsEnabled = !_session.Finished;
         }
@@ -66,8 +67,7 @@ namespace HemoIQ.Views.Dialogs
             if (CasesGrid.SelectedItem is not CaseRow row) return;
             var specimen = TrainingDb.GetSpecimen(row.Accession);
             if (specimen is { HasFinalCall: false } &&
-                MessageBox.Show(this, $"No identification is confirmed on {row.Accession} yet. Confirm it on the Analysis tab first.\n\n" +
-                                      "Score this case now as nothing identified?", "Score case",
+                MessageBox.Show(this, Strings.Format(nameof(Strings.TrainingCasesWindow_Msg_NoIdentificationConfirmedYetConfirmAnalysis), row.Accession), Strings.TrainingCasesWindow_Msg_ScoreCase,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             try
             {
@@ -76,7 +76,7 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.InvalidOperationException)
             {
-                MessageBox.Show(this, ex.Message, "Score case", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Strings.TrainingCasesWindow_Msg_ScoreCase, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             Reload(row.Id);
@@ -87,23 +87,22 @@ namespace HemoIQ.Views.Dialogs
             if (!_session.AllScored)
             {
                 var left = _session.CaseIds.Where(id => !_session.Scores.ContainsKey(id)).ToList();
-                MessageBox.Show(this, $"Score every case before finishing. Not scored: {string.Join(", ", left)}.", "Finish session",
+                MessageBox.Show(this, Strings.Format(nameof(Strings.TrainingCasesWindow_Msg_ScoreEveryCaseBeforeFinishingNot), string.Join(", ", left)), Strings.TrainingCasesWindow_Msg_FinishSession,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var preview = TrainingScoring.Record(_session.TraineeLogin, _session.CaseIds.Select(id => _session.Scores[id]).ToList(), System.DateTime.Now);
-            if (MessageBox.Show(this, $"Record this competency result in the laboratory database?\n\nTrainee: {preview.TraineeLogin}\n" +
-                                      $"{preview.Summary}; score {preview.ScorePercent}%.\n\nOnly the login, date, case ids and scores are recorded.",
-                    "Finish session", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(this, Strings.Format(nameof(Strings.TrainingCasesWindow_Msg_RecordCompetencyResultLaboratoryDatabaseTrainee), preview.TraineeLogin, preview.Summary, preview.ScorePercent),
+                    Strings.TrainingCasesWindow_Msg_FinishSession, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             try
             {
                 var record = _session.Finish(System.DateTime.Now);
-                MessageBox.Show(this, $"Competency result recorded: {record.Summary}; score {record.ScorePercent}%.", "Finish session",
+                MessageBox.Show(this, Strings.Format(nameof(Strings.TrainingCasesWindow_Msg_CompetencyResultRecordedScore), record.Summary, record.ScorePercent), Strings.TrainingCasesWindow_Msg_FinishSession,
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.InvalidOperationException or System.UnauthorizedAccessException)
             {
-                MessageBox.Show(this, ex.Message, "Finish session", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Strings.TrainingCasesWindow_Msg_FinishSession, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             Reload();

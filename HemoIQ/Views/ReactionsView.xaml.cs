@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Linq;
 using System.ComponentModel;
@@ -40,7 +41,7 @@ namespace HemoIQ.Views
         {
             Antigen = antigen;
             System = Services.AntigramDisplay.SystemOf(antigen);
-            HeaderToolTip = $"{antigen} ({System}). With Show dosage: ++ homozygous, + heterozygous, +/? partner not typed.";
+            HeaderToolTip = Strings.Format(nameof(Strings.Reactions_Msg_ShowDosageHomozygousHeterozygousPartnerNot), antigen, System);
         }
         public event PropertyChangedEventHandler? PropertyChanged;
     }
@@ -308,7 +309,7 @@ namespace HemoIQ.Views
 
             var ruledOutCol = new DataGridTextColumn
             {
-                Header = "Ruled Out",
+                Header = Strings.Reactions_Msg_RuledOut,
                 Width = DataGridLength.Auto,
                 MinWidth = 150,
                 IsReadOnly = true,
@@ -495,7 +496,7 @@ namespace HemoIQ.Views
             {
                 var invalid = new DataTrigger { Binding = new Binding("IsCcInvalid"), Value = true };
                 invalid.Setters.Add(new Setter(BackgroundProperty, Themes.ThemeBrush.Ref("InvalidBackground")));
-                invalid.Setters.Add(new Setter(ToolTipProperty, "Check cells should react when AHG is 0"));
+                invalid.Setters.Add(new Setter(ToolTipProperty, Strings.Reactions_Msg_CheckCellsShouldReactWhenAHG));
                 style.Triggers.Add(invalid);
             }
             return style;
@@ -528,15 +529,15 @@ namespace HemoIQ.Views
                 menu.Items.Add(item);
                 return item;
             }
-            Item("Undo grid edit (Ctrl+Z)", "Undo the last unsaved grade change, paste, Fill 0s or clear.",
+            Item(Strings.Reactions_Msg_UndoGridEditCtrlZ, Strings.Reactions_Msg_UndoLastUnsavedGradeChangePaste,
                 () => _vm?.Undo(), () => _vm is { GradesReadOnly: false } vm && vm.History.CanUndo);
-            Item("Redo grid edit (Ctrl+Y)", "Redo the last undone grid edit.",
+            Item(Strings.Reactions_Msg_RedoGridEditCtrlY, Strings.Reactions_Msg_RedoLastUndoneGridEdit,
                 () => _vm?.Redo(), () => _vm is { GradesReadOnly: false } vm && vm.History.CanRedo);
             menu.Items.Add(new Separator());
-            Item("Clear this cell's grades", "Set every phase of the selected cell to NT. Not saved until Save; Ctrl+Z undoes it.",
+            Item(Strings.Reactions_Msg_ClearCellSGrades, Strings.Reactions_Msg_SetEveryPhaseSelectedCellNT,
                 () => { if (ReactionsGrid.CurrentItem is ReactionRow row) _vm?.ClearRowGrades(row); },
                 () => _vm is { GradesReadOnly: false } && ReactionsGrid.CurrentItem is ReactionRow);
-            Item("Clear all grades on the grid", "Set every phase of every cell to NT. Not saved until Save; Ctrl+Z undoes it. Clear (toolbar) deletes saved grades instead.",
+            Item(Strings.Reactions_Msg_ClearAllGradesGrid, Strings.Reactions_Msg_SetEveryPhaseEveryCellNT,
                 () => _vm?.ClearAllGrades(), () => _vm is { GradesReadOnly: false } vm && vm.Rows.Count > 0);
             return menu;
         }
@@ -656,7 +657,7 @@ namespace HemoIQ.Views
             var result = GradePaste.ParseBlock(text, targets.Count, phases.Count, scale);
             if (!result.Ok)
             {
-                MessageBox.Show(GradePaste.ErrorMessage(result, scale), "Paste grades", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(GradePaste.ErrorMessage(result, scale), Strings.Reactions_Msg_PasteGrades, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -669,9 +670,9 @@ namespace HemoIQ.Views
                     .Select(i => $"cell {targets[i].CellNumber} {names.Label(phases[c])} {current[i]} → {pasted[i]}"));
             }
             if (changes.Count > 0 && MessageBox.Show(
-                    $"{changes.Count} cell(s) already have a different grade: " +
-                    string.Join(", ", changes.Take(10)) + (changes.Count > 10 ? ", …" : "") + ".\n\nReplace them?",
-                    "Paste grades", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    Strings.Format(nameof(Strings.Reactions_Msg_CellSAlreadyHaveDifferentGrade), changes.Count) +
+                    string.Join(", ", changes.Take(10)) + (changes.Count > 10 ? ", …" : "") + Strings.Reactions_Msg_ReplaceThem,
+                    Strings.Reactions_Msg_PasteGrades, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
             using (_vm?.BeginEditBatch())

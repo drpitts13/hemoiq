@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -83,7 +84,7 @@ namespace HemoIQ.ViewModels
             }
             catch (System.UnauthorizedAccessException ex)
             {
-                MessageBox.Show(ex.Message, "Rules", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Rules_Msg_Rules, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
         }
@@ -104,13 +105,13 @@ namespace HemoIQ.ViewModels
             }
             catch (System.ArgumentException ex)
             {
-                MessageBox.Show(ex.Message, "Rule not added", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Rules_Msg_RuleNotAdded, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _main.WorklistVM.Refresh();
             Refresh();
             SelectedRule = Rules.FirstOrDefault(r => r.RuleId == id);
-            _main.SetStatus($"Rule '{dlg.RuleName}' added." + StaleNote);
+            _main.SetStatus(Strings.Format(nameof(Strings.Rules_Msg_RuleAdded), dlg.RuleName) + StaleNote);
         }
 
         private void EditRule()
@@ -128,57 +129,57 @@ namespace HemoIQ.ViewModels
             }
             catch (Data.ConcurrencyConflictException ex)
             {
-                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Rules_Msg_ChangedAnotherWorkstation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 Refresh();
                 return;
             }
             catch (System.ArgumentException ex)
             {
-                MessageBox.Show(ex.Message, "Rule not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Rules_Msg_RuleNotSaved, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _main.WorklistVM.Refresh();
             Refresh();
-            _main.SetStatus($"Rule '{dlg.RuleName}' updated." + StaleNote);
+            _main.SetStatus(Strings.Format(nameof(Strings.Rules_Msg_RuleUpdated), dlg.RuleName) + StaleNote);
         }
 
         private void DeleteRule()
         {
             if (SelectedRule == null || !CanConfigure()) return;
-            if (MessageBox.Show($"Delete rule '{SelectedRule.Name}'?",
-                "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(Strings.Format(nameof(Strings.Rules_Msg_DeleteRule), SelectedRule.Name),
+                Strings.Rules_Msg_Confirm, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             try
             {
                 _db.DeleteRule(SelectedRule.RuleId, SelectedRule.RowVersion);
             }
             catch (Data.ConcurrencyConflictException ex)
             {
-                MessageBox.Show(ex.Message, "Changed at another workstation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Rules_Msg_ChangedAnotherWorkstation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 Refresh();
                 return;
             }
             _main.WorklistVM.Refresh();
             Refresh();
-            _main.SetStatus("Rule deleted. Its settings are kept in the audit log." + StaleNote);
+            _main.SetStatus(Strings.Rules_Msg_RuleDeletedItsSettingsKeptAudit + StaleNote);
         }
 
         private void ExportRules()
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "Export rules",
+                Title = Strings.Rules_Msg_ExportRules,
                 Filter = "HemoIQ rules (*.json)|*.json",
                 FileName = $"hemoiq-rules-{System.DateTime.Now:yyyyMMdd}.json",
             };
             if (dlg.ShowDialog() != true) return;
             System.IO.File.WriteAllText(dlg.FileName, RuleTransfer.Export(_db.GetAllRules(), System.DateTime.Now));
-            _main.SetStatus($"{Rules.Count} rule(s) exported to {System.IO.Path.GetFileName(dlg.FileName)}.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Rules_Msg_RuleSExported), Rules.Count, System.IO.Path.GetFileName(dlg.FileName)));
         }
 
         private void ImportRules()
         {
             if (!CanConfigure()) return;
-            var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Import rules", Filter = "HemoIQ rules (*.json)|*.json" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = Strings.Rules_Msg_ImportRules, Filter = "HemoIQ rules (*.json)|*.json" };
             if (dlg.ShowDialog() != true) return;
             System.Collections.Generic.List<RuleImportLine> preview;
             try
@@ -187,25 +188,25 @@ namespace HemoIQ.ViewModels
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.IO.IOException)
             {
-                MessageBox.Show(ex.Message, "Rules not imported", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Rules_Msg_RulesNotImported, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             var summary = RuleTransfer.Summarize(preview);
             if (!preview.Any(l => l.Action is RuleImportAction.Add or RuleImportAction.Update))
             {
-                MessageBox.Show("Nothing to import.\n\n" + summary,"Import rules", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Rules_Msg_NothingImport + summary,Strings.Rules_Msg_ImportRules, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (MessageBox.Show(summary + "\n\nRefused entries are skipped. Rules not in the file are kept. Apply the adds and updates?",
-                    "Import rules", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(summary + Strings.Rules_Msg_RefusedEntriesSkippedRulesNotFile,
+                    Strings.Rules_Msg_ImportRules, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             try
             {
                 var (added, updated) = RuleTransfer.Apply(_db, preview);
-                _main.SetStatus($"Rules imported: {added} added, {updated} updated." + StaleNote);
+                _main.SetStatus(Strings.Format(nameof(Strings.Rules_Msg_RulesImportedAddedUpdated), added, updated) + StaleNote);
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.UnauthorizedAccessException)
             {
-                MessageBox.Show("No rules were changed.\n\n" + ex.Message,"Rules not imported", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Rules_Msg_NoRulesWereChanged + ex.Message,Strings.Rules_Msg_RulesNotImported, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _main.WorklistVM.Refresh();

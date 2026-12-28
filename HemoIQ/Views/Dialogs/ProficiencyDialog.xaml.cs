@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +32,7 @@ namespace HemoIQ.Views.Dialogs
         {
             _db = db ?? throw new ArgumentNullException(nameof(db));
             InitializeComponent();
-            PanelBox.ItemsSource = new[] { new PanelChoice(null, "(choose the panel)") }
+            PanelBox.ItemsSource = new[] { new PanelChoice(null, Strings.ProficiencyDialog_Msg_ChoosePanel) }
                 .Concat(db.GetAllPanels().Where(p => p.IsActive).Select(p => new PanelChoice(p, $"{p.Name} lot {p.LotNumber}".Trim())))
                 .ToList();
             GradeBox.ItemsSource = ProficiencyGrade.All.Select(g => new GradeChoice(g, ProficiencyGrade.Display(g))).ToList();
@@ -56,10 +57,10 @@ namespace HemoIQ.Views.Dialogs
             try
             {
                 _current = c;
-                ProgramBox.Text = c?.Program ?? "CAP J";
+                ProgramBox.Text = c?.Program ?? Strings.ProficiencyDialog_Msg_CAPJ;
                 SurveyBox.Text = c?.SurveyId ?? "";
                 SpecimenBox.Text = c?.SpecimenId ?? "";
-                ReceivedBox.Text = c?.ReceivedDate ?? DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                ReceivedBox.Text = c?.ReceivedDate ?? DateTime.Today.ToString(Strings.ProficiencyDialog_Msg_YyyyMMDd, System.Globalization.CultureInfo.InvariantCulture);
                 TechnologistBox.Text = c?.Technologist ?? _db.Session.CurrentLogin;
                 _panel = c == null ? new ProficiencyPanel() : ProficiencyTesting.ParsePanel(c.PanelJson);
                 _grades = c == null ? new List<ProficiencyGradeRow>() : ProficiencyTesting.ParseGrades(c.GradesJson);
@@ -70,7 +71,7 @@ namespace HemoIQ.Views.Dialogs
                 CommentBox.Text = c?.LabComment ?? "";
                 GradedBox.Text = c?.GradedAnswer ?? "";
                 GradeBox.SelectedValue = c?.ProviderGrade;
-                EvidenceBox.Text = c == null ? "Enter a new survey case, or select one above." : ProficiencyTesting.DescribeEvidence(null);
+                EvidenceBox.Text = c == null ? Strings.ProficiencyDialog_Msg_EnterNewSurveyCaseSelectOne : ProficiencyTesting.DescribeEvidence(null);
                 var editable = c == null || !c.IsAnswered;
                 ProgramBox.IsReadOnly = SurveyBox.IsReadOnly = SpecimenBox.IsReadOnly = c != null;
                 ReceivedBox.IsReadOnly = TechnologistBox.IsReadOnly = !editable;
@@ -79,10 +80,10 @@ namespace HemoIQ.Views.Dialogs
                 AnswerBox.IsReadOnly = CommentBox.IsReadOnly = c == null || c.IsAnswered;
                 GradedBox.IsReadOnly = c == null || !c.IsAnswered || c.IsGraded;
                 GradeBox.IsEnabled = c != null && c.IsAnswered && !c.IsGraded;
-                StatusText.Text = c == null ? "New survey case" : $"{c.Program} {c.SurveyId} {c.SpecimenId}: {c.Status}";
+                StatusText.Text = c == null ? Strings.ProficiencyDialog_Msg_NewSurveyCase : $"{c.Program} {c.SurveyId} {c.SpecimenId}: {c.Status}";
                 ComparisonText.Text = c is { IsGraded: true }
-                    ? $"{ProficiencyTesting.Compare(c.LabAnswer, c.GradedAnswer).Summary} Provider grade: {c.ProviderGradeDisplay}."
-                    : c is { IsAnswered: true } ? $"Answer recorded by {c.AnsweredBy} at {c.AnsweredAt}. Enter the graded answer when the evaluation arrives." : "";
+                    ? Strings.Format(nameof(Strings.ProficiencyDialog_Msg_ProviderGrade), ProficiencyTesting.Compare(c.LabAnswer, c.GradedAnswer).Summary, c.ProviderGradeDisplay)
+                    : c is { IsAnswered: true } ? Strings.Format(nameof(Strings.ProficiencyDialog_Msg_AnswerRecordedEnterGradedAnswerWhen), c.AnsweredBy, c.AnsweredAt) : "";
             }
             finally
             {
@@ -146,7 +147,7 @@ namespace HemoIQ.Views.Dialogs
                 {
                     if (_current == null) id = _db.AddProficiencyCase(survey);
                     else _db.UpdateProficiencyCase(survey);
-                }, "Save survey case"))
+                }, Strings.ProficiencyDialog_Msg_SaveSurveyCase))
                 Reload(id);
         }
 
@@ -166,32 +167,30 @@ namespace HemoIQ.Views.Dialogs
         {
             if (_current == null)
             {
-                MessageBox.Show(this, "Save the survey case first.", "Record answer", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Strings.ProficiencyDialog_Msg_SaveSurveyCaseFirst, Strings.ProficiencyDialog_Msg_RecordAnswer, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (MessageBox.Show(this, $"Record \"{AnswerBox.Text.Trim()}\" as the answer reported for {_current.SurveyId} {_current.SpecimenId}? " +
-                                      "The answer, panel and grades cannot change afterwards.", "Record answer",
+            if (MessageBox.Show(this, Strings.Format(nameof(Strings.ProficiencyDialog_Msg_RecordAnswerReportedAnswerPanelGrades), AnswerBox.Text.Trim(), _current.SurveyId, _current.SpecimenId), Strings.ProficiencyDialog_Msg_RecordAnswer,
                     MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             var id = _current.Id;
-            if (Try(() => _db.RecordProficiencyAnswer(id, AnswerBox.Text, CommentBox.Text), "Record answer")) Reload(id);
+            if (Try(() => _db.RecordProficiencyAnswer(id, AnswerBox.Text, CommentBox.Text), Strings.ProficiencyDialog_Msg_RecordAnswer)) Reload(id);
         }
 
         private void RecordGradeClick(object sender, RoutedEventArgs e)
         {
             if (_current == null) return;
             var grade = GradeBox.SelectedValue as string ?? "";
-            if (MessageBox.Show(this, $"Enter \"{GradedBox.Text.Trim()}\" ({ProficiencyGrade.Display(grade)}) as the graded answer for " +
-                                      $"{_current.SurveyId} {_current.SpecimenId}? It cannot change afterwards.", "Enter graded answer",
+            if (MessageBox.Show(this, Strings.Format(nameof(Strings.ProficiencyDialog_Msg_EnterGradedAnswerCannotChangeAfterwards), GradedBox.Text.Trim(), ProficiencyGrade.Display(grade), _current.SurveyId, _current.SpecimenId), Strings.ProficiencyDialog_Msg_EnterGradedAnswer,
                     MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             var id = _current.Id;
-            if (Try(() => _db.RecordProficiencyGrade(id, GradedBox.Text, grade), "Enter graded answer")) Reload(id);
+            if (Try(() => _db.RecordProficiencyGrade(id, GradedBox.Text, grade), Strings.ProficiencyDialog_Msg_EnterGradedAnswer)) Reload(id);
         }
 
         private void ExportClick(object sender, RoutedEventArgs e)
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "Export proficiency survey history",
+                Title = Strings.ProficiencyDialog_Msg_ExportProficiencySurveyHistory,
                 Filter = "CSV (*.csv)|*.csv",
                 FileName = $"hemoiq-proficiency-{DateTime.Now:yyyyMMdd}.csv",
             };
@@ -202,7 +201,7 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
             {
-                MessageBox.Show(this, ex.Message, "Export", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Strings.ProficiencyDialog_Msg_Export, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 

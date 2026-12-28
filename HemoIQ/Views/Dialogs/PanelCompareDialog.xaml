@@ -4,42 +4,42 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="panel-compare"
-        Title="Compare panels" Width="720" Height="480"
+        Title="{loc:Str PanelCompareDialog_ComparePanels}" Width="720" Height="480"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="16,12,16,12">
         <TextBlock DockPanel.Dock="Top" FontWeight="Bold" Margin="0,0,0,6"
-                   Text="Compare two stored antigrams. Untyped antigens stay NT. This is a review aid, not a diagnosis."
+                   Text="{loc:Str PanelCompareDialog_CompareTwoStoredAntigramsUntyped}"
                    TextWrapping="Wrap"/>
         <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Text="Compare with:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <ComboBox AutomationProperties.Name="Compare with" x:Name="OtherPanelBox" Grid.Column="1"
+            <TextBlock Text="{loc:Str PanelCompareDialog_CompareWithLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <ComboBox AutomationProperties.Name="{loc:Str PanelCompareDialog_CompareWith}" x:Name="OtherPanelBox" Grid.Column="1"
                       DisplayMemberPath="ListDisplay"
                       SelectionChanged="OtherPanelChanged"/>
         </Grid>
         <TextBlock x:Name="TypingBox" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6"
-                   ToolTip="Antigens typed on every cell, antigens typed on only some cells (partial), and cells with nothing typed positive (untyped)."/>
-        <TextBox AutomationProperties.Name="Explanation" x:Name="ExplanationBox" DockPanel.Dock="Top" IsReadOnly="True" TextWrapping="Wrap"
+                   ToolTip="{loc:Str PanelCompareDialog_Tip_AntigensTypedEveryCellAntigensTyped}"/>
+        <TextBox AutomationProperties.Name="{loc:Str PanelCompareDialog_Explanation}" x:Name="ExplanationBox" DockPanel.Dock="Top" IsReadOnly="True" TextWrapping="Wrap"
                  Margin="0,0,0,8" MinHeight="64" FontSize="13"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Close}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True" IsDefault="True"/>
         </StackPanel>
-        <DataGrid AutomationProperties.Name="Differences" x:Name="DiffGrid" AutoGenerateColumns="False" IsReadOnly="True"
+        <DataGrid AutomationProperties.Name="{loc:Str PanelCompareDialog_Differences}" x:Name="DiffGrid" AutoGenerateColumns="False" IsReadOnly="True"
                   CanUserAddRows="False" HeadersVisibility="Column"
                   GridLinesVisibility="Horizontal">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}" Width="56"/>
-                <DataGridTextColumn Header="Antigen" Binding="{Binding Antigen}" Width="72"/>
-                <DataGridTextColumn Header="Selected" Binding="{Binding Left}" Width="72"/>
-                <DataGridTextColumn Header="Other" Binding="{Binding Right}" Width="72"/>
-                <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="*"/>
+                <DataGridTextColumn Header="{loc:Str PanelCompareDialog_Cell}" Binding="{Binding CellNumber}" Width="56"/>
+                <DataGridTextColumn Header="{loc:Str PanelCompareDialog_Antigen}" Binding="{Binding Antigen}" Width="72"/>
+                <DataGridTextColumn Header="{loc:Str PanelCompareDialog_Selected}" Binding="{Binding Left}" Width="72"/>
+                <DataGridTextColumn Header="{loc:Str PanelCompareDialog_Other}" Binding="{Binding Right}" Width="72"/>
+                <DataGridTextColumn Header="{loc:Str PanelCompareDialog_Note}" Binding="{Binding Note}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

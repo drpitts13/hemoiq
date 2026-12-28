@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -44,7 +45,7 @@ namespace HemoIQ.Views
                     return dlg.ShowDialog() == true ? dlg.Result : null;
                 };
                 _vm.Inventory.ShowProblem = message =>
-                    MessageBox.Show(Window.GetWindow(this)!, message, "Selected cell inventory",
+                    MessageBox.Show(Window.GetWindow(this)!, message, Strings.Panels_Msg_SelectedCellInventory,
                         MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -320,7 +321,7 @@ namespace HemoIQ.Views
             if (DataContext is not PanelsViewModel vm || !vm.IsEditingAntigens) return;
             if (AntigenGrid.CurrentCell.Column?.Header is not string antigen || !IsAntigenColumn(antigen))
             {
-                MessageBox.Show("Select a cell in the antigen column to fill first.", "Fill NT with −",
+                MessageBox.Show(Strings.Panels_Msg_SelectCellAntigenColumnFillFirst, Strings.Panels_Msg_FillNT,
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }

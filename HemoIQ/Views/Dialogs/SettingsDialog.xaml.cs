@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Globalization;
 using System.Text.Json;
 using System.Windows;
@@ -131,8 +132,8 @@ namespace HemoIQ.Views.Dialogs
         private void ShowTemplateSummary()
         {
             var printed = ReportTemplate.PrintedSections(_template).Count;
-            ReportTemplateText.Text = $"{ReportTemplate.Version(_template)}: {printed} of {Enum.GetValues<ReportSection>().Length} sections" +
-                                      (string.IsNullOrWhiteSpace(_template.ReportLogoFile) ? "" : ", logo");
+            ReportTemplateText.Text = Strings.Format(nameof(Strings.Prefs_Msg_Sections), ReportTemplate.Version(_template), printed, Enum.GetValues<ReportSection>().Length) +
+                                      (string.IsNullOrWhiteSpace(_template.ReportLogoFile) ? "" : Strings.Prefs_Msg_Logo);
         }
 
         private void ReportTemplateClick(object sender, RoutedEventArgs e)
@@ -200,20 +201,20 @@ namespace HemoIQ.Views.Dialogs
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "Export Preferences",
+                Title = Strings.Prefs_Msg_ExportPreferences,
                 Filter = "HemoIQ Preferences (*.json)|*.json",
                 FileName = $"hemoiq-preferences-{DateTime.Now:yyyyMMdd}.json",
             };
             if (dlg.ShowDialog(this) != true) return;
             System.IO.File.WriteAllText(dlg.FileName, PreferenceTransfer.Export(AppSettings.Current, DateTime.Now));
-            MessageBox.Show("Preferences as last saved were exported. Unsaved edits in this window are not included.",
-                "Export Preferences", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Strings.Prefs_Msg_PreferencesLastSavedWereExportedUnsaved,
+                Strings.Prefs_Msg_ExportPreferences, MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void ImportClick(object sender, RoutedEventArgs e)
         {
             if (_db == null) return;
-            var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Import Preferences", Filter = "HemoIQ Preferences (*.json)|*.json" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = Strings.Prefs_Msg_ImportPreferences, Filter = "HemoIQ Preferences (*.json)|*.json" };
             if (dlg.ShowDialog(this) != true) return;
             PreferencePreview preview;
             try
@@ -223,24 +224,24 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (Exception ex) when (ex is ArgumentException or System.IO.IOException)
             {
-                MessageBox.Show(ex.Message, "Preferences not imported", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Prefs_Msg_PreferencesNotImported, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             var summary = PreferenceTransfer.Summarize(preview);
             if (preview.Changes.Count == 0)
             {
-                MessageBox.Show("Nothing to change.\n\n" + summary, "Import Preferences", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Prefs_Msg_NothingChange + summary, Strings.Prefs_Msg_ImportPreferences, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (MessageBox.Show(summary + "\n\nRefused values are skipped. Apply these changes now? This window closes and unsaved edits in it are discarded.",
-                    "Import Preferences", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(summary + Strings.Prefs_Msg_RefusedValuesSkippedApplyTheseChanges,
+                    Strings.Prefs_Msg_ImportPreferences, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             try
             {
                 PreferenceTransfer.Apply(_db, AppSettings.Current, preview, System.IO.Path.GetFileName(dlg.FileName));
             }
             catch (UnauthorizedAccessException ex)
             {
-                MessageBox.Show(ex.Message, "Preferences", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Prefs_Msg_Preferences, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             SettingsService.Save();
@@ -267,150 +268,150 @@ namespace HemoIQ.Views.Dialogs
                 try { AccessControl.Demand(_db, Permission.ConfigurePreferences); }
                 catch (UnauthorizedAccessException ex)
                 {
-                    MessageBox.Show(ex.Message, "Preferences", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(ex.Message, Strings.Prefs_Msg_Preferences, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
             }
             if (!LabSettings.TryParseDecimal(ThresholdBox.Text, out var threshold) ||
                 threshold < 0.3 || threshold > 0.95)
             {
-                MessageBox.Show("Score threshold must be a number between 0.30 and 0.95.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_ScoreThresholdMustNumberBetween0,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 ThresholdBox.Focus();
                 return;
             }
             if (!int.TryParse(SeparationBox.Text.Trim(), out var separationCount) ||
                 separationCount < 0 || separationCount > 5)
             {
-                MessageBox.Show("Multiple-Ab separation must be a number between 0 and 5. Use 0 to turn the check off.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_MultipleAbSeparationMustNumberBetween,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 SeparationBox.Focus();
                 return;
             }
             if (!int.TryParse(AcsRuleoutBox.Text.Trim(), out var acsCount) || acsCount < 1 || acsCount > 5)
             {
-                MessageBox.Show("ACS rule-outs must be a number between 1 and 5.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_ACSRuleOutsMustNumberBetween,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 AcsRuleoutBox.Focus();
                 return;
             }
             if (!AntigenConstants.TryParseAcsAdditions(AcsAntigensBox.Text, out var acsAdditions, out var acsProblem))
             {
-                MessageBox.Show($"ACS antigens added: {acsProblem}.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_ACSAntigensAdded), acsProblem), Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 AcsAntigensBox.Focus();
                 return;
             }
             if (!int.TryParse(DefaultRuleoutBox.Text.Trim(), out var defaultRuleouts) ||
                 defaultRuleouts < 1 || defaultRuleouts > 5)
             {
-                MessageBox.Show("Default rule-outs must be a number between 1 and 5.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_DefaultRuleOutsMustNumberBetween,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 DefaultRuleoutBox.Focus();
                 return;
             }
             if (!int.TryParse(DatingDaysBox.Text.Trim(), out var datingDays) || datingDays < 0 || datingDays > 14)
             {
-                MessageBox.Show("Specimen dating days must be between 0 and 14. Use 0 to leave expiration blank.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_SpecimenDatingDaysMustBetween0,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 DatingDaysBox.Focus();
                 return;
             }
             if (!int.TryParse(ExpiryDaysBox.Text.Trim(), out var days) || days < 1 || days > 90)
             {
-                MessageBox.Show("Expiration warning days must be between 1 and 90.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_ExpirationWarningDaysMustBetween1,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 ExpiryDaysBox.Focus();
                 return;
             }
             if (!int.TryParse(TransfusionWindowBox.Text.Trim(), out var transfusionDays) ||
                 transfusionDays < 1 || transfusionDays > 365)
             {
-                MessageBox.Show("Recent transfusion window must be between 1 and 365 days.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_RecentTransfusionWindowMustBetween1,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 TransfusionWindowBox.Focus();
                 return;
             }
             if (!int.TryParse(TurnaroundBox.Text.Trim(), out var turnaroundDays) ||
                 turnaroundDays < 1 || turnaroundDays > 60)
             {
-                MessageBox.Show("Turnaround threshold must be between 1 and 60 days.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_TurnaroundThresholdMustBetween160,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 TurnaroundBox.Focus();
                 return;
             }
             if (!int.TryParse(DatingLookbackBox.Text.Trim(), out var lookback) || lookback < 1 || lookback > 365)
             {
-                MessageBox.Show("Dating look-back must be between 1 and 365 days.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_DatingLookBackMustBetween1,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 DatingLookbackBox.Focus();
                 return;
             }
             if (!int.TryParse(RhigWindowBox.Text.Trim(), out var rhigDays) || rhigDays < 1 || rhigDays > 365)
             {
-                MessageBox.Show("RhIG passive window must be between 1 and 365 days.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_RhIGPassiveWindowMustBetween1,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 RhigWindowBox.Focus();
                 return;
             }
             if (!int.TryParse(UntransfusedValidityBox.Text.Trim(), out var untransfusedDays) || untransfusedDays < 0 ||
                 untransfusedDays > LabSettings.MaxSpecimenValidityDays)
             {
-                MessageBox.Show($"Untransfused specimen validity must be between 0 (no limit) and {LabSettings.MaxSpecimenValidityDays} days.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_UntransfusedSpecimenValidityMustBetween0), LabSettings.MaxSpecimenValidityDays),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 UntransfusedValidityBox.Focus();
                 return;
             }
             if (!int.TryParse(CriticalCallLookbackBox.Text.Trim(), out var callDays) || callDays < 0 ||
                 callDays > LabSettings.MaxCriticalCallLookbackDays)
             {
-                MessageBox.Show($"Critical-call look-back must be between 0 (off) and {LabSettings.MaxCriticalCallLookbackDays} days.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_CriticalCallLookBackMustBetween), LabSettings.MaxCriticalCallLookbackDays),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 CriticalCallLookbackBox.Focus();
                 return;
             }
             if (LabSettings.EvanescentProblem(EvanescentBox.Text) is string evanescentProblem)
             {
-                MessageBox.Show("Evanescent antibodies: " + evanescentProblem + ".",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_EvanescentAntibodies + evanescentProblem + ".",
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 EvanescentBox.Focus();
                 return;
             }
             if (!int.TryParse(SessionLockBox.Text.Trim(), out var lockMinutes) || lockMinutes < 0 ||
                 lockMinutes > InactivityLock.MaxMinutes)
             {
-                MessageBox.Show($"Lock after idle must be between 0 (never) and {InactivityLock.MaxMinutes} minutes.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_LockAfterIdleMustBetween0), InactivityLock.MaxMinutes),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 SessionLockBox.Focus();
                 return;
             }
             if (!int.TryParse(LiveRefreshBox.Text.Trim(), out var liveRefresh) || liveRefresh < 0 ||
                 liveRefresh > LiveRefresh.MaxSeconds || (liveRefresh > 0 && liveRefresh < LiveRefresh.MinSeconds))
             {
-                MessageBox.Show($"Live refresh must be 0 (off) or between {LiveRefresh.MinSeconds} and {LiveRefresh.MaxSeconds} seconds.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_LiveRefreshMust0OffBetween), LiveRefresh.MinSeconds, LiveRefresh.MaxSeconds),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 LiveRefreshBox.Focus();
                 return;
             }
             if (!int.TryParse(MaxDbSizeBox.Text.Trim(), out var maxMb) || maxMb < 50 || maxMb > 10240)
             {
-                MessageBox.Show("Maximum database size must be between 50 and 10240 MB.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_MaximumDatabaseSizeMustBetween50,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 MaxDbSizeBox.Focus();
                 return;
             }
             if (!int.TryParse(BackupIntervalBox.Text.Trim(), out var backupHours) || backupHours < 0 ||
                 backupHours > LabSettings.MaxBackupIntervalHours)
             {
-                MessageBox.Show($"Back up every must be between 0 (off) and {LabSettings.MaxBackupIntervalHours} hours; 24 is daily.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_BackUpEveryMustBetween0), LabSettings.MaxBackupIntervalHours),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 BackupIntervalBox.Focus();
                 return;
             }
             if (!int.TryParse(BackupKeepBox.Text.Trim(), out var backupKeep) || backupKeep < 1 ||
                 backupKeep > LabSettings.MaxBackupKeepCount)
             {
-                MessageBox.Show($"Backups to keep must be between 1 and {LabSettings.MaxBackupKeepCount}.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_BackupsKeepMustBetween1), LabSettings.MaxBackupKeepCount),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 BackupKeepBox.Focus();
                 return;
             }
@@ -418,8 +419,8 @@ namespace HemoIQ.Views.Dialogs
             if (backupFolder.Length > 0 && (!System.IO.Path.IsPathFullyQualified(backupFolder) ||
                                             backupFolder.IndexOfAny(System.IO.Path.GetInvalidPathChars()) >= 0))
             {
-                MessageBox.Show("Backup folder must be a full path, such as D:\\HemoIQ backups or \\\\server\\share\\HemoIQ, or blank for the default.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_BackupFolderMustFullPathSuch,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 BackupFolderBox.Focus();
                 return;
             }
@@ -427,24 +428,24 @@ namespace HemoIQ.Views.Dialogs
             var reauthChanged = requireReauth != AppSettings.Current.RequireReauthentication;
             if (reauthChanged && _db != null && !AccessControl.IsAdministrator(_db))
             {
-                MessageBox.Show("Only an Administrator can change whether a Windows password is required to confirm and review identifications.",
-                    "Preferences", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_OnlyAdministratorCanChangeWhetherWindows,
+                    Strings.Prefs_Msg_Preferences, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var lisFolder = LisFolderBox.Text.Trim();
             if (lisFolder.Length > 0 && lisFolder != AppSettings.Current.LisOutboundFolder && !System.IO.Directory.Exists(lisFolder))
             {
-                MessageBox.Show("The HL7 outbound folder does not exist or cannot be reached. Create it (or connect the share) first, or leave it blank to turn LIS export off.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_HL7OutboundFolderDoesNotExist,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 LisFolderBox.Focus();
                 return;
             }
             foreach (var box in new[] { LisSendAppBox, LisSendFacBox, LisRecvAppBox, LisRecvFacBox })
             {
                 if (Services.Lis.Hl7Settings.CleanName(box.Text, "") == box.Text.Trim()) continue;
-                MessageBox.Show("HL7 application and facility names cannot contain | ^ ~ \\ or &.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_HL7ApplicationFacilityNamesCannotContain,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 box.Focus();
                 return;
             }
@@ -452,28 +453,28 @@ namespace HemoIQ.Views.Dialogs
             var nightlyFolder = NightlyFolderBox.Text.Trim();
             foreach (var (folderText, box, what) in new[]
                      {
-                         (inboundFolder, LisInboundFolderBox, "HL7 inbound folder"),
-                         (nightlyFolder, NightlyFolderBox, "nightly export folder"),
+                         (inboundFolder, LisInboundFolderBox, Strings.Prefs_Msg_HL7InboundFolder),
+                         (nightlyFolder, NightlyFolderBox, Strings.Prefs_Msg_NightlyExportFolder),
                      })
             {
                 if (folderText.Length == 0 || System.IO.Directory.Exists(folderText)) continue;
-                MessageBox.Show($"The {what} does not exist or cannot be reached. Create it (or connect the share) first, or leave it blank to turn it off.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_DoesNotExistCannotReachedCreate), what),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 box.Focus();
                 return;
             }
             if (!int.TryParse(NightlyHourBox.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var nightlyHour) || nightlyHour > 23)
             {
-                MessageBox.Show("Nightly export hour must be a whole number from 0 to 23.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_NightlyExportHourMustWholeNumber,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 NightlyHourBox.Focus();
                 return;
             }
             var updateUrl = UpdateUrlBox.Text.Trim();
             if (!Services.Updates.UpdateCheckService.IsAcceptableManifestUrl(updateUrl))
             {
-                MessageBox.Show("The update manifest URL must be an https address without a query string.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_UpdateManifestURLMustHttpsAddress,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 UpdateUrlBox.Focus();
                 return;
             }
@@ -481,7 +482,7 @@ namespace HemoIQ.Views.Dialogs
 
             if (!Services.CriticalTiterTable.TryParse(CriticalTitersBox.Text, out var criticalTiters, out var titerProblem))
             {
-                MessageBox.Show($"Critical titers: {titerProblem}", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_CriticalTiters), titerProblem), Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 CriticalTitersBox.Focus();
                 return;
             }
@@ -489,8 +490,8 @@ namespace HemoIQ.Views.Dialogs
             var followAt = FollowUpAtBox.Text.Trim();
             if (followBelow.Length > LabSettings.MaxFollowUpLength || followAt.Length > LabSettings.MaxFollowUpLength)
             {
-                MessageBox.Show($"Each prenatal follow-up note can be at most {LabSettings.MaxFollowUpLength} characters.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_EachPrenatalFollowUpNoteCan), LabSettings.MaxFollowUpLength),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -498,15 +499,15 @@ namespace HemoIQ.Views.Dialogs
             var synonymsText = GradeSynonymsBox.Text.Trim();
             if (!GradeScale.TryCreate(gradeScaleText, synonymsText, _db?.GetGradesInUse(), out var scale, out var scaleProblems))
             {
-                MessageBox.Show("Grade scale and synonyms:\n\n" + string.Join("\n", scaleProblems),
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_GradeScaleSynonyms + string.Join("\n", scaleProblems),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 GradeScaleBox.Focus();
                 return;
             }
             if (!MethodNames.TryCreate(MethodNamesBox.Text, out var methodNames, out var methodProblems))
             {
-                MessageBox.Show("Method names:\n\n" + string.Join("\n", methodProblems),
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_MethodNames + string.Join("\n", methodProblems),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 MethodNamesBox.Focus();
                 return;
             }
@@ -515,7 +516,7 @@ namespace HemoIQ.Views.Dialogs
             // that saved Preferences while this dialog was open is never silently overwritten.
             if (!string.Equals(SettingsFileStamp.Of(SettingsService.DefaultPath), _openedStamp, StringComparison.Ordinal))
             {
-                MessageBox.Show(SettingsFileStamp.ConflictMessage, "Preferences", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(SettingsFileStamp.ConflictMessage, Strings.Prefs_Msg_Preferences, MessageBoxButton.OK, MessageBoxImage.Warning);
                 SettingsService.Load();
                 DialogResult = false;
                 return;
@@ -530,8 +531,8 @@ namespace HemoIQ.Views.Dialogs
                 !int.TryParse(LikelihoodFnBox.Text.Trim(), out var lrFn) || lrFn < 1 || lrFn > 30 ||
                 !int.TryParse(LikelihoodHetFnBox.Text.Trim(), out var lrHet) || lrHet < 1 || lrHet > 50)
             {
-                MessageBox.Show("Likelihood errors must be whole percentages: false-positive 1–20, false-negative 1–30, heterozygous false-negative 1–50.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Prefs_Msg_LikelihoodErrorsMustWholePercentagesFalse,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 LikelihoodFpBox.Focus();
                 return;
             }

@@ -4,23 +4,23 @@
         xmlns:loc="clr-namespace:HemoIQ.Localization"
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="preferences"
-        Title="Lab Preferences" SizeToContent="WidthAndHeight" Width="460"
+        Title="{loc:Str Prefs_LabPreferences}" SizeToContent="WidthAndHeight" Width="460"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <!-- Buttons stay docked at the bottom; the settings scroll when the screen is shorter than the dialog. -->
     <DockPanel Margin="16,12,16,12">
         <StackPanel x:Name="ButtonBar" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button Content="Export…" Width="70" Margin="0,0,8,0" Click="ExportClick"
-                    ToolTip="Save the laboratory-wide Preferences (as last saved) to a JSON file, for example to copy them to another HemoIQ workstation."/>
-            <Button Content="Import…" Width="70" Margin="0,0,8,0" Click="ImportClick"
-                    ToolTip="Read a Preferences file, preview each change, and confirm before anything is applied. Out-of-range values are refused."/>
-            <Button Content="Users &amp; roles…" Width="110" Margin="0,0,8,0" Click="UsersClick"
-                    ToolTip="Register users by Windows login and assign Technologist, Supervisor, or Administrator roles."/>
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str Prefs_Export}" MinWidth="70" HorizontalAlignment="Center" Margin="0,0,8,0" Click="ExportClick"
+                    ToolTip="{loc:Str Prefs_Tip_SaveLaboratoryWidePreferencesLastSaved}"/>
+            <Button Content="{loc:Str Prefs_Import}" MinWidth="70" HorizontalAlignment="Center" Margin="0,0,8,0" Click="ImportClick"
+                    ToolTip="{loc:Str Prefs_Tip_ReadPreferencesFilePreviewEachChange}"/>
+            <Button Content="{loc:Str Prefs_UsersRoles}" MinWidth="110" HorizontalAlignment="Center" Margin="0,0,8,0" Click="UsersClick"
+                    ToolTip="{loc:Str Prefs_Tip_RegisterUsersWindowsLoginAssignTechnologist}"/>
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button x:Name="SaveButton" Content="{loc:Str Common_Save}" Width="84" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
-            <Button Content="{loc:Str Common_Cancel}" Width="84" IsCancel="True"/>
+            <Button x:Name="SaveButton" Content="{loc:Str Common_Save}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0" Click="SaveClick" IsDefault="True"/>
+            <Button Content="{loc:Str Common_Cancel}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True"/>
         </StackPanel>
         <ScrollViewer x:Name="FieldsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="0,0,4,0">
@@ -94,310 +94,310 @@
                 <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
-            <Label Content="Lab name:" Grid.Row="0" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Lab name" x:Name="LabNameBox" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_LabNameLabel}" Grid.Row="0" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_LabName}" x:Name="LabNameBox" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Department:" Grid.Row="1" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Department" x:Name="DepartmentBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_DepartmentLabel}" Grid.Row="1" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_Department}" x:Name="DepartmentBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Score threshold:" Grid.Row="2" VerticalAlignment="Center"
-                   ToolTip="Minimum combined score to list an antibody as suspected (0.30–0.95)."/>
-            <TextBox AutomationProperties.Name="Score threshold" x:Name="ThresholdBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_ScoreThresholdLabel}" Grid.Row="2" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_MinimumCombinedScoreListAntibodySuspected}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_ScoreThreshold}" x:Name="ThresholdBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="ID cell rule:" Grid.Row="3" VerticalAlignment="Center"
-                   ToolTip="Minimum antigen-positive reactive cells and antigen-negative nonreactive cells required to identify an antibody (AABB 3 + 3 is the usual standard)."/>
-            <ComboBox AutomationProperties.Name="ID cell rule" x:Name="IdRuleBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_IDCellRuleLabel}" Grid.Row="3" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_MinimumAntigenPositiveReactiveCellsAntigen}"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Prefs_IDCellRule}" x:Name="IdRuleBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Multiple-Ab separation:" Grid.Row="4" VerticalAlignment="Center"
-                   ToolTip="Suggested criterion when two or more antibodies are called: reactive cells each antibody needs that are negative for the other called antigens (0–5, 0 = off). Patient history or a rule on the Rules tab can exempt an antibody. Warns only."/>
-            <TextBox AutomationProperties.Name="Multiple-Ab separation" x:Name="SeparationBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_MultipleAbSeparationLabel}" Grid.Row="4" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_SuggestedCriterionWhenTwoMoreAntibodies}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_MultipleAbSeparation}" x:Name="SeparationBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="ACS rule-outs:" Grid.Row="5" VerticalAlignment="Center"
-                   ToolTip="Minimum times each clinically significant antibody must be ruled out before suggesting All Clinically Significant Antibodies Ruled Out (1–5)."/>
-            <TextBox AutomationProperties.Name="ACS rule-outs" x:Name="AcsRuleoutBox" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_ACSRuleOutsLabel}" Grid.Row="5" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_MinimumTimesEachClinicallySignificantAntibody}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_ACSRuleOuts}" x:Name="AcsRuleoutBox" Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="ACS antigens added:" Grid.Row="6" VerticalAlignment="Center"
-                   ToolTip="Antigens added to the fixed ACS core (D, C, c, E, e, K, k, Fya, Fyb, Jka, Jkb, S, s). An antibody to each listed antigen must also be ruled out before All Clinically Significant Antibodies Ruled Out is suggested. Default: Lea, Leb, M, N. Case-sensitive names, comma-separated; blank = core only."/>
-            <TextBox AutomationProperties.Name="ACS antigens added" x:Name="AcsAntigensBox" Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_ACSAntigensAddedLabel}" Grid.Row="6" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_AntigensAddedFixedACSCoreD}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_ACSAntigensAdded}" x:Name="AcsAntigensBox" Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Default rule-outs:" Grid.Row="7" VerticalAlignment="Center"
-                   ToolTip="Minimum qualifying antigen-positive nonreactive cells required to rule out an antibody when no per-antibody rule exists (1–5). A rule on the Rules tab overrides this for that antibody."/>
-            <TextBox AutomationProperties.Name="Default rule-outs" x:Name="DefaultRuleoutBox" Grid.Row="7" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_DefaultRuleOutsLabel}" Grid.Row="7" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_MinimumQualifyingAntigenPositiveNonreactiveCells}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_DefaultRuleOuts}" x:Name="DefaultRuleoutBox" Grid.Row="7" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Default specimen type:" Grid.Row="8" VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Default specimen type" x:Name="DefaultTypeBox" Grid.Row="8" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_DefaultSpecimenTypeLabel}" Grid.Row="8" VerticalAlignment="Center"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Prefs_DefaultSpecimenType}" x:Name="DefaultTypeBox" Grid.Row="8" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Specimen dating (days):" Grid.Row="9" VerticalAlignment="Center"
-                   ToolTip="Pre-fill expiration when adding a specimen. 0 = leave blank. Typical antibody workup dating is 3 days."/>
-            <TextBox AutomationProperties.Name="Specimen dating (days)" x:Name="DatingDaysBox" Grid.Row="9" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_SpecimenDatingDaysLabel}" Grid.Row="9" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_PreFillExpirationWhenAddingSpecimen}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_SpecimenDatingDays}" x:Name="DatingDaysBox" Grid.Row="9" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Expiration warning (days):" Grid.Row="10" VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Expiration warning (days)" x:Name="ExpiryDaysBox" Grid.Row="10" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_ExpirationWarningDaysLabel}" Grid.Row="10" VerticalAlignment="Center"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_ExpirationWarningDays}" x:Name="ExpiryDaysBox" Grid.Row="10" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Recent transfusion (days):" Grid.Row="11" VerticalAlignment="Center"
-                   ToolTip="A specimen recorded as Transfused with a last transfusion this many days or fewer before the specimen date has its serologic phenotype treated as uninterpretable (possible donor cells). Allowed range: 1–365."/>
-            <TextBox AutomationProperties.Name="Recent transfusion (days)" x:Name="TransfusionWindowBox" Grid.Row="11" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_RecentTransfusionDaysLabel}" Grid.Row="11" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_SpecimenRecordedTransfusedLastTransfusionMany}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_RecentTransfusionDays}" x:Name="TransfusionWindowBox" Grid.Row="11" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Max database size (MB):" Grid.Row="12" VerticalAlignment="Center"
-                   ToolTip="Warn when the database file reaches 80% of this size. Allowed range: 50–10240 MB."/>
-            <TextBox AutomationProperties.Name="Max database size (MB)" x:Name="MaxDbSizeBox" Grid.Row="12" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_MaxDatabaseSizeMBLabel}" Grid.Row="12" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_WarnWhenDatabaseFileReaches80}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_MaxDatabaseSizeMB}" x:Name="MaxDbSizeBox" Grid.Row="12" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Default initials:" Grid.Row="13" VerticalAlignment="Center"
-                   ToolTip="Pre-filled on Confirm ID. Updated automatically when you confirm an identification."/>
-            <TextBox AutomationProperties.Name="Default initials" x:Name="InitialsBox" Grid.Row="13" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+            <Label Content="{loc:Str Prefs_DefaultInitialsLabel}" Grid.Row="13" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_PreFilledConfirmIDUpdatedAutomatically}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_DefaultInitials}" x:Name="InitialsBox" Grid.Row="13" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                      MaxLength="12"/>
 
             <CheckBox x:Name="ShowInactiveCheck" Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Show inactive specimens and panels by default"
+                      Content="{loc:Str Prefs_ShowInactiveSpecimensPanelsDefault}"
                       VerticalAlignment="Center" Margin="4,0,0,0"/>
 
             <CheckBox x:Name="HideRuledOutCheck" Grid.Row="15" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Hide ruled-out antigen columns on the Reactions tab"
+                      Content="{loc:Str Prefs_HideRuledOutAntigenColumns}"
                       VerticalAlignment="Center" Margin="4,0,0,0"/>
 
-            <Label Content="Extra phases:" Grid.Row="16" VerticalAlignment="Center"
-                   ToolTip="Optional extra reaction columns. Leave blank for the classic IS / 37°C / AHG / CC grid. Gel, Solid, and PEG count as IAT-like evidence. Dil1–Dil128 are serial-dilution titer columns, not identification phases."/>
-            <TextBox AutomationProperties.Name="Extra phases" x:Name="ExtraPhasesBox" Grid.Row="16" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
-                     ToolTip="Suggested: RT, PEG, Gel, Solid, and optional Dil1–Dil128. Custom names are kept. Dilution columns are not IAT."
+            <Label Content="{loc:Str Prefs_ExtraPhasesLabel}" Grid.Row="16" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_OptionalExtraReactionColumnsLeaveBlank}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_ExtraPhases}" x:Name="ExtraPhasesBox" Grid.Row="16" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     ToolTip="{loc:Str Prefs_Tip_SuggestedRTPEGGelSolidOptional}"
                      TextChanged="ExtraPhasesBox_TextChanged"/>
 
             <StackPanel Grid.Row="17" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal"
                         Margin="4,0,0,0">
                 <CheckBox x:Name="PhaseRtCheck" Content="RT" Margin="0,0,12,0"
                           VerticalAlignment="Center" Checked="SuggestedPhaseChanged" Unchecked="SuggestedPhaseChanged"/>
-                <CheckBox x:Name="PhasePegCheck" Content="PEG" Margin="0,0,12,0"
+                <CheckBox x:Name="PhasePegCheck" Content="{loc:Str Prefs_PEG}" Margin="0,0,12,0"
                           VerticalAlignment="Center" Checked="SuggestedPhaseChanged" Unchecked="SuggestedPhaseChanged"/>
-                <CheckBox x:Name="PhaseGelCheck" Content="Gel" Margin="0,0,12,0"
+                <CheckBox x:Name="PhaseGelCheck" Content="{loc:Str Prefs_Gel}" Margin="0,0,12,0"
                           VerticalAlignment="Center" Checked="SuggestedPhaseChanged" Unchecked="SuggestedPhaseChanged"/>
-                <CheckBox x:Name="PhaseSolidCheck" Content="Solid" Margin="0,0,12,0"
+                <CheckBox x:Name="PhaseSolidCheck" Content="{loc:Str Prefs_Solid}" Margin="0,0,12,0"
                           VerticalAlignment="Center" Checked="SuggestedPhaseChanged" Unchecked="SuggestedPhaseChanged"
-                          ToolTip="Solid-phase / Capture IAT column. Counts as IAT-like, not a diagnosis."/>
+                          ToolTip="{loc:Str Prefs_Tip_SolidPhaseCaptureIATColumnCounts}"/>
             </StackPanel>
 
             <CheckBox x:Name="PhaseTiterGridCheck"
                       Grid.Row="18" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Titer grid (Dil1–Dil128)"
+                      Content="{loc:Str Prefs_TiterGridDil1Dil128}"
                       VerticalAlignment="Center" Margin="4,0,0,0"
-                      ToolTip="Adds serial-dilution columns. Last reactive tube is the titer endpoint. These grades are not IAT and do not rule out or identify an antibody."
+                      ToolTip="{loc:Str Prefs_Tip_AddsSerialDilutionColumnsLastReactive}"
                       Checked="SuggestedPhaseChanged" Unchecked="SuggestedPhaseChanged"/>
 
             <CheckBox x:Name="RequireReviewCheck"
                       Grid.Row="19" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Require supervisor review before an investigation is Completed"
+                      Content="{loc:Str Prefs_RequireSupervisorReviewBeforeInvestigation}"
                       VerticalAlignment="Center" Margin="4,0,0,0"
-                      ToolTip="A second person, not the one who confirmed the identification, records a review on the Specimens tab. Until then the investigation shows Awaiting supervisor review and is listed on the Worklist."/>
+                      ToolTip="{loc:Str Prefs_Tip_SecondPersonNotOneWhoConfirmed}"/>
 
-            <Label Content="Turnaround threshold (days):" Grid.Row="20" VerticalAlignment="Center"
-                   ToolTip="Open investigations older than this are listed as overdue on Analytics (1–60)."/>
-            <TextBox AutomationProperties.Name="Turnaround threshold (days)" x:Name="TurnaroundBox" Grid.Row="20" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_TurnaroundThresholdDaysLabel}" Grid.Row="20" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_OpenInvestigationsOlderThanListedOverdue}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_TurnaroundThresholdDays}" x:Name="TurnaroundBox" Grid.Row="20" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Dating look-back (days):" Grid.Row="21" VerticalAlignment="Center"
-                   ToolTip="If the patient was transfused this many days or fewer before collection, specimen dating is checked against collection + Specimen dating days (1–365, default 90)."/>
-            <TextBox AutomationProperties.Name="Dating look-back (days)" x:Name="DatingLookbackBox" Grid.Row="21" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_DatingLookBackDaysLabel}" Grid.Row="21" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_IfPatientWasTransfusedManyDays}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_DatingLookBackDays}" x:Name="DatingLookbackBox" Grid.Row="21" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="RhIG passive window (days):" Grid.Row="22" VerticalAlignment="Center"
-                   ToolTip="Anti-D found within this many days after Rh immune globulin is flagged as possibly passive (1–365, default 84 = 12 weeks)."/>
-            <TextBox AutomationProperties.Name="RhIG passive window (days)" x:Name="RhigWindowBox" Grid.Row="22" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_RhIGPassiveWindowDaysLabel}" Grid.Row="22" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_AntiDFoundWithinManyDays}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_RhIGPassiveWindowDays}" x:Name="RhigWindowBox" Grid.Row="22" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Lock after idle (minutes):" Grid.Row="23" VerticalAlignment="Center"
-                   ToolTip="Hide patient data behind a lock screen after this many minutes without keyboard or mouse input (0 = never, up to 240). Unsaved grades are kept."/>
-            <TextBox AutomationProperties.Name="Lock after idle (minutes)" x:Name="SessionLockBox" Grid.Row="23" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_LockAfterIdleMinutesLabel}" Grid.Row="23" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_HidePatientDataBehindLockScreen}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_LockAfterIdleMinutes}" x:Name="SessionLockBox" Grid.Row="23" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <CheckBox x:Name="SessionLockWindowsCheck"
                       Grid.Row="24" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="When the session locks, also lock Windows"
+                      Content="{loc:Str Prefs_WhenSessionLocksAlsoLock}"
                       VerticalAlignment="Center" Margin="4,0,0,0"
-                      ToolTip="Unlocking then needs the Windows password, so the lock screen cannot simply be dismissed by someone else."/>
+                      ToolTip="{loc:Str Prefs_Tip_UnlockingThenNeedsWindowsPasswordSo}"/>
 
             <CheckBox x:Name="RequireReauthCheck"
                       Grid.Row="25" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Require Windows password to confirm and review identifications"
+                      Content="{loc:Str Prefs_RequireWindowsPasswordConfirmReview}"
                       VerticalAlignment="Center" Margin="4,0,0,0"
-                      ToolTip="Confirm ID and the supervisor review then ask for the signed-in user's Windows password. A cancel changes nothing; failed attempts are recorded in the audit log. Only an Administrator can change this."/>
+                      ToolTip="{loc:Str Prefs_Tip_ConfirmIDSupervisorReviewThenAsk}"/>
 
-            <Label Content="Back up every (hours):" Grid.Row="26" VerticalAlignment="Center"
-                   ToolTip="Automatic backup with a test restore: 0 = off, 24 = daily, up to 168 (weekly)."/>
-            <TextBox AutomationProperties.Name="Back up every (hours)" x:Name="BackupIntervalBox" Grid.Row="26" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_BackUpEveryHoursLabel}" Grid.Row="26" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_AutomaticBackupTestRestore0Off}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_BackUpEveryHours}" x:Name="BackupIntervalBox" Grid.Row="26" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Backups to keep:" Grid.Row="27" VerticalAlignment="Center"
-                   ToolTip="After a verified backup, older backups of this database in the backup folder are deleted beyond this number (1–365, default 14)."/>
-            <TextBox AutomationProperties.Name="Backups to keep" x:Name="BackupKeepBox" Grid.Row="27" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_BackupsToKeepLabel}" Grid.Row="27" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_AfterVerifiedBackupOlderBackupsDatabase}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_BackupsToKeep}" x:Name="BackupKeepBox" Grid.Row="27" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Backup folder:" Grid.Row="28" VerticalAlignment="Center"
-                   ToolTip="Where backups are written. Blank = the HemoIQ data folder's backups subfolder. A folder on another disk or a network share protects against disk failure."/>
-            <TextBox AutomationProperties.Name="Backup folder" x:Name="BackupFolderBox" Grid.Row="28" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_BackupFolderLabel}" Grid.Row="28" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_WhereBackupsWrittenBlankHemoIQData}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_BackupFolder}" x:Name="BackupFolderBox" Grid.Row="28" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
             <TextBlock x:Name="BackupStatusText" Grid.Row="29" Grid.Column="0" Grid.ColumnSpan="2"
                        TextWrapping="Wrap" Foreground="{DynamicResource DimText}" Margin="4,2,0,4"/>
-            <Label Content="Report template:" Grid.Row="30" VerticalAlignment="Center"
-                   ToolTip="Header lines, logo, footer and the sections of the Clinical Identification report, with a preview."/>
+            <Label Content="{loc:Str Prefs_ReportTemplateLabel}" Grid.Row="30" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_HeaderLinesLogoFooterSectionsClinical}"/>
             <DockPanel Grid.Row="30" Grid.Column="1" VerticalAlignment="Center" Margin="0,2">
-                <Button x:Name="ReportTemplateButton" DockPanel.Dock="Right" Content="Edit…" Width="70" Click="ReportTemplateClick"
-                        AutomationProperties.Name="Edit report template"/>
+                <Button x:Name="ReportTemplateButton" DockPanel.Dock="Right" Content="{loc:Str Prefs_Edit}" MinWidth="70" HorizontalAlignment="Center" Click="ReportTemplateClick"
+                        AutomationProperties.Name="{loc:Str Prefs_EditReportTemplate}"/>
                 <TextBlock x:Name="ReportTemplateText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
             </DockPanel>
 
             <CheckBox x:Name="OpenHomeCheck"
                       Grid.Row="31" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Open on the Home tab at startup"
+                      Content="{loc:Str Prefs_OpenHomeTabStartup}"
                       VerticalAlignment="Center" Margin="4,0,0,0"
-                      ToolTip="Show the Home dashboard (work waiting, today's investigations, alerts) when HemoIQ starts. This workstation only."/>
+                      ToolTip="{loc:Str Prefs_Tip_ShowHomeDashboardWorkWaitingToday}"/>
 
-            <Label Content="HL7 outbound folder:" Grid.Row="32" VerticalAlignment="Center"
-                   ToolTip="Folder your interface engine watches. When set, HemoIQ writes an HL7 v2.5 ORU^R01 message there each time an identification is confirmed or cleared, and from Reports > Send to LIS. Blank = LIS export off."/>
+            <Label Content="{loc:Str Prefs_HL7OutboundFolderLabel}" Grid.Row="32" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_FolderYourInterfaceEngineWatchesWhen}"/>
             <TextBox x:Name="LisFolderBox" Grid.Row="32" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
-                     AutomationProperties.Name="HL7 outbound folder"/>
+                     AutomationProperties.Name="{loc:Str Prefs_HL7OutboundFolder}"/>
 
-            <Label Content="HL7 sender (app / facility):" Grid.Row="33" VerticalAlignment="Center"
-                   ToolTip="MSH-3 sending application (default HemoIQ) and MSH-4 sending facility, as agreed with the LIS interface team."/>
+            <Label Content="{loc:Str Prefs_HL7SenderAppFacilityLabel}" Grid.Row="33" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_MSH3SendingApplicationDefaultHemoIQ}"/>
             <Grid Grid.Row="33" Grid.Column="1" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="6"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBox x:Name="LisSendAppBox" Margin="0,2" MaxLength="50" AutomationProperties.Name="HL7 sending application"/>
-                <TextBox x:Name="LisSendFacBox" Grid.Column="2" Margin="0,2" MaxLength="50" AutomationProperties.Name="HL7 sending facility"/>
+                <TextBox x:Name="LisSendAppBox" Margin="0,2" MaxLength="50" AutomationProperties.Name="{loc:Str Prefs_HL7SendingApplication}"/>
+                <TextBox x:Name="LisSendFacBox" Grid.Column="2" Margin="0,2" MaxLength="50" AutomationProperties.Name="{loc:Str Prefs_HL7SendingFacility}"/>
             </Grid>
 
-            <Label Content="HL7 receiver (app / facility):" Grid.Row="34" VerticalAlignment="Center"
-                   ToolTip="MSH-5 receiving application and MSH-6 receiving facility (the LIS)."/>
+            <Label Content="{loc:Str Prefs_HL7ReceiverAppFacilityLabel}" Grid.Row="34" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_MSH5ReceivingApplicationMSH6}"/>
             <Grid Grid.Row="34" Grid.Column="1" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="6"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBox x:Name="LisRecvAppBox" Margin="0,2" MaxLength="50" AutomationProperties.Name="HL7 receiving application"/>
-                <TextBox x:Name="LisRecvFacBox" Grid.Column="2" Margin="0,2" MaxLength="50" AutomationProperties.Name="HL7 receiving facility"/>
+                <TextBox x:Name="LisRecvAppBox" Margin="0,2" MaxLength="50" AutomationProperties.Name="{loc:Str Prefs_HL7ReceivingApplication}"/>
+                <TextBox x:Name="LisRecvFacBox" Grid.Column="2" Margin="0,2" MaxLength="50" AutomationProperties.Name="{loc:Str Prefs_HL7ReceivingFacility}"/>
             </Grid>
 
-            <Label Content="HL7 processing / charset:" Grid.Row="35" VerticalAlignment="Center"
-                   ToolTip="MSH-11 processing id: P (production) or T (training/test). File character set: UTF-8, or ASCII for interface engines that need it (accents are removed)."/>
+            <Label Content="{loc:Str Prefs_HL7ProcessingCharsetLabel}" Grid.Row="35" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_MSH11ProcessingIdPProduction}"/>
             <Grid Grid.Row="35" Grid.Column="1" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="6"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <ComboBox x:Name="LisProcessingBox" Margin="0,2" AutomationProperties.Name="HL7 processing id"/>
-                <ComboBox x:Name="LisEncodingBox" Grid.Column="2" Margin="0,2" AutomationProperties.Name="HL7 character set"/>
+                <ComboBox x:Name="LisProcessingBox" Margin="0,2" AutomationProperties.Name="{loc:Str Prefs_HL7ProcessingId}"/>
+                <ComboBox x:Name="LisEncodingBox" Grid.Column="2" Margin="0,2" AutomationProperties.Name="{loc:Str Prefs_HL7CharacterSet}"/>
             </Grid>
 
             <CheckBox x:Name="UpdateCheckBox"
                       Grid.Row="36" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Check for updates at startup (at most once a day)"
+                      Content="{loc:Str Prefs_CheckUpdatesStartupMostOnce}"
                       VerticalAlignment="Center" Margin="4,0,0,0"
-                      ToolTip="Reads the signed release manifest and shows a notice when a newer version exists. Nothing is downloaded or installed, and no patient data or identifiers are sent."/>
+                      ToolTip="{loc:Str Prefs_Tip_ReadsSignedReleaseManifestShowsNotice}"/>
 
-            <Label Content="Update manifest URL:" Grid.Row="37" VerticalAlignment="Center"
-                   ToolTip="https address of release-manifest.json. Its signature is read from the same address with .sig added."/>
+            <Label Content="{loc:Str Prefs_UpdateManifestURLLabel}" Grid.Row="37" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_HttpsAddressReleaseManifestJsonIts}"/>
             <TextBox x:Name="UpdateUrlBox" Grid.Row="37" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
-                     AutomationProperties.Name="Update manifest URL"/>
+                     AutomationProperties.Name="{loc:Str Prefs_UpdateManifestURL}"/>
 
-            <Label Content="Critical titers:" Grid.Row="38" VerticalAlignment="Center"
-                   ToolTip="Antibody=titer pairs separated by semicolons, for example anti-D=16; anti-K=8. A titer at or above it raises a Worklist alert and a specimen banner. Antibodies not listed have no critical titer. Leave blank for none."/>
+            <Label Content="{loc:Str Prefs_CriticalTitersLabel}" Grid.Row="38" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_AntibodyTiterPairsSeparatedSemicolonsExample}"/>
             <TextBox x:Name="CriticalTitersBox" Grid.Row="38" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
-                     AutomationProperties.Name="Critical titers"/>
+                     AutomationProperties.Name="{loc:Str Prefs_CriticalTiters}"/>
 
-            <Label Content="Prenatal note below critical:" Grid.Row="39" VerticalAlignment="Top" Margin="0,2,0,0"
-                   ToolTip="Laboratory follow-up note shown in the prenatal assessment while the titer is below the critical titer."/>
+            <Label Content="{loc:Str Prefs_PrenatalNoteBelowCriticalLabel}" Grid.Row="39" VerticalAlignment="Top" Margin="0,2,0,0"
+                   ToolTip="{loc:Str Prefs_Tip_LaboratoryFollowUpNoteShownPrenatal}"/>
             <TextBox x:Name="FollowUpBelowBox" Grid.Row="39" Grid.Column="1" Margin="0,2" MinHeight="40"
-                     TextWrapping="Wrap" AcceptsReturn="False" AutomationProperties.Name="Prenatal follow-up below critical"/>
+                     TextWrapping="Wrap" AcceptsReturn="False" AutomationProperties.Name="{loc:Str Prefs_PrenatalFollowUpBelowCritical}"/>
 
-            <Label Content="Prenatal note at critical:" Grid.Row="40" VerticalAlignment="Top" Margin="0,2,0,0"
-                   ToolTip="Laboratory follow-up note shown in the prenatal assessment when the titer is at or above the critical titer."/>
+            <Label Content="{loc:Str Prefs_PrenatalNoteAtCriticalLabel}" Grid.Row="40" VerticalAlignment="Top" Margin="0,2,0,0"
+                   ToolTip="{loc:Str Prefs_Tip_LaboratoryFollowUpNoteShownPrenatal2}"/>
             <TextBox x:Name="FollowUpAtBox" Grid.Row="40" Grid.Column="1" Margin="0,2" MinHeight="40"
-                     TextWrapping="Wrap" AcceptsReturn="False" AutomationProperties.Name="Prenatal follow-up at critical"/>
+                     TextWrapping="Wrap" AcceptsReturn="False" AutomationProperties.Name="{loc:Str Prefs_PrenatalFollowUpAtCritical}"/>
 
-            <Label Content="Grade scale:" Grid.Row="41" VerticalAlignment="Center"
-                   ToolTip="Reaction grades offered on the Reactions grid, in order, comma-separated. Blank = 0, w+, 1+, 2+, 3+, 4+, MF, H, NT. Each must be a built-in grade; 0 and NT are always kept, and a grade used in saved reactions cannot be removed. Entry only: the analysis reads the built-in grades."/>
-            <TextBox AutomationProperties.Name="Grade scale" x:Name="GradeScaleBox" Grid.Row="41" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_GradeScaleLabel}" Grid.Row="41" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_ReactionGradesOfferedReactionsGridOrder}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_GradeScale}" x:Name="GradeScaleBox" Grid.Row="41" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Grade synonyms:" Grid.Row="42" VerticalAlignment="Center"
-                   ToolTip="Extra words accepted when typing or pasting a grade, as word = grade separated by semicolons, e.g. neg = 0; +/- = w+; P = 1+. A one-letter synonym also works as a grid key. A word that already means another grade (W, H, N, M, 0–4) is refused."/>
-            <TextBox AutomationProperties.Name="Grade synonyms" x:Name="GradeSynonymsBox" Grid.Row="42" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_GradeSynonymsLabel}" Grid.Row="42" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_ExtraWordsAcceptedWhenTypingPasting}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_GradeSynonyms}" x:Name="GradeSynonymsBox" Grid.Row="42" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Method names:" Grid.Row="43" VerticalAlignment="Center"
-                   ToolTip="Your lab's names for built-in phases and treatments, as name = built-in separated by semicolons, e.g. LISS-IAT = AHG; Ficin panel = Ficin. Built-ins: IS, C37, AHG, CC, RT, PEG, Gel, Solid, Ficin, Papain, DTT, Prewarmed, AlloAdsorptionR1R1, AlloAdsorptionR2R2, AlloAdsorptionRr, AutoAdsorption. Shown as column headers and run choices; grades and runs are still stored, and analyzed, as the built-in."/>
-            <TextBox AutomationProperties.Name="Method names" x:Name="MethodNamesBox" Grid.Row="43" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_MethodNamesLabel}" Grid.Row="43" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_YourLabSNamesBuiltPhases}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_MethodNames}" x:Name="MethodNamesBox" Grid.Row="43" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Likelihood errors (%):" Grid.Row="44" VerticalAlignment="Center"
-                   ToolTip="Error model of the supporting likelihood ratio on the Analysis tab: false-positive (Ag− cell reacts, 1–20), false-negative (Ag+ cell does not react, 1–30) and heterozygous false-negative (1–50). Changes no verdict."/>
+            <Label Content="{loc:Str Prefs_LikelihoodErrorsLabel}" Grid.Row="44" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_ErrorModelSupportingLikelihoodRatioAnalysis}"/>
             <StackPanel Grid.Row="44" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="FP" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBox AutomationProperties.Name="Likelihood false-positive error (%)" x:Name="LikelihoodFpBox" Width="40" Margin="0,2"/>
-                <TextBlock Text="FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                <TextBox AutomationProperties.Name="Likelihood false-negative error (%)" x:Name="LikelihoodFnBox" Width="40" Margin="0,2"/>
-                <TextBlock Text="Het FN" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                <TextBox AutomationProperties.Name="Likelihood heterozygous false-negative error (%)" x:Name="LikelihoodHetFnBox" Width="40" Margin="0,2"/>
+                <TextBlock Text="{loc:Str Prefs_FP}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBox AutomationProperties.Name="{loc:Str Prefs_LikelihoodFalsePositiveError}" x:Name="LikelihoodFpBox" Width="40" Margin="0,2"/>
+                <TextBlock Text="{loc:Str Prefs_FN}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox AutomationProperties.Name="{loc:Str Prefs_LikelihoodFalseNegativeError}" x:Name="LikelihoodFnBox" Width="40" Margin="0,2"/>
+                <TextBlock Text="{loc:Str Prefs_HetFN}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox AutomationProperties.Name="{loc:Str Prefs_LikelihoodHeterozygousFalseNegativeError}" x:Name="LikelihoodHetFnBox" Width="40" Margin="0,2"/>
             </StackPanel>
 
             <Label Content="{loc:Str Prefs_Theme}" Grid.Row="45" VerticalAlignment="Center" Target="{Binding ElementName=ThemeBox}"
                    ToolTip="{loc:Str Prefs_ThemeTip}"/>
             <ComboBox x:Name="ThemeBox" Grid.Row="45" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       DisplayMemberPath="Display" SelectedValuePath="Name"
-                      AutomationProperties.Name="Theme" ToolTip="{loc:Str Prefs_ThemeTip}"/>
+                      AutomationProperties.Name="{loc:Str Prefs_Theme2}" ToolTip="{loc:Str Prefs_ThemeTip}"/>
             <Label Content="{loc:Str Prefs_Language}" Grid.Row="46" VerticalAlignment="Center" Target="{Binding ElementName=LanguageBox}"
                    ToolTip="{loc:Str Prefs_LanguageTip}"/>
             <ComboBox x:Name="LanguageBox" Grid.Row="46" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       DisplayMemberPath="Display" SelectedValuePath="Name"
-                      AutomationProperties.Name="Language" ToolTip="{loc:Str Prefs_LanguageTip}"/>
+                      AutomationProperties.Name="{loc:Str Prefs_Language2}" ToolTip="{loc:Str Prefs_LanguageTip}"/>
 
-            <Label Content="HL7 inbound folder:" Grid.Row="47" VerticalAlignment="Center"
-                   ToolTip="Folder your interface engine writes ADT^A01/A04/A08 and ORM^O01/OML^O21 messages to. HemoIQ reads it every 30 seconds while someone who may record results is signed in, creates or updates patients and specimens (never a confirmed one), writes an ACK to its ack folder and moves each file to processed or error. Blank = inbound off."/>
+            <Label Content="{loc:Str Prefs_HL7InboundFolderLabel}" Grid.Row="47" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_FolderYourInterfaceEngineWritesADT}"/>
             <TextBox x:Name="LisInboundFolderBox" Grid.Row="47" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
-                     AutomationProperties.Name="HL7 inbound folder"/>
+                     AutomationProperties.Name="{loc:Str Prefs_HL7InboundFolder}"/>
 
             <CheckBox x:Name="LisFhirCheck"
                       Grid.Row="48" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Also write a FHIR R4 bundle (.json) beside each HL7 result"
+                      Content="{loc:Str Prefs_AlsoWriteFHIRR4Bundle}"
                       VerticalAlignment="Center" Margin="4,0,0,0"
-                      AutomationProperties.Name="Also write a FHIR R4 bundle beside each HL7 result"
-                      ToolTip="A DiagnosticReport with its Observations, Patient and Specimen, in the HL7 outbound folder, written whenever the HL7 message is. Never in training mode."/>
+                      AutomationProperties.Name="{loc:Str Prefs_AlsoWriteFHIRR4Bundle2}"
+                      ToolTip="{loc:Str Prefs_Tip_DiagnosticReportItsObservationsPatientSpecimenHL}"/>
 
-            <Label Content="Nightly export (folder / hour):" Grid.Row="49" VerticalAlignment="Center"
-                   ToolTip="When set, HemoIQ writes the previous day's identifications, turnaround and prevalence as CSV files to this folder once the hour (0-23) has passed, while HemoIQ is running. For exports while HemoIQ is closed, schedule HemoIQ.exe --export in Windows Task Scheduler. Blank = off."/>
+            <Label Content="{loc:Str Prefs_NightlyExportFolderHourLabel}" Grid.Row="49" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_WhenSetHemoIQWritesPreviousDay}"/>
             <Grid Grid.Row="49" Grid.Column="1" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="6"/>
                     <ColumnDefinition Width="44"/>
                 </Grid.ColumnDefinitions>
-                <TextBox x:Name="NightlyFolderBox" Margin="0,2" AutomationProperties.Name="Nightly export folder"/>
-                <TextBox x:Name="NightlyHourBox" Grid.Column="2" Margin="0,2" MaxLength="2" AutomationProperties.Name="Nightly export hour"/>
+                <TextBox x:Name="NightlyFolderBox" Margin="0,2" AutomationProperties.Name="{loc:Str Prefs_NightlyExportFolder}"/>
+                <TextBox x:Name="NightlyHourBox" Grid.Column="2" Margin="0,2" MaxLength="2" AutomationProperties.Name="{loc:Str Prefs_NightlyExportHour}"/>
             </Grid>
 
-            <Label Content="De-identification allow-list:" Grid.Row="50" VerticalAlignment="Center"
-                   ToolTip="Words never removed automatically from free text as a patient or operator name part, comma-separated, for example Kell, Lewis, Duffy, Rose. MRNs, accessions and full names are always removed."/>
+            <Label Content="{loc:Str Prefs_DeIdentificationAllowListLabel}" Grid.Row="50" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_WordsNeverRemovedAutomaticallyFreeText}"/>
             <TextBox x:Name="DeidAllowListBox" Grid.Row="50" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
-                     MaxLength="2000" AutomationProperties.Name="De-identification allow-list"/>
+                     MaxLength="2000" AutomationProperties.Name="{loc:Str Prefs_DeIdentificationAllowList}"/>
             <CheckBox x:Name="RequireGridReviewCheck"
                       Grid.Row="51" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Require a second technologist to verify the reaction grid before confirmation"
+                      Content="{loc:Str Prefs_RequireSecondTechnologistVerifyReaction}"
                       VerticalAlignment="Center" Margin="4,0,0,0"
-                      ToolTip="A different login from whoever entered the grades reviews the grid (Specimens > Second grid review). A changed grade makes the review out of date. Audited."/>
-            <Label Content="Untransfused validity (days):" Grid.Row="52" VerticalAlignment="Center"
-                   ToolTip="Specimen validity after collection when the patient has no transfusion or pregnancy within the dating look-back (0 = no limit, up to 90). With one, Specimen dating days applies. Past the window the specimen and Worklist show a warning."/>
-            <TextBox AutomationProperties.Name="Untransfused specimen validity (days)" x:Name="UntransfusedValidityBox" Grid.Row="52" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
-            <Label Content="Critical-call look-back (days):" Grid.Row="53" VerticalAlignment="Center"
-                   ToolTip="The Worklist lists identifications confirmed within this many days whose new clinically significant antibodies have no critical-result call recorded (0 = off, up to 365)."/>
-            <TextBox AutomationProperties.Name="Critical-call look-back (days)" x:Name="CriticalCallLookbackBox" Grid.Row="53" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
-            <Label Content="Evanescent antibodies:" Grid.Row="54" VerticalAlignment="Center"
-                   ToolTip="Antigens whose antibodies are highlighted as evanescent on the antibody history card, e.g. Jka, Jkb, Fya, Fyb, E. Exact case (E is not e)."/>
-            <TextBox AutomationProperties.Name="Evanescent antibodies" x:Name="EvanescentBox" Grid.Row="54" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+                      ToolTip="{loc:Str Prefs_Tip_DifferentLoginWhoeverEnteredGradesReviews}"/>
+            <Label Content="{loc:Str Prefs_UntransfusedValidityDaysLabel}" Grid.Row="52" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_SpecimenValidityAfterCollectionWhenPatient}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_UntransfusedSpecimenValidityDays}" x:Name="UntransfusedValidityBox" Grid.Row="52" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_CriticalCallLookBackDaysLabel}" Grid.Row="53" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_WorklistListsIdentificationsConfirmedWithinMany}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_CriticalCallLookBackDays}" x:Name="CriticalCallLookbackBox" Grid.Row="53" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_EvanescentAntibodiesLabel}" Grid.Row="54" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_AntigensWhoseAntibodiesHighlightedEvanescentAnti}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_EvanescentAntibodies}" x:Name="EvanescentBox" Grid.Row="54" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
             <CheckBox x:Name="TouchModeBox" Grid.Row="55" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
-                      Content="{loc:Str Prefs_TouchMode}" AutomationProperties.Name="Touch mode" ToolTip="{loc:Str Prefs_TouchModeTip}"/>
+                      Content="{loc:Str Prefs_TouchMode}" AutomationProperties.Name="{loc:Str Prefs_TouchMode2}" ToolTip="{loc:Str Prefs_TouchModeTip}"/>
 
-            <Label Content="Live refresh (seconds):" Grid.Row="56" VerticalAlignment="Center"
-                   ToolTip="Shared SQL Server database only: how often HemoIQ checks for changes made at other workstations, refreshes open lists and warns when the record you have open was changed (5–600 seconds, 0 = off, default 15)."/>
-            <TextBox AutomationProperties.Name="Live refresh (seconds)" x:Name="LiveRefreshBox" Grid.Row="56" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
+            <Label Content="{loc:Str Prefs_LiveRefreshSecondsLabel}" Grid.Row="56" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_SharedSQLServerDatabaseOnlyHow}"/>
+            <TextBox AutomationProperties.Name="{loc:Str Prefs_LiveRefreshSeconds}" x:Name="LiveRefreshBox" Grid.Row="56" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"/>
 
-            <Label Content="Log level:" Grid.Row="57" VerticalAlignment="Center" Target="{Binding ElementName=LogLevelBox}"
-                   ToolTip="Lowest level written to this workstation's application log (Help > Create Diagnostics Bundle collects it). Information is the normal level; Debug writes more for support. The log never holds patient data."/>
+            <Label Content="{loc:Str Prefs_LogLevelLabel}" Grid.Row="57" VerticalAlignment="Center" Target="{Binding ElementName=LogLevelBox}"
+                   ToolTip="{loc:Str Prefs_Tip_LowestLevelWrittenWorkstationSApplication}"/>
             <ComboBox x:Name="LogLevelBox" Grid.Row="57" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
-                      AutomationProperties.Name="Log level"
-                      ToolTip="Lowest level written to this workstation's application log. The log never holds patient data."/>
+                      AutomationProperties.Name="{loc:Str Prefs_LogLevel}"
+                      ToolTip="{loc:Str Prefs_Tip_LowestLevelWrittenWorkstationSApplication2}"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

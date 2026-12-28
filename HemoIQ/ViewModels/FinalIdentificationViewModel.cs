@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,7 +65,7 @@ namespace HemoIQ.ViewModels
             set => SetField(ref _identifiedBy, value);
         }
 
-        private string _finalCallStatus = "Final identification: not confirmed.";
+        private string _finalCallStatus = Strings.FinalIdentification_Msg_FinalIdentificationNotConfirmed;
         public string FinalCallStatus
         {
             get => _finalCallStatus;
@@ -83,7 +84,7 @@ namespace HemoIQ.ViewModels
                 FinalAntibodiesText = string.Empty;
                 FinalComment = string.Empty;
                 IdentifiedBy = string.Empty;
-                FinalCallStatus = "Final identification: not confirmed.";
+                FinalCallStatus = Strings.FinalIdentification_Msg_FinalIdentificationNotConfirmed;
                 return;
             }
 
@@ -94,7 +95,7 @@ namespace HemoIQ.ViewModels
                 FinalAntibodiesText = fresh.FinalAntibodies ?? "";
                 FinalComment = fresh.FinalComment ?? "";
                 IdentifiedBy = fresh.IdentifiedBy ?? "";
-                FinalCallStatus = $"Final identification: confirmed by {fresh.IdentifiedBy} on {fresh.IdentifiedAt}.";
+                FinalCallStatus = Strings.Format(nameof(Strings.FinalIdentification_Msg_FinalIdentificationConfirmed), fresh.IdentifiedBy, fresh.IdentifiedAt);
             }
             else
             {
@@ -112,10 +113,10 @@ namespace HemoIQ.ViewModels
         {
             ArgumentNullException.ThrowIfNull(current);
             var now = current.HasFinalCall
-                ? $"It is now confirmed as {current.FinalAntibodies} by {current.IdentifiedBy} at {current.IdentifiedAt}."
-                : "Its confirmed identification was cleared.";
-            return $"The identification of {current.AccessionNumber} was changed at another workstation after this screen showed it. {now}\n\n" +
-                   "Nothing was saved. The screen now shows the current state; review it before confirming again.";
+                ? Strings.Format(nameof(Strings.FinalIdentification_Msg_NowConfirmed), current.FinalAntibodies, current.IdentifiedBy, current.IdentifiedAt)
+                : Strings.FinalIdentification_Msg_ItsConfirmedIdentificationWasCleared;
+            return Strings.Format(nameof(Strings.FinalIdentification_Msg_IdentificationWasChangedAnotherWorkstationAfter), current.AccessionNumber, now) +
+                   Strings.FinalIdentification_Msg_NothingWasSavedScreenNowShows;
         }
 
         public static string InitialsForUnconfirmed(string? defaultInitials) =>
@@ -134,15 +135,15 @@ namespace HemoIQ.ViewModels
         public static string AcsFinalCallStatus(AcsEvaluation? acs, IEnumerable<SuspectedRow> rows)
         {
             if (acs?.IsEligible == true)
-                return "Final identification: not confirmed. All clinically significant antibodies are ruled out — ACS is suggested.";
+                return Strings.FinalIdentification_Msg_FinalIdentificationNotConfirmedAllClinically;
             if (acs?.IsEligibleWithException == true)
             {
                 var names = string.Join(", ", acs.Exceptions.Select(e => e.Antibody));
-                return $"Final identification: not confirmed. ACS is available with exception: {names} ≥95%.";
+                return Strings.Format(nameof(Strings.FinalIdentification_Msg_FinalIdentificationNotConfirmedACSAvailable), names);
             }
             return rows.Any(r => r.MeetsIdentificationRule)
-                ? "Final identification: not confirmed. Green rows meet the ID rule — add or edit, then confirm."
-                : "Final identification: not confirmed. No antibody yet meets the ID rule. Double-click a row to add it.";
+                ? Strings.FinalIdentification_Msg_FinalIdentificationNotConfirmedGreenRows
+                : Strings.FinalIdentification_Msg_FinalIdentificationNotConfirmedNoAntibody;
         }
 
         public static string AppendAntibodyToFinalId(string? current, string antibody) =>
@@ -157,7 +158,7 @@ namespace HemoIQ.ViewModels
             if (fresh.HasFinalCall) return;
             if (!result.Acs.IsEligibleWithException) return;
 
-            if (MessageBox.Show(FinalIdentificationPrompts.AcsExceptionPrompt(result.Acs), "ACS with exception",
+            if (MessageBox.Show(FinalIdentificationPrompts.AcsExceptionPrompt(result.Acs), Strings.FinalIdentification_Msg_ACSException,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
@@ -173,13 +174,13 @@ namespace HemoIQ.ViewModels
             var initials = IdentifiedBy.Trim();
             if (string.IsNullOrWhiteSpace(antibodies))
             {
-                MessageBox.Show("Enter the confirmed antibody identification.", "Validation",
+                MessageBox.Show(Strings.FinalIdentification_Msg_EnterConfirmedAntibodyIdentification, Strings.FinalIdentification_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (string.IsNullOrWhiteSpace(initials))
             {
-                MessageBox.Show("Initials are required to confirm identification.", "Validation",
+                MessageBox.Show(Strings.FinalIdentification_Msg_InitialsRequiredConfirmIdentification, Strings.FinalIdentification_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -190,10 +191,10 @@ namespace HemoIQ.ViewModels
             var current = _db.GetSpecimen(specimen.AccessionNumber);
             if (current != null && !string.Equals(current.IdentifiedAt, _loadedIdentifiedAt, StringComparison.Ordinal))
             {
-                MessageBox.Show(ConcurrencyConflictText(current), "Confirm identification",
+                MessageBox.Show(ConcurrencyConflictText(current), Strings.FinalIdentification_Msg_ConfirmIdentification,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 Load(specimen);
-                _main.SetStatus("Not confirmed: the identification was changed at another workstation.");
+                _main.SetStatus(Strings.FinalIdentification_Msg_NotConfirmedIdentificationWasChangedAnother);
                 return;
             }
             var expectedRowVersion = current?.RowVersion;
@@ -205,10 +206,10 @@ namespace HemoIQ.ViewModels
             var staleReason = neverAnalyzed ? null : _db.AnalysisStaleText(specimen.AccessionNumber);
             if (FinalIdentificationPrompts.ConfirmStalePrompt(staleReason, neverAnalyzed) is string staleWarning)
             {
-                if (MessageBox.Show(staleWarning, "Analysis out of date",
+                if (MessageBox.Show(staleWarning, Strings.FinalIdentification_Msg_AnalysisOutDate,
                         MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 {
-                    _main.SetStatus("Not confirmed: run analysis again first.");
+                    _main.SetStatus(Strings.FinalIdentification_Msg_NotConfirmedRunAnalysisAgainFirst);
                     return;
                 }
                 overrides.Add(ConfirmationOverrides.StaleAnalysis(staleReason, neverAnalyzed)!);
@@ -217,10 +218,10 @@ namespace HemoIQ.ViewModels
             var openNeeds = neverAnalyzed ? null : _db.GetLatestAnalysisSnapshot(specimen.AccessionNumber)?.AdditionalTesting;
             if (ConfirmationOverrides.OpenTestingPrompt(openNeeds) is string openPrompt)
             {
-                if (MessageBox.Show(openPrompt, "Testing still open",
+                if (MessageBox.Show(openPrompt, Strings.FinalIdentification_Msg_TestingStillOpen,
                         MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 {
-                    _main.SetStatus("Not confirmed: the analysis left testing open.");
+                    _main.SetStatus(Strings.FinalIdentification_Msg_NotConfirmedAnalysisLeftTestingOpen);
                     return;
                 }
                 overrides.Add(ConfirmationOverrides.OpenTesting(openNeeds!));
@@ -229,10 +230,10 @@ namespace HemoIQ.ViewModels
             var separation = AnalyzerCalls.Run(_analyzer, a => a.EvaluateFinalCall(specimen.AccessionNumber, antibodies));
             if (FinalIdentificationPrompts.SeparationShortfallMessage(separation) is string shortfall)
             {
-                if (MessageBox.Show(shortfall + "\n\nConfirm this identification anyway?", "Multiple antibodies",
+                if (MessageBox.Show(shortfall + Strings.FinalIdentification_Msg_ConfirmIdentificationAnyway, Strings.FinalIdentification_Msg_MultipleAntibodies,
                         MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 {
-                    _main.SetStatus("Not confirmed: the multiple-antibody separation criterion is not met.");
+                    _main.SetStatus(Strings.FinalIdentification_Msg_NotConfirmedMultipleAntibodySeparationCriterion);
                     return;
                 }
                 overrides.Add(ConfirmationOverrides.SeparationShortfall(
@@ -244,8 +245,8 @@ namespace HemoIQ.ViewModels
                     "specimen", specimen.AccessionNumber) is { Allowed: false } refused)
             {
                 if (refused.Message != null)
-                    MessageBox.Show(refused.Message, "Confirm identification", MessageBoxButton.OK, MessageBoxImage.Warning);
-                _main.SetStatus("Not confirmed: the Windows password was not verified.");
+                    MessageBox.Show(refused.Message, Strings.FinalIdentification_Msg_ConfirmIdentification, MessageBoxButton.OK, MessageBoxImage.Warning);
+                _main.SetStatus(Strings.FinalIdentification_Msg_NotConfirmedWindowsPasswordWasNot);
                 return;
             }
 
@@ -257,28 +258,28 @@ namespace HemoIQ.ViewModels
             }
             catch (RecordLockedException ex)
             {
-                MessageBox.Show(ex.Message, "Confirm identification", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.FinalIdentification_Msg_ConfirmIdentification, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             catch (ConcurrencyConflictException ex)
             {
-                MessageBox.Show(ex.Message, "Confirm identification", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.FinalIdentification_Msg_ConfirmIdentification, MessageBoxButton.OK, MessageBoxImage.Warning);
                 Load(specimen);
                 RefreshDependentTabs();
-                _main.SetStatus("Not confirmed: the specimen was changed at another workstation.");
+                _main.SetStatus(Strings.FinalIdentification_Msg_NotConfirmedSpecimenWasChangedAnother);
                 return;
             }
             catch (Services.GridReviewRequiredException ex)
             {
                 // Round 2 #16: the lab requires a second-technologist review of the current grid.
-                MessageBox.Show(ex.Message, "Confirm identification", MessageBoxButton.OK, MessageBoxImage.Warning);
-                _main.SetStatus("Not confirmed: the reaction grid needs a second-technologist review (Specimens > Second grid review).");
+                MessageBox.Show(ex.Message, Strings.FinalIdentification_Msg_ConfirmIdentification, MessageBoxButton.OK, MessageBoxImage.Warning);
+                _main.SetStatus(Strings.FinalIdentification_Msg_NotConfirmedReactionGridNeedsSecond);
                 return;
             }
             RememberInitials(initials);
             Load(specimen);
             RefreshDependentTabs();
-            _main.SetStatus($"Identification confirmed for {specimen.AccessionNumber}.");
+            _main.SetStatus(Strings.Format(nameof(Strings.FinalIdentification_Msg_IdentificationConfirmed), specimen.AccessionNumber));
         }
 
         private void ClearConfirmation()
@@ -286,7 +287,7 @@ namespace HemoIQ.ViewModels
             var specimen = _specimen();
             if (specimen == null) return;
             var reasonDlg = new ReasonDialog(
-                "Enter the reason for clearing the confirmed identification. This is recorded in the audit log.");
+                Strings.FinalIdentification_Msg_EnterReasonClearingConfirmedIdentificationRecord);
             if (reasonDlg.ShowDialog() != true) return;
             try
             {
@@ -294,13 +295,13 @@ namespace HemoIQ.ViewModels
             }
             catch (UnauthorizedAccessException ex)
             {
-                MessageBox.Show(ex.Message, "Clear identification", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.FinalIdentification_Msg_ClearIdentification, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             FinalComment = string.Empty;
             Load(specimen);
             RefreshDependentTabs();
-            _main.SetStatus("Confirmed identification cleared.");
+            _main.SetStatus(Strings.FinalIdentification_Msg_ConfirmedIdentificationCleared);
         }
 
         private void RefreshDependentTabs()

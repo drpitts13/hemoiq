@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -147,20 +148,20 @@ namespace HemoIQ.ViewModels
                 if (_keyboardGrading == value) return;
                 _keyboardGrading = value;
                 OnPropertyChanged();
-                _main?.SetStatus(value ? KeyboardGradingOnStatus : "Keyboard grading off.");
+                _main?.SetStatus(value ? KeyboardGradingOnStatus : Strings.Reactions_Msg_KeyboardGradingOff);
             }
         }
 
         /// <summary>Keyboard grading: a character no grade on the scale starts with.</summary>
         public void NoteKeyboardGradeRejected(char typed, GradeScale scale) =>
-            _main?.SetStatus($"'{typed}' is not a grade on the lab's scale ({scale.Describe()}).");
+            _main?.SetStatus(Strings.Format(nameof(Strings.Reactions_Msg_NotGradeLabSScale), typed, scale.Describe()));
 
         /// <summary>Keyboard grading: an unfinished spelling (a lab synonym that shares its first letters with another grade).</summary>
         public void NoteKeyboardGradePending(string pending) =>
-            _main?.SetStatus($"Typed '{pending}' — keep typing, or press Enter to record it.");
+            _main?.SetStatus(Strings.Format(nameof(Strings.Reactions_Msg_TypedKeepTypingPressEnterRecord), pending));
 
-        public const string KeyboardGradingOnStatus =
-            "Keyboard grading on: type a grade (0, w, 1+ … 4+, MF, H, NT) in a phase cell; it moves to the next cell. Backspace goes back, Ctrl+Z undoes.";
+        public static string KeyboardGradingOnStatus =>
+            Strings.Reactions_Msg_KeyboardGradingTypeGrade0W;
 
         public bool HideRuledOutAntigenColumns
         {
@@ -299,8 +300,8 @@ namespace HemoIQ.ViewModels
         public static string FormatEntryProgress(int entered, int total)
         {
             if (total <= 0) return string.Empty;
-            if (entered >= total) return $"All {total} cells have grades.";
-            return $"Grades entered: {entered} of {total} cells.";
+            if (entered >= total) return Strings.Format(nameof(Strings.Reactions_Msg_AllCellsHaveGrades), total);
+            return Strings.Format(nameof(Strings.Reactions_Msg_GradesEnteredCells), entered, total);
         }
 
         private void RefreshEntryProgress() => OnPropertyChanged(nameof(EntryProgressText));
@@ -346,7 +347,7 @@ namespace HemoIQ.ViewModels
             if (GradesReadOnly) return;
             using (BeginEditBatch())
                 if (!row.ClearGrades()) return;
-            _main.SetStatus($"Cleared the grades of cell {row.CellNumber}. Not saved; Ctrl+Z undoes it.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Reactions_Msg_ClearedGradesCellNotSavedCtrl), row.CellNumber));
         }
 
         /// <summary>Sets every grade on the grid to NT (unsaved, one undo step). Stored grades stay until Save.</summary>
@@ -361,8 +362,8 @@ namespace HemoIQ.ViewModels
             Filter.Apply();
             RefreshEntryProgress();
             _main.SetStatus(changed == 0
-                ? "No grades to clear."
-                : $"Cleared the grades of {changed} cell(s) on the grid. Not saved; Ctrl+Z undoes it.");
+                ? Strings.Reactions_Msg_NoGradesClear
+                : Strings.Format(nameof(Strings.Reactions_Msg_ClearedGradesCellSGridNot), changed));
         }
 
         private void OnGradeEdited()
@@ -446,8 +447,8 @@ namespace HemoIQ.ViewModels
         {
             if (!_gradesDirty) return true;
             var discard = MessageBox.Show(
-                "Discard unsaved reaction grades?",
-                "Unsaved grades", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                Strings.Reactions_Msg_DiscardUnsavedReactionGrades,
+                Strings.Reactions_Msg_UnsavedGrades, MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (discard != MessageBoxResult.Yes) return false;
             MarkGradesClean();
             Drafts.Delete();
@@ -705,8 +706,8 @@ namespace HemoIQ.ViewModels
 
             if (SelectedSpecimen.IsActive == false || SelectedPanel?.IsActive == false)
             {
-                MessageBox.Show(ReactionMessages.InactiveItem("load", SelectedSpecimen.IsActive == false),
-                    "Inactive Item", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ReactionMessages.InactiveItem(Strings.Reactions_Msg_Load, SelectedSpecimen.IsActive == false),
+                    Strings.Reactions_Msg_InactiveItem, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -778,10 +779,10 @@ namespace HemoIQ.ViewModels
             RefreshEntryProgress();
             if (changed == 0)
             {
-                _main.SetStatus("No NT phases left to fill.");
+                _main.SetStatus(Strings.Reactions_Msg_NoNTPhasesLeftFill);
                 return;
             }
-            var msg = $"Filled remaining NT phases as negative on {changed} cell(s). Save to keep.";
+            var msg = Strings.Format(nameof(Strings.Reactions_Msg_FilledRemainingNTPhasesNegativeCell), changed);
             _main.SetStatus(msg);
             SetSaveStatus(true, msg);
         }

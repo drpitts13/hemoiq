@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -36,7 +37,7 @@ namespace HemoIQ.Views.Dialogs
         {
             if (!Services.SpecimenDating.TryParse(value, out var t)) return;
             picker.SelectedDate = t.Date;
-            timeBox.Text = t.ToString("HH:mm");
+            timeBox.Text = t.ToString(Strings.SpecimenDialog_Msg_HHMm);
         }
         public string? SourceAccession =>
             SpecimenType == "eluate" && !string.IsNullOrWhiteSpace(SourceBox.Text) ? SourceBox.Text.Trim() : null;
@@ -117,10 +118,10 @@ namespace HemoIQ.Views.Dialogs
 
             if (existing == null)
             {
-                Title = "Add Specimen";
+                Title = Strings.SpecimenDialog_Msg_AddSpecimen;
                 _isNew = true;
                 ReceivedPicker.SelectedDate = DateTime.Today;
-                ReceivedTimeBox.Text = DateTime.Now.ToString("HH:mm");
+                ReceivedTimeBox.Text = DateTime.Now.ToString(Strings.SpecimenDialog_Msg_HHMm);
                 var def = AppSettings.Current.DefaultSpecimenType;
                 int t = -1;
                 for (int i = 0; i < AntigenConstants.SpecimenTypes.Count; i++)
@@ -133,7 +134,7 @@ namespace HemoIQ.Views.Dialogs
             }
             else
             {
-                Title = "Edit Specimen";
+                Title = Strings.SpecimenDialog_Msg_EditSpecimen;
                 AccessionBox.Text = existing.AccessionNumber;
                 AccessionBox.IsEnabled = false;
                 AccessionBox.Opacity = 0.6;
@@ -240,7 +241,7 @@ namespace HemoIQ.Views.Dialogs
         private void Invalid(string message, FrameworkElement field)
         {
             SelectSectionContaining(field);
-            MessageBox.Show(message, "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(message, Strings.SpecimenDialog_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
             Dispatcher.BeginInvoke(new Action(() => field.Focus()), System.Windows.Threading.DispatcherPriority.Input);
         }
 
@@ -300,51 +301,51 @@ namespace HemoIQ.Views.Dialogs
         {
             if (string.IsNullOrWhiteSpace(AccessionBox.Text))
             {
-                Invalid("Accession number is required.", AccessionBox);
+                Invalid(Strings.SpecimenDialog_Msg_AccessionNumberRequired, AccessionBox);
                 return;
             }
             if (TransfusionStatusCode == Models.TransfusionStatus.Transfused &&
                 LastTransfusionPicker.SelectedDate?.Date > DateTime.Today)
             {
-                Invalid("Last transfusion date cannot be in the future.", LastTransfusionPicker);
+                Invalid(Strings.SpecimenDialog_Msg_LastTransfusionDateCannotFuture, LastTransfusionPicker);
                 return;
             }
             if (TransfusionStatusCode == Models.TransfusionStatus.Transfused && UnitsBox.Text.Trim().Length > 0 &&
                 (!int.TryParse(UnitsBox.Text.Trim(), out var units) || units < 1 || units > 999))
             {
-                Invalid("Units transfused must be a whole number from 1 to 999, or blank if not known.", UnitsBox);
+                Invalid(Strings.SpecimenDialog_Msg_UnitsTransfusedMustWholeNumber1, UnitsBox);
                 return;
             }
             if (PregnancyStatusCode == Models.PregnancyStatus.Recent && PregnancyEndPicker.SelectedDate == null)
             {
-                Invalid("Enter the date the recent pregnancy ended.", PregnancyEndPicker);
+                Invalid(Strings.SpecimenDialog_Msg_EnterDateRecentPregnancyEnded, PregnancyEndPicker);
                 return;
             }
             if (PregnancyEndPicker.SelectedDate?.Date > DateTime.Today)
             {
-                Invalid("The pregnancy end date cannot be in the future.", PregnancyEndPicker);
+                Invalid(Strings.SpecimenDialog_Msg_PregnancyEndDateCannotFuture, PregnancyEndPicker);
                 return;
             }
             if (RhigPicker.SelectedDate?.Date > DateTime.Today)
             {
-                Invalid("The RhIG date cannot be in the future.", RhigPicker);
+                Invalid(Strings.SpecimenDialog_Msg_RhIGDateCannotFuture, RhigPicker);
                 return;
             }
             if (!ValidTime(CollectedTimeBox.Text))
             {
-                Invalid("Times must be HH:mm (24-hour), for example 07:45.", CollectedTimeBox);
+                Invalid(Strings.SpecimenDialog_Msg_TimesMustHHMm24Hour, CollectedTimeBox);
                 return;
             }
             if (!ValidTime(ReceivedTimeBox.Text))
             {
-                Invalid("Times must be HH:mm (24-hour), for example 07:45.", ReceivedTimeBox);
+                Invalid(Strings.SpecimenDialog_Msg_TimesMustHHMm24Hour, ReceivedTimeBox);
                 return;
             }
             try
             {
                 var now = DateTime.Now;
-                var c = Services.SpecimenDating.Normalize(CollectedAt, "Collection time", now);
-                var r = Services.SpecimenDating.Normalize(ReceivedAt, "Received time", now);
+                var c = Services.SpecimenDating.Normalize(CollectedAt, Strings.SpecimenDialog_Msg_CollectionTime, now);
+                var r = Services.SpecimenDating.Normalize(ReceivedAt, Strings.SpecimenDialog_Msg_ReceivedTime, now);
                 if (c != null && r != null && string.CompareOrdinal(r, c) < 0)
                     throw new ArgumentException("Received time cannot be before collection time.");
             }

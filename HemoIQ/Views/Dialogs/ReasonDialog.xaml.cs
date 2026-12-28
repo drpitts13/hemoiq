@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Windows;
 
 namespace HemoIQ.Views.Dialogs
@@ -18,7 +19,7 @@ namespace HemoIQ.Views.Dialogs
             var reason = ReasonBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(reason))
             {
-                MessageBox.Show("A reason is required.", "Validation",
+                MessageBox.Show(Strings.ReasonDialog_Msg_ReasonRequired, Strings.ReasonDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 ReasonBox.Focus();
                 return;

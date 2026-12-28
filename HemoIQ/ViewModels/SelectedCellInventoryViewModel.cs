@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using HemoIQ.Data;
@@ -70,7 +71,7 @@ namespace HemoIQ.ViewModels
             set { if (SetField(ref _selected, value)) CommandManager.InvalidateRequerySuggested(); }
         }
 
-        private string _header = "Selected cell inventory";
+        private string _header = Strings.SelectedCellInventory_Msg_SelectedCellInventory;
         public string Header
         {
             get => _header;
@@ -92,27 +93,27 @@ namespace HemoIQ.ViewModels
             var inStock = _all.Count(v => v.IsInStock);
             var (expired, expiring) = SelectedCellInventory.Expiry(_all, DateTime.Today, AppSettings.Current.ExpirationWarningDays);
             var alerts = expired.Count + expiring.Count;
-            Header = $"Selected cell inventory: {inStock} in stock" + (alerts > 0 ? $" · ⚠ {expired.Count} expired, {expiring.Count} expiring" : "");
+            Header = Strings.Format(nameof(Strings.SelectedCellInventory_Msg_SelectedCellInventoryStock), inStock) + (alerts > 0 ? Strings.Format(nameof(Strings.SelectedCellInventory_Msg_ExpiredExpiring), expired.Count, expiring.Count) : "");
         }
 
         /// <summary>Adds the vial (validated and audited by the database). Returns false and reports why when refused.</summary>
         public bool Add(SelectedCellVial vial) => Try(() =>
         {
             _db.AddSelectedCell(vial);
-            _status($"Selected cell {vial.CellLabel} added to the inventory.");
+            _status(Strings.Format(nameof(Strings.SelectedCellInventory_Msg_SelectedCellAddedInventory), vial.CellLabel));
         });
 
         public bool Save(SelectedCellVial vial) => Try(() =>
         {
             _db.UpdateSelectedCell(vial);
-            _status($"Selected cell {vial.CellLabel} saved.");
+            _status(Strings.Format(nameof(Strings.SelectedCellInventory_Msg_SelectedCellSaved), vial.CellLabel));
         });
 
         /// <summary>Records vials of the selected cell used for testing.</summary>
         public bool UseVials(int count) => Selected is { } v && Try(() =>
         {
             var left = _db.UseSelectedCellVials(v.Id, count);
-            _status(left == 0 ? $"{v.CellLabel}: last vial used; marked used up." : $"{v.CellLabel}: {left} vial(s) left.");
+            _status(left == 0 ? Strings.Format(nameof(Strings.SelectedCellInventory_Msg_LastVialUsedMarkedUsedUp), v.CellLabel) : Strings.Format(nameof(Strings.SelectedCellInventory_Msg_VialSLeft), v.CellLabel, left));
         });
 
         public bool SetStatus(string status) => Selected is { } v && Try(() =>
@@ -147,7 +148,7 @@ namespace HemoIQ.ViewModels
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
             {
                 ShowProblem?.Invoke(ex.Message);
-                _status("Selected cell not changed: " + ex.Message);
+                _status(Strings.SelectedCellInventory_Msg_SelectedCellNotChanged + ex.Message);
                 return false;
             }
         }

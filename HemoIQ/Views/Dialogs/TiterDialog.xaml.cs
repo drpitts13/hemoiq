@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -22,7 +23,7 @@ namespace HemoIQ.Views.Dialogs
         {
             InitializeComponent();
             _accession = accession;
-            HeaderText.Text = $"Record an antibody titer on {accession}.";
+            HeaderText.Text = Strings.Format(nameof(Strings.TiterDialog_Msg_RecordAntibodyTiter), accession);
             var offered = (antibodies ?? Enumerable.Empty<string>()).Where(a => !string.IsNullOrWhiteSpace(a)).Distinct().ToList();
             AntibodyBox.ItemsSource = offered;
             if (offered.Count > 0) AntibodyBox.SelectedIndex = 0;
@@ -41,7 +42,7 @@ namespace HemoIQ.Views.Dialogs
             {
                 if (!int.TryParse(scoreText, NumberStyles.None, CultureInfo.InvariantCulture, out var s) || s > TiterHistory.MaxScore)
                 {
-                    MessageBox.Show($"The score must be a whole number from 0 to {TiterHistory.MaxScore}, or blank.", "Record titer",
+                    MessageBox.Show(Strings.Format(nameof(Strings.TiterDialog_Msg_ScoreMustWholeNumber0Blank), TiterHistory.MaxScore), Strings.TiterDialog_Msg_RecordTiter,
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     ScoreBox.Focus();
                     return;
@@ -64,7 +65,7 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (System.ArgumentException ex)
             {
-                MessageBox.Show(ex.Message, "Record titer", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.TiterDialog_Msg_RecordTiter, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             DialogResult = true;

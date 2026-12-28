@@ -5,21 +5,21 @@
         xmlns:help="clr-namespace:HemoIQ.Help"
         help:Help.Topic="proficiency"
         AutomationProperties.AutomationId="ProficiencyDialog"
-        Title="Proficiency testing (CAP surveys)" Height="690" Width="1120" MinHeight="520" MinWidth="900"
+        Title="{loc:Str ProficiencyDialog_ProficiencyTestingCAPSurveys}" Height="690" Width="1120" MinHeight="520" MinWidth="900"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="10">
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource SubtleText}"
-                   Text="Proficiency-testing survey specimens are kept apart from clinical specimens: never on the Worklist, in analytics or reports, and never sent to the LIS. Enter the survey specimen, the panel you tested it with and the grades; record the answer you reported; enter the graded answer when the evaluation arrives. Every step is audited."/>
+                   Text="{loc:Str ProficiencyDialog_ProficiencyTestingSurveySpecimensKept}"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Content="Export CSV…" Width="100" Margin="0,0,8,0" Click="ExportClick" AutomationProperties.Name="Export survey history as CSV"/>
-            <Button Content="{loc:Str Common_Help}" Width="84" Margin="0,0,8,0"
+            <Button Content="{loc:Str ProficiencyDialog_ExportCSV}" MinWidth="100" HorizontalAlignment="Center" Margin="0,0,8,0" Click="ExportClick" AutomationProperties.Name="{loc:Str ProficiencyDialog_ExportSurveyHistoryAsCSV}"/>
+            <Button Content="{loc:Str Common_Help}" MinWidth="84" HorizontalAlignment="Center" Margin="0,0,8,0"
                     Command="{x:Static help:HelpCommands.ShowContext}"
                     CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
-            <Button Content="{loc:Str Common_Close}" Width="84" IsCancel="True" Click="CloseClick"/>
+            <Button Content="{loc:Str Common_Close}" MinWidth="84" HorizontalAlignment="Center" IsCancel="True" Click="CloseClick"/>
         </StackPanel>
         <TabControl x:Name="Tabs">
-            <TabItem Header="Survey cases">
+            <TabItem Header="{loc:Str ProficiencyDialog_SurveyCases}">
                 <Grid Margin="4">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="150"/>
@@ -27,37 +27,37 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DataGrid x:Name="CasesGrid" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column"
-                              SelectionMode="Single" SelectionChanged="CasesGrid_SelectionChanged" AutomationProperties.Name="Survey cases">
+                              SelectionMode="Single" SelectionChanged="CasesGrid_SelectionChanged" AutomationProperties.Name="{loc:Str ProficiencyDialog_SurveyCases}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Program" Binding="{Binding Program}" Width="70"/>
-                            <DataGridTextColumn Header="Survey" Binding="{Binding SurveyId}" Width="80"/>
-                            <DataGridTextColumn Header="Specimen" Binding="{Binding SpecimenId}" Width="80"/>
-                            <DataGridTextColumn Header="Received" Binding="{Binding ReceivedDate}" Width="90"/>
-                            <DataGridTextColumn Header="Technologist" Binding="{Binding Technologist}" Width="110"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="110"/>
-                            <DataGridTextColumn Header="Lab answer" Binding="{Binding LabAnswer}" Width="*"/>
-                            <DataGridTextColumn Header="Graded answer" Binding="{Binding GradedAnswer}" Width="*"/>
-                            <DataGridTextColumn Header="Grade" Binding="{Binding ProviderGradeDisplay}" Width="100"/>
-                            <DataGridTextColumn Header="Agreement" Binding="{Binding Agreement}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Program}" Binding="{Binding Program}" Width="70"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Survey}" Binding="{Binding SurveyId}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Specimen}" Binding="{Binding SpecimenId}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Received}" Binding="{Binding ReceivedDate}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Technologist}" Binding="{Binding Technologist}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Status}" Binding="{Binding Status}" Width="110"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_LabAnswer}" Binding="{Binding LabAnswer}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_GradedAnswer}" Binding="{Binding GradedAnswer}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Grade}" Binding="{Binding ProviderGradeDisplay}" Width="100"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Agreement}" Binding="{Binding Agreement}" Width="80"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
                     <WrapPanel Grid.Row="1" Margin="0,8,0,4">
-                        <TextBlock Text="Program:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                        <TextBox x:Name="ProgramBox" Width="70" Text="CAP J" AutomationProperties.Name="Program"/>
-                        <TextBlock Text="Survey:" VerticalAlignment="Center" Margin="10,0,4,0"/>
-                        <TextBox x:Name="SurveyBox" Width="80" AutomationProperties.Name="Survey" AutomationProperties.AutomationId="SurveyBox"/>
-                        <TextBlock Text="Specimen:" VerticalAlignment="Center" Margin="10,0,4,0"/>
-                        <TextBox x:Name="SpecimenBox" Width="70" AutomationProperties.Name="Survey specimen"/>
-                        <TextBlock Text="Received (yyyy-MM-dd):" VerticalAlignment="Center" Margin="10,0,4,0"/>
-                        <TextBox x:Name="ReceivedBox" Width="90" AutomationProperties.Name="Received date"/>
-                        <TextBlock Text="Technologist:" VerticalAlignment="Center" Margin="10,0,4,0"/>
-                        <TextBox x:Name="TechnologistBox" Width="110" AutomationProperties.Name="Technologist"/>
-                        <TextBlock Text="Panel tested:" VerticalAlignment="Center" Margin="10,0,4,0"/>
+                        <TextBlock Text="{loc:Str ProficiencyDialog_ProgramLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBox x:Name="ProgramBox" Width="70" Text="{loc:Str ProficiencyDialog_CAPJ}" AutomationProperties.Name="{loc:Str ProficiencyDialog_Program}"/>
+                        <TextBlock Text="{loc:Str ProficiencyDialog_SurveyLabel}" VerticalAlignment="Center" Margin="10,0,4,0"/>
+                        <TextBox x:Name="SurveyBox" Width="80" AutomationProperties.Name="{loc:Str ProficiencyDialog_Survey}" AutomationProperties.AutomationId="SurveyBox"/>
+                        <TextBlock Text="{loc:Str ProficiencyDialog_SpecimenLabel}" VerticalAlignment="Center" Margin="10,0,4,0"/>
+                        <TextBox x:Name="SpecimenBox" Width="70" AutomationProperties.Name="{loc:Str ProficiencyDialog_SurveySpecimen}"/>
+                        <TextBlock Text="{loc:Str ProficiencyDialog_ReceivedYyyyMMDdLabel}" VerticalAlignment="Center" Margin="10,0,4,0"/>
+                        <TextBox x:Name="ReceivedBox" Width="90" AutomationProperties.Name="{loc:Str ProficiencyDialog_ReceivedDate}"/>
+                        <TextBlock Text="{loc:Str ProficiencyDialog_TechnologistLabel}" VerticalAlignment="Center" Margin="10,0,4,0"/>
+                        <TextBox x:Name="TechnologistBox" Width="110" AutomationProperties.Name="{loc:Str ProficiencyDialog_Technologist}"/>
+                        <TextBlock Text="{loc:Str ProficiencyDialog_PanelTestedLabel}" VerticalAlignment="Center" Margin="10,0,4,0"/>
                         <ComboBox x:Name="PanelBox" Width="200" DisplayMemberPath="Display" SelectionChanged="PanelBox_SelectionChanged"
-                                  AutomationProperties.Name="Panel tested"/>
-                        <Button x:Name="NewButton" Content="New case" Width="80" Margin="10,0,0,0" Click="NewClick" AutomationProperties.Name="New survey case"/>
-                        <Button x:Name="SaveButton" Content="Save case" Width="80" Margin="6,0,0,0" Click="SaveClick" AutomationProperties.Name="Save survey case"/>
+                                  AutomationProperties.Name="{loc:Str ProficiencyDialog_PanelTested}"/>
+                        <Button x:Name="NewButton" Content="{loc:Str ProficiencyDialog_NewCase}" MinWidth="80" HorizontalAlignment="Center" Margin="10,0,0,0" Click="NewClick" AutomationProperties.Name="{loc:Str ProficiencyDialog_NewSurveyCase}"/>
+                        <Button x:Name="SaveButton" Content="{loc:Str ProficiencyDialog_SaveCase}" MinWidth="80" HorizontalAlignment="Center" Margin="6,0,0,0" Click="SaveClick" AutomationProperties.Name="{loc:Str ProficiencyDialog_SaveSurveyCase}"/>
                     </WrapPanel>
 
                     <Grid Grid.Row="2">
@@ -66,9 +66,9 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <DataGrid x:Name="GradesGrid" AutoGenerateColumns="False" HeadersVisibility="Column" CanUserAddRows="False"
-                                  CanUserDeleteRows="False" SelectionUnit="Cell" AutomationProperties.Name="Survey grades">
+                                  CanUserDeleteRows="False" SelectionUnit="Cell" AutomationProperties.Name="{loc:Str ProficiencyDialog_SurveyGrades}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Cell" Binding="{Binding CellNumber}" IsReadOnly="True" Width="50"/>
+                                <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Cell}" Binding="{Binding CellNumber}" IsReadOnly="True" Width="50"/>
                                 <DataGridTextColumn Header="IS" Binding="{Binding IS, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
                                 <DataGridTextColumn Header="37" Binding="{Binding C37, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
                                 <DataGridTextColumn Header="AHG" Binding="{Binding AHG, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
@@ -77,46 +77,46 @@
                         </DataGrid>
                         <StackPanel Grid.Column="1" Margin="10,0,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <Button x:Name="AnalyzeButton" Content="Show analysis" Width="110" Click="AnalyzeClick"
-                                        AutomationProperties.Name="Show analysis of the survey grades"
-                                        ToolTip="Analyzes the grades in memory as evidence for you; nothing is stored and the analysis is not the answer."/>
+                                <Button x:Name="AnalyzeButton" Content="{loc:Str ProficiencyDialog_ShowAnalysis}" MinWidth="110" HorizontalAlignment="Center" Click="AnalyzeClick"
+                                        AutomationProperties.Name="{loc:Str ProficiencyDialog_ShowAnalysisSurveyGrades}"
+                                        ToolTip="{loc:Str ProficiencyDialog_Tip_AnalyzesGradesMemoryEvidenceYouNothing}"/>
                                 <TextBlock x:Name="StatusText" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
                             </StackPanel>
                             <TextBox x:Name="EvidenceBox" Height="110" Margin="0,6,0,0" IsReadOnly="True" TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Analysis evidence"/>
-                            <TextBlock Text="Laboratory's answer as reported (antibodies, e.g. anti-E; anti-K, or none):" Margin="0,8,0,2"/>
-                            <TextBox x:Name="AnswerBox" AutomationProperties.Name="Laboratory answer"/>
-                            <TextBlock Text="Comment (optional):" Margin="0,4,0,2"/>
-                            <TextBox x:Name="CommentBox" AutomationProperties.Name="Answer comment"/>
-                            <Button x:Name="RecordAnswerButton" Content="Record answer…" Width="130" HorizontalAlignment="Left" Margin="0,6,0,0"
-                                    Click="RecordAnswerClick" AutomationProperties.Name="Record the laboratory answer"/>
-                            <TextBlock Text="Graded (intended) answer from the evaluation:" Margin="0,10,0,2"/>
+                                     VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{loc:Str ProficiencyDialog_AnalysisEvidence}"/>
+                            <TextBlock Text="{loc:Str ProficiencyDialog_LaboratorySAnswerReportedAntibodiesLabel}" Margin="0,8,0,2"/>
+                            <TextBox x:Name="AnswerBox" AutomationProperties.Name="{loc:Str ProficiencyDialog_LaboratoryAnswer}"/>
+                            <TextBlock Text="{loc:Str ProficiencyDialog_CommentOptionalLabel}" Margin="0,4,0,2"/>
+                            <TextBox x:Name="CommentBox" AutomationProperties.Name="{loc:Str ProficiencyDialog_AnswerComment}"/>
+                            <Button x:Name="RecordAnswerButton" Content="{loc:Str ProficiencyDialog_RecordAnswer}" MinWidth="130" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                    Click="RecordAnswerClick" AutomationProperties.Name="{loc:Str ProficiencyDialog_RecordTheLaboratoryAnswer}"/>
+                            <TextBlock Text="{loc:Str ProficiencyDialog_GradedIntendedAnswerEvaluationLabel}" Margin="0,10,0,2"/>
                             <StackPanel Orientation="Horizontal">
-                                <TextBox x:Name="GradedBox" Width="300" AutomationProperties.Name="Graded answer"/>
-                                <ComboBox x:Name="GradeBox" Width="130" Margin="8,0,0,0" AutomationProperties.Name="Provider grade"
+                                <TextBox x:Name="GradedBox" Width="300" AutomationProperties.Name="{loc:Str ProficiencyDialog_GradedAnswer}"/>
+                                <ComboBox x:Name="GradeBox" Width="130" Margin="8,0,0,0" AutomationProperties.Name="{loc:Str ProficiencyDialog_ProviderGrade}"
                                           DisplayMemberPath="Display" SelectedValuePath="Value"/>
-                                <Button x:Name="RecordGradeButton" Content="Enter graded answer…" Width="150" Margin="8,0,0,0"
-                                        Click="RecordGradeClick" AutomationProperties.Name="Enter the graded answer"/>
+                                <Button x:Name="RecordGradeButton" Content="{loc:Str ProficiencyDialog_EnterGradedAnswer}" MinWidth="150" HorizontalAlignment="Center" Margin="8,0,0,0"
+                                        Click="RecordGradeClick" AutomationProperties.Name="{loc:Str ProficiencyDialog_EnterTheGradedAnswer}"/>
                             </StackPanel>
                             <TextBlock x:Name="ComparisonText" TextWrapping="Wrap" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Grid>
                 </Grid>
             </TabItem>
-            <TabItem Header="Trend by technologist">
+            <TabItem Header="{loc:Str ProficiencyDialog_TrendByTechnologist}">
                 <DockPanel Margin="4">
                     <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource SubtleText}"
-                               Text="Graded survey specimens per technologist, overall and per year. Acceptable is the provider's grade; Agreeing compares the reported answer with the graded answer antibody by antibody."/>
+                               Text="{loc:Str ProficiencyDialog_GradedSurveySpecimensPerTechnologist}"/>
                     <DataGrid x:Name="TrendGrid" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column"
-                              AutomationProperties.Name="Proficiency trend by technologist">
+                              AutomationProperties.Name="{loc:Str ProficiencyDialog_ProficiencyTrendByTechnologist}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Technologist" Binding="{Binding Technologist}" Width="160"/>
-                            <DataGridTextColumn Header="Period" Binding="{Binding Period}" Width="80"/>
-                            <DataGridTextColumn Header="Graded" Binding="{Binding Graded}" Width="80"/>
-                            <DataGridTextColumn Header="Acceptable" Binding="{Binding Acceptable}" Width="90"/>
-                            <DataGridTextColumn Header="Acceptable %" Binding="{Binding AcceptablePercent}" Width="100"/>
-                            <DataGridTextColumn Header="Agreeing" Binding="{Binding Agreeing}" Width="80"/>
-                            <DataGridTextColumn Header="Last graded" Binding="{Binding LastGraded}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Technologist}" Binding="{Binding Technologist}" Width="160"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Period}" Binding="{Binding Period}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Graded}" Binding="{Binding Graded}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Acceptable}" Binding="{Binding Acceptable}" Width="90"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Acceptable2}" Binding="{Binding AcceptablePercent}" Width="100"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_Agreeing}" Binding="{Binding Agreeing}" Width="80"/>
+                            <DataGridTextColumn Header="{loc:Str ProficiencyDialog_LastGraded}" Binding="{Binding LastGraded}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

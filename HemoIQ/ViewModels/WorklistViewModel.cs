@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -210,8 +211,8 @@ namespace HemoIQ.ViewModels
 
         private void SaveView()
         {
-            var name = Views.Dialogs.NamePromptDialog.Ask("Save Worklist view",
-                "Name for the shown categories and Find text (saved for your login):", _selectedSavedView?.Name ?? "");
+            var name = Views.Dialogs.NamePromptDialog.Ask(Strings.Worklist_Msg_SaveWorklistView,
+                Strings.Worklist_Msg_NameShownCategoriesFindTextSaved, _selectedSavedView?.Name ?? "");
             if (name == null) return;
             try
             {
@@ -219,25 +220,25 @@ namespace HemoIQ.ViewModels
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.IO.IOException or System.UnauthorizedAccessException)
             {
-                System.Windows.MessageBox.Show(ex.Message, "Save Worklist view",
+                System.Windows.MessageBox.Show(ex.Message, Strings.Worklist_Msg_SaveWorklistView,
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                 return;
             }
             LoadSavedViews();
             _selectedSavedView = SavedViews.FirstOrDefault(v => string.Equals(v.Name, name.Trim(), System.StringComparison.OrdinalIgnoreCase));
             OnPropertyChanged(nameof(SelectedSavedView));
-            _main.SetStatus($"Saved Worklist view '{name.Trim()}'.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Worklist_Msg_SavedWorklistView), name.Trim()));
         }
 
         private void DeleteView()
         {
             if (_selectedSavedView is not { } view) return;
-            if (System.Windows.MessageBox.Show($"Delete the saved Worklist view '{view.Name}'?", "Delete Worklist view",
+            if (System.Windows.MessageBox.Show(Strings.Format(nameof(Strings.Worklist_Msg_DeleteSavedWorklistView), view.Name), Strings.Worklist_Msg_DeleteWorklistView,
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
             Services.SavedViews.DeleteWorklistView(_session.CurrentLogin, view.Name);
             _selectedSavedView = null;
             LoadSavedViews();
-            _main.SetStatus($"Deleted Worklist view '{view.Name}'.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Worklist_Msg_DeletedWorklistView), view.Name));
         }
 
         /// <summary>Who is using the application; change commands are disabled while it may not record.</summary>
@@ -286,7 +287,7 @@ namespace HemoIQ.ViewModels
             }
             var generation = ++_refreshGeneration;
             var days = AppSettings.Current.ExpirationWarningDays;
-            var items = await RunBusyAsync("Refreshing the Worklist...", () => _db.GetWorklistItems(days), _main);
+            var items = await RunBusyAsync(Strings.Worklist_Msg_RefreshingWorklist, () => _db.GetWorklistItems(days), _main);
             if (generation == _refreshGeneration)
                 Apply(items);
         }
@@ -332,8 +333,8 @@ namespace HemoIQ.ViewModels
         {
             if (SelectedItem is not { Kind: WorklistKind.ExtraAntigenReview, PanelId: int panelId, Antigen: string antigen }) return;
             if (System.Windows.MessageBox.Show(
-                    $"Confirm that {antigen} is negative on every cell of {SelectedItem.Title}, as printed on the vendor antigram?",
-                    "Mark typing verified", System.Windows.MessageBoxButton.YesNo,
+                    Strings.Format(nameof(Strings.Worklist_Msg_ConfirmNegativeEveryCellPrintedVendor), antigen, SelectedItem.Title),
+                    Strings.Worklist_Msg_MarkTypingVerified, System.Windows.MessageBoxButton.YesNo,
                     System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
             try
             {
@@ -341,11 +342,11 @@ namespace HemoIQ.ViewModels
             }
             catch (System.Exception ex) when (ex is System.UnauthorizedAccessException or System.ArgumentException)
             {
-                System.Windows.MessageBox.Show(ex.Message, "Mark typing verified",
+                System.Windows.MessageBox.Show(ex.Message, Strings.Worklist_Msg_MarkTypingVerified,
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                 return;
             }
-            _main.SetStatus($"{antigen} typing on {SelectedItem.Title} marked verified.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Worklist_Msg_TypingMarkedVerified), antigen, SelectedItem.Title));
             Refresh();
         }
 

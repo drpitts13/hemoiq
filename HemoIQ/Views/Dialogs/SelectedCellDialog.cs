@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,7 +22,7 @@ namespace HemoIQ.Views.Dialogs
         {
             _vial = vial;
             _parsed.SetResourceReference(TextBlock.ForegroundProperty, "DimText");
-            Title = vial.Id == 0 ? "Add selected cell" : $"Edit selected cell {vial.CellLabel}";
+            Title = vial.Id == 0 ? Strings.SelectedCellDialog_Msg_AddSelectedCell : Strings.Format(nameof(Strings.SelectedCellDialog_Msg_EditSelectedCell), vial.CellLabel);
             Width = 520;
             SizeToContent = SizeToContent.Height;
             ResizeMode = ResizeMode.NoResize;
@@ -30,7 +31,7 @@ namespace HemoIQ.Views.Dialogs
             HemoIQ.Help.Help.SetTopic(this, "panels");
 
             var grid = new Grid { Margin = new Thickness(12) };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 110 });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             var row = 0;
             void Add(string caption, FrameworkElement field, string? tip = null)
@@ -60,15 +61,15 @@ namespace HemoIQ.Views.Dialogs
             _notes.Text = vial.Notes ?? "";
             _profile.TextChanged += (_, _) => ShowParsed();
 
-            Add("Cell label:", _label, "The name on the vial, e.g. \"Jk(a-b-) donor 4471\"");
-            Add("Antigen profile:", _profile, "Typed antigens, e.g. Jk(a-b-) K+ k- Fy(a+b-) Lu(b-) Vel-. Names are case-sensitive (K and k differ).");
+            Add(Strings.SelectedCellDialog_Msg_CellLabel, _label, Strings.SelectedCellDialog_Msg_NameVialEGJkB);
+            Add(Strings.SelectedCellDialog_Msg_AntigenProfile, _profile, Strings.SelectedCellDialog_Msg_TypedAntigensEGJkB);
             Add("", _parsed);
-            Add("Special types:", _special, "Rare antigens or notes the recommender reads, e.g. Vel-, Sd(a+)");
-            Add("Source:", _source, "Supplier or reference lab");
+            Add(Strings.SelectedCellDialog_Msg_SpecialTypes, _special, Strings.SelectedCellDialog_Msg_RareAntigensNotesRecommenderReadsE);
+            Add("Source:", _source, Strings.SelectedCellDialog_Msg_SupplierReferenceLab);
             Add("Lot:", _lot);
-            Add("Expires:", _expires, "yyyy-MM-dd; expired vials are not offered for testing");
-            Add("Vials:", _vials, "Vials on hand (0–999)");
-            Add("Location:", _location, "Freezer, rack, box or position");
+            Add("Expires:", _expires, Strings.SelectedCellDialog_Msg_YyyyMMDdExpiredVialsNot);
+            Add("Vials:", _vials, Strings.SelectedCellDialog_Msg_VialsHand0999);
+            Add("Location:", _location, Strings.SelectedCellDialog_Msg_FreezerRackBoxPosition);
             Add("Notes:", _notes);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
@@ -89,15 +90,15 @@ namespace HemoIQ.Views.Dialogs
         {
             var parsed = SelectedCellInventory.ParseProfile(_profile.Text);
             _parsed.Text = parsed.Count == 0
-                ? "No antigens read yet."
-                : "Read as: " + new SelectedCellVial { Antigens = parsed }.ProfileDisplay;
+                ? Strings.SelectedCellDialog_Msg_NoAntigensReadYet
+                : Strings.SelectedCellDialog_Msg_Read + new SelectedCellVial { Antigens = parsed }.ProfileDisplay;
         }
 
         private void Accept()
         {
             if (!int.TryParse(_vials.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var vials))
             {
-                MessageBox.Show(this, "Vials must be a whole number.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Strings.SelectedCellDialog_Msg_VialsMustWholeNumber, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _vial.CellLabel = _label.Text.Trim();

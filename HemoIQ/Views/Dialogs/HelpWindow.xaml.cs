@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,7 +27,7 @@ public partial class HelpWindow : Window
         if (topic != null)
         {
             _pendingId = topic.Id;
-            Title = $"User Manual — {topic.Title}";
+            Title = Strings.Format(nameof(Strings.HelpWindow_Msg_UserManual2), topic.Title);
             if (Viewer != null)
                 Viewer.Document = MarkdownToFlowDocument.Convert(topic.Markdown);
         }
@@ -70,7 +71,7 @@ public partial class HelpWindow : Window
         if (e.NewValue is not HelpTopicNode node) return;
         _current = node;
         _pendingId = node.Id;
-        Title = $"User Manual — {node.Title}";
+        Title = Strings.Format(nameof(Strings.HelpWindow_Msg_UserManual2), node.Title);
         Viewer.Document = MarkdownToFlowDocument.Convert(node.Markdown);
     }
 
@@ -82,13 +83,13 @@ public partial class HelpWindow : Window
     }
 
     private void PrintManualClick(object sender, RoutedEventArgs e) =>
-        Print(MarkdownToFlowDocument.ConvertManual(HelpCatalog.InReadingOrder()), "User Manual");
+        Print(MarkdownToFlowDocument.ConvertManual(HelpCatalog.InReadingOrder()), Strings.HelpWindow_Msg_UserManual);
 
     private void SaveManualClick(object sender, RoutedEventArgs e)
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Save user manual",
+            Title = Strings.HelpWindow_Msg_SaveUserManual,
             Filter = "PDF (*.pdf)|*.pdf|Markdown (*.md)|*.md|Text (*.txt)|*.txt",
             FileName = $"{SoftwareIdentity.ProductName} User Manual.pdf",
             AddExtension = true,
@@ -109,7 +110,7 @@ public partial class HelpWindow : Window
             UserManualPdf.Save(path);
         else
             File.WriteAllText(path, UserManual.Build());
-        MessageBox.Show(this, "The user manual was saved.", "User Manual",
+        MessageBox.Show(this, Strings.HelpWindow_Msg_UserManualWasSaved, Strings.HelpWindow_Msg_UserManual,
             MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

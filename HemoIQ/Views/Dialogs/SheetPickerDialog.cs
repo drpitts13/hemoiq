@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,7 +18,7 @@ namespace HemoIQ.Views.Dialogs
 
         public SheetPickerDialog(string fileName, IReadOnlyList<string> sheets)
         {
-            Title = "Choose worksheet";
+            Title = Strings.SheetPickerDialog_Msg_ChooseWorksheet;
             Width = 420;
             SizeToContent = SizeToContent.Height;
             MaxHeight = 600;
@@ -28,8 +29,8 @@ namespace HemoIQ.Views.Dialogs
             var root = new StackPanel { Margin = new Thickness(12) };
             root.Children.Add(new TextBlock
             {
-                Text = $"{fileName} has {sheets.Count} worksheets that read as an antigram. " +
-                       "Import one now; import the file again for each other lot.",
+                Text = Strings.Format(nameof(Strings.SheetPickerDialog_Msg_HasWorksheetsReadAntigram), fileName, sheets.Count) +
+                       Strings.SheetPickerDialog_Msg_ImportOneNowImportFileAgain,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 8),
             });

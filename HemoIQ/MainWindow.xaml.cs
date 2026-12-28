@@ -40,7 +40,7 @@ namespace HemoIQ
             ArgumentNullException.ThrowIfNull(launch);
             _launch = launch;
             InitializeComponent();
-            if (launch.IsUiTest) Title += " — UI TEST (throwaway database)";
+            if (launch.IsUiTest) Title += Strings.Main_Msg_UITESTThrowawayDatabase;
             DataContext = vm;
 
             // Wire commands onto the VM
@@ -114,11 +114,11 @@ namespace HemoIQ
                 }
                 var unsaved = UnsavedWorkGuard.QuitWarning(
                     vm.ReactionsVM.UnsavedGradesDescription,
-                    vm.PanelsVM.IsEditingAntigens ? vm.PanelsVM.SelectedPanel?.Name ?? "(selected panel)" : null);
+                    vm.PanelsVM.IsEditingAntigens ? vm.PanelsVM.SelectedPanel?.Name ?? Strings.Main_Msg_SelectedPanel : null);
                 if (unsaved != null
-                        ? MessageBox.Show(unsaved, "Unsaved work", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                        ? MessageBox.Show(unsaved, Strings.Main_Msg_UnsavedWork, MessageBoxButton.YesNo, MessageBoxImage.Warning,
                               MessageBoxResult.No) != MessageBoxResult.Yes
-                        : MessageBox.Show("Quit the application?", "Confirm",
+                        : MessageBox.Show(Strings.Main_Msg_QuitApplication, Strings.Main_Msg_Confirm,
                               MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                     e.Cancel = true;
                 else
@@ -156,7 +156,7 @@ namespace HemoIQ
             OfferLabSetupIfNeeded();
             ViewModel.RefreshSession();
             if (ViewModel.SessionViewOnly)
-                ViewModel.SetStatus(ViewModel.SessionText + ". Commands that change laboratory data are disabled.");
+                ViewModel.SetStatus(ViewModel.SessionText + Strings.Main_Msg_CommandsChangeLaboratoryDataDisabled);
             if (!_launch.IsUiTest)
             {
                 ViewModel.ReactionsVM.OfferDraftRecovery();
@@ -170,10 +170,8 @@ namespace HemoIQ
 
             var cap = ViewModel.GetCapacityStatus();
             var result = MessageBox.Show(
-                $"The database is {cap.PercentUsed:0}% of the configured maximum size " +
-                $"({DatabaseCapacityStatus.FormatBytes(cap.FileBytes)} / {DatabaseCapacityStatus.FormatBytes(cap.MaxBytes)}).\n\n" +
-                "Would you like to purge old specimen data?",
-                "Database nearly full",
+                Strings.Format(nameof(Strings.Main_Msg_DatabaseConfiguredMaximumSizeWouldYou), cap.PercentUsed, DatabaseCapacityStatus.FormatBytes(cap.FileBytes), DatabaseCapacityStatus.FormatBytes(cap.MaxBytes)),
+                Strings.Main_Msg_DatabaseNearlyFull,
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             if (result == MessageBoxResult.Yes)
@@ -186,7 +184,7 @@ namespace HemoIQ
             if (dlg.ShowDialog() != true) return;
 
             ViewModel.RefreshAll();
-            var status = $"Purged {dlg.DeletedCount} specimen(s). Database is now {dlg.SizeAfterDisplay}.";
+            var status = Strings.Format(nameof(Strings.Main_Msg_PurgedSpecimenSDatabaseNow), dlg.DeletedCount, dlg.SizeAfterDisplay);
             if (!string.IsNullOrEmpty(dlg.ArchivePath))
                 status += $" Archive: {dlg.ArchivePath}";
             ViewModel.SetStatus(status);
@@ -194,10 +192,10 @@ namespace HemoIQ
 
             var archiveNote = string.IsNullOrEmpty(dlg.ArchivePath)
                 ? ""
-                : $"\n\nArchive saved to:\n{dlg.ArchivePath}";
+                : Strings.Format(nameof(Strings.Main_Msg_ArchiveSaved), dlg.ArchivePath);
             MessageBox.Show(
-                $"Removed {dlg.DeletedCount} specimen(s).\nDatabase size is now {dlg.SizeAfterDisplay}.{archiveNote}",
-                "Purge complete",
+                Strings.Format(nameof(Strings.Main_Msg_RemovedSpecimenSDatabaseSizeNow), dlg.DeletedCount, dlg.SizeAfterDisplay, archiveNote),
+                Strings.Main_Msg_PurgeComplete,
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
@@ -210,15 +208,15 @@ namespace HemoIQ
             ViewModel.RefreshAll();
             var result = dlg.RestoreResult;
             var status =
-                $"Restored {result.SpecimensRestored} specimen(s)" +
-                (result.SpecimensSkipped > 0 ? $", skipped {result.SpecimensSkipped} already present" : "") +
+                Strings.Format(nameof(Strings.Main_Msg_RestoredSpecimenS), result.SpecimensRestored) +
+                (result.SpecimensSkipped > 0 ? Strings.Format(nameof(Strings.Main_Msg_SkippedAlreadyPresent), result.SpecimensSkipped) : "") +
                 ".";
             ViewModel.SetStatus(status);
             ViewModel.NotifyCapacityIfNeeded();
             MessageBox.Show(
                 status +
-                (result.PanelsRestored > 0 ? $"\nAlso restored {result.PanelsRestored} panel(s)." : ""),
-                "Restore complete",
+                (result.PanelsRestored > 0 ? Strings.Format(nameof(Strings.Main_Msg_AlsoRestoredPanelS), result.PanelsRestored) : ""),
+                Strings.Main_Msg_RestoreComplete,
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
@@ -244,7 +242,7 @@ namespace HemoIQ
             {
                 case "Panels": ViewModel.PanelsVM.SaveAllCells(); break;
                 case "Reactions": ViewModel.ReactionsVM.SaveCommand.Execute(null); break;
-                default: ViewModel.SetStatus("No save action for this tab."); break;
+                default: ViewModel.SetStatus(Strings.Main_Msg_NoSaveActionTab); break;
             }
         }
 
@@ -255,7 +253,7 @@ namespace HemoIQ
                 case "Specimens": ViewModel.SpecimensVM.AddCommand.Execute(null); break;
                 case "Panels": ViewModel.PanelsVM.AddCommand.Execute(null); break;
                 case "Rules": ViewModel.RulesVM.AddCommand.Execute(null); break;
-                default: ViewModel.SetStatus("No new item action for this tab."); break;
+                default: ViewModel.SetStatus(Strings.Main_Msg_NoNewItemActionTab); break;
             }
         }
 
@@ -266,7 +264,7 @@ namespace HemoIQ
             ViewModel.RefreshSession(); // users and roles may have changed even when Preferences were cancelled
             if (saved)
             {
-                ViewModel.SetStatus("Preferences saved.");
+                ViewModel.SetStatus(Strings.Main_Msg_PreferencesSaved);
                 ViewModel.NotifyCapacityIfNeeded();
             }
         }
@@ -304,9 +302,8 @@ namespace HemoIQ
         private void LoadDemoData()
         {
             if (MessageBox.Show(
-                    "This will add sample specimens, panels, and results if they are not already present.\n" +
-                    "Existing data will not be removed. Continue?",
-                    "Load Demo Data", MessageBoxButton.YesNo, MessageBoxImage.Question)
+                    Strings.Main_Msg_WillAddSampleSpecimensPanelsResults,
+                    Strings.Main_Msg_LoadDemoData, MessageBoxButton.YesNo, MessageBoxImage.Question)
                 != MessageBoxResult.Yes) return;
 
             try
@@ -316,19 +313,15 @@ namespace HemoIQ
                 DemoDataSeeder.AnalyzeIfNeverAnalyzed(ViewModel.Database, ViewModel.Analyzer);
                 E2EWorkflowSeeder.SeedIfNeeded(ViewModel.Database, ViewModel.Analyzer);
                 ViewModel.RefreshAll();
-                ViewModel.SetStatus("Sample workload and demo scenarios loaded.");
+                ViewModel.SetStatus(Strings.Main_Msg_SampleWorkloadDemoScenariosLoaded);
                 MessageBox.Show(
-                    "Sample data loaded.\n\n" +
-                    "• 10 clinical specimens (2026-001 … 2026-010) on 5 shared panels\n" +
-                    "• Enzyme (ficin) and absorption runs mixed in\n" +
-                    "• 11 DEMO- scenarios including warehouse antigens with ficin/DTT runs\n" +
-                    "• E2E- workups for warm, cold, auto, exotic, and combination patterns",
-                    "Done", MessageBoxButton.OK, MessageBoxImage.Information);
+                    Strings.Main_Msg_SampleDataLoaded10ClinicalSpecimens,
+                    Strings.Main_Msg_Done, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (System.Exception ex)
             {
-                MessageBox.Show($"Failed to seed demo data:\n{ex.Message}",
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Strings.Format(nameof(Strings.Main_Msg_FailedSeedDemoData), ex.Message),
+                    Strings.Main_Msg_Error, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -342,20 +335,20 @@ namespace HemoIQ
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "Export Lab Configuration",
+                Title = Strings.Main_Msg_ExportLabConfiguration,
                 Filter = "HemoIQ configuration (*.json)|*.json",
                 FileName = $"hemoiq-configuration-{System.DateTime.Now:yyyyMMdd}.json",
             };
             if (dlg.ShowDialog(this) != true) return;
             var rules = ViewModel.Database.GetAllRules();
             System.IO.File.WriteAllText(dlg.FileName, ConfigurationBundle.Export(rules, AppSettings.Current, System.DateTime.Now));
-            ViewModel.SetStatus($"Lab configuration ({rules.Count} rule(s) and Preferences) exported to {System.IO.Path.GetFileName(dlg.FileName)}.");
+            ViewModel.SetStatus(Strings.Format(nameof(Strings.Main_Msg_LabConfigurationRuleSPreferencesExported), rules.Count, System.IO.Path.GetFileName(dlg.FileName)));
         }
 
         private void ImportConfiguration()
         {
             var db = ViewModel.Database;
-            var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Import Lab Configuration", Filter = "HemoIQ configuration (*.json)|*.json" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = Strings.Main_Msg_ImportLabConfiguration, Filter = "HemoIQ configuration (*.json)|*.json" };
             if (dlg.ShowDialog(this) != true) return;
             ConfigurationPreview preview;
             try
@@ -365,31 +358,30 @@ namespace HemoIQ
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.IO.IOException)
             {
-                MessageBox.Show(ex.Message, "Configuration not imported", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Main_Msg_ConfigurationNotImported, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             var summary = ConfigurationBundle.Summarize(preview);
             if (preview.HasProblems)
             {
-                MessageBox.Show("Nothing was changed: the file has refused entries, so it would not reproduce its configuration.\n\n" + summary,
-                    "Configuration not imported", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Main_Msg_NothingWasChangedFileHasRefused + summary,
+                    Strings.Main_Msg_ConfigurationNotImported, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             var removeLocalOnly = false;
             if (preview.LocalOnlyRules.Count > 0)
             {
-                var answer = MessageBox.Show(summary + $"\n\n{preview.LocalOnlyRules.Count} stored rule(s) are not in the file. " +
-                        "Remove them so the rules match the file exactly?\n\nYes: remove them (audited). No: keep them.",
-                    "Import Lab Configuration", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
+                var answer = MessageBox.Show(summary + Strings.Format(nameof(Strings.Main_Msg_StoredRuleSNotFileRemove), preview.LocalOnlyRules.Count),
+                    Strings.Main_Msg_ImportLabConfiguration, MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
                 if (answer == MessageBoxResult.Cancel) return;
                 removeLocalOnly = answer == MessageBoxResult.Yes;
             }
             if (!preview.HasChanges && !removeLocalOnly)
             {
-                MessageBox.Show("Nothing to change.\n\n" + summary, "Import Lab Configuration", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.Main_Msg_NothingChange + summary, Strings.Main_Msg_ImportLabConfiguration, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (MessageBox.Show(summary + "\n\nApply the rules and Preferences together now?", "Import Lab Configuration",
+            if (MessageBox.Show(summary + Strings.Main_Msg_ApplyRulesPreferencesTogetherNow, Strings.Main_Msg_ImportLabConfiguration,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             ConfigurationImportResult result;
             try
@@ -398,21 +390,19 @@ namespace HemoIQ
             }
             catch (System.Exception ex) when (ex is System.ArgumentException or System.UnauthorizedAccessException)
             {
-                MessageBox.Show("Nothing was changed.\n\n" + ex.Message, "Configuration not imported", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Main_Msg_NothingWasChanged + ex.Message, Strings.Main_Msg_ConfigurationNotImported, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             SettingsService.Save();
             ViewModel.RulesVM.Refresh();
             ViewModel.WorklistVM.Refresh();
-            ViewModel.SetStatus($"Lab configuration imported: {result.RulesAdded} rule(s) added, {result.RulesUpdated} updated, " +
-                                $"{result.RulesRemoved} removed, {result.PreferencesChanged} Preference(s) changed. " +
-                                "Open investigations analyzed before this change are listed on the Worklist as Stale analysis.");
+            ViewModel.SetStatus(Strings.Format(nameof(Strings.Main_Msg_LabConfigurationImportedRuleSAdded), result.RulesAdded, result.RulesUpdated, result.RulesRemoved, result.PreferencesChanged));
         }
 
         private void AcknowledgeIntendedUseIfNeeded()
         {
             if (AppSettings.Current.IntendedUseAcknowledged || _launch.IsUiTest) return;
-            MessageBox.Show(SoftwareIdentity.IntendedUse, "Intended use",
+            MessageBox.Show(SoftwareIdentity.IntendedUse, Strings.Main_Msg_IntendedUse,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             AppSettings.Current.IntendedUseAcknowledged = true;
             SettingsService.Save();
@@ -474,7 +464,7 @@ namespace HemoIQ
         {
             var db = ViewModel.Database;
             ConsistencyReportResult result;
-            using (ViewModel.BeginBusy("Running the data consistency check..."))
+            using (ViewModel.BeginBusy(Strings.Main_Msg_RunningDataConsistencyCheck))
             {
                 result = await System.Threading.Tasks.Task.Run(() =>
                 {
@@ -501,7 +491,7 @@ namespace HemoIQ
             root.Children.Add(box);
             var window = new Window
             {
-                Title = $"Data consistency report — {result.Findings.Count} finding(s)",
+                Title = Strings.Format(nameof(Strings.Main_Msg_DataConsistencyReportFindingS), result.Findings.Count),
                 Width = 720, Height = 520, Owner = this, Content = root,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
             };
@@ -509,7 +499,7 @@ namespace HemoIQ
             {
                 var dlg = new Microsoft.Win32.SaveFileDialog
                 {
-                    Title = "Save data consistency report", Filter = "Text (*.txt)|*.txt",
+                    Title = Strings.Main_Msg_SaveDataConsistencyReport, Filter = "Text (*.txt)|*.txt",
                     FileName = $"hemoiq-consistency-{System.DateTime.Now:yyyyMMdd-HHmm}.txt",
                 };
                 if (dlg.ShowDialog(window) == true) System.IO.File.WriteAllText(dlg.FileName, result.Text);
@@ -523,7 +513,7 @@ namespace HemoIQ
         {
             var db = ViewModel.Database;
             AuditVerification result;
-            using (ViewModel.BeginBusy("Verifying the audit log..."))
+            using (ViewModel.BeginBusy(Strings.Main_Msg_VerifyingAuditLog))
             {
                 result = await System.Threading.Tasks.Task.Run(() =>
                 {
@@ -532,12 +522,11 @@ namespace HemoIQ
                     return r;
                 });
             }
-            ViewModel.SetStatus(result.FullyVerified ? $"Audit log verified ({result.Entries} entries)." : "Audit log check FAILED. See the details.");
+            ViewModel.SetStatus(result.FullyVerified ? Strings.Format(nameof(Strings.Main_Msg_AuditLogVerifiedEntries), result.Entries) : Strings.Main_Msg_AuditLogCheckFAILEDSeeDetails);
             MessageBox.Show(result.Summary + (result.FullyVerified
-                    ? "\n\nThis check was recorded in the audit log."
-                    : "\n\nThe audit log was changed outside HemoIQ. Do not rely on entries from this point until it is explained; " +
-                      "compare with a backup and record what you find. This check was recorded in the audit log."),
-                "Verify Audit Log", MessageBoxButton.OK, result.FullyVerified ? MessageBoxImage.Information : MessageBoxImage.Error);
+                    ? Strings.Main_Msg_CheckWasRecordedAuditLog
+                    : Strings.Main_Msg_AuditLogWasChangedOutsideHemoIQ),
+                Strings.Main_Msg_VerifyAuditLog, MessageBoxButton.OK, result.FullyVerified ? MessageBoxImage.Information : MessageBoxImage.Error);
         }
 
         // ── Keyed audit hash (#23) ───────────────────────────────────────────
@@ -546,7 +535,7 @@ namespace HemoIQ
         {
             var save = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "Export audit chain head",
+                Title = Strings.Main_Msg_ExportAuditChainHead2,
                 Filter = "Audit chain head|*.json",
                 DefaultExt = "json",
                 FileName = $"hemoiq_audit_head_{System.DateTime.Now:yyyyMMdd_HHmm}.json",
@@ -556,32 +545,31 @@ namespace HemoIQ
             {
                 var text = AuditChain.ExportHead(ViewModel.Database);
                 System.IO.File.WriteAllText(save.FileName, text);
-                ViewModel.SetStatus($"Audit chain head exported to {System.IO.Path.GetFileName(save.FileName)}.");
-                MessageBox.Show("The audit chain head was saved. Keep it outside the database (print it, or send it to your quality unit): " +
-                                "a later change to the audit log up to this entry can then be detected even if the whole chain was rebuilt.",
-                    "Export Audit Chain Head", MessageBoxButton.OK, MessageBoxImage.Information);
+                ViewModel.SetStatus(Strings.Format(nameof(Strings.Main_Msg_AuditChainHeadExported), System.IO.Path.GetFileName(save.FileName)));
+                MessageBox.Show(Strings.Main_Msg_AuditChainHeadWasSavedKeep,
+                    Strings.Main_Msg_ExportAuditChainHead, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException or System.Data.Common.DbException)
             {
-                MessageBox.Show(ex.Message, "Export Audit Chain Head", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(ex.Message, Strings.Main_Msg_ExportAuditChainHead, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         private void StartNewAuditKey()
         {
             var reason = new Views.Dialogs.ReasonDialog(
-                "Start a new audit key. Entries from now on are signed with the new key; earlier ones still verify with theirs. " +
-                "Enter the reason (for example: a workstation with the key was replaced).") { Owner = this };
+                Strings.Main_Msg_StartNewAuditKeyEntriesNow +
+                Strings.Main_Msg_EnterReasonExampleWorkstationKeyWas) { Owner = this };
             if (reason.ShowDialog() != true) return;
             try
             {
                 var epoch = ViewModel.Database.StartNewAuditKey(reason.Reason);
-                ViewModel.SetStatus($"New audit key {epoch.Fingerprint[..12]} in use from entry {epoch.FromAuditId}.");
+                ViewModel.SetStatus(Strings.Format(nameof(Strings.Main_Msg_NewAuditKeyUseEntry), epoch.Fingerprint[..12], epoch.FromAuditId));
             }
             catch (System.Exception ex) when (ex is System.UnauthorizedAccessException or System.InvalidOperationException
                                                   or System.IO.IOException or System.Security.Cryptography.CryptographicException)
             {
-                MessageBox.Show(ex.Message, "Start New Audit Key", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Main_Msg_StartNewAuditKey, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -590,7 +578,7 @@ namespace HemoIQ
         private void SwitchUser()
         {
             var unsaved = ViewModel.ReactionsVM.UnsavedGradesDescription;
-            if (unsaved != null && MessageBox.Show(unsaved + "\n\nSwitch user anyway? The unsaved grades are discarded.", "Switch User",
+            if (unsaved != null && MessageBox.Show(unsaved + Strings.Main_Msg_SwitchUserAnywayUnsavedGradesDiscarded, Strings.Main_Msg_SwitchUser,
                     MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
             ViewModel.Database.SignOut();
@@ -598,14 +586,14 @@ namespace HemoIQ
             var dlg = new Views.Dialogs.SignInDialog(ViewModel.Database) { Owner = this };
             dlg.ShowDialog();
             ViewModel.RefreshAll();
-            ViewModel.SetStatus(dlg.DialogResult == true ? $"Signed in as {ViewModel.Session.CurrentLogin}." : "No one is signed in: view only.");
+            ViewModel.SetStatus(dlg.DialogResult == true ? Strings.Format(nameof(Strings.Main_Msg_Signed), ViewModel.Session.CurrentLogin) : Strings.Main_Msg_NoOneSignedViewOnly);
         }
 
         private void ChangePassword()
         {
             var dlg = new Views.Dialogs.SignInDialog(ViewModel.Database, Views.Dialogs.SignInDialog.Mode.ChangePassword,
                 ViewModel.Session.CurrentLogin) { Owner = this };
-            if (dlg.ShowDialog() == true) ViewModel.SetStatus("Your HemoIQ password was changed.");
+            if (dlg.ShowDialog() == true) ViewModel.SetStatus(Strings.Main_Msg_YourHemoIQPasswordWasChanged);
         }
 
         private async System.Threading.Tasks.Task BackUpNowAsync()
@@ -617,10 +605,10 @@ namespace HemoIQ
             }
             catch (System.UnauthorizedAccessException ex)
             {
-                MessageBox.Show(ex.Message, "Back Up Now", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.Main_Msg_BackUpNow, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            MessageBox.Show(result.Message + (result.FilePath == null ? "" : $"\n\n{result.FilePath}"), "Back Up Now",
+            MessageBox.Show(result.Message + (result.FilePath == null ? "" : $"\n\n{result.FilePath}"), Strings.Main_Msg_BackUpNow,
                 MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Error);
         }
 
@@ -635,7 +623,7 @@ namespace HemoIQ
             var dlg = new Views.Dialogs.DeidentifiedExportDialog(ViewModel.Database,
                 ViewModel.SpecimensVM.SelectedSpecimen?.AccessionNumber) { Owner = this };
             if (dlg.ShowDialog() == true && dlg.Result is DeidExportResult r)
-                ViewModel.SetStatus($"Exported {r.Cases} de-identified case(s) to {System.IO.Path.GetFileName(r.Path)}. Review free text before sharing.");
+                ViewModel.SetStatus(Strings.Format(nameof(Strings.Main_Msg_ExportedDeIdentifiedCaseSReview), r.Cases, System.IO.Path.GetFileName(r.Path)));
         }
 
         // ── Inactivity lock (#16) ────────────────────────────────────────────
@@ -680,8 +668,8 @@ namespace HemoIQ
             if (db.InAppAccountsEnabled && !string.IsNullOrEmpty(db.Session.CurrentLogin))
             {
                 var check = new Views.Dialogs.SignInDialog(db, Views.Dialogs.SignInDialog.Mode.Verify, db.Session.CurrentLogin,
-                    $"HemoIQ is locked. Enter the HemoIQ password for {db.Session.CurrentLogin} to unlock, or use File > Switch User after unlocking.")
-                    { Owner = this, Title = "Unlock HemoIQ" };
+                    Strings.Format(nameof(Strings.Main_Msg_HemoIQLockedEnterHemoIQPasswordUnlock), db.Session.CurrentLogin))
+                    { Owner = this, Title = Strings.Main_Msg_UnlockHemoIQ };
                 if (check.ShowDialog() != true) return;
             }
             _lock.Unlock(System.DateTime.UtcNow);
@@ -839,7 +827,7 @@ namespace HemoIQ
             foreach (var accession in recent)
             {
                 var a = accession;
-                Palette.Add(new PaletteCommand($"Open specimen {a}", RecentCategory, () => vm.OpenSpecimen(a),
+                Palette.Add(new PaletteCommand(Strings.Format(nameof(Strings.Main_Msg_OpenSpecimen), a), RecentCategory, () => vm.OpenSpecimen(a),
                     keywords: [a, "specimen", "recent"]));
             }
         }
@@ -951,7 +939,7 @@ namespace HemoIQ
                 SettingsService.Save(); // records when the check ran
                 ViewModel.NoteUpdateCheck(result);
                 if (result.UpdateAvailable)
-                    ViewModel.SetStatus($"HemoIQ {result.Manifest!.Version} is available. Help > Check for Updates shows the details.");
+                    ViewModel.SetStatus(Strings.Format(nameof(Strings.Main_Msg_HemoIQAvailableHelpCheckUpdatesShows), result.Manifest!.Version));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -961,17 +949,17 @@ namespace HemoIQ
 
         private async Task CheckForUpdatesAsync()
         {
-            ViewModel.SetStatus("Checking for updates...");
+            ViewModel.SetStatus(Strings.Main_Msg_CheckingUpdates);
             var result = await ViewModel.Updates.CheckAsync();
             ViewModel.NoteUpdateCheck(result);
-            ViewModel.SetStatus(result.UpdateAvailable ? $"HemoIQ {result.Manifest!.Version} is available." : result.Message);
-            MessageBox.Show(result.Message, "Check for Updates", MessageBoxButton.OK,
+            ViewModel.SetStatus(result.UpdateAvailable ? Strings.Format(nameof(Strings.Main_Msg_HemoIQAvailable), result.Manifest!.Version) : result.Message);
+            MessageBox.Show(result.Message, Strings.Main_Msg_CheckUpdates, MessageBoxButton.OK,
                 result.Outcome == Services.Updates.UpdateCheckOutcome.Failed ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
 
         private void ShowAbout()
         {
-            MessageBox.Show(SoftwareIdentity.AboutText(), "About",
+            MessageBox.Show(SoftwareIdentity.AboutText(), Strings.Main_Msg_About,
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }

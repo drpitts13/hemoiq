@@ -30,55 +30,55 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Label Content="Report:" VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Report type" Grid.Column="1" ItemsSource="{Binding ReportTypes}"
+            <Label Content="{loc:Str Reports_ReportLabel}" VerticalAlignment="Center"/>
+            <ComboBox AutomationProperties.Name="{loc:Str Reports_ReportType}" Grid.Column="1" ItemsSource="{Binding ReportTypes}"
                       SelectedItem="{Binding SelectedReportType}"/>
 
-            <Label Grid.Column="3" Content="Find:"
+            <Label Grid.Column="3" Content="{loc:Str Reports_FindLabel}"
                    Visibility="{Binding NeedsSpecimen, Converter={StaticResource BoolToVis}}"
                    VerticalAlignment="Center"/>
-            <TextBox AutomationProperties.Name="Find" Grid.Column="4"
+            <TextBox AutomationProperties.Name="{loc:Str Reports_Find}" Grid.Column="4"
                      Text="{Binding SpecimenFilter, UpdateSourceTrigger=PropertyChanged}"
                      Visibility="{Binding NeedsSpecimen, Converter={StaticResource BoolToVis}}"
                      VerticalAlignment="Center" Margin="0,2"
-                     ToolTip="Filter specimens by accession, type, phenotype, notes, or final ID"/>
+                     ToolTip="{loc:Str Reports_Tip_FilterSpecimensAccessionTypePhenotypeNotes}"/>
 
-            <Label Grid.Column="6" Content="Specimen:"
+            <Label Grid.Column="6" Content="{loc:Str Reports_SpecimenLabel}"
                    Visibility="{Binding NeedsSpecimen, Converter={StaticResource BoolToVis}}"
                    VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Specimen" Grid.Column="7" ItemsSource="{Binding Specimens}"
+            <ComboBox AutomationProperties.Name="{loc:Str Reports_Specimen}" Grid.Column="7" ItemsSource="{Binding Specimens}"
                       SelectedItem="{Binding SelectedSpecimen}"
                       DisplayMemberPath="ListDisplay"
                       IsEditable="True" IsTextSearchEnabled="True"
                       Visibility="{Binding NeedsSpecimen, Converter={StaticResource BoolToVis}}"/>
 
-            <Label Grid.Column="9" Content="Panel:"
+            <Label Grid.Column="9" Content="{loc:Str Reports_PanelLabel}"
                    Visibility="{Binding NeedsPanel, Converter={StaticResource BoolToVis}}"
                    VerticalAlignment="Center"/>
-            <ComboBox AutomationProperties.Name="Panel" Grid.Column="10" ItemsSource="{Binding Panels}"
+            <ComboBox AutomationProperties.Name="{loc:Str Reports_Panel}" Grid.Column="10" ItemsSource="{Binding Panels}"
                       SelectedItem="{Binding SelectedPanel}"
                       DisplayMemberPath="ListDisplay"
                       Visibility="{Binding NeedsPanel, Converter={StaticResource BoolToVis}}"/>
 
             <StackPanel Grid.Column="12" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                <TextBlock Text="Sent to:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBlock Text="{loc:Str Reports_SentToLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <TextBox Text="{Binding Recipient, UpdateSourceTrigger=PropertyChanged}" Width="160"
                          Margin="0,0,8,0" MaxLength="200" VerticalContentAlignment="Center"
-                         AutomationProperties.Name="Report recipient"
-                         ToolTip="Optional: who receives this copy (person, location, method). Recorded with the print or export so an amended report lists whom to notify."/>
-                <Button Content="Send to LIS" Command="{Binding SendToLisCommand}"
+                         AutomationProperties.Name="{loc:Str Reports_ReportRecipient}"
+                         ToolTip="{loc:Str Reports_Tip_OptionalWhoReceivesCopyPersonLocation}"/>
+                <Button Content="{loc:Str Reports_SendToLIS}" Command="{Binding SendToLisCommand}"
                         Visibility="{Binding ShowSendToLis, Converter={StaticResource BoolToVis}}"
                         Margin="0,0,6,0" Padding="8,2"
-                        ToolTip="Write this specimen's confirmed identification (or its withdrawal) as an HL7 v2.5 ORU^R01 message to the LIS outbound folder set in Preferences. Tools > LIS Message Log lists what was sent."/>
-                <Button Content="Copy" Command="{Binding CopyCommand}"
+                        ToolTip="{loc:Str Reports_Tip_WriteSpecimenSConfirmedIdentificationIts}"/>
+                <Button Content="{loc:Str Reports_Copy}" Command="{Binding CopyCommand}"
                         Margin="0,0,6,0" Padding="8,2"
-                        ToolTip="Copy the full report preview to the clipboard"/>
-                <Button Content="Print" Command="{Binding PrintCommand}"
+                        ToolTip="{loc:Str Reports_Tip_CopyFullReportPreviewClipboard}"/>
+                <Button Content="{loc:Str Reports_Print}" Command="{Binding PrintCommand}"
                         Margin="0,0,6,0" Padding="8,2"
-                        ToolTip="Print the current report"/>
-                <Button Content="Export CSV" Command="{Binding ExportCsvCommand}"
+                        ToolTip="{loc:Str Reports_Tip_PrintCurrentReport}"/>
+                <Button Content="{loc:Str Reports_ExportCSV}" Command="{Binding ExportCsvCommand}"
                         Margin="0,0,6,0" Padding="8,2"/>
-                <Button Content="Export PDF" Command="{Binding ExportPdfCommand}"
+                <Button Content="{loc:Str Reports_ExportPDF}" Command="{Binding ExportPdfCommand}"
                         Margin="0,0,6,0" Padding="8,2"/>
                 <Button Content="{loc:Str Common_Help}" Padding="8,2"
                         Command="{x:Static help:HelpCommands.ShowContext}"
@@ -88,7 +88,7 @@
         </Grid>
 
         <ScrollViewer HorizontalScrollBarVisibility="Auto">
-            <TextBox AutomationProperties.Name="Report preview" Text="{Binding PreviewText, Mode=OneWay}"
+            <TextBox AutomationProperties.Name="{loc:Str Reports_ReportPreview}" Text="{Binding PreviewText, Mode=OneWay}"
                      IsReadOnly="True" FontFamily="Consolas" FontSize="12"
                      TextWrapping="NoWrap" AcceptsReturn="True"/>
         </ScrollViewer>

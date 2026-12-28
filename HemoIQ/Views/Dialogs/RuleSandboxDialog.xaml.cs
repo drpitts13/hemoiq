@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -29,7 +30,7 @@ namespace HemoIQ.Views.Dialogs
             ProposedSuspectedText = string.Join(", ", c.ProposedSuspected),
             RuledOutCounts = $"{c.CurrentRuledOut.Count} / {c.ProposedRuledOut.Count}",
             Agreement = $"{Yes(c.CurrentAgreesWithFinal)} / {Yes(c.ProposedAgreesWithFinal)}",
-            Changes = (c.RulesOutFinalId ? "RULES OUT A CONFIRMED ANTIBODY; " : "") + c.ChangeSummary,
+            Changes = (c.RulesOutFinalId ? Strings.RuleSandboxDialog_Msg_RULESOUTCONFIRMEDANTIBODY : "") + c.ChangeSummary,
         };
 
         private static string Yes(bool? v) => v switch { true => "Yes", false => "No", null => "-" };
@@ -68,24 +69,24 @@ namespace HemoIQ.Views.Dialogs
             {
                 ids = AccessionBox.Text.Split(new[] { ',', ';', ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(s => s.Trim()).Distinct(StringComparer.Ordinal).ToList();
-                scope = $"{ids.Count} listed specimen(s)";
+                scope = Strings.Format(nameof(Strings.RuleSandboxDialog_Msg_ListedSpecimenS), ids.Count);
             }
             else
             {
                 var from = FromDate.SelectedDate ?? DateTime.Today.AddDays(-90);
                 var to = ToDate.SelectedDate ?? DateTime.Today;
                 ids = RuleSandbox.SpecimensInRange(_db, from, to);
-                scope = $"specimens created {from:yyyy-MM-dd} to {to:yyyy-MM-dd}";
+                scope = Strings.Format(nameof(Strings.RuleSandboxDialog_Msg_SpecimensCreated), from, to);
             }
             try
             {
-                var run = await _busy.RunAsync("running sandbox", () => RuleSandbox.Run(_db, ids, rules, scope));
+                var run = await _busy.RunAsync(Strings.RuleSandboxDialog_Msg_RunningSandbox, () => RuleSandbox.Run(_db, ids, rules, scope));
                 ResultsGrid.ItemsSource = run.Cases.Select(RuleSandboxRow.From).ToList();
                 SummaryText.Text = run.Summary;
             }
             catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException or InvalidOperationException)
             {
-                MessageBox.Show(ex.Message, "Rule sandbox", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.RuleSandboxDialog_Msg_RuleSandbox, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }

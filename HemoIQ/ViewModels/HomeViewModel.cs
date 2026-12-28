@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -41,12 +42,12 @@ namespace HemoIQ.ViewModels
             : $"Home: {_snapshot.Login}";
 
         public string OpenSummary =>
-            $"{_snapshot.OpenInvestigations} open investigation(s)" +
-            (_snapshot.ReviewRequired ? $", {_snapshot.AwaitingReviewTotal} awaiting supervisor review" : "");
+            Strings.Format(nameof(Strings.Home_Msg_OpenInvestigationS), _snapshot.OpenInvestigations) +
+            (_snapshot.ReviewRequired ? Strings.Format(nameof(Strings.Home_Msg_AwaitingSupervisorReview), _snapshot.AwaitingReviewTotal) : "");
 
         public string ReviewNote => _snapshot.ReviewRequired
-            ? "Awaiting review: confirmed in the period, no supervisor review yet."
-            : "Supervisor review is not required (Preferences), so nothing waits for review.";
+            ? Strings.Home_Msg_AwaitingReviewConfirmedPeriodNoSupervisor
+            : Strings.Home_Msg_SupervisorReviewNotRequiredPreferencesSo;
 
         public bool HasRecentSpecimens => RecentSpecimens.Count > 0;
 
@@ -95,7 +96,7 @@ namespace HemoIQ.ViewModels
         {
             var generation = ++_generation;
             var items = _main.WorklistVM.AllItems.ToList();
-            var snapshot = await RunBusyAsync("Refreshing Home...", () => Compute(items), _main);
+            var snapshot = await RunBusyAsync(Strings.Home_Msg_RefreshingHome, () => Compute(items), _main);
             if (generation == _generation) Apply(snapshot);
         }
 
@@ -111,7 +112,7 @@ namespace HemoIQ.ViewModels
             var selected = SelectedSpecimen?.Accession;
             Reset(RecentSpecimens, snapshot.RecentSpecimens);
             SelectedSpecimen = RecentSpecimens.FirstOrDefault(s => s.Accession == selected);
-            UpdatedText = $"Updated {DateTime.Now:HH:mm}";
+            UpdatedText = Strings.Format(nameof(Strings.Home_Msg_Updated), DateTime.Now);
             OnPropertyChanged(nameof(Snapshot));
             OnPropertyChanged(nameof(Greeting));
             OnPropertyChanged(nameof(OpenSummary));
@@ -129,7 +130,7 @@ namespace HemoIQ.ViewModels
         public void AnnounceStatus()
         {
             var waiting = _snapshot.Categories.Sum(c => c.Count);
-            _main.SetStatus($"Home: {waiting} Worklist item(s), {OpenSummary}.");
+            _main.SetStatus(Strings.Format(nameof(Strings.Home_Msg_HomeWorklistItemS), waiting, OpenSummary));
         }
     }
 }

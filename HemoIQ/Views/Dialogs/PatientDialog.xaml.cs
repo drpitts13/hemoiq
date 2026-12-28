@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Linq;
 using System.Windows;
@@ -50,14 +51,14 @@ namespace HemoIQ.Views.Dialogs
         {
             if (DobPicker.SelectedDate?.Date > DateTime.Today)
             {
-                MessageBox.Show("Date of birth cannot be in the future.", "Validation",
+                MessageBox.Show(Strings.PatientDialog_Msg_DateBirthCannotFuture, Strings.PatientDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 DobPicker.Focus();
                 return;
             }
             if (TransplantDatePicker.SelectedDate?.Date > DateTime.Today)
             {
-                MessageBox.Show("Transplant date cannot be in the future.", "Validation",
+                MessageBox.Show(Strings.PatientDialog_Msg_TransplantDateCannotFuture, Strings.PatientDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 TransplantDatePicker.Focus();
                 return;
@@ -65,10 +66,8 @@ namespace HemoIQ.Views.Dialogs
             var negative = Services.AntigenNegativeRequirement.Parse(AntigenNegativeBox.Text);
             if (negative.Unrecognized.Count > 0)
             {
-                MessageBox.Show($"Not a recognized antigen: {string.Join(", ", negative.Unrecognized)}.\n\n" +
-                                "Enter antigen codes such as E, K, Fya or Fy(a-). Case matters for C/c, E/e, K/k, S/s. " +
-                                "Write other requirements under Transfusion requirements.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Strings.Format(nameof(Strings.PatientDialog_Msg_NotRecognizedAntigenEnterAntigenCodes), string.Join(", ", negative.Unrecognized)),
+                    Strings.PatientDialog_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
                 AntigenNegativeBox.Focus();
                 return;
             }

@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -143,11 +144,11 @@ namespace HemoIQ.ViewModels
             try
             {
                 ExportPrevalence(dlg.FileName);
-                _main?.SetStatus($"Antibody prevalence exported: {dlg.FileName}");
+                _main?.SetStatus(Strings.Format(nameof(Strings.Analytics_Msg_AntibodyPrevalenceExported), dlg.FileName));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                MessageBox.Show($"Export failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Strings.Format(nameof(Strings.Analytics_Msg_ExportFailed), ex.Message), Strings.Analytics_Msg_Error, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -173,7 +174,7 @@ namespace HemoIQ.ViewModels
         public ObservableCollection<AnalyticsCase> DrillCases { get; } = new();
         public ICommand OpenDrillCaseCommand { get; }
 
-        private string _drillTitle = "Select a row to see its investigations";
+        private string _drillTitle = Strings.Analytics_Msg_SelectRowSeeItsInvestigations;
         public string DrillTitle
         {
             get => _drillTitle;
@@ -194,7 +195,7 @@ namespace HemoIQ.ViewModels
             set
             {
                 if (!SetField(ref _selectedAntibody, value) || value == null) return;
-                ShowDrill($"{value.Antibody}: confirmed investigations ({RangeLabel})",
+                ShowDrill(Strings.Format(nameof(Strings.Analytics_Msg_ConfirmedInvestigations), value.Antibody, RangeLabel),
                     AntibodyAnalyticsService.CasesForAntibody(_db.GetAllSpecimens(), FromDate, ToDate, value.Antibody));
             }
         }
@@ -206,7 +207,7 @@ namespace HemoIQ.ViewModels
             set
             {
                 if (!SetField(ref _selectedWorkload, value) || value == null) return;
-                ShowDrill($"{value.Display}: confirmations and reviews ({RangeLabel})",
+                ShowDrill(Strings.Format(nameof(Strings.Analytics_Msg_ConfirmationsReviews), value.Display, RangeLabel),
                     WorkloadService.CasesForTechnologist(_db.GetAllSpecimens(), FromDate, ToDate, value.Initials));
             }
         }
@@ -219,7 +220,7 @@ namespace HemoIQ.ViewModels
             set
             {
                 if (!SetField(ref _selectedActivity, value) || value == null) return;
-                ShowDrill($"{value.Display}: warnings overridden ({RangeLabel})",
+                ShowDrill(Strings.Format(nameof(Strings.Analytics_Msg_WarningsOverridden), value.Display, RangeLabel),
                     OverrideAnalytics.Cases(_db, FromDate, ToDate, value.Login));
             }
         }
@@ -231,7 +232,7 @@ namespace HemoIQ.ViewModels
             set
             {
                 if (!SetField(ref _selectedLocation, value) || value == null) return;
-                ShowDrill($"{value.Location}: investigations received ({RangeLabel})",
+                ShowDrill(Strings.Format(nameof(Strings.Analytics_Msg_InvestigationsReceived), value.Location, RangeLabel),
                     WorkloadService.CasesForLocation(_db.GetAllSpecimens(), FromDate, ToDate, value.Location));
             }
         }
@@ -273,7 +274,7 @@ namespace HemoIQ.ViewModels
 
         public string ConfirmMedian => Turnaround.ReceivedToConfirmed.MedianDisplay("d");
         public string ConfirmP90 =>
-            $"90th pct {Turnaround.ReceivedToConfirmed.P90Display("d")} (n={Turnaround.ReceivedToConfirmed.Count})";
+            Strings.Format(nameof(Strings.Analytics_Msg_N90thPctN), Turnaround.ReceivedToConfirmed.P90Display("d"), Turnaround.ReceivedToConfirmed.Count);
         public string ReviewMedian =>
             $"{Turnaround.ConfirmedToReviewed.MedianDisplay("h")} (n={Turnaround.ConfirmedToReviewed.Count})";
         public string OverdueLabel => $"{Turnaround.Overdue.Count} open > {Turnaround.ThresholdDays} d";
@@ -326,7 +327,7 @@ namespace HemoIQ.ViewModels
 
         public string RangeLabel =>
             IsAllTime
-                ? "All time"
+                ? Strings.Analytics_Msg_AllTime
                 : $"{FromDate?.ToString("yyyy-MM-dd") ?? "…"} to {ToDate?.ToString("yyyy-MM-dd") ?? "…"}";
 
         public AnalyticsViewModel(DatabaseService db, MainViewModel? main = null)
@@ -341,7 +342,7 @@ namespace HemoIQ.ViewModels
             ExportCsvCommand = new RelayCommand(ExportCsv);
             OpenOverdueCommand = new RelayCommand(OpenOverdue, () => SelectedOverdue != null);
             ShowOverridesCommand = new RelayCommand(() =>
-                ShowDrill($"Warnings overridden ({RangeLabel})", _overrideCases));
+                ShowDrill(Strings.Format(nameof(Strings.Analytics_Msg_WarningsOverridden2), RangeLabel), _overrideCases));
             OpenDrillCaseCommand = new RelayCommand(OpenDrillCase, () => SelectedDrillCase != null);
             ExportPrevalenceCommand = new RelayCommand(ExportPrevalenceInteractive, () => _prevalence.Months.Count > 0);
             SelectTopPrevalenceCommand = new RelayCommand(SelectTopPrevalence);
@@ -361,7 +362,7 @@ namespace HemoIQ.ViewModels
             var from = FromDate;
             var to = ToDate;
             var threshold = AppSettings.Current.TurnaroundThresholdDays;
-            var snapshot = await RunBusyAsync("Computing analytics...",
+            var snapshot = await RunBusyAsync(Strings.Analytics_Msg_ComputingAnalytics,
                 () => AnalyticsSnapshot.Compute(_db, from, to, threshold, DateTime.Now), _main);
             if (from == FromDate && to == ToDate)
                 Apply(snapshot);
@@ -448,7 +449,7 @@ namespace HemoIQ.ViewModels
             OnPropertyChanged(nameof(SelectedWorkload));
             OnPropertyChanged(nameof(SelectedLocation));
             DrillCases.Clear();
-            DrillTitle = "Select a row to see its investigations";
+            DrillTitle = Strings.Analytics_Msg_SelectRowSeeItsInvestigations;
             ChartDataChanged?.Invoke(this, EventArgs.Empty);
             if (_main?.SelectedTabIndex == MainTabs.Analytics)
                 AnnounceStatus();
@@ -541,13 +542,13 @@ namespace HemoIQ.ViewModels
                 File.AppendAllLines(dlg.FileName, LocationCsvLines(LocationWorkload));
                 File.AppendAllLines(dlg.FileName, UserActivityCsvLines(UserActivity));
                 File.AppendAllLines(dlg.FileName, OverrideCsvLines(_overrideCases));
-                _main?.SetStatus($"CSV exported: {dlg.FileName}");
-                MessageBox.Show("CSV exported successfully.", "Export",
+                _main?.SetStatus(Strings.Format(nameof(Strings.Analytics_Msg_CSVExported), dlg.FileName));
+                MessageBox.Show(Strings.Analytics_Msg_CSVExportedSuccessfully, Strings.Analytics_Msg_Export,
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Export failed: {ex.Message}", "Error",
+                MessageBox.Show(Strings.Format(nameof(Strings.Analytics_Msg_ExportFailed), ex.Message), Strings.Analytics_Msg_Error,
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

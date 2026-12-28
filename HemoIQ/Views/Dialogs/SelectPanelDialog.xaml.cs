@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -35,7 +36,7 @@ namespace HemoIQ.Views.Dialogs
         {
             if (SelectedPanel == null)
             {
-                MessageBox.Show("Please select a panel.", "Validation",
+                MessageBox.Show(Strings.SelectPanelDialog_Msg_PleaseSelectPanel, Strings.SelectPanelDialog_Msg_Validation,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

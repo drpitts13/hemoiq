@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Linq;
 using System.Windows;
@@ -44,26 +45,26 @@ namespace HemoIQ.ViewModels
                 reason = dlg.Reason;
                 return true;
             }
-            return MessageBox.Show(question, "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+            return MessageBox.Show(question, Strings.PanelRunActions_Msg_Confirm, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
         }
 
         public void ClearReactions()
         {
             var run = _vm.SelectedRun;
             if (_vm.SelectedSpecimen == null || run == null) return;
-            if (!TryGetDeletionReason(run.RunId, "Clear all reactions for this run?",
-                    "Clear reactions", out var reason)) return;
+            if (!TryGetDeletionReason(run.RunId, Strings.PanelRunActions_Msg_ClearAllReactionsRun,
+                    Strings.PanelRunActions_Msg_ClearReactions, out var reason)) return;
             try
             {
                 _db.DeleteReactions(run.RunId, reason);
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message, "Reactions not cleared", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.PanelRunActions_Msg_ReactionsNotCleared, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _vm.ClearGrid();
-            _main.SetStatus("Reactions cleared.");
+            _main.SetStatus(Strings.PanelRunActions_Msg_ReactionsCleared);
         }
 
         public void AddRun()
@@ -106,7 +107,7 @@ namespace HemoIQ.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Could not add run:\n{ex.Message}", "Error",
+                MessageBox.Show(Strings.Format(nameof(Strings.PanelRunActions_Msg_CouldNotAddRun), ex.Message), Strings.PanelRunActions_Msg_Error,
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -116,24 +117,24 @@ namespace HemoIQ.ViewModels
             var run = _vm.SelectedRun;
             if (run == null || run.IsUntreated)
             {
-                MessageBox.Show("The untreated (default) run cannot be deleted.",
-                    "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Strings.PanelRunActions_Msg_UntreatedDefaultRunCannotDeleted,
+                    Strings.PanelRunActions_Msg_Info, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (!TryGetDeletionReason(run.RunId, $"Delete run '{run.DisplayLabel}' and all its reactions?",
-                    "Delete run", out var reason)) return;
+            if (!TryGetDeletionReason(run.RunId, Strings.Format(nameof(Strings.PanelRunActions_Msg_DeleteRunAllItsReactions), run.DisplayLabel),
+                    Strings.PanelRunActions_Msg_DeleteRun, out var reason)) return;
             try
             {
                 _db.DeletePanelRun(run.RunId, reason);
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(ex.Message, "Run not deleted", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.PanelRunActions_Msg_RunNotDeleted, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             _vm.Rows.Clear();
             _vm.RefreshRuns();
-            _main.SetStatus("Run deleted.");
+            _main.SetStatus(Strings.PanelRunActions_Msg_RunDeleted);
         }
     }
 }

@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -52,8 +53,8 @@ namespace HemoIQ.ViewModels
         }
 
         public string AntibodyHistoryHeader => AntibodyHistory.Count == 0
-            ? "Antibody history card (none confirmed)"
-            : $"Antibody history card ({AntibodyHistory.Count} antibody(ies); {AntibodyHistory.Count(a => a.IsEvanescent)} evanescent)";
+            ? Strings.Specimens_Msg_AntibodyHistoryCardNoneConfirmed
+            : Strings.Format(nameof(Strings.Specimens_Msg_AntibodyHistoryCardAntibodyIesEvanescent), AntibodyHistory.Count, AntibodyHistory.Count(a => a.IsEvanescent));
 
         private ICommand? _openWorkupCommand;
         public ICommand OpenWorkupCommand => _openWorkupCommand ??= new RelayCommand(OpenWorkup, () => SelectedSpecimen != null);
@@ -64,7 +65,7 @@ namespace HemoIQ.ViewModels
 
         private ICommand? _benchWorksheetCommand;
         public ICommand BenchWorksheetCommand => _benchWorksheetCommand ??= new RelayCommand(
-            () => { if (SelectedSpecimen is { } s) _main.OpenSpecimenReport(s.AccessionNumber, "Bench Worksheet"); },
+            () => { if (SelectedSpecimen is { } s) _main.OpenSpecimenReport(s.AccessionNumber, Strings.Specimens_Msg_BenchWorksheet); },
             () => SelectedSpecimen != null);
 
         private void ClearClinicalWorkup()
@@ -87,13 +88,13 @@ namespace HemoIQ.ViewModels
                 foreach (var h in AntibodyHistoryCard.For(_db, s, settings.EvanescentAntigenList())) AntibodyHistory.Add(h);
                 SpecimenAgeWarning = SpecimenAgeCheck.Warning(s, settings, now);
                 RequirementsText = TransfusionRequirementList.Summary(TransfusionRequirementList.For(_db, s, settings)) +
-                                   " (review list, not an order)";
+                                   Strings.Specimens_Msg_ReviewListNotOrder;
                 var lines = ClinicalWorkupSummary.Lines(_db, s, settings, now)
                     .Where(l => !l.StartsWith("Antibody history:", System.StringComparison.Ordinal) &&
                                 !l.StartsWith("Transfusion requirements:", System.StringComparison.Ordinal) &&
                                 !l.StartsWith("SPECIMEN AGE:", System.StringComparison.Ordinal))
                     .ToList();
-                WorkupText = lines.Count == 0 ? "No workup records." : string.Join(System.Environment.NewLine, lines);
+                WorkupText = lines.Count == 0 ? Strings.Specimens_Msg_NoWorkupRecords : string.Join(System.Environment.NewLine, lines);
                 HasWorkupAlerts = HasSpecimenAgeWarning || AntibodyHistory.Any(a => a.IsEvanescent) ||
                                   lines.Any(l => l.Contains("Not yet called", System.StringComparison.Ordinal) ||
                                                  l.StartsWith("Warm autoantibody", System.StringComparison.Ordinal) ||
@@ -102,7 +103,7 @@ namespace HemoIQ.ViewModels
             catch (System.Exception ex) when (ex is System.InvalidOperationException or System.ArgumentException or System.Data.Common.DbException)
             {
                 AppLog.Error("Clinical workup could not be loaded", ex);
-                WorkupText = "The clinical workup could not be loaded: " + ex.Message;
+                WorkupText = Strings.Specimens_Msg_ClinicalWorkupCouldNotLoaded + ex.Message;
             }
             OnPropertyChanged(nameof(AntibodyHistoryHeader));
         }

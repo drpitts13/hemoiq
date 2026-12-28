@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,16 +21,16 @@ namespace HemoIQ.Views.Dialogs
         public const int StepCount = 5;
         public static readonly string[] StepTitles =
         {
-            "Laboratory and report header", "Users and roles", "ACS antigens", "Backups", "Theme",
+            Strings.LabSetupWizard_Msg_LaboratoryReportHeader, Strings.LabSetupWizard_Msg_UsersRoles, Strings.LabSetupWizard_Msg_ACSAntigens, "Backups", "Theme",
         };
 
         private static readonly string[] StepIntros =
         {
-            "The laboratory name, department and the header printed on reports. Reports can be fine-tuned later in Tools > Preferences > Report template.",
-            "HemoIQ lets anyone record results until the first user is registered. Register yourself as the first Administrator, then add the other users and their roles.",
-            "Antibodies to these antigens must also be ruled out, besides the fixed core, before 'All clinically significant antibodies ruled out' is suggested.",
-            "Where and how often the database is backed up. Use a folder on another disk or a network share.",
-            "Colours for this workstation: follow Windows, Light, Dark or High contrast.",
+            Strings.LabSetupWizard_Msg_LaboratoryNameDepartmentHeaderPrintedReports,
+            Strings.LabSetupWizard_Msg_HemoIQLetsAnyoneRecordResultsUntil,
+            Strings.LabSetupWizard_Msg_AntibodiesTheseAntigensMustAlsoRuled,
+            Strings.LabSetupWizard_Msg_WhereHowOftenDatabaseBackedUp,
+            Strings.LabSetupWizard_Msg_ColoursWorkstationFollowWindowsLightDark,
         };
 
         private readonly DatabaseService _db;
@@ -69,7 +70,7 @@ namespace HemoIQ.Views.Dialogs
             PhoneBox.Text = s.ReportPhone;
             AccreditationBox.Text = s.ReportAccreditation;
             AcsBox.Text = s.AcsAdditionalAntigens;
-            AcsHint.Text = $"Core antigens (always): {string.Join(", ", AntigenConstants.AcsCoreAntigens)}. Case-sensitive names, separated by commas; blank = core only.";
+            AcsHint.Text = Strings.Format(nameof(Strings.LabSetupWizard_Msg_CoreAntigensAlwaysCaseSensitiveNames), string.Join(", ", AntigenConstants.AcsCoreAntigens));
             BackupFolderBox.Text = s.BackupFolder;
             BackupIntervalBox.Text = s.BackupIntervalHours.ToString(CultureInfo.CurrentCulture);
             BackupKeepBox.Text = s.BackupKeepCount.ToString(CultureInfo.CurrentCulture);
@@ -91,8 +92,8 @@ namespace HemoIQ.Views.Dialogs
             var noUsers = active == 0;
             FirstAdminFields.Visibility = noUsers ? Visibility.Visible : Visibility.Collapsed;
             UsersSummary.Text = noUsers
-                ? "No users are registered yet. Enter your Windows login to become the first Administrator (leave it blank to do this later)."
-                : $"{active} active user(s) are registered, {users.Count(u => u.Active && u.Role == UserRole.Administrator)} of them Administrator(s). Manage users adds more and changes roles.";
+                ? Strings.LabSetupWizard_Msg_NoUsersRegisteredYetEnterYour
+                : Strings.Format(nameof(Strings.LabSetupWizard_Msg_ActiveUserSRegisteredThemAdministrator), active, users.Count(u => u.Active && u.Role == UserRole.Administrator));
             if (noUsers && AdminLoginBox.Text.Length == 0)
                 AdminLoginBox.Text = AccessControl.CurrentLogin(_db);
         }
@@ -102,10 +103,10 @@ namespace HemoIQ.Views.Dialogs
             Step = Math.Clamp(step, 0, StepCount - 1);
             for (var i = 0; i < _steps.Length; i++)
                 _steps[i].Visibility = i == Step ? Visibility.Visible : Visibility.Collapsed;
-            StepTitle.Text = $"Step {Step + 1} of {StepCount}: {StepTitles[Step]}";
+            StepTitle.Text = Strings.Format(nameof(Strings.LabSetupWizard_Msg_Step), Step + 1, StepCount, StepTitles[Step]);
             StepIntro.Text = StepIntros[Step];
             BackButton.IsEnabled = Step > 0;
-            NextButton.Content = Step == StepCount - 1 ? "_Finish" : "_Next";
+            NextButton.Content = Step == StepCount - 1 ? Strings.LabSetupWizard_Msg_Finish : Strings.LabSetupWizard_Msg_Next;
             System.Windows.Automation.AutomationProperties.SetName(NextButton, Step == StepCount - 1 ? "Finish" : "Next");
         }
 
@@ -153,9 +154,9 @@ namespace HemoIQ.Views.Dialogs
             {
                 c.BackupFolder = BackupFolderBox.Text;
                 if (int.TryParse(BackupIntervalBox.Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var hours)) c.BackupIntervalHours = hours;
-                else problems.Add("Back up every: enter a whole number of hours (0 = off).");
+                else problems.Add(Strings.LabSetupWizard_Msg_BackUpEveryEnterWholeNumber);
                 if (int.TryParse(BackupKeepBox.Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var keep)) c.BackupKeepCount = keep;
-                else problems.Add("Backups to keep: enter a whole number.");
+                else problems.Add(Strings.LabSetupWizard_Msg_BackupsKeepEnterWholeNumber);
             }
             if (!_skipped[4]) c.Theme = WizardThemeBox.SelectedValue as string;
             problems.AddRange(LabSetup.Validate(c));
@@ -170,7 +171,7 @@ namespace HemoIQ.Views.Dialogs
                 ? new AppUser { Login = AdminLoginBox.Text.Trim(), Initials = AdminInitialsBox.Text, Name = AdminNameBox.Text, Role = UserRole.Administrator, Active = true }
                 : null;
             if (admin != null && LabSettings.NormalizeInitials(admin.Initials).Length == 0)
-                problems.Add("Enter the Administrator's initials, or clear the login to register users later.");
+                problems.Add(Strings.LabSetupWizard_Msg_EnterAdministratorSInitialsClearLogin);
             if (problems.Count > 0) return problems;
             try
             {
@@ -232,7 +233,7 @@ namespace HemoIQ.Views.Dialogs
 
         private void BrowseBackupClick(object sender, RoutedEventArgs e)
         {
-            var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Backup folder" };
+            var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Strings.LabSetupWizard_Msg_BackupFolder };
             if (!string.IsNullOrWhiteSpace(BackupFolderBox.Text)) dialog.InitialDirectory = BackupFolderBox.Text;
             if (dialog.ShowDialog(this) == true) BackupFolderBox.Text = dialog.FolderName;
         }

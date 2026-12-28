@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,8 +32,8 @@ namespace HemoIQ.Views.Dialogs
             ShowMatrix(_opened);
             var canEdit = AccessControl.Can(db, Permission.ManageUsers);
             AccessText.Text = canEdit
-                ? "You can change these permissions."
-                : "View only: you need Manage users and roles (Administrator) to change these permissions.";
+                ? Strings.RolePermissionsDialog_Msg_YouCanChangeThesePermissions
+                : Strings.RolePermissionsDialog_Msg_ViewOnlyYouNeedManageUsers;
             SaveButton.IsEnabled = canEdit;
         }
 
@@ -79,8 +80,8 @@ namespace HemoIQ.Views.Dialogs
                         ToolTip = fixedGrant == null
                             ? $"{roles[c].Label}: {AccessControl.Label(p)}"
                             : fixedGrant == true
-                                ? "Fixed: the Administrator always keeps user and role administration."
-                                : "Fixed: the Read-only role can never change data.",
+                                ? Strings.RolePermissionsDialog_Msg_FixedAdministratorAlwaysKeepsUserRole
+                                : Strings.RolePermissionsDialog_Msg_FixedReadOnlyRoleCanNever,
                     };
                     System.Windows.Automation.AutomationProperties.SetName(box, $"{roles[c].Label} may {AccessControl.Describe(p)}");
                     Grid.SetRow(box, r + 1);
@@ -113,14 +114,14 @@ namespace HemoIQ.Views.Dialogs
             }
             catch (ConcurrencyConflictException ex)
             {
-                MessageBox.Show(ex.Message, "Roles and Permissions", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.RolePermissionsDialog_Msg_RolesPermissions, MessageBoxButton.OK, MessageBoxImage.Warning);
                 _opened = _db.GetRolePermissions();
                 ShowMatrix(_opened);
                 return;
             }
             catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or ArgumentException)
             {
-                MessageBox.Show(ex.Message, "Roles and Permissions", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Strings.RolePermissionsDialog_Msg_RolesPermissions, MessageBoxButton.OK, MessageBoxImage.Warning);
                 ReasonBox.Focus();
                 return;
             }

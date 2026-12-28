@@ -1,3 +1,4 @@
+using HemoIQ.Resources;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -68,7 +69,7 @@ namespace HemoIQ.ViewModels
             }
         }
 
-        public string FilterExplanation { get; private set; } = "Showing all cells, sorted by cell number.";
+        public string FilterExplanation { get; private set; } = Strings.AntigramFilter_Msg_ShowingAllCellsSortedCellNumber;
 
         /// <summary>
         /// The grid's antigen columns changed: offer those antigens in the filter, and drop a filter
