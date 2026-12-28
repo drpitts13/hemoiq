@@ -67,6 +67,11 @@ namespace HemoIQ.Views.Dialogs
             LisEncodingBox.ItemsSource = new[] { "UTF-8", "ASCII" };
             LisEncodingBox.SelectedItem = s.LisEncoding == "ASCII" ? "ASCII" : "UTF-8";
             UpdateCheckBox.IsChecked = s.CheckForUpdatesAtStartup;
+            LisInboundFolderBox.Text = s.LisInboundFolder;
+            LisFhirCheck.IsChecked = s.LisFhirExport;
+            NightlyFolderBox.Text = s.NightlyExportFolder;
+            NightlyHourBox.Text = s.NightlyExportHour.ToString(CultureInfo.InvariantCulture);
+            DeidAllowListBox.Text = s.DeidAllowList;
             UpdateUrlBox.Text = s.UpdateManifestUrl;
             GradeScaleBox.Text = s.ReactionGradeScale;
             GradeSynonymsBox.Text = s.ReactionGradeSynonyms;
@@ -232,6 +237,7 @@ namespace HemoIQ.Views.Dialogs
         {
             s.LisOutboundFolder, s.LisSendingApplication, s.LisSendingFacility, s.LisReceivingApplication,
             s.LisReceivingFacility, s.LisProcessingId, s.LisEncoding, s.CheckForUpdatesAtStartup, s.UpdateManifestUrl,
+            s.LisInboundFolder, s.LisFhirExport, s.NightlyExportFolder, s.NightlyExportHour, s.DeidAllowList,
         });
 
         private void UsersClick(object sender, RoutedEventArgs e)
@@ -397,6 +403,27 @@ namespace HemoIQ.Views.Dialogs
                 box.Focus();
                 return;
             }
+            var inboundFolder = LisInboundFolderBox.Text.Trim();
+            var nightlyFolder = NightlyFolderBox.Text.Trim();
+            foreach (var (folderText, box, what) in new[]
+                     {
+                         (inboundFolder, LisInboundFolderBox, "HL7 inbound folder"),
+                         (nightlyFolder, NightlyFolderBox, "nightly export folder"),
+                     })
+            {
+                if (folderText.Length == 0 || System.IO.Directory.Exists(folderText)) continue;
+                MessageBox.Show($"The {what} does not exist or cannot be reached. Create it (or connect the share) first, or leave it blank to turn it off.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                box.Focus();
+                return;
+            }
+            if (!int.TryParse(NightlyHourBox.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var nightlyHour) || nightlyHour > 23)
+            {
+                MessageBox.Show("Nightly export hour must be a whole number from 0 to 23.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NightlyHourBox.Focus();
+                return;
+            }
             var updateUrl = UpdateUrlBox.Text.Trim();
             if (!Services.Updates.UpdateCheckService.IsAcceptableManifestUrl(updateUrl))
             {
@@ -511,6 +538,11 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.LisEncoding = LisEncodingBox.SelectedItem as string ?? "UTF-8";
             AppSettings.Current.CheckForUpdatesAtStartup = UpdateCheckBox.IsChecked == true;
             AppSettings.Current.UpdateManifestUrl = updateUrl;
+            AppSettings.Current.LisInboundFolder = inboundFolder;
+            AppSettings.Current.LisFhirExport = LisFhirCheck.IsChecked == true;
+            AppSettings.Current.NightlyExportFolder = nightlyFolder;
+            AppSettings.Current.NightlyExportHour = nightlyHour;
+            AppSettings.Current.DeidAllowList = DeidAllowListBox.Text.Trim();
             var interfaceAfter = InterfaceSnapshot(AppSettings.Current);
             SettingsService.Save();
             // Security safeguards: changing them is audited even though they do not affect analysis.

@@ -113,7 +113,12 @@ namespace HemoIQ.Data
         }
 
         /// <summary>Data changes need a registered user who may record results, once users are registered.</summary>
-        private void EnsureCanRecord() => Services.AccessControl.Demand(this, Services.Permission.RecordResults);
+        private void EnsureCanRecord()
+        {
+            if (IsReadOnly)
+                throw new InvalidOperationException("This database was opened read-only (export); nothing can be changed.");
+            Services.AccessControl.Demand(this, Services.Permission.RecordResults);
+        }
 
         // ── Readers ───────────────────────────────────────────────────────────
 

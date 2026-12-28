@@ -223,16 +223,26 @@ namespace HemoIQ.Services.Vendors
             return "PDF does not contain a recognizable antigen header row.";
         }
 
+        /// <summary>
+        /// Reads an antigram table from a text PDF (#29): words with their positions (PdfPig), rows by
+        /// baseline, the header as the row with the most antigen names, and each value under the nearest
+        /// antigen column (+, 0, w, NT and the usual spellings). Page by page: a page with its own header
+        /// uses its columns; a page without one continues the table above with the same columns. A row
+        /// is a cell only when it starts with a cell number and carries typing for at least a third of
+        /// the columns, so footnotes are skipped. A blank under an antigen column is stored as NT (not
+        /// typed), never as negative, and reported. Everything read goes through the same import review
+        /// as a spreadsheet; nothing is activated here.
+        /// </summary>
         public static VendorParseResult ParsePdf(byte[] bytes, string vendor, string fileName,
             VendorLotListing? listing)
         {
             string fullText;
-            List<PdfWord> words;
+            List<List<PdfWord>> pages;
             int imageCount;
             try
             {
                 using var doc = PdfDocument.Open(bytes);
-                words = ExtractWords(doc);
+                pages = doc.GetPages().Select(ExtractWords).ToList();
                 fullText = string.Join("\n", doc.GetPages().Select(p => p.Text));
                 imageCount = doc.GetPages().Sum(p => p.GetImages().Count());
             }
@@ -242,69 +252,107 @@ namespace HemoIQ.Services.Vendors
             }
 
             var result = SeedResult(vendor, listing, fileName, fullText);
-            var rows = ClusterRows(words);
-            var header = rows
-                .Select((row, idx) => new { row, idx, hits = CountAntigenHits(row) })
-                .Where(x => x.hits >= 6)
-                .OrderByDescending(x => x.hits)
-                .FirstOrDefault();
-            if (header == null)
+            List<AntigenColumn>? columns = null;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var blanks = new List<string>();
+            var skipped = 0;
+            var continuationPages = new List<int>();
+            var headerPages = new List<int>();
+            for (var pi = 0; pi < pages.Count; pi++)
+            {
+                var rows = ClusterRows(pages[pi]);
+                var header = rows
+                    .Select((row, idx) => new { row, idx, hits = CountAntigenHits(row) })
+                    .Where(x => x.hits >= 6)
+                    .OrderByDescending(x => x.hits)
+                    .FirstOrDefault();
+                var start = 0;
+                if (header != null)
+                {
+                    var nearby = rows.Where((_, i) => i != header.idx && Math.Abs(i - header.idx) <= 2).ToList();
+                    var pageColumns = BuildAntigenColumns(header.row, nearby);
+                    if (pageColumns.Count >= 6)
+                    {
+                        columns = pageColumns;
+                        start = header.idx + 1;
+                        headerPages.Add(pi + 1);
+                        foreach (var ag in pageColumns.Select(c => c.Antigen))
+                            if (!result.AntigenOrder.Contains(ag)) result.AntigenOrder.Add(ag);
+                    }
+                    else if (columns == null) continue;
+                    else continuationPages.Add(pi + 1);
+                }
+                else if (columns == null) continue;
+                else continuationPages.Add(pi + 1);
+
+                var minimum = Math.Max(3, (columns.Count + 2) / 3);
+                foreach (var row in rows.Skip(start))
+                {
+                    var cellNumber = GuessCellNumber(row);
+                    if (cellNumber == null) continue;
+                    if (seen.Contains(cellNumber)) { skipped++; continue; }
+
+                    var cell = new PanelCell { CellNumber = cellNumber };
+                    cell.RhPhenotype = GuessRhPhenotype(row);
+                    cell.DonorId = GuessDonorId(row, cellNumber);
+                    var leftovers = new List<string>();
+                    var mapped = 0;
+                    var cellTokenSkipped = false;
+                    foreach (var word in row.OrderBy(w => w.X))
+                    {
+                        if (!cellTokenSkipped && IsCellToken(word.Text, cellNumber)) { cellTokenSkipped = true; continue; }
+                        var nearest = columns.OrderBy(c => Math.Abs(c.X - word.X)).First();
+                        if (Math.Abs(nearest.X - word.X) > 18) continue;
+                        var required = AntigenConstants.IsStandard(nearest.Antigen);
+                        var value = VendorAntigenAliases.NormalizeValue(word.Text, required);
+                        if (value == null)
+                        {
+                            if (LooksLikeNote(word.Text))
+                                leftovers.Add(word.Text);
+                            continue;
+                        }
+                        if (!cell.HasTypedAntigen(nearest.Antigen))
+                        {
+                            cell.SetAntigen(nearest.Antigen, value);
+                            mapped++;
+                        }
+                    }
+                    if (mapped < minimum)
+                    {
+                        skipped++;
+                        continue;
+                    }
+                    seen.Add(cellNumber);
+                    foreach (var ag in columns.Select(c => c.Antigen))
+                    {
+                        if (cell.Antigens.ContainsKey(ag)) continue;
+                        cell.SetAntigen(ag, AntigenConstants.AntigenNotTested);
+                        blanks.Add($"cell {cellNumber} {ag}");
+                    }
+                    if (leftovers.Count > 0)
+                        cell.SpecialTypes = string.Join(" ", leftovers);
+                    result.Cells.Add(cell);
+                }
+            }
+
+            if (columns == null)
             {
                 result.Errors.Add(DescribeMissingHeader(fullText, imageCount));
                 return result;
             }
-
-            var nearby = rows
-                .Where((_, i) => i != header.idx && Math.Abs(i - header.idx) <= 2)
-                .ToList();
-            var columns = BuildAntigenColumns(header.row, nearby);
-            if (columns.Count < 6)
+            if (result.Cells.Count == 0)
             {
-                result.Errors.Add("PDF antigen header could not be mapped.");
+                result.Errors.Add("PDF antigen table had a header but no cell rows.");
                 return result;
             }
-
-            result.AntigenOrder.AddRange(columns.Select(c => c.Antigen).Distinct());
-            var onPanel = new HashSet<string>(result.AntigenOrder, StringComparer.Ordinal);
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var row in rows.Skip(header.idx + 1))
-            {
-                var cellNumber = GuessCellNumber(row);
-                if (cellNumber == null) continue;
-                if (!seen.Add(cellNumber)) continue;
-
-                var cell = new PanelCell { CellNumber = cellNumber };
-                cell.RhPhenotype = GuessRhPhenotype(row);
-                cell.DonorId = GuessDonorId(row, cellNumber);
-                var leftovers = new List<string>();
-                foreach (var word in row)
-                {
-                    if (IsCellToken(word.Text, cellNumber)) continue;
-                    var nearest = columns.OrderBy(c => Math.Abs(c.X - word.X)).First();
-                    if (Math.Abs(nearest.X - word.X) > 18) continue;
-                    var required = AntigenConstants.IsStandard(nearest.Antigen);
-                    var value = VendorAntigenAliases.NormalizeValue(word.Text, required);
-                    if (value == null)
-                    {
-                        if (LooksLikeNote(word.Text))
-                            leftovers.Add(word.Text);
-                        continue;
-                    }
-                    if (!cell.HasTypedAntigen(nearest.Antigen))
-                        cell.SetAntigen(nearest.Antigen, value);
-                }
-                foreach (var ag in onPanel)
-                {
-                    if (!cell.Antigens.ContainsKey(ag))
-                        cell.SetAntigen(ag, "-");
-                }
-                if (leftovers.Count > 0)
-                    cell.SpecialTypes = string.Join(" ", leftovers);
-                result.Cells.Add(cell);
-            }
-
-            if (result.Cells.Count == 0)
-                result.Errors.Add("PDF antigen table had a header but no cell rows.");
+            if (headerPages.Count > 1 || continuationPages.Count > 0)
+                result.Warnings.Add($"The antigram spans pages {string.Join(", ", headerPages.Concat(continuationPages).Distinct().OrderBy(p => p))}" +
+                                    (continuationPages.Count > 0 ? $"; page(s) {string.Join(", ", continuationPages)} have no header and were read with the columns above." : "."));
+            if (blanks.Count > 0)
+                result.Warnings.Add($"{blanks.Count} antigen value(s) were blank on the sheet and are stored as NT (not typed), not negative: " +
+                                    string.Join(", ", blanks.Take(12)) + (blanks.Count > 12 ? ", …" : "") + ". Check them against the sheet.");
+            if (skipped > 0)
+                result.Warnings.Add($"{skipped} row(s) that start with a number but hold too little typing or repeat a cell number (footnotes or legends) were skipped.");
             return result;
         }
 
@@ -472,10 +520,9 @@ namespace HemoIQ.Services.Vendors
             public double X { get; init; }
         }
 
-        private static List<PdfWord> ExtractWords(PdfDocument doc)
+        private static List<PdfWord> ExtractWords(Page page)
         {
             var list = new List<PdfWord>();
-            foreach (var page in doc.GetPages())
             {
                 foreach (var word in page.GetWords())
                 {

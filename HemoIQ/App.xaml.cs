@@ -21,6 +21,12 @@ namespace HemoIQ
             // Before anything formats or parses a date: Gregorian calendar and ":" times, whatever the regional settings.
             AppCulture.Apply();
             AppDataPaths.MigrateUserData();
+            if (Services.Exports.ExportCommandLine.IsExportCommand(e.Args))
+            {
+                // #33: HemoIQ.exe --export ... writes a file from the configured database (read-only) and exits; no window opens.
+                Shutdown(RunExportCommand(e.Args));
+                return;
+            }
             DispatcherUnhandledException += (_, args) =>
             {
                 AppLog.Error("Unhandled exception", args.Exception);
@@ -149,6 +155,27 @@ namespace HemoIQ
                 AppLog.Info("Working in the local SQLite database for this session (shared database unreachable).");
                 return true;
             }
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        [System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool AttachConsole(int processId);
+
+        /// <summary>Parses and runs a command-line export; messages go to the console that started HemoIQ, if any.</summary>
+        private static int RunExportCommand(string[] args)
+        {
+            AttachConsole(-1); // the parent console (cmd, PowerShell, Task Scheduler log); harmless when there is none
+            var output = Console.Out;
+            if (!Services.Exports.ExportCommandLine.TryParse(args, DateTime.Today, out var command, out var error))
+            {
+                output.WriteLine(error);
+                output.WriteLine(Services.Exports.ExportCommandLine.Usage);
+                return 1;
+            }
+            return Services.Exports.ExportCommandLine.Execute(command!,
+                () => Data.DatabaseService.OpenReadOnly(Data.Providers.DatabaseConnectionStore.Load(), Data.DatabaseService.DefaultSqlitePath()),
+                output, DateTime.Now);
         }
 
         protected override void OnExit(ExitEventArgs e)

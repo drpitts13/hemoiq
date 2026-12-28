@@ -31,9 +31,50 @@ namespace HemoIQ.Views.Dialogs
             var rows = LisExportService.RecentMessages(_db, MaxMessages);
             MessagesGrid.ItemsSource = rows;
             var failed = rows.Count(r => r.Outcome == "Failed");
-            CountText.Text = $"{rows.Count} message(s)" + (failed > 0 ? $", {failed} failed" : "");
+
+            var inboundFolder = _settings.Current.LisInboundFolder;
+            InboundHeaderText.Text = _db.IsTrainingDatabase
+                ? "Training mode: inbound messages are never read into the training workspace."
+                : string.IsNullOrWhiteSpace(inboundFolder)
+                    ? "HL7 inbound is off: no HL7 inbound folder is set in Tools > Preferences."
+                    : $"ADT^A01/A04/A08 and ORM^O01/OML^O21 messages are read from {inboundFolder}. An ACK for each is written to its " +
+                      $"{Hl7InboundService.AckFolder} folder, and the file moves to {Hl7InboundService.ProcessedFolder} or {Hl7InboundService.ErrorFolder}. " +
+                      "A specimen with a confirmed identification is never changed.";
+            var inbound = Hl7InboundService.RecentMessages(_db, MaxMessages)
+                .Select(r => new InboundRow(r.At, r.Outcome, r.MessageType, r.Accession, r.ControlId, r.File, r.Operator, r.Error ?? r.Changes))
+                .ToList();
+            InboundGrid.ItemsSource = inbound;
+            var refused = inbound.Count(r => r.Outcome.StartsWith("Refused", System.StringComparison.Ordinal));
+            ProcessInboundButton.IsEnabled = !_db.IsTrainingDatabase && !string.IsNullOrWhiteSpace(inboundFolder) && _db.Session.CanRecord;
+            CountText.Text = $"{rows.Count} sent" + (failed > 0 ? $", {failed} failed" : "") +
+                             $"; {inbound.Count} received" + (refused > 0 ? $", {refused} refused" : "");
         }
 
+        /// <summary>A row of the inbound grid.</summary>
+        public sealed record InboundRow(string At, string Outcome, string? MessageType, string? Accession, string? ControlId,
+            string? File, string Operator, string? Detail);
+
         private void RefreshClick(object sender, RoutedEventArgs e) => Load();
+
+        // async void: a WPF event handler; the work runs in the background and errors are shown here.
+        private async void ProcessInboundClick(object sender, RoutedEventArgs e)
+        {
+            ProcessInboundButton.IsEnabled = false;
+            string note;
+            try
+            {
+                var service = new Hl7InboundService(_db, _settings);
+                var results = await System.Threading.Tasks.Task.Run(service.ProcessPending);
+                note = results.Count == 0 ? "No messages were waiting." :
+                    $"{results.Count} message(s) read, {results.Count(r => !r.Accepted)} refused.";
+            }
+            catch (System.Exception ex) when (ex is System.UnauthorizedAccessException or System.InvalidOperationException or System.IO.IOException)
+            {
+                note = ex.Message;
+            }
+            Load();
+            LogTabs.SelectedIndex = 1;
+            InboundHeaderText.Text = note + " " + InboundHeaderText.Text;
+        }
     }
 }

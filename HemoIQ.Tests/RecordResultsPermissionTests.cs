@@ -120,6 +120,7 @@ public class RecordResultsPermissionTests
     {
         ("AppendAudit", "the audit log itself; callers are guarded"),
         ("DatabaseService", "constructor: schema creation and migrations"),
+        ("OpenReadOnly", "opens a read-only connection for the command-line export: no schema change, every write refused"),
         ("AddSpecimenAntibody", "derived analysis output, rebuilt whenever anyone views an analysis"),
         ("AddSpecimenRuleout", "derived analysis output"),
         ("ClearSpecimenAntibodies", "derived analysis output"),

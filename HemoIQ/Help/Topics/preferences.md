@@ -133,7 +133,24 @@ The preview on the right shows the header, the footer, the logo and the sections
 - **HL7 sender (app / facility)** and **HL7 receiver (app / facility):** the MSH-3 to MSH-6 names agreed with your LIS interface team. The sending application defaults to HemoIQ. The characters | ^ ~ \ and & are not allowed.
 - **HL7 processing / charset:** P (production) or T (training/test), and UTF-8, or ASCII for engines that need plain ASCII (accents are removed).
 
-Changing these settings is recorded in the audit log (`update_interface_settings`), and they transfer with the Preferences export. **Tools → LIS Message Log** lists the messages sent.
+- **Also write a FHIR R4 bundle (.json) beside each HL7 result:** writes a FHIR R4 Bundle (DiagnosticReport, Observations, Patient, Specimen) beside each HL7 message, with the same control id and the extension .json. Off by default.
+- **HL7 inbound folder:** the folder your interface engine drops ADT (A01, A04, A08) and order (ORM^O01, OML^O21) messages into. HemoIQ reads it every 30 seconds while HemoIQ is running and unlocked, and on **Read inbound now** in the LIS message log. Leave it blank to turn inbound off. The folder must exist when you save. See *LIS message log* for what is read.
+- **Nightly export (folder / hour):** once the hour (0-23) has passed each day, HemoIQ writes yesterday's identifications, turnaround and prevalence as CSV files (`HemoIQ-identifications-2026-12-27.csv` and so on) to the folder, once a day, while HemoIQ is running. Blank turns it off. Each run is audited (`scheduled_export`). For exports while HemoIQ is closed, use the command line below. The training workspace is never exported.
+- **De-identification allow-list:** safe terms the de-identified export never removes (see *Security, backups and de-identified export*).
+
+Changing these settings is recorded in the audit log (`update_interface_settings`), and they transfer with the Preferences export. **Tools → LIS Message Log** lists the messages sent and received.
+
+## Command-line export
+
+QA staff can export data without opening the window:
+
+`HemoIQ.exe --export identifications --from 2026-12-01 --to 2026-12-27 --out C:\QA\ids.xlsx`
+
+- **Kinds:** `identifications` (one row per confirmed identification: accession, specimen type, dates, antibodies, who identified and reviewed it, days from receipt; no MRN or name), `turnaround` (one row per investigation plus a summary), `prevalence` (antibodies by month).
+- **Dates:** `yyyy-MM-dd`, `today`, `yesterday`, or `-N` days. Both default to yesterday.
+- **Output:** `.csv` (the first table) or `.xlsx` (every table and an About sheet). The file is written whole or not at all.
+- HemoIQ opens the configured database **read-only**: nothing is changed, and an older or newer database is refused rather than upgraded. When users are registered, the Windows login must be an active user. The run is written to the HemoIQ log file; it cannot be added to the audit trail because the database is read-only.
+- Exit code 0 means the file was written, 1 bad arguments, 2 the export failed, 3 the database could not be opened. Use Windows Task Scheduler to run it on a schedule.
 
 ## Updates
 

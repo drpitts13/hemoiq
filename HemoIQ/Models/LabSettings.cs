@@ -133,6 +133,23 @@ namespace HemoIQ.Models
         public string LisProcessingId { get; set; } = "P";
         /// <summary>Character set of the message file: UTF-8 or ASCII.</summary>
         public string LisEncoding { get; set; } = "UTF-8";
+        /// <summary>
+        /// Folder the interface engine drops HL7 ADT and ORM/OML messages into (#26). Blank turns inbound
+        /// off. See <see cref="Services.Lis.Hl7InboundService"/>.
+        /// </summary>
+        public string LisInboundFolder { get; set; } = "";
+        /// <summary>Also write a FHIR R4 DiagnosticReport bundle (.json) beside each HL7 result message (#27).</summary>
+        public bool LisFhirExport { get; set; }
+        /// <summary>Folder for the nightly CSV export of the previous day (#33). Blank turns it off.</summary>
+        public string NightlyExportFolder { get; set; } = "";
+        /// <summary>Hour of the day (0-23) after which the nightly export of the previous day runs.</summary>
+        public int NightlyExportHour { get; set; } = 2;
+        /// <summary>
+        /// Lab allow-list for de-identification (#32): words that are never removed automatically as
+        /// patient or operator name parts (for example Kell, Lewis, Duffy), one per line or comma-separated.
+        /// </summary>
+        public string DeidAllowList { get; set; } = "";
+        public const int MaxDeidAllowListLength = 2000;
 
         /// <summary>When true, look for a newer signed release at most once a day at startup. Never downloads or installs.</summary>
         public bool CheckForUpdatesAtStartup { get; set; }
@@ -253,6 +270,11 @@ namespace HemoIQ.Models
             LisReceivingFacility = Services.Lis.Hl7Settings.CleanName(LisReceivingFacility, "");
             if (LisProcessingId is not ("P" or "T")) LisProcessingId = "P";
             if (LisEncoding is not ("UTF-8" or "ASCII")) LisEncoding = "UTF-8";
+            LisInboundFolder = (LisInboundFolder ?? "").Trim();
+            NightlyExportFolder = (NightlyExportFolder ?? "").Trim();
+            NightlyExportHour = Math.Clamp(NightlyExportHour, 0, 23);
+            DeidAllowList = (DeidAllowList ?? "").Trim();
+            if (DeidAllowList.Length > MaxDeidAllowListLength) DeidAllowList = DeidAllowList[..MaxDeidAllowListLength];
             if (!Services.Updates.UpdateCheckService.IsAcceptableManifestUrl(UpdateManifestUrl))
                 UpdateManifestUrl = Services.Updates.UpdateCheckService.DefaultManifestUrl;
             CriticalTiters = Services.CriticalTiterTable.TryParse(CriticalTiters, out var critical, out _)

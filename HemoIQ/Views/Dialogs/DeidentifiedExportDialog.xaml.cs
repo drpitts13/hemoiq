@@ -55,6 +55,18 @@ namespace HemoIQ.Views.Dialogs
                 MessageBox.Show(problem, "Export De-identified Cases", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
+            // #32: review every free-text value (automatic removals highlighted) before anything is written.
+            DeidReview review;
+            try
+            {
+                review = await _busy.RunAsync("Preparing the free-text review...", () => DeidentifiedExport.PrepareReview(_db, options));
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
+            {
+                MessageBox.Show(ex.Message, "Export De-identified Cases", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (review.Fields.Count > 0 && new DeidReviewDialog(review) { Owner = this }.ShowDialog() != true) return;
             var save = new Microsoft.Win32.SaveFileDialog
             {
                 Title = "Export De-identified Cases",
@@ -64,7 +76,7 @@ namespace HemoIQ.Views.Dialogs
             if (save.ShowDialog(this) != true) return;
             try
             {
-                Result = await _busy.RunAsync("Exporting...", () => DeidentifiedExport.Export(_db, options, save.FileName));
+                Result = await _busy.RunAsync("Exporting...", () => DeidentifiedExport.Export(_db, review, save.FileName));
             }
             catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or System.IO.IOException)
             {

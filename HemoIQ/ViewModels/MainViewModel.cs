@@ -70,6 +70,43 @@ namespace HemoIQ.ViewModels
 
         /// <summary>Writes the final identification to the LIS outbound folder (HL7 v2.5 ORU^R01).</summary>
         public Services.Lis.LisExportService Lis { get; }
+        /// <summary>HL7 ADT and order messages from the inbound folder (#26).</summary>
+        public Services.Lis.Hl7InboundService Inbound { get; }
+        /// <summary>The nightly CSV export of the previous day (#33).</summary>
+        public Services.Exports.NightlyExportService NightlyExports { get; }
+
+        private int _inboundRunning;
+
+        /// <summary>
+        /// Reads waiting HL7 inbound messages in the background (#26) when inbound is on and the signed-in
+        /// user may record results. Says on the status bar how many were applied or refused.
+        /// </summary>
+        public async Task ProcessInboundAsync()
+        {
+            if (!Inbound.IsEnabled || !Session.CanRecord || Inbound.PendingFiles().Count == 0) return;
+            if (System.Threading.Interlocked.Exchange(ref _inboundRunning, 1) == 1) return;
+            try
+            {
+                var results = await Task.Run(() =>
+                {
+                    try { return Inbound.ProcessPending(); }
+                    catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or System.IO.IOException)
+                    {
+                        AppLog.Error("HL7 inbound processing failed", ex);
+                        return (IReadOnlyList<Services.Lis.Hl7InboundResult>)Array.Empty<Services.Lis.Hl7InboundResult>();
+                    }
+                });
+                if (results.Count == 0) return;
+                var refused = results.Count(r => !r.Accepted);
+                SetStatus($"HL7 inbound: {results.Count - refused} message(s) applied" +
+                          (refused > 0 ? $", {refused} refused (see Tools > LIS message log)." : "."));
+                if (results.Any(r => r.Accepted && r.Accession != null)) await WorklistVM.RefreshAsync();
+            }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _inboundRunning, 0);
+            }
+        }
 
         /// <summary>The opt-in check for a newer signed release.</summary>
         public Services.Updates.UpdateCheckService Updates { get; }
@@ -183,6 +220,15 @@ namespace HemoIQ.ViewModels
         private ConsistencyReportResult? RunConsistencyCheckIfDue(DatabaseService db)
         {
             RunBackupIfDue(db);
+            try
+            {
+                if (NightlyExports.RunIfDue() is { Error: string error })
+                    _pendingBackupMessage ??= "Nightly export failed: " + error;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Nightly export failed", ex);
+            }
             try
             {
                 return ConsistencyReport.RunIfDue(db, DateTime.UtcNow);
@@ -309,7 +355,8 @@ namespace HemoIQ.ViewModels
         public MainViewModel(DatabaseService database, AntibodyAnalyzer analyzer, ReportService reports,
             ISettingsProvider settings, ISessionContext session, ReauthenticationGate? reauth = null,
             Services.Lis.LisExportService? lis = null, Services.Updates.UpdateCheckService? updates = null,
-            TrainingSession? training = null)
+            TrainingSession? training = null, Services.Lis.Hl7InboundService? inbound = null,
+            Services.Exports.NightlyExportService? nightly = null)
         {
             Training = training;
             if (training != null && !database.IsTrainingDatabase)
@@ -323,6 +370,8 @@ namespace HemoIQ.ViewModels
             _session = session.Info;
             Lis = lis ?? new Services.Lis.LisExportService(Database, Settings);
             Updates = updates ?? new Services.Updates.UpdateCheckService(Settings);
+            Inbound = inbound ?? new Services.Lis.Hl7InboundService(Database, Settings);
+            NightlyExports = nightly ?? new Services.Exports.NightlyExportService(Database, Settings);
 
             WorklistVM = new WorklistViewModel(Database, this, Session);
             SpecimensVM = new SpecimensViewModel(Database, this, Session);

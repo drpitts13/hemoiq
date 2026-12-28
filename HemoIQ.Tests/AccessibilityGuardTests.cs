@@ -197,6 +197,7 @@ public class AccessibilityGuardTests
         ("Preferences", _ => new SettingsDialog()),
         ("Roles and permissions", iso => new RolePermissionsDialog(iso.Db)),
         ("De-identified export", iso => new DeidentifiedExportDialog(iso.Db, "S-1")),
+        ("De-identified free-text review", iso => new DeidReviewDialog(DeidReviewTests.SampleReview(iso.Db))),
         ("Report template", _ => new ReportTemplateDialog(LabSettings.CreateDefault())),
         ("LIS message log", iso => new LisMessageLogDialog(iso.Db)),
         ("Database connection", iso => new DatabaseConnectionDialog(iso.Db, new HemoIQ.Data.Providers.DatabaseConnectionSettings

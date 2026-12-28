@@ -34,6 +34,8 @@ namespace HemoIQ.Services
         /// <summary>Antigens the prior lot types on every cell but this lot does not, e.g. "Fya (9 of 11 cells)".</summary>
         public List<string> CoverageGaps { get; set; } = new();
         public bool StoredInactive { get; set; } = true;
+        /// <summary>Notes from reading the source file, such as PDF values that were blank and stored as NT (#29).</summary>
+        public List<string> SourceWarnings { get; set; } = new();
         public string Explanation { get; set; } = string.Empty;
     }
 
@@ -103,6 +105,8 @@ namespace HemoIQ.Services
                     .Append(" but not of this lot: ").Append(string.Join(", ", review.CoverageGaps))
                     .Append(". Check the vendor sheet for these columns before activating; untyped cells stay NT.");
             AppendTypingIssues(sb, review.TypingIssues);
+            if (review.SourceWarnings.Count > 0)
+                sb.Append(" Reading the source file: ").Append(string.Join(" ", review.SourceWarnings.Take(12)));
             sb.Append(" Activate only after a qualified user reviews the antigram. This is not a diagnosis.");
             return sb.ToString();
         }

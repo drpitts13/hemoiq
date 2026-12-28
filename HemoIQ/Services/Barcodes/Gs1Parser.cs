@@ -13,6 +13,12 @@ namespace HemoIQ.Services.Barcodes
         public string Raw { get; init; } = string.Empty;
         /// <summary>True when the text was read as GS1 element strings (application identifiers).</summary>
         public bool IsGs1 { get; init; }
+        /// <summary>True when the text was read as ISBT 128 data structures (#28).</summary>
+        public bool IsIsbt128 { get; init; }
+        /// <summary>ISBT 128 manufacturer identifier (Table W1 code), when the barcode carries one.</summary>
+        public string? Manufacturer { get; init; }
+        /// <summary>ISBT 128 catalog number, when the barcode carries one.</summary>
+        public string? CatalogNumber { get; init; }
         /// <summary>Application identifier → value, in the order found (GS1 only).</summary>
         public IReadOnlyList<KeyValuePair<string, string>> Elements { get; init; } = Array.Empty<KeyValuePair<string, string>>();
         /// <summary>AI 01.</summary>
@@ -31,11 +37,13 @@ namespace HemoIQ.Services.Barcodes
         public string Describe()
         {
             var parts = new List<string>();
+            if (IsIsbt128) parts.Add("ISBT 128");
             if (Gtin != null) parts.Add("GTIN " + Gtin);
+            if (CatalogNumber != null) parts.Add($"catalog {CatalogNumber}" + (Manufacturer != null ? $" (manufacturer {Manufacturer})" : ""));
             if (LotNumber != null) parts.Add("lot " + LotNumber);
             if (ExpirationDate != null) parts.Add("expires " + ExpirationDate);
             if (SerialNumber != null) parts.Add("serial " + SerialNumber);
-            return parts.Count == 0 ? $"\"{Raw}\" (no lot or expiry found)" : string.Join(", ", parts);
+            return parts.Count == 0 || parts.Count == 1 && IsIsbt128 ? $"\"{Raw}\" (no lot or expiry found)" : string.Join(", ", parts);
         }
     }
 
@@ -88,6 +96,10 @@ namespace HemoIQ.Services.Barcodes
             var raw = scanned ?? string.Empty;
             var text = StripSymbologyPrefix(raw.Trim('\r', '\n', ' '), out var gs1Prefix);
             if (text.Length > 0 && text[0] == GroupSeparator) { text = text[1..]; gs1Prefix = true; }
+
+            // ISBT 128 (#28): data identifiers start with = or &, which GS1 element strings never do.
+            if (!gs1Prefix && Isbt128Parser.LooksLike(text))
+                return Isbt128Parser.Parse(raw, text);
 
             if (HumanReadable.IsMatch(text))
                 return FromElements(raw, HumanElement.Matches(text).Select(m => new KeyValuePair<string, string>(m.Groups[1].Value, m.Groups[2].Value.Trim())), new List<string>());

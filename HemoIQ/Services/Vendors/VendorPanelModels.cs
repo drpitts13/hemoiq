@@ -52,6 +52,8 @@ namespace HemoIQ.Services.Vendors
         public List<string> AntigenOrder { get; } = new();
         public List<string> UnknownAntigens { get; } = new();
         public List<string> Errors { get; } = new();
+        /// <summary>Reading notes that do not stop the import (blank values stored as NT, skipped rows); shown in the import review.</summary>
+        public List<string> Warnings { get; } = new();
         public bool Success => Errors.Count == 0 && Cells.Count > 0;
     }
 }

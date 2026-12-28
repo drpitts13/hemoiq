@@ -49,8 +49,14 @@ namespace HemoIQ.Services
 
         public static PanelCsvImportResult ToLabResult(VendorParseResult parsed)
         {
-            var result = new PanelCsvImportResult();
+            var result = new PanelCsvImportResult
+            {
+                LotNumber = parsed.LotNumber,
+                ExpirationDate = parsed.ExpirationDate,
+                Vendor = parsed.Vendor == "Lab" ? null : parsed.Vendor,
+            };
             result.Errors.AddRange(parsed.Errors);
+            result.Warnings.AddRange(parsed.Warnings);
             result.UnknownHeaders.AddRange(parsed.UnknownAntigens);
             foreach (var ag in parsed.AntigenOrder)
             {

@@ -89,6 +89,55 @@ namespace HemoIQ.Services.Lis
             });
         }
 
+        /// <summary>
+        /// Decodes the escape sequences of an inbound value with the message's own delimiters:
+        /// \F\ \S\ \T\ \R\ \E\, \.br\ (a line break), \Xhh…\ (hexadecimal characters). Formatting
+        /// sequences (\H\ \N\ \.sp\ and the like) are dropped; an unterminated escape is kept as text.
+        /// </summary>
+        public static string Unescape(string? value, Hl7Delimiters d)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            var esc = d.Escape;
+            if (value.IndexOf(esc) < 0) return value;
+            var sb = new StringBuilder(value.Length);
+            var i = 0;
+            while (i < value.Length)
+            {
+                var c = value[i];
+                var end = c == esc ? value.IndexOf(esc, i + 1) : -1;
+                if (end < 0)
+                {
+                    sb.Append(c);
+                    i++;
+                    continue;
+                }
+                var code = value[(i + 1)..end];
+                switch (code)
+                {
+                    case "F": sb.Append(d.Field); break;
+                    case "S": sb.Append(d.Component); break;
+                    case "T": sb.Append(d.Subcomponent); break;
+                    case "R": sb.Append(d.Repetition); break;
+                    case "E": sb.Append(esc); break;
+                    case ".br": sb.Append('\n'); break;
+                    default:
+                        if (code.Length > 1 && code[0] == 'X' && code.Length % 2 == 1 &&
+                            code.Skip(1).All(char.IsAsciiHexDigit))
+                        {
+                            for (var h = 1; h < code.Length; h += 2)
+                                sb.Append((char)int.Parse(code.Substring(h, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                        }
+                        else if (code.Length == 0 || !(code[0] is 'H' or 'N' or '.' or 'C' or 'M' or 'Z'))
+                        {
+                            sb.Append(value, i, end - i + 1); // not an escape this reader knows: keep it as sent
+                        }
+                        break;
+                }
+                i = end + 1;
+            }
+            return sb.ToString();
+        }
+
         /// <summary>For ASCII messages: removes accents (é → e), maps typographic dashes and quotes, and replaces anything else with "?".</summary>
         public static string ToAscii(string text)
         {

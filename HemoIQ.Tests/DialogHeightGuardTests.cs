@@ -66,6 +66,7 @@ public class DialogHeightGuardTests
             ("Preferences", () => new SettingsDialog(), true),
             ("Roles and permissions", () => new RolePermissionsDialog(iso.Db), false),
             ("De-identified export", () => new DeidentifiedExportDialog(iso.Db, "S-1"), false),
+            ("De-identified free-text review", () => new DeidReviewDialog(DeidReviewTests.SampleReview(iso.Db)), false),
             ("Report template", () => new ReportTemplateDialog(HemoIQ.Models.LabSettings.CreateDefault()), false),
             ("LIS message log", () => new LisMessageLogDialog(iso.Db), false),
             ("Database connection", () => new DatabaseConnectionDialog(iso.Db, new HemoIQ.Data.Providers.DatabaseConnectionSettings()), false),

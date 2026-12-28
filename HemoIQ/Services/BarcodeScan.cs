@@ -75,7 +75,7 @@ namespace HemoIQ.Services
             if (v.Length > 2 && IsCodabarGuard(v[0]) && IsCodabarGuard(v[^1]))
                 yield return v[1..^1];
             // A GS1 label on a panel box (GTIN, lot, expiry): the lot (AI 10) finds the panel.
-            if (Barcodes.Gs1Parser.Parse(raw) is { IsGs1: true, LotNumber: string lot })
+            if (Barcodes.Gs1Parser.Parse(raw) is { LotNumber: string lot } payload && (payload.IsGs1 || payload.IsIsbt128))
                 yield return lot;
         }
 
