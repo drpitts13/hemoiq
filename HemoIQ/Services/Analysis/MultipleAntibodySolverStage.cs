@@ -344,8 +344,13 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     {
         if (!o.Ctx.TypesAntigen(ag) || !o.Cell.HasTypedAntigen(ag)) return Presence.Unknown;
         if (context.ExcludedFromOrdinaryScores(o.Ctx, "anti-" + ag)) return Presence.Unknown;
-        if (!o.Ctx.IsAntigenPresent(o.Cell, ag)) return Presence.Absent;
         var effect = o.Ctx.GetAntigenEffect(ag);
+        // A variable-expression antigen the treatment table only takes as destroyed (Lewis on ficin or papain, for
+        // rule-out gating; in practice Lewis antibodies often react more strongly there) is not known to be absent:
+        // reading it as absent made another antibody "explain" the Lewis antibody's enzyme reactions (anti-K in B7-R31).
+        if (effect == AntigenEffect.Destroyed && AntigenExpression.IsVariable(ag) && o.Cell.IsAntigenPositive(ag))
+            return Presence.Unknown;
+        if (!o.Ctx.IsAntigenPresent(o.Cell, ag)) return Presence.Absent;
         if (effect == AntigenEffect.Weakened) return Presence.Heterozygous;
         if (effect == AntigenEffect.Enhanced && o.Ctx.Run.CellTreatment is CellTreatment.Ficin or CellTreatment.Papain)
             return Presence.Enhanced;
@@ -693,7 +698,8 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
                 {
                     var g = o.Grades[p];
                     if (g < pred[p]) misfit += pred[p] - g;
-                    else if (g > pred[p] + extra) misfit += g - pred[p] - extra;
+                    // A member whose antigen cannot be read on this cell (Lewis on ficin) may add to the grade.
+                    else if (g > pred[p] + extra && !unknown) misfit += g - pred[p] - extra;
                 }
                 cost += StrengthCost * misfit * o.Weight;
                 if (detail != null && present > 1)

@@ -182,6 +182,45 @@ public class SolverPlausibilityTests
         Assert.Contains("5 conflicting nonreactive cell(s)", s.Explanation, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void LewisOnFicin_IsUnknown_SoAnotherAntibodyIsNotNeededForItsEnzymeReactions()
+    {
+        // Anti-Lea at IS on untreated and ficin-treated cells. The treatment table takes Lewis as destroyed by
+        // ficin (for rule-out gating), but the ficin cells still react: reading Lea as absent there would make
+        // anti-K (on ficin cell 3, with a heterozygous K+ cell 4 nonreactive) "explain" them.
+        var cells = new List<PanelCell>
+        {
+            Cell(LewisTyped, "1", "Lea", "k"), Cell(LewisTyped, "2", "Lea", "k"), Cell(LewisTyped, "3", "Lea", "K", "k"),
+            Cell(LewisTyped, "4", "Leb", "K", "k"), Cell(LewisTyped, "5", "Leb", "k"), Cell(LewisTyped, "6", "Leb", "k"),
+        };
+        var reactions = new List<Reaction>();
+        foreach (var (runId, grade) in new[] { (10, "2+"), (11, "3+") })
+            foreach (var c in cells)
+                reactions.Add(new Reaction
+                {
+                    RunId = runId, PanelId = PanelId, CellNumber = c.CellNumber,
+                    IS = c.Antigens["Lea"] == "+" ? grade : "0", C37 = "0", AHG = "0", CC = "2+",
+                });
+        var untreated = new PanelRun { RunId = 10, PanelId = PanelId, SpecimenId = "HAND-BUILT" };
+        var ficin = new PanelRun { RunId = 11, PanelId = PanelId, SpecimenId = "HAND-BUILT", CellTreatment = CellTreatment.Ficin };
+        var context = new AnalysisContext("HAND-BUILT", db: null, updateDb: false, settings: Rule(3))
+        {
+            Reactions = reactions,
+            Runs = new List<PanelRun> { untreated, ficin },
+            Contexts = new Dictionary<int, RunContext>
+            {
+                [10] = new RunContext(untreated, typedAntigens: LewisTyped),
+                [11] = new RunContext(ficin, typedAntigens: LewisTyped),
+            },
+            Antigens = LewisTyped,
+            ByRun = InputAssemblyStage.GroupByRun(reactions),
+        };
+        context.AddPanel(PanelId, "Hand panel", cells);
+        var s = Solve(context).AntibodySolution!;
+        Assert.Equal(new[] { "anti-Lea" }, s.Antibodies);
+        Assert.Empty(s.UnexplainedCells);
+    }
+
     // ── Compound Rh antigens: anti-e rather than anti-f beside anti-C ─────
 
     private static readonly string[] RhTyped = { "D", "C", "c", "E", "e", "f", "K", "k" };
