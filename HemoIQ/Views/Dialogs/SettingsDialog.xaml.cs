@@ -61,6 +61,7 @@ namespace HemoIQ.Views.Dialogs
             InterferenceHtlaCheck.IsChecked = s.InterferenceSetAsideHtla;
             InterferenceRouleauxCheck.IsChecked = s.InterferenceSetAsideRouleaux;
             InterferenceDttCheck.IsChecked = s.InterferenceDttScoring;
+            InterferenceCd38BaselineCheck.IsChecked = s.InterferenceSetAsideAntiCd38Baseline;
             SolverRuledOutCheck.IsChecked = s.SolverConsidersRuledOut;
             SolverUnmaskingCheck.IsChecked = s.SolverStrengthUnmasking;
             SolverBoostBox.ItemsSource = new[] { 0, 1, 2 };
@@ -637,6 +638,7 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.InterferenceSetAsideHtla = InterferenceHtlaCheck.IsChecked == true;
             AppSettings.Current.InterferenceSetAsideRouleaux = InterferenceRouleauxCheck.IsChecked == true;
             AppSettings.Current.InterferenceDttScoring = InterferenceDttCheck.IsChecked == true;
+            AppSettings.Current.InterferenceSetAsideAntiCd38Baseline = InterferenceCd38BaselineCheck.IsChecked == true;
             AppSettings.Current.SolverConsidersRuledOut = SolverRuledOutCheck.IsChecked == true;
             AppSettings.Current.SolverStrengthUnmasking = SolverUnmaskingCheck.IsChecked == true;
             AppSettings.Current.SolverCombinationBoostGrades = SolverBoostBox.SelectedItem is int boost ? boost : 0;

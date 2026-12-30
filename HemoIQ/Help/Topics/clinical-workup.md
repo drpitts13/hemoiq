@@ -32,11 +32,13 @@ Record each adsorbed aliquot: the method, the adsorbing cells, the antigens on t
 
 Record each Rh immune globulin dose (date and, if known, the dose in µg) on the **RhIG and medications** tab. Doses belong to the patient. When anti-D is suspected or confirmed within the lab's **RhIG passive window** (Preferences, default 84 days) after a dose, or after the RhIG date on the specimen, analysis flags **Possibly passive anti-D** and explains the timing. When an anti-D titer is recorded, the note says whether it is in the range usually seen with passive RhIG (4 or less) or above it.
 
-Within that window the reactions are also read. When the D+ cells react 1+ or weaker (apart from cells explained by other suspected antibodies) and no D− cell reacts, the finding is **Probably passive anti-D**; otherwise it stays **Possibly passive anti-D**. The note gives the days since the dose and recommends an anti-D titer (passive anti-D is usually 4 or less) and a repeat sample after the window. Other reactivity is worked up as usual: the finding rules nothing out and identifies nothing.
+Within that window the reactions are also read. When the D+ cells react 1+ or weaker (apart from cells explained by other suspected antibodies) and no D− cell reacts (again apart from cells another suspected antibody, or the best antibody set, explains: a K+ D− cell reacting because of anti-K does not count), the finding is **Probably passive anti-D**; otherwise it stays **Possibly passive anti-D**. The note gives the days since the dose and recommends an anti-D titer (passive anti-D is usually 4 or less) and a repeat sample after the window. Other reactivity is worked up as usual: the finding rules nothing out and identifies nothing.
 
 ## Anti-CD38 therapy (daratumumab)
 
 Tick **Patient receives anti-CD38 therapy** and save (the drug defaults to daratumumab). When the untreated panel is then panreactive, analysis recommends testing DTT-treated cells and explains that DTT destroys Kell antigens, so anti-K cannot be excluded on them: K− units are added to the transfusion requirements.
+
+When no anti-CD38 therapy is recorded but an untreated run reacts uniformly at the antiglobulin phase with a nonreactive autocontrol, a negative or weak DAT and no DTT run on file, the workup notes say the picture fits an antibody to a high-prevalence antigen and also anti-CD38 interference: ask whether the patient receives an anti-CD38 antibody, and test DTT-treated cells (or use anti-CD38 neutralization) if so or if the history is unknown. HemoIQ does not report anti-CD38 interference in that case.
 
 ## Critical-result calls
 

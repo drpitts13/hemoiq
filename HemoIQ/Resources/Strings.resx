@@ -2681,6 +2681,7 @@ Enter the reason.</value></data>
   <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
   <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
   <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: score the DTT run</value></data>
+  <data name="Prefs_InterferenceCd38Baseline" xml:space="preserve"><value>Anti-CD38: set aside the drug baseline</value></data>
   <data name="Analysis_RuleInForce" xml:space="preserve"><value>Identification rule in force</value></data>
   <data name="Analysis_RuleInForceLab" xml:space="preserve"><value>Identification rule: {0} (lab default).</value></data>
   <data name="Analysis_RuleInForceOverridden" xml:space="preserve"><value>Identification rule for this analysis: {0}, overridden by {1} on {2}: {3}. Lab default: {4}.</value></data>

@@ -2681,6 +2681,7 @@ Indique el motivo.</value></data>
   <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
   <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
   <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: puntuar la serie DTT</value></data>
+  <data name="Prefs_InterferenceCd38Baseline" xml:space="preserve"><value>Anti-CD38: apartar la reactividad basal del fármaco</value></data>
   <data name="Analysis_RuleInForce" xml:space="preserve"><value>Regla de identificación vigente</value></data>
   <data name="Analysis_RuleInForceLab" xml:space="preserve"><value>Regla de identificación: {0} (predeterminada del laboratorio).</value></data>
   <data name="Analysis_RuleInForceOverridden" xml:space="preserve"><value>Regla de identificación para este análisis: {0}, cambiada por {1} el {2}: {3}. Predeterminada del laboratorio: {4}.</value></data>

@@ -40,10 +40,18 @@ public sealed class ReactionPatternStage : IAnalysisStage
     /// Copies the interference adjustments to the result and adds each interference pattern note whose kind the
     /// classifier did not already report, so the stage-20 report is unchanged where it already saw the picture.
     /// </summary>
-    internal static void AddInterference(AnalysisContext context, AnalysisResult result)
+    public static void AddInterference(AnalysisContext context, AnalysisResult result)
     {
         result.InterferenceAdjustments = context.Interference.Adjustments.ToList();
         result.AdsorptionAssessments = context.AdsorptionAssessments.ToList();
+        // With anti-CD38 therapy recorded and the anti-CD38 picture found, the drug explains weak IAT panreactivity:
+        // the anti-CD38 note takes precedence over the classifier's HTLA note, which is dropped and mentioned instead.
+        if (context.Interference.AntiCd38TherapyRunIds.Count > 0
+            && context.Interference.PatternNotes.FirstOrDefault(n => n.Kind == InterferenceKind.AntiCd38) is { } cd38
+            && result.ReactionPatterns.RemoveAll(p => string.Equals(p.Kind, ReactionPatternClassifier.Htla, StringComparison.Ordinal)) > 0)
+            cd38.Explanation = cd38.Explanation.Replace(" Not a diagnosis.", string.Empty, StringComparison.Ordinal) +
+                               " The weak IAT reactivity also resembles an HTLA antibody; with anti-CD38 therapy recorded, anti-CD38 interference " +
+                               "is the more likely cause and is reported instead. Not a diagnosis.";
         foreach (var note in context.Interference.PatternNotes)
         {
             if (result.ReactionPatterns.Any(p => string.Equals(p.Kind, note.Kind, StringComparison.Ordinal))) continue;

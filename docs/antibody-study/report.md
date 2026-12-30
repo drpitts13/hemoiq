@@ -1,8 +1,8 @@
 # HemoIQ antibody identification study
 
-Run 2026-12-30 16:28. Database: `C:\Users\drpit\Documents\GitHub\antibody-panels-2-c-sharp\.claude\worktrees\program-improvement-analysis-fc1dea\HemoIQ.Tests\bin\Debug\net8.0-windows\TestData\antibody_study.db`
+Run 2026-12-30 17:51. Database: `C:\Users\drpit\Documents\GitHub\antibody-panels-2-c-sharp\.claude\worktrees\agent-ac9957d212be1e16c\HemoIQ.Tests\bin\Debug\net8.0-windows\TestData\antibody_study.db`
 
-**Score: 361 / 449 correct** (80%), 68 partial, 20 missed.
+**Score: 364 / 449 correct** (81%), 65 partial, 20 missed.
 
 Second pass (reactivity the leading antibody cannot explain): added 196 antibodies, 179 present and 17 absent (anti-Jka in B2-10, anti-C in B2-26, anti-Lea in B4-23, anti-Fya in B4-31, anti-Fyb in B5-R02, anti-C in B5-R30, anti-C in B5-R53, anti-Jka in B6-R31, anti-Jka in B7-R06, anti-K in B7-R18, anti-Lea in B7-R23, anti-C in B7-R27, anti-S in B8W-R16, anti-Cw in B10-01, anti-E in B10-02, anti-Lua in B10-02, anti-E in B10-06).
 
@@ -10,7 +10,7 @@ False rule-outs of a present antibody: **5** scenario(s) (5 with a planted readi
 
 Rule-out reconsiderations (suspected despite rule-out): **4**, 4 of a present antibody and 0 of an absent one. Antibodies listed as possibly masked: **6**, 3 of a present antibody and 3 of an absent one (anti-Kpa in B7-R31, anti-Jsa in B10-01, anti-V in B10-01). Negative controls: 6, violations: **0**. Credited as found though ruled out (reconsidered) or not suspected (masked): 4 scenario(s) (B10-03, B10-07, B10-08, B10-32).
 
-B1: 28/33 correct. B2: 26/31 correct. B3: 28/32 correct. B4: 32/34 correct. B5: 55/66 correct. B6: 54/60 correct. B7: 53/60 correct. B8: 34/45 correct. B8W: 29/45 correct. B9: 7/10 correct. B10: 15/33 correct. 
+B1: 28/33 correct. B2: 26/31 correct. B3: 28/32 correct. B4: 32/34 correct. B5: 55/66 correct. B6: 54/60 correct. B7: 53/60 correct. B8: 34/45 correct. B8W: 29/45 correct. B9: 7/10 correct. B10: 18/33 correct. 
 
 Hard cases the app cannot fully resolve from the runs given (scored as usual; the expected outcome is stated):
 
@@ -76,7 +76,7 @@ Persistence: every panel, reaction and stored analysis read back unchanged after
 | B2-13 | Weak anti-Jka enhanced by ficin | A A:Ficin | anti-Jka | Correct | anti-Jka 1.00 | anti-Jka | Warm, HTLA, EnzymeEnhanced | none |  |  |
 | B2-14 | Anti-E + anti-c, R1R1 phenotype | A B | anti-E, anti-c | Correct | anti-c 1.00, anti-E 0.55, anti-f 0.54 | anti-c, anti-E, anti-f | Warm | none |  |  |
 | B2-15 | Warm autoantibody | A | Autoantibody pattern | Correct | none | none | Warm, Panreactive, Autoantibody | none |  |  |
-| B2-16 | Cold autoantibody (anti-I) | A | Cold pattern | Correct | none | none | Cold, Panreactive, Autoantibody, Rouleaux | none |  |  |
+| B2-16 | Cold autoantibody (anti-I) | A | Cold pattern | Correct | none | none | Cold, Panreactive, Autoantibody | none |  |  |
 | B2-17 | HTLA-like antibody | A | HTLA pattern | Correct | anti-Jsb 0.50, anti-k 0.50, anti-Kpb 0.50, anti-Lub 0.50 | none | Warm, HTLA, Panreactive, HighPrevalence | none |  |  |
 | B2-18 | Anti-G | A C | anti-D, anti-C | Correct | anti-D 1.00, anti-C 1.00 | anti-C, anti-D | Warm | none |  |  |
 | B2-19 | Anti-D + anti-K | A C | anti-D, anti-K | Correct | anti-D 1.00, anti-K 0.99, anti-C 0.61 | anti-D, anti-K | Warm | none |  |  |
@@ -119,7 +119,7 @@ Persistence: every panel, reaction and stored analysis read back unchanged after
 | B3-25 | Anti-s + anti-Jkb | B D | anti-s, anti-Jkb | Correct | anti-s 0.98, anti-Jkb 0.95 | anti-Jkb, anti-s | Warm | none |  |  |
 | B3-26 | Anti-e, weak with dosage | A C D | anti-e | Correct | anti-e 1.00, anti-C 0.69, anti-S 0.51, anti-f 0.50 | anti-C, anti-e, anti-f | Warm, HTLA | none |  |  |
 | B3-27 | Warm autoantibody masking anti-E | A C | anti-E, Autoantibody pattern | Partial | anti-E 0.95 | none | Warm, HTLA, Autoantibody | none | found but does not meet the identification rule: anti-E (app: For the lab's 3 + 3 rule or Fisher p ≤ 0.05: 3 more nonreactive E- cell(s)) | anti-E: fewer than 3 nonreactive E-negative cells (0); 3+3 needs selected E-negative cells (panel limitation) |
-| B3-28 | Cold autoantibody + anti-K, prewarm | A A:Prewarm C:Prewarm | anti-K, Cold pattern | Correct | anti-K 1.00, anti-Lea 0.97, anti-N 0.73 | anti-K | Rouleaux, Cold | none |  |  |
+| B3-28 | Cold autoantibody + anti-K, prewarm | A A:Prewarm C:Prewarm | anti-K, Cold pattern | Correct | anti-K 0.78 | anti-K | Cold | none |  |  |
 | B3-29 | Anti-Xga | A D | anti-Xga | Correct | anti-Xga 1.00, anti-S 0.74 | anti-Xga | Warm, HTLA | none |  |  |
 | B3-30 | Anti-C on panel D | D | anti-C | Correct | anti-C 1.00 | anti-C | none | none |  |  |
 | B3-31 | Anti-Fya on panel D | D | anti-Fya | Correct | anti-Fya 1.00 | anti-Fya | Warm | none |  |  |
@@ -463,13 +463,13 @@ Persistence: every panel, reaction and stored analysis read back unchanged after
 | B10-17 | Anti-c alone, additive model (control) | A | anti-c | Correct | anti-c 0.99, anti-N 0.64, anti-f 0.63 | anti-c | Warm | none |  |  |
 | B10-18 | Anti-e alone, additive model (control) | A C | anti-e | Correct | anti-e 1.00, anti-C 0.65, anti-S 0.57, anti-f 0.56 | anti-C, anti-e, anti-f | Warm | none |  |  |
 | B10-19 | Rouleaux, no alloantibody | A | Rouleaux pattern | Correct | none | none | Cold, Panreactive, Autoantibody, Rouleaux | none |  |  |
-| B10-20 | Rouleaux + anti-K | A B | anti-K, Rouleaux pattern | Partial | anti-K 1.00, anti-Fyb 0.93, anti-N 0.88, anti-S 0.73, anti-Lea 0.60, anti-Jka 0.54 | none | Cold, Panreactive, Autoantibody, Rouleaux | none | found but does not meet the identification rule: anti-K (app: For the lab's 3 + 3 rule or Fisher p ≤ 0.05: 3 more nonreactive K- cell(s)) | anti-K: fewer than 3 nonreactive K-negative cells (0); 3+3 needs selected K-negative cells (panel limitation) |
-| B10-21 | Rouleaux + anti-Fya | A | anti-Fya, Rouleaux pattern | Partial | anti-Fya 0.95 | none | MixedPhase, Autoantibody | none | found but does not meet the identification rule: anti-Fya (app: For the lab's 3 + 3 rule or Fisher p ≤ 0.05: 3 more nonreactive Fya- cell(s)) | anti-Fya: fewer than 3 nonreactive Fya-negative cells (0); 3+3 needs selected Fya-negative cells (panel limitation) |
+| B10-20 | Rouleaux + anti-K | A B | anti-K, Rouleaux pattern | Correct | anti-K 1.00 | anti-K | Cold, Autoantibody, Rouleaux | none |  |  |
+| B10-21 | Rouleaux + anti-Fya | A | anti-Fya, Rouleaux pattern | Correct | anti-Fya 1.00, anti-C 0.58 | anti-Fya | MixedPhase, Autoantibody, Rouleaux | none |  |  |
 | B10-22 | Anti-E with one random false-positive cell | A D | anti-E, PossibleFalsePositive pattern | Correct | anti-E 0.93 | anti-E | PossibleFalsePositive | none |  |  |
 | B10-23 | Passive anti-D, RhIG 3 weeks ago | A D | anti-D, ProbablyPassiveAntiD pattern | Correct | anti-D 1.00, anti-C 0.74, anti-Jsa 0.55 | anti-D, anti-Jsa | Warm, HTLA, ProbablyPassiveAntiD | none |  |  |
-| B10-24 | Passive anti-D + immune anti-K, RhIG 5 weeks ago | A C | anti-D, anti-K, ProbablyPassiveAntiD pattern | Partial | anti-D 1.00, anti-K 0.99, anti-C 0.61 | anti-D, anti-K | Warm, PossiblyPassiveAntiD | none | antibodies found, but the ProbablyPassiveAntiD pattern was not reported |  |
+| B10-24 | Passive anti-D + immune anti-K, RhIG 5 weeks ago | A C | anti-D, anti-K, ProbablyPassiveAntiD pattern | Correct | anti-D 1.00, anti-K 0.99, anti-C 0.61 | anti-D, anti-K | Warm, ProbablyPassiveAntiD | none |  |  |
 | B10-25 | Immune anti-D within the RhIG window (control) | A D | anti-D, PossiblyPassiveAntiD pattern | Correct | anti-D 1.00, anti-C 0.74, anti-Jsa 0.55 | anti-D, anti-Jsa | Warm, PossiblyPassiveAntiD | none |  |  |
-| B10-26 | Daratumumab + anti-K, no DTT run | A | anti-K, AntiCD38 pattern | Partial | anti-K 0.99, anti-Lea 0.97, anti-Fyb 0.81, anti-N 0.73 | none | Warm, HTLA, Panreactive, HighPrevalence | none | found but does not meet the identification rule: anti-K (app: For the lab's 3 + 3 rule or Fisher p ≤ 0.05: 1 more reactive K+ cell(s); 3 more nonreactive K- cell(s)) | anti-K: only 2 K+ cell(s) on the panel(s); 3+3 needs selected K+ cells (panel limitation, flagged Incomplete as it should be) |
+| B10-26 | Daratumumab + anti-K, no DTT run | A | anti-K, AntiCD38 pattern | Partial | anti-K 0.99, anti-Lea 0.97, anti-Fyb 0.81, anti-N 0.73 | none | Warm, Panreactive, HighPrevalence, AntiCD38 | none | found but does not meet the identification rule: anti-K (app: For the lab's 3 + 3 rule or Fisher p ≤ 0.05: 1 more reactive K+ cell(s); 3 more nonreactive K- cell(s)) | anti-K: only 2 K+ cell(s) on the panel(s); 3+3 needs selected K+ cells (panel limitation, flagged Incomplete as it should be) |
 | B10-27 | Daratumumab + anti-Jka, DTT on two panels | A A:DTT D:DTT | anti-Jka, AntiCD38 or DttDestroyed pattern | Correct | anti-Jka 1.00 | anti-Jka | Warm, AntiCD38, DttDestroyed, DttIncomplete | none |  |  |
 | B10-28 | Uniform IgG panreactivity, drug history not recorded | D | AntiCD38 pattern | Miss | anti-Jsb 0.50, anti-k 0.50, anti-Kpb 0.50, anti-Lub 0.50 | none | Warm, Panreactive, HighPrevalence | none | AntiCD38 pattern not reported | Reported patterns: Warm, Panreactive, HighPrevalence; the AntiCD38 classifier did not fire for this reaction picture |
 | B10-29 | Warm autoantibody + anti-Jka, alloadsorbed with a phenotyped cell | A A:AlloAdsorb D:AlloAdsorb | anti-Jka, Autoantibody pattern | Correct | anti-Jka 1.00 | anti-Jka | Warm, Autoantibody | none |  |  |
