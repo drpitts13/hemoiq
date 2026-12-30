@@ -25,6 +25,13 @@ namespace HemoIQ.Services
                 AcsAntigens = settings.AcsAntigenList(),
                 settings.IdentificationCellCount,
                 settings.SeparationCellCount,
+                // Round 3: the identification rule, rule-out strength, weak batch and the prevalence prior.
+                settings.IdentificationRuleMode,
+                settings.RuleoutExcludedCellCount,
+                settings.WeakBatchMode,
+                settings.WeakBatchHeterozygousFalseNegativePercent,
+                settings.AntibodyPriorOverrides,
+                AntibodyPriorTableVersion = Analysis.AntibodyPriorTable.Default.Version,
                 Rules = (rules ?? Array.Empty<Rule>())
                     .OrderBy(r => r.Antibody, StringComparer.OrdinalIgnoreCase)
                     .Select(r => new
@@ -54,6 +61,12 @@ namespace HemoIQ.Services
                 .Append(string.Join(", anti-", settings.AcsAntigenList()))
                 .Append("; identification rule is ")
                 .Append(settings.IdentificationRuleLabel)
+                .Append(settings.IdentificationRuleMode switch
+                {
+                    LabSettings.RuleModeFisher => " replaced by Fisher p ≤ 0.05",
+                    LabSettings.RuleModeEither => " or Fisher p ≤ 0.05",
+                    _ => "",
+                })
                 .Append(settings.SeparationCellCount > 0
                     ? $"; multiple-antibody separation suggests {settings.SeparationCellCount} isolated reactive cell(s) per co-identified antibody"
                     : "; multiple-antibody separation check is off")

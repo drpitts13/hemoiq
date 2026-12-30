@@ -63,6 +63,8 @@ namespace HemoIQ.Models
         public double Prior { get; set; }
         /// <summary>True when the prior came from the table; false for the default prior.</summary>
         public bool PriorFromTable { get; set; }
+        /// <summary>"lab" (a Preferences override), "table" or "default" (round 3 #22); empty on older results.</summary>
+        public string PriorSource { get; set; } = string.Empty;
         public double Posterior { get; set; }
         public string ErrorModel { get; set; } = string.Empty;
 
@@ -82,7 +84,7 @@ namespace HemoIQ.Models
             FormattableString.Invariant(
                 $"{Counts.AgNegativeReactive:0.#} Ag− reactive, {Counts.AgNegativeNonreactive:0.#} Ag− nonreactive; {ErrorModel}); ") +
             FormattableString.Invariant(
-                $"with a {(PriorFromTable ? "population" : "default")} prior of {Prior:0.0##} the posterior is {PosteriorDisplay}. ") +
+                $"with a {(PriorSource == "lab" ? "laboratory" : PriorFromTable ? "population" : "default")} prior of {Prior:0.0##} the posterior is {PosteriorDisplay}. ") +
             "Model-based support beside the Fisher score, not a diagnosis";
     }
 

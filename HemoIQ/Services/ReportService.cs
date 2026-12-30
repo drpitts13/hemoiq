@@ -640,7 +640,7 @@ namespace HemoIQ.Services
                 {
                     sb.AppendLine("Ruled out (configured criteria met):");
                     foreach (var ev in met.OrderBy(e => e.Antibody))
-                        sb.AppendLine("  " + ev.Explanation);
+                        sb.AppendLine($"  [{RuleoutStrengthText.Display(RuleoutStrengthText.Of(ev))}] " + ev.Explanation);
                 }
                 if (pending.Count > 0)
                 {
@@ -654,6 +654,8 @@ namespace HemoIQ.Services
                 sb.AppendLine("Ruled out:");
                 sb.AppendLine("  " + string.Join(", ", analysis.RuledOut.Keys.OrderBy(x => x)));
             }
+            if (analysis.WeakReactivity?.IsWeak == true && !string.IsNullOrEmpty(analysis.WeakReactivity.Explanation))
+                sb.AppendLine(analysis.WeakReactivity.Explanation);
             // A confirmed call is checked as confirmed; otherwise the antibodies meeting the ID rule.
             var separation = s.HasFinalCall
                 ? ctx.Analyzer.EvaluateFinalCall(s.AccessionNumber, s.FinalAntibodies, AnalysisSettings)

@@ -40,7 +40,7 @@ public sealed class PersistStage : IAnalysisStage
     {
         var db = context.Database;
         var settings = context.Settings;
-        var settingsJson = JsonSerializer.Serialize(settings.ClinicalSnapshot());
+        var settingsJson = settings.ClinicalSettingsJson(); // includes the round 3 evidence settings and priors
         var fingerprint = AntibodyAnalyzer.ComputeInputFingerprint(context.Reactions, context.Runs);
         db.SaveAnalysisSnapshot(
             context.SpecimenId,

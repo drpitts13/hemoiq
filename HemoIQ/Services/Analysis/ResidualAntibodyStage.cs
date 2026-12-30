@@ -106,7 +106,6 @@ public sealed class ResidualAntibodyStage : IAnalysisStage
                 .OrderBy(a => a, StringComparer.Ordinal)
                 .ToList();
             explained.Add(best.Antigen);
-            if (suspected.ContainsKey(best.Antibody)) continue;
             var alsoFits = best.IsAmbiguous
                 ? $" {string.Join(", ", best.Alternatives)} fit{(best.Alternatives.Count == 1 ? "s" : "")} these cells equally well; " +
                   $"cells positive for {best.Antigen} and negative for {string.Join(", ", best.Alternatives.Select(a => a[5..]))} would separate them."
@@ -120,6 +119,23 @@ public sealed class ResidualAntibodyStage : IAnalysisStage
                 (best.ConflictingCells.Count > 0 ? $"; conflicting: {string.Join("; ", best.ConflictingCells)}" : "; no conflicting cells") +
                 $". Remaining-cell score {best.Score:P0}. Test further {best.Antigen}+ cells negative for " +
                 $"{string.Join(", ", best.ExplainedBy.Select(a => a[5..]))} to confirm." + alsoFits;
+            if (suspected.TryGetValue(best.Antibody, out var ordinary))
+            {
+                // Already suspected on the whole panel (round 3 #20 scores the pattern on the cells the
+                // other suspects leave unexplained, so a second antibody now often is). Its remaining-cell
+                // score is the evidence for it beside the leading antibody: keep the higher of the two.
+                if (best.Score > ordinary + 0.0005 && stats.TryGetValue(best.Antibody, out var existing))
+                {
+                    suspected[best.Antibody] = best.Score;
+                    existing.UnadjustedScore ??= existing.CombinedScore;
+                    existing.CombinedScore = best.Score;
+                    existing.RankNote = CompoundRhAntigens.AppendNote(existing.RankNote,
+                        $"Scored {best.Score:P0} on the {best.RemainingCells} cell(s) left once the cells positive for " +
+                        $"{string.Join(", ", best.ExplainedBy.Select(a => a[5..]))} are set aside (whole panel {ordinary:P0}).");
+                }
+                findings.Add(best);
+                continue;
+            }
             suspected[best.Antibody] = best.Score;
             var all = TallyAntigen(context, best.Antigen, best.Antibody, byRun, cellsByPanel, panelNames, (_, _) => true);
             int required = AnalysisRules.IdentificationCellCount(context.Settings);

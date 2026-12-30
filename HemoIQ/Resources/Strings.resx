@@ -2637,4 +2637,22 @@ Enter the reason.</value></data>
   <data name="PurgeDatabaseDialog_Msg_Purging" xml:space="preserve"><value>purging...</value></data>
   <data name="RestoreArchiveDialog_Msg_Restoring" xml:space="preserve"><value>restoring...</value></data>
   <data name="ReactionSaveFlow_Msg_NotSavedPanelLotExpired" xml:space="preserve"><value>Not saved: the panel lot has expired.</value></data>
+  <data name="Analysis_Strength" xml:space="preserve"><value>Strength</value></data>
+  <data name="Analysis_Tip_RuleoutStrength" xml:space="preserve"><value>Excluded: enough good-quality homozygous (or no-dosage) nonreactive cells. Probably excluded: ruled out only on heterozygous, variable-expression or reduced-quality cells, or on too few cells. Not excluded: the rule-out criterion is not met.</value></data>
+  <data name="Prefs_IdentificationRuleModeLabel" xml:space="preserve"><value>Identification rule method:</value></data>
+  <data name="Prefs_IdentificationRuleMode" xml:space="preserve"><value>Identification rule method</value></data>
+  <data name="Prefs_Tip_IdentificationRuleMode" xml:space="preserve"><value>3+3: the cell counts above (N antigen-positive reactive and N antigen-negative nonreactive cells). Fisher: one-sided Fisher exact p ≤ 0.05 on distinct cells, with at least 2 reactive antigen-positive cells (AABB; Kanter). Either: whichever is met. Conflicting cells stop the rule in every method.</value></data>
+  <data name="Prefs_RuleoutExcludedCellsLabel" xml:space="preserve"><value>Cells for Excluded:</value></data>
+  <data name="Prefs_RuleoutExcludedCells" xml:space="preserve"><value>Cells needed for Excluded</value></data>
+  <data name="Prefs_Tip_RuleoutExcludedCells" xml:space="preserve"><value>Good-quality homozygous (or no-dosage) nonreactive donor cells needed before a rule-out shows as Excluded rather than Probably excluded (1–5). The rule-out count still decides whether the antibody is ruled out.</value></data>
+  <data name="Prefs_WeakBatchLabel" xml:space="preserve"><value>Weak batch:</value></data>
+  <data name="Prefs_WeakBatchMode" xml:space="preserve"><value>Weak batch handling</value></data>
+  <data name="Prefs_WeakBatchHetFN" xml:space="preserve"><value>Weak batch heterozygous false-negative percent</value></data>
+  <data name="Prefs_Tip_WeakBatch" xml:space="preserve"><value>Auto: when every reactive cell is w+ to 1+, heterozygous cells are not counted as rule-outs and the likelihood uses the heterozygous false-negative percent at the right. On: always. Off: never.</value></data>
+  <data name="Prefs_AntibodyPriorsLabel" xml:space="preserve"><value>Antibody priors:</value></data>
+  <data name="Prefs_AntibodyPriors" xml:space="preserve"><value>Antibody prevalence priors</value></data>
+  <data name="Prefs_Tip_AntibodyPriors" xml:space="preserve"><value>Your laboratory's prevalence priors, for example anti-Kpa=0.01; anti-Lua=0.002. They replace the built-in table for the multiple-antibody solver and the likelihood. Blank uses the built-in table.</value></data>
+  <data name="Prefs_Msg_RuleoutExcludedCellsMustBetween" xml:space="preserve"><value>Cells for Excluded must be a whole number from 1 to 5.</value></data>
+  <data name="Prefs_Msg_WeakBatchHetFnMustBetween" xml:space="preserve"><value>The weak-batch heterozygous false-negative percent must be a whole number from 1 to 80.</value></data>
+  <data name="Prefs_Msg_AntibodyPriors" xml:space="preserve"><value>Antibody priors: {0}</value></data>
 </root>

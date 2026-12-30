@@ -164,6 +164,15 @@ HemoIQ checks the manifest's signature with a key built into the program, and ig
 
 **Likelihood errors (%)** sets the error model of the supporting likelihood ratio on the Suspected Antibodies tab: **FP**, the chance that an antigen-negative cell reacts although the antibody is present (1–20, default 2); **FN**, the chance that a full-expression antigen-positive cell does not react (1–30, default 5); and **Het FN**, the same for a heterozygous cell of a dosage antigen (1–50, default 20). These figures change only the supporting likelihood ratio and posterior, never which antibodies are suspected or ruled out, so changing them does not mark analyses out of date. Changes are written to the audit log (update_likelihood_model) and are included in the Preferences export.
 
+## Evidence settings
+
+- **Identification rule method** is **3+3** (the ID cell rule above), **Fisher** (one-sided Fisher exact p ≤ 0.05 with at least 2 reactive antigen-positive cells) or **Either** (whichever is met). The default is 3+3. See Suspected Antibodies.
+- **Cells for Excluded** (1–5, default 2) is how many good-quality, full-expression nonreactive donor cells a rule-out needs to show as **Excluded** rather than **Probably excluded**. It does not change whether an antibody is ruled out.
+- **Weak batch** is **Auto** (default: when every reactive cell is w+ to 1+), **On** or **Off**. In a weak batch heterozygous cells are not counted as rule-outs, and the likelihood uses the **Het FN** figure beside it (1–80, default 50).
+- **Antibody priors** replaces the built-in prevalence table for chosen specificities, for example anti-Kpa=0.01; anti-Lua=0.002. Each prior is between 0 and 1. Leave it blank to use the built-in table. The multiple-antibody solver and the likelihood both use it.
+
+These settings change the analysis: a change is written to the audit log (update_settings), marks open analyses out of date, is recorded with each analysis and is included in the Preferences export.
+
 ## Theme and language
 
 These two settings belong to this workstation. They are not part of the Preferences export, and they apply as soon as you choose **Save**, without restarting.

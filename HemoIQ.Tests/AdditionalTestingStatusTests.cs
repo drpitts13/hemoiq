@@ -27,8 +27,11 @@ public class AdditionalTestingStatusTests
         SeedShortOfRule(iso, "AT-1");
         var result = iso.Analyzer.AnalyzeSpecimen("AT-1", updateDb: false);
         var needs = AdditionalTestingNeeds.Compute(result);
-        // anti-K has no K+ nonreactive cell, so it has no rule-out evaluation, but it is still open.
-        Assert.Contains(needs, n => n.StartsWith("Not yet ruled out:") && n.Contains("anti-K"));
+        // anti-K has no K+ nonreactive cell, so it has no rule-out evaluation, but it is still open:
+        // not yet ruled out, or (since round 3 #20 removed the Fisher step at p = 0.5, so the single
+        // reactive K+ cell now makes it a weak suspect) short of the identification rule.
+        Assert.Contains(needs, n => (n.StartsWith("Not yet ruled out:") || n.StartsWith("Identification rule not met"))
+                                    && n.Contains("anti-K"));
         Assert.DoesNotContain(needs, n => n.Contains("anti-k,") || n.EndsWith("anti-k."));
     }
 

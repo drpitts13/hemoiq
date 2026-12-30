@@ -210,10 +210,15 @@ namespace HemoIQ.ViewModels
         {
             var rows = new List<RuleoutDetailRow>();
             if (result.DetailedRuleouts.TryGetValue(antibody, out var counted))
-                rows.AddRange(counted.Select(d => DetailRow(d, "Yes")));
+                rows.AddRange(counted.Select(d => DetailRow(d, d.Quality == RuleoutQuality.Reduced
+                    ? "Yes (reduced: " + string.Join("; ", d.QualityReasons) + ")" : "Yes")));
             var ev = result.RuleoutEvaluations.FirstOrDefault(e => string.Equals(e.Antibody, antibody, StringComparison.Ordinal));
             if (ev != null)
+            {
                 rows.AddRange(ev.DosageExcludedCells.Select(d => DetailRow(d, "No (dosage)")));
+                // Round 3 #2: an uncontrolled negative (AHG 0, check cell 0) is listed but never counted.
+                rows.AddRange(ev.InvalidCells.Select(d => DetailRow(d, "No (check cell)")));
+            }
             return rows;
         }
 

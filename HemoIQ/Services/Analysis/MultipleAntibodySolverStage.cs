@@ -38,20 +38,8 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     /// <summary>Least share of the reactive cells the best set must explain before it changes the ranking.</summary>
     private const double MinExplainedShare = 0.8;
 
-    /// <summary>Antigens of widely variable expression: a nonreactive positive cell is expected.</summary>
-    private static readonly HashSet<string> VariableExpression = new(StringComparer.Ordinal) { "P1", "Xga", "Lea", "Leb" };
-
-    /// <summary>The commonest alloantibodies in transfused and pregnant patients (no prior penalty).</summary>
-    private static readonly HashSet<string> CommonAlloantibodies = new(StringComparer.Ordinal)
-    {
-        "D", "C", "c", "E", "K", "Fya", "Jka", "M", "Lea"
-    };
-
-    /// <summary>Less common, but routinely seen.</summary>
-    private static readonly HashSet<string> LessCommonAlloantibodies = new(StringComparer.Ordinal)
-    {
-        "e", "S", "s", "Jkb", "Fyb", "Leb", "N", "P1", "Cw", "Kpa"
-    };
+    // Variable-expression antigens and the prevalence prior come from the shared models (round 3 #5,
+    // #22): AntigenExpression.VariableExpressionAntigens and AnalysisContext.Prevalence.
 
     public string Name => "MultipleAntibodySolver";
 
@@ -185,8 +173,8 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
                 Antigen = ag,
                 State = state,
                 Dosage = AntigenConstants.AntitheticalPairs.ContainsKey(ag),
-                Variable = VariableExpression.Contains(ag),
-                Prior = Prior(ag, typing),
+                Variable = AntigenExpression.IsVariable(ag),
+                Prior = Prior(ag, typing, context.Prevalence),
             });
         }
         if (candidates.Count == 0) return null;
@@ -424,12 +412,12 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     }
 
     /// <summary>
-    /// A small cost added to a set member: how often the alloantibody occurs, compound Rh antigens
+    /// A small cost added to a set member: how often the alloantibody occurs (the shared prevalence model), compound Rh antigens
     /// last, and the patient's own typing when it is usable.
     /// </summary>
-    private static double Prior(string ag, Typing typing)
+    private static double Prior(string ag, Typing typing, AntibodyPrevalenceModel prevalence)
     {
-        double p = CommonAlloantibodies.Contains(ag) ? 0 : LessCommonAlloantibodies.Contains(ag) ? 0.15 : 0.35;
+        double p = prevalence.SolverCost("anti-" + ag);
         if (CompoundRhAntigens.IsCompound(ag)) p += 0.3;
         if (typing.Usable && typing.Antigens.TryGetValue(ag, out var v))
         {

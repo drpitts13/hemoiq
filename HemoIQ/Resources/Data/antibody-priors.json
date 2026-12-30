@@ -1,9 +1,9 @@
 {
   "format": "hemoiq-antibody-priors",
-  "version": 1,
-  "description": "Prior probability of each alloantibody specificity, used only for the supporting likelihood-ratio / posterior line on the Analysis tab. Each value is the approximate share of that specificity among identified red cell alloantibodies in large hospital transfusion-service surveys, rounded. It is a population starting point, not a property of this patient, and it never changes which antibodies are suspected or ruled out.",
+  "version": 2,
+  "description": "Prior probability of each alloantibody specificity, the one prevalence prior of the analysis (round 3): the supporting likelihood-ratio / posterior line on the Analysis tab, and the multiple-antibody solver's prior cost, which reads its frequency class from the same value (common at 0.04 or more, less common at 0.005 or more, rare below). A laboratory can override single values in Preferences. Each value is the approximate share of that specificity among identified red cell alloantibodies in large hospital transfusion-service surveys, rounded. It is a population starting point, not a property of this patient, it never rules an antibody out or in; in the solver it only breaks near-ties between explaining sets.",
   "source": "Approximate, rounded relative frequencies of alloantibody specificities as reported in large single- and multi-center surveys of transfused and pregnant patients (for example Hoeltge GA et al., Arch Pathol Lab Med 1995; Winters JL et al., Transfusion 2001; Tormey CA et al., Transfusion 2008). Frequencies differ between populations and with RhIG prophylaxis; a laboratory may replace this table with its own experience.",
-  "defaultPrior": 0.005,
+  "defaultPrior": 0.002,
   "priors": [
     { "antibody": "anti-E",   "prior": 0.25 },
     { "antibody": "anti-K",   "prior": 0.20 },
@@ -24,7 +24,7 @@
     { "antibody": "anti-Fyb", "prior": 0.005 },
     { "antibody": "anti-N",   "prior": 0.005 },
     { "antibody": "anti-s",   "prior": 0.005 },
-    { "antibody": "anti-Lua", "prior": 0.005 },
+    { "antibody": "anti-Lua", "prior": 0.003 },
     { "antibody": "anti-k",   "prior": 0.001 }
   ]
 }

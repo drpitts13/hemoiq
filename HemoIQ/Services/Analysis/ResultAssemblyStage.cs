@@ -38,6 +38,9 @@ public sealed class ResultAssemblyStage : IAnalysisStage
             RuleConfigurationNote = AnalysisRuleTrace.Explain(context.Rules, settings),
             AnalyzedBy = AnalysisRuleTrace.ResolveOperator(settings),
             OperatorNote = AnalysisRuleTrace.FormatOperatorNote(settings),
+            RuleoutStrengths = context.RuleoutStrengths,
+            WeakReactivity = context.WeakReactivity,
+            PhenotypeEvidence = context.PhenotypeEvidence,
         };
         return $"result for {context.SpecimenId}: {context.Suspected.Count} suspected, {context.RuledOut.Count} ruled out";
     }

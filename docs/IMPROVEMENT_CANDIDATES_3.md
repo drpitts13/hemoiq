@@ -32,21 +32,21 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
    - It never counts as identified on its own.
    - This replaces the single hard-coded gate in `CandidateScoringStage`.
 
-2. **Rule-out quality check (M).** Each rule-out cell gets a quality grade. Weak rule-outs count less, and the report says why. A cell is weak when:
+2. **Rule-out quality check (M).** · **Done** Each rule-out cell gets a quality grade. Weak rule-outs count less, and the report says why. A cell is weak when:
    - the check cell failed (today this is only a note);
    - the cell is past expiry or older than a set age;
    - the run used a weaker method (saline or LISS tube) than the run where the antibody reacts (PEG or gel);
    - the cell's only nonreactive phase is one the antibody isn't expected to react in.
 
-3. **Configurable rule-out strength (S).** "Ruled out" gains three levels instead of a yes/no:
+3. **Configurable rule-out strength (S).** · **Done** "Ruled out" gains three levels instead of a yes/no:
    - *excluded*: homozygous rule-outs that pass the quality check, at or above the required count;
    - *probably excluded*: heterozygous rule-outs, or only one rule-out;
    - *not excluded*.
    The levels flow through the results grid, the report and the "Antibodies not excluded" list, so the bench sees which exclusions are fragile.
 
-4. **Same donor counted once (S).** When the same donor cell (lot and cell number, or a matching profile) appears in more than one run or panel, its rule-outs and reactive counts are merged. Today they count twice, in the rule-outs, the 2×2 tables and the likelihood.
+4. **Same donor counted once (S).** · **Partial** (merged by donor id or lot and cell number; a matching antigen profile alone is deliberately not treated as the same donor) When the same donor cell (lot and cell number, or a matching profile) appears in more than one run or panel, its rule-outs and reactive counts are merged. Today they count twice, in the rule-outs, the 2×2 tables and the likelihood.
 
-5. **Fully use homozygous and heterozygous information (S).**
+5. **Fully use homozygous and heterozygous information (S).** · **Done**
    - Work out zygosity from `RhPhenotype` (for example, R1R1 means C+c−).
    - Use the ++ notation even when the partner antigen isn't typed.
    - Use one shared list of antigens with variable expression, which removes the mismatch between `{P1, Xga, Lea, Leb}` and `{P1, Xga}`.
@@ -67,7 +67,7 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
    - A nonreactive enzyme-treated homozygous cell is a stronger rule-out than an untreated one.
    - Today enzyme runs are only down-weighted, by 0.7.
 
-9. **Weak-batch support (S).** A setting or an automatic detector notices when the panel's overall reaction strength is low, for example when everything is w+ to 1+. It then raises the heterozygous false-negative rate for that analysis, so weak antibodies aren't excluded by cells that are only just negative. This targets batch B8W, which gets 26 of 45 correct.
+9. **Weak-batch support (S).** · **Done** A setting or an automatic detector notices when the panel's overall reaction strength is low, for example when everything is w+ to 1+. It then raises the heterozygous false-negative rate for that analysis, so weak antibodies aren't excluded by cells that are only just negative. This targets batch B8W, which gets 26 of 45 correct.
 
 ## C. Combinations and masked antibodies
 
@@ -104,21 +104,21 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
 
 ## D. Statistics and the identification rule
 
-18. **Probability-based identification rule (S).** The lab can set the rule to "3+3", "Fisher p ≤ 0.05" or "either". The p ≤ 0.05 method is accepted by AABB and in Kanter's method: for example, 2 reactive K+ cells with 9 nonreactive K− cells gives p ≈ 0.018. This targets the 32 partials with too few antigen-positive cells: K, Kpa, Lua and Cw.
+18. **Probability-based identification rule (S).** · **Done** The lab can set the rule to "3+3", "Fisher p ≤ 0.05" or "either". The p ≤ 0.05 method is accepted by AABB and in Kanter's method: for example, 2 reactive K+ cells with 9 nonreactive K− cells gives p ≈ 0.018. This targets the 32 partials with too few antigen-positive cells: K, Kpa, Lua and Cw.
 
 19. **Grade-aware (ordinal) likelihood (M).** `LikelihoodScoringStage` would use reaction grades, not just reactive versus nonreactive, and run for every candidate, not only suspected ones. A w+ on a heterozygous cell then fits a dosage antibody better than a 3+ does. This likelihood becomes the score that "preponderance of evidence" means.
 
-20. **Remove the score's step and its penalty for a second antibody (S).**
+20. **Remove the score's step and its penalty for a second antibody (S).** · **Done**
     - Today the Fisher term jumps from 0 to 1 − p at p = 0.5; the change makes it continuous.
     - Today the "pattern" term penalises an antibody for reactions another antibody explains; the change computes it only on cells the other antibodies in the set leave unexplained.
 
-21. **Patient phenotype in the main score (S).**
+21. **Patient phenotype in the main score (S).** · **Done**
     - **Patient antigen-negative:** the antibody's evidence is supported, and the result can show "consistent with patient phenotype".
     - **Patient antigen-positive:** the antibody is strongly marked down. The report says what that suggests: an autoantibody, a variant (partial D, partial C, c or e, Fy GATA), or a phenotype error.
     - **Transfused patients:** the existing transfusion reliability check stays as it is.
     - **High-incidence antibodies:** this also separates anti-k, Kpb, Lub and Jsb, which today tie at 0.50, in B3-10 and B3-11.
 
-22. **One shared prevalence model (S).** Combine the solver's hard-coded prevalence sets and `antibody-priors.json` into one prior, editable by the lab and recorded in each result's settings copy. Both the solver and the likelihood use it.
+22. **One shared prevalence model (S).** · **Done** Combine the solver's hard-coded prevalence sets and `antibody-priors.json` into one prior, editable by the lab and recorded in each result's settings copy. Both the solver and the likelihood use it.
 
 ## E. Interference and false reactions
 

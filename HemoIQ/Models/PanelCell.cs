@@ -48,9 +48,11 @@ namespace HemoIQ.Models
             TryGetTyped(antigen, out var v) && AntigenConstants.IsExplicitHomozygousValue(v);
 
         /// <summary>
-        /// Homozygous when the source marked ++, or when the antithetical partner
-        /// is typed negative. An untyped partner is not treated as negative.
-        /// A typed partner + overrides a ++ mark (conflict — not homozygous).
+        /// Homozygous when the source marked ++ (whether or not the partner is typed), when the
+        /// antithetical partner is typed negative, or, for C/c and E/e with the partner not typed,
+        /// when the cell's Rh phenotype says so (R1R1 is C+c−, so homozygous for C and e).
+        /// An untyped partner is not treated as negative otherwise. A typed partner + overrides a
+        /// ++ mark or the phenotype (conflict — not homozygous).
         /// </summary>
         public bool IsHomozygousFor(string antigen)
         {
@@ -59,8 +61,31 @@ namespace HemoIQ.Models
             if (partner != null && HasTypedAntigen(partner) && GetAntigen(partner) == "+")
                 return false;
             if (IsExplicitlyHomozygous(antigen)) return true;
-            return partner != null && HasTypedAntigen(partner) && GetAntigen(partner) == "-";
+            if (partner == null) return false;
+            if (HasTypedAntigen(partner)) return GetAntigen(partner) == "-";
+            return RhHaplotypes.IsHomozygous(RhPhenotype, antigen) == true;
         }
+
+        /// <summary>
+        /// How the cell carries the antigen (round 3 #5): not typed, negative, homozygous,
+        /// heterozygous, positive of unknown dose (partner not typed and no ++ or Rh phenotype),
+        /// or positive for an antigen without dosage.
+        /// </summary>
+        public CellZygosity Zygosity(string antigen)
+        {
+            if (!HasTypedAntigen(antigen)) return CellZygosity.NotTyped;
+            if (!IsAntigenPositive(antigen)) return CellZygosity.Negative;
+            if (!AntigenConstants.AntitheticalPairs.TryGetValue(antigen, out var partner))
+                return CellZygosity.PositiveNoDosage;
+            if (IsHomozygousFor(antigen)) return CellZygosity.Homozygous;
+            if (HasTypedAntigen(partner) && GetAntigen(partner) == "+") return CellZygosity.Heterozygous;
+            return RhHaplotypes.IsHomozygous(RhPhenotype, antigen) == false && RhHaplotypes.Dose(RhPhenotype, antigen) == 1
+                ? CellZygosity.Heterozygous
+                : CellZygosity.PositiveUnknown;
+        }
+
+        /// <summary>True when the cell is positive for the antigen and for its antithetical partner (typed, or by the Rh phenotype).</summary>
+        public bool IsHeterozygousFor(string antigen) => Zygosity(antigen) == CellZygosity.Heterozygous;
 
         public void SetAntigen(string antigen, string value) =>
             Antigens[antigen] = value;

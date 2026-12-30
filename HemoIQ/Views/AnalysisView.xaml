@@ -321,6 +321,13 @@
                             <DataGridTextColumn Header="{loc:Str Analysis_Count}" Binding="{Binding Count}" Width="60"/>
                             <DataGridTextColumn Header="{loc:Str Analysis_Needed}" Binding="{Binding Required}" Width="60"/>
                             <DataGridTextColumn Header="{loc:Str Analysis_Status}" Binding="{Binding Status}" Width="115"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Strength}" Binding="{Binding Strength}" Width="120">
+                                <DataGridTextColumn.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="ToolTip" Value="{loc:Str Analysis_Tip_RuleoutStrength}"/>
+                                    </Style>
+                                </DataGridTextColumn.CellStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="{loc:Str Analysis_Explanation}" Binding="{Binding Explanation}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
