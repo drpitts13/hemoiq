@@ -64,7 +64,9 @@ namespace HemoIQ.Validation
         /// The study score of this release: counted from the per-scenario baseline embedded in the program
         /// (Validation/Study/study-baseline.txt, the same file the study test gates on; docs/antibody-study/report.md
         /// shows the same score). The self-test fails when the installed software does worse: fewer correct,
-        /// more missed, a baseline-Correct scenario no longer Correct, or any present antibody ruled out.
+        /// more missed, a baseline-Correct scenario no longer Correct, or any present antibody ruled out on clean
+        /// readings (the study's planted reading errors, <see cref="StudyScenario.HasPlantedReadingError"/>, are
+        /// meant to provoke false rule-outs and are gated by their per-scenario verdicts instead).
         /// </summary>
         public static StudyScore StudyBaseline
         {
@@ -162,8 +164,8 @@ namespace HemoIQ.Validation
                     regressions = Study.StudyBaseline.Regressions(EmbeddedBaseline.Value, outcomes);
                     var b = StudyBaseline;
                     var ok = regressions.Count == 0 && study.Correct >= b.Correct && study.Missed <= b.Missed && study.FalseRuleOuts == 0;
-                    return (ok, $"{study.Correct} correct, {study.Partial} partial, {study.Missed} missed, {study.FalseRuleOuts} false rule-out(s); " +
-                                $"release baseline {b.Correct}/{b.Partial}/{b.Missed}, no false rule-out" +
+                    return (ok, $"{study.Correct} correct, {study.Partial} partial, {study.Missed} missed, {study.FalseRuleOuts} false rule-out(s) on clean readings; " +
+                                $"release baseline {b.Correct}/{b.Partial}/{b.Missed}, no false rule-out on clean readings" +
                                 (regressions.Count > 0 ? "; regressed: " + string.Join("; ", regressions.Take(5)) : ""));
                 }, progress));
             }
@@ -204,7 +206,8 @@ namespace HemoIQ.Validation
                 outcomes.Count(o => o.Verdict == StudyVerdict.Correct),
                 outcomes.Count(o => o.Verdict == StudyVerdict.Partial),
                 outcomes.Count(o => o.Verdict == StudyVerdict.Miss),
-                outcomes.Count(o => o.FalselyRuledOut.Count > 0));
+                // False rule-outs on clean readings; planted reading errors (round 3 #30) are expected to cause some.
+                outcomes.Count(o => o.FalselyRuledOut.Count > 0 && !o.Scenario.HasPlantedReadingError));
 
         private static SelfTestCheck Check(string id, string name, Func<(bool Ok, string Detail)> body, IProgress<string>? progress)
         {

@@ -1,12 +1,12 @@
 # HemoIQ antibody identification study
 
-Run 2026-12-30 15:33. Database: `C:\Users\drpit\Documents\GitHub\antibody-panels-2-c-sharp\.claude\worktrees\agent-a661b490e23b1546c\HemoIQ.Tests\bin\Debug\net8.0-windows\TestData\antibody_study.db`
+Run 2026-12-30 16:07. Database: `C:\Users\drpit\Documents\GitHub\antibody-panels-2-c-sharp\.claude\worktrees\agent-a661b490e23b1546c\HemoIQ.Tests\bin\Debug\net8.0-windows\TestData\antibody_study.db`
 
 **Score: 361 / 449 correct** (80%), 68 partial, 20 missed.
 
 Second pass (reactivity the leading antibody cannot explain): added 196 antibodies, 179 present and 17 absent (anti-Jka in B2-10, anti-C in B2-26, anti-Lea in B4-23, anti-Fya in B4-31, anti-Fyb in B5-R02, anti-C in B5-R30, anti-C in B5-R53, anti-Jka in B6-R31, anti-Jka in B7-R06, anti-K in B7-R18, anti-Lea in B7-R23, anti-C in B7-R27, anti-S in B8W-R16, anti-Cw in B10-01, anti-E in B10-02, anti-Lua in B10-02, anti-E in B10-06).
 
-False rule-outs of a present antibody: **5** scenario(s). Absent antibodies that still meet the identification rule: **160** scenario(s) (anti-C ×47, anti-f ×45, anti-S ×34, anti-E ×26, anti-K ×23, anti-Lea ×19, anti-Jsa ×8, anti-Leb ×5, anti-N ×5, anti-Fya ×4, anti-Fyb ×2, anti-Cw ×2, anti-s ×1, anti-V ×1, anti-P1 ×1, anti-Jka ×1). Of those, absent antibodies that also pass the separation criterion, so look fully identified: **8** scenario(s) (anti-K ×3, anti-E ×2, anti-Lea ×1, anti-P1 ×1, anti-C ×1).
+False rule-outs of a present antibody: **5** scenario(s) (5 with a planted reading error, 0 on clean readings). Absent antibodies that still meet the identification rule: **160** scenario(s) (anti-C ×47, anti-f ×45, anti-S ×34, anti-E ×26, anti-K ×23, anti-Lea ×19, anti-Jsa ×8, anti-Leb ×5, anti-N ×5, anti-Fya ×4, anti-Fyb ×2, anti-Cw ×2, anti-s ×1, anti-V ×1, anti-P1 ×1, anti-Jka ×1). Of those, absent antibodies that also pass the separation criterion, so look fully identified: **8** scenario(s) (anti-K ×3, anti-E ×2, anti-Lea ×1, anti-P1 ×1, anti-C ×1).
 
 Rule-out reconsiderations (suspected despite rule-out): **4**, 4 of a present antibody and 0 of an absent one. Antibodies listed as possibly masked: **6**, 3 of a present antibody and 3 of an absent one (anti-Kpa in B7-R31, anti-Jsa in B10-01, anti-V in B10-01). Negative controls: 6, violations: **0**. Credited as found though ruled out (reconsidered) or not suspected (masked): 4 scenario(s) (B10-03, B10-07, B10-08, B10-32).
 

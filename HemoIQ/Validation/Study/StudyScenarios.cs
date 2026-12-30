@@ -78,7 +78,17 @@ public sealed record StudyScenario(
     StudyArtifact[]? Artifacts = null,
     int? RhigDaysAgo = null,
     string? AdsorbingPhenotype = null,
-    string[]? Absent = null);
+    string[]? Absent = null)
+{
+    /// <summary>
+    /// True when the scenario plants a reading error that can make a present antibody look ruled out: a
+    /// cell-level artifact, an expired panel lot, or an antibody seen only by PEG or gel. The release
+    /// self-test allows false rule-outs only on these (they measure the rule-out reconsideration, round 3 #30).
+    /// </summary>
+    public bool HasPlantedReadingError =>
+        Artifacts is { Length: > 0 } || Antibodies.Any(a => a.EnhancedOnly)
+        || Panels.Any(t => StudyPanels.Find(AntibodyStudyRunner.StudyRun.Parse(t).PanelKey).ExpiredDaysAgo != null);
+}
 
 /// <summary>A single-cell reading error in the study simulator (round 3 #30).</summary>
 public enum StudyArtifactKind

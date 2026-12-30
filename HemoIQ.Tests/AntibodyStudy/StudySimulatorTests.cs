@@ -255,6 +255,11 @@ public class StudySimulatorTests
         Assert.Contains(b10, x => x.RhigDaysAgo != null);
         Assert.Contains(b10, x => x.AdsorbingPhenotype != null);
         Assert.Contains(b10, x => x.Antibodies.Any(a => a.Antigen == StudyAb.Rouleaux));
+        // Planted reading errors (the release self-test tolerates false rule-outs only on these).
+        Assert.All(new[] { "B10-01", "B10-02", "B10-03", "B10-04", "B10-05", "B10-06", "B10-11", "B10-32" },
+            id => Assert.True(b10.Single(x => x.Id == id).HasPlantedReadingError, id));
+        Assert.False(b10.Single(x => x.Id == "B10-17").HasPlantedReadingError);
+        Assert.DoesNotContain(StudyScenarios.All, x => !x.Id.StartsWith("B10-", StringComparison.Ordinal) && x.HasPlantedReadingError);
         // The opt-ins are not used by the earlier batches, so their reactions are unchanged.
         Assert.All(StudyScenarios.All.Where(x => !x.Id.StartsWith("B10-", StringComparison.Ordinal)), x =>
             Assert.True(!x.Additive && x.Artifacts == null && x.RhigDaysAgo == null && x.AdsorbingPhenotype == null

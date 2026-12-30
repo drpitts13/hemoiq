@@ -637,7 +637,9 @@ public static class AntibodyStudyRunner
             $"{added.Count - wrongAdds.Count} present and {wrongAdds.Count} absent" +
             (wrongAdds.Count > 0 ? $" ({string.Join(", ", wrongAdds.Select(x => $"{x.a} in {x.o.Scenario.Id}"))})." : ".") );
         sb.AppendLine();
-        sb.AppendLine($"False rule-outs of a present antibody: **{falseRuleouts}** scenario(s). " +
+        var planted = outcomes.Count(o => o.FalselyRuledOut.Count > 0 && o.Scenario.HasPlantedReadingError);
+        sb.AppendLine($"False rule-outs of a present antibody: **{falseRuleouts}** scenario(s) " +
+            $"({planted} with a planted reading error, {falseRuleouts - planted} on clean readings). " +
             $"Absent antibodies that still meet the identification rule: **{extraConfirmed.Count}** scenario(s) " +
             $"({string.Join(", ", extraConfirmed.SelectMany(x => x.extra).GroupBy(a => a).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} ×{g.Count()}"))}). " +
             $"Of those, absent antibodies that also pass the separation criterion, so look fully identified: **{extraIdentified.Count}** scenario(s) " +
