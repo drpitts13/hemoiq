@@ -68,6 +68,20 @@ namespace HemoIQ.Models
         /// <summary>Common combinations (#16) in the best set, such as "anti-D + anti-C".</summary>
         public List<string> CommonCombinations { get; set; } = new();
 
+        // ── Round 3 follow-up (B10 review) ──────────────────────────────────
+
+        /// <summary>
+        /// Reactive cells the set explains only with antibodies not expected to react in the cell's phases:
+        /// a cold-reacting antibody (anti-N, anti-P1, Lewis, anti-Lua) on cells reactive at 37 °C or AHG with
+        /// IS/RT read negative, or an IgG antibody on cells reactive only at IS/RT with AHG read negative.
+        /// </summary>
+        public List<string> PhaseImplausibleCells { get; set; } = new();
+        /// <summary>
+        /// Why a set with a component Rh antigen was chosen over an equally good set with the compound
+        /// (anti-e rather than anti-f beside anti-C); empty when no such choice was made.
+        /// </summary>
+        public string CompoundNote { get; set; } = string.Empty;
+
         public bool ExplainsAll => UnexplainedCells.Count == 0;
         public string Display => string.Join(" + ", Antibodies);
     }

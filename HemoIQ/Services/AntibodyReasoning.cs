@@ -60,7 +60,9 @@ namespace HemoIQ.Services
                 else if (st.NotSeparatelyDemonstratedBy is { Count: > 0 } by)
                 {
                     parts.Add($"not separately demonstrated: every reactive {ag}+ cell is explained by {string.Join(" + ", by)}, " +
-                              $"and its {st.NotSeparatelyDemonstratedCells} own {ag}+ cell(s) did not react (not ruled out)");
+                              (st.NotSeparatelyDemonstratedCells > 0
+                                  ? $"and its {st.NotSeparatelyDemonstratedCells} own {ag}+ cell(s) did not react (not ruled out)"
+                                  : $"and no {ag}+ cell without their antigens has been tested (not ruled out)"));
                     next ??= $"test {ag}+ cells negative for {string.Join(" ", by.Select(b => AntigenOf(b) + "-"))}";
                 }
                 else if (st.MaskedBy.Count > 0)
