@@ -148,7 +148,7 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
 
 29. **Plain-language reasoning per antibody (S).** · **Done** Each antibody gets one line explaining its status, built from the new evidence. Example: "anti-Jka: ruled out on 1 heterozygous cell; dosage pattern present; evidence favours anti-Jka 14:1; retest with a Jk(a+b−) cell." It appears in the results grid tooltip and in the report.
 
-30. **New study cases and a scoring update (M).** About 30 new study cases test the new logic:
+30. **New study cases and a scoring update (M).** About 30 new study cases test the new logic: · **Partial** (batch B10, 33 cases, and the scoring update are in; Lewis antibodies with the patient's secretor status are left out, because neither the specimen nor the analysis records secretor status)
     - false-negative rule-outs, including the check-cell failure and method mismatch from item 2;
     - masked combinations;
     - rouleaux;

@@ -15,7 +15,8 @@ public static class StudyPanels
 {
     public sealed record CellSpec(string Haplotypes, string Others);
 
-    public sealed record PanelSpec(string Key, string Name, string Lot, string Vendor, CellSpec[] Cells);
+    /// <summary>A panel. <paramref name="ExpiredDaysAgo"/>: the lot expired this many days before the study is built (round 3 #30); null is in date.</summary>
+    public sealed record PanelSpec(string Key, string Name, string Lot, string Vendor, CellSpec[] Cells, int? ExpiredDaysAgo = null);
 
     // Haplotype → antigens it carries. f (ce) is carried by R0 and r.
     private static readonly Dictionary<string, string[]> Haplotype = new()
@@ -109,6 +110,21 @@ public static class StudyPanels
 
     public static readonly PanelSpec[] All = { PanelA, PanelB, PanelC, PanelD };
 
+    /// <summary>
+    /// An earlier lot of the panel-A layout, past its expiry date and still used for testing (round 3 #30):
+    /// the reagent-expiry rule-out quality check. Its donors are other donors than panel A's. Created in the
+    /// study database only when a scenario uses it, so the four standard panels stay as they were.
+    /// </summary>
+    public static readonly PanelSpec PanelAX = new("AX",
+        "Study Panel AX (11-cell, expired lot)", "STUDY-AX-0324", "Commercial-style", PanelA.Cells, ExpiredDaysAgo: 12);
+
+    /// <summary>Panels created only when a scenario's runs refer to them.</summary>
+    public static readonly PanelSpec[] Extra = { PanelAX };
+
+    /// <summary>The standard or extra panel with this key.</summary>
+    public static PanelSpec Find(string key) =>
+        All.Concat(Extra).FirstOrDefault(p => p.Key == key) ?? throw new ArgumentException("Unknown study panel " + key);
+
     /// <summary>The antigen values (+ / -) of one cell over the 28 standard antigens.</summary>
     public static Dictionary<string, string> Antigens(CellSpec cell)
     {
@@ -132,7 +148,7 @@ public static class StudyPanels
     /// <summary>Creates the panel in the database and returns its id.</summary>
     public static int Create(DatabaseService db, PanelSpec spec)
     {
-        var expiration = DateTime.Now.AddDays(120).ToString("yyyy-MM-dd");
+        var expiration = DateTime.Now.AddDays(spec.ExpiredDaysAgo is int ago ? -ago : 120).ToString("yyyy-MM-dd");
         var panelId = db.AddPanel(spec.Name, spec.Lot, spec.Vendor, spec.Cells.Length, expiration,
             includeAc: true, startCell: 1);
         var cells = db.GetPanelCells(panelId).Where(c => c.CellNumber != "AC").ToList();
