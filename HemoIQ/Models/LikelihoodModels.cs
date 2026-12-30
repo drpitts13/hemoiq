@@ -82,6 +82,11 @@ namespace HemoIQ.Models
         public int EnzymeEnhancedCells { get; set; }
         /// <summary>Distinct donor cells read.</summary>
         public int DonorCells { get; set; }
+        /// <summary>
+        /// Antigen-positive readings by tube AHG only for an antibody that reacts only by PEG, gel or solid phase in
+        /// this specimen, read as low-sensitivity evidence (round 3 follow-up; 0 on older results).
+        /// </summary>
+        public int LowSensitivityReadings { get; set; }
 
         public string LikelihoodRatioDisplay => LikelihoodMath.FormatRatio(LikelihoodRatio);
 

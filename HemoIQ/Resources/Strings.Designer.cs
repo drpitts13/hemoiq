@@ -2993,6 +2993,10 @@ namespace HemoIQ.Resources
         public static string Prefs_Reconsideration => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Reconsideration));
         public static string Prefs_Tip_Reconsideration => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_Reconsideration));
         public static string Prefs_Msg_ReconsiderationMustBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_ReconsiderationMustBetween));
+        public static string Prefs_ReconsiderationSingleCellLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ReconsiderationSingleCellLabel));
+        public static string Prefs_ReconsiderationSingleCell => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ReconsiderationSingleCell));
+        public static string Prefs_Tip_ReconsiderationSingleCell => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_ReconsiderationSingleCell));
+        public static string Prefs_Msg_ReconsiderationSingleCellMustBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_ReconsiderationSingleCellMustBetween));
         /// <summary>Multiple-Ab separation</summary>
         public static string Prefs_MultipleAbSeparation => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_MultipleAbSeparation));
         /// <summary>Multiple-Ab separation:</summary>
