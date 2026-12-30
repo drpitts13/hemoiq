@@ -86,12 +86,23 @@ namespace HemoIQ.Services
             {
                 var ag = AntigenOf(antibody);
                 if (!cell.HasTypedAntigen(ag)) continue;
+                // Round 3 #17: the cells still needed for an antibody of a combination must also lack the
+                // other antibodies' antigens: an antigen-negative cell carrying one of them will react, and
+                // an antigen-positive one shows nothing of this antibody alone.
+                var avoid = AvoidAntigens(result, antibody);
+                bool clear = avoid.Count > 0 && avoid.All(x => cell.HasTypedAntigen(x) && cell.GetAntigen(x) == "-");
+                bool blocked = avoid.Count > 0 && avoid.Any(x => cell.HasTypedAntigen(x) && cell.GetAntigen(x) == "+");
                 if (cell.GetAntigen(ag) == "+")
                 {
                     present.Add(antibody);
                     var homo = IsHomozygous(cell, ag);
                     score += homo ? 3 : 1;
-                    if (NeedsMoreAgPositive(result, antibody))
+                    if (clear && NeedsMoreAgPositive(result, antibody))
+                    {
+                        score += 3;
+                        reasons.Add($"{ag}+ {string.Join(" ", avoid.Select(x => x + "-"))} may add a reactive cell showing {antibody} alone");
+                    }
+                    else if (NeedsMoreAgPositive(result, antibody))
                     {
                         score += 1;
                         reasons.Add(homo
@@ -106,7 +117,12 @@ namespace HemoIQ.Services
                 else
                 {
                     absent.Add(antibody);
-                    if (NeedsMoreAgNegative(result, antibody))
+                    if (clear && NeedsMoreAgNegative(result, antibody))
+                    {
+                        score += 2;
+                        reasons.Add($"{ag}- {string.Join(" ", avoid.Select(x => x + "-"))} may add a nonreactive cell for {antibody}");
+                    }
+                    else if (!blocked && NeedsMoreAgNegative(result, antibody))
                     {
                         score += 1;
                         reasons.Add($"{ag}- may add a nonreactive cell for {antibody}");
@@ -417,12 +433,21 @@ namespace HemoIQ.Services
         private static bool NeedsMoreAgPositive(AnalysisResult result, string antibody) =>
             result.SuspectedStatistics.TryGetValue(antibody, out var stats) &&
             !stats.MeetsIdentificationRule &&
-            stats.PositiveAgPositiveCount < stats.IdentificationRequired;
+            (stats.PositiveAgPositiveCount < stats.IdentificationRequired || stats.NeedPositiveCells > 0);
 
         private static bool NeedsMoreAgNegative(AnalysisResult result, string antibody) =>
             result.SuspectedStatistics.TryGetValue(antibody, out var stats) &&
             !stats.MeetsIdentificationRule &&
-            stats.NegativeAgNegativeCount < stats.IdentificationRequired;
+            (stats.NegativeAgNegativeCount < stats.IdentificationRequired || stats.NeedNegativeCells > 0);
+
+        /// <summary>
+        /// The antigens the cells still needed for <paramref name="antibody"/> should also lack (round 3 #17):
+        /// those of the other antibodies of the solved set, or of the antibodies masking it.
+        /// </summary>
+        internal static List<string> AvoidAntigens(AnalysisResult result, string antibody) =>
+            result.SuspectedStatistics.TryGetValue(antibody, out var stats) && !stats.MeetsIdentificationRule
+                ? stats.AvoidAntigens.Where(a => !string.Equals(a, AntigenOf(antibody), StringComparison.Ordinal)).ToList()
+                : new List<string>();
 
         private static string AntigenOf(string antibody) =>
             antibody.StartsWith("anti-", StringComparison.OrdinalIgnoreCase)

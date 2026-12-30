@@ -88,6 +88,7 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     {
         var solution = Solve(context);
         context.AntibodySolution = solution;
+        ApplyResidualFindings(context, solution);
         if (solution != null && solution.ReactiveCells > 0)
             Apply(context, solution);
         var compound = CompoundRhAntigens.Apply(context, solution);
@@ -100,6 +101,29 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
                (solution.RuledOutMembers.Count > 0 ? $", ruled-out member(s) {string.Join(", ", solution.RuledOutMembers)}" : "") +
                (solution.Demoted.Count > 0 ? $", {solution.Demoted.Count} ranked below the set" : "") +
                (compound > 0 ? $", {compound} compound Rh antigen(s) ranked below their component" : "");
+    }
+
+    /// <summary>
+    /// The second pass's findings (#12): those in the best set, or in an alternative set of similar cost,
+    /// are added with their remaining-cell score; the rest are kept as findings with a note. Without a
+    /// solution every finding is added, as before.
+    /// </summary>
+    private static void ApplyResidualFindings(AnalysisContext context, AntibodySetSolution? solution)
+    {
+        foreach (var finding in context.ResidualFindings)
+        {
+            if (solution == null || solution.ReactiveCells == 0
+                || (solution.Antibodies.Contains(finding.Antibody) && !solution.RuledOutMembers.Contains(finding.Antibody))
+                || solution.Alternatives.Any(a => a.Contains(finding.Antibody)))
+            {
+                ResidualAntibodyStage.ApplyFinding(context, finding);
+                continue;
+            }
+            finding.Applied = false;
+            finding.SolverNote = solution.Masked.ContainsKey(finding.Antibody)
+                ? $"Not added by the second pass: the best set is {solution.Display}, and {finding.Antibody} is listed as possibly masked."
+                : $"Not added: the multiple-antibody solver's best set, {solution.Display}, and the sets of similar cost explain the panel without {finding.Antibody}.";
+        }
     }
 
     // ── Observations ──────────────────────────────────────────────────────
@@ -461,9 +485,11 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
         return obs.Count(o => !o.Reactive || Enumerable.Range(0, 3).Any(p => phaseReacts[p] && o.Grades[p] == 0));
     }
 
+    /// <summary>The ordinary score of an antibody: suspected, else the second pass's remaining-cell score, else the whole-panel score.</summary>
     private static double OrdinaryScore(AnalysisContext context, string antibody) =>
-        context.Suspected.TryGetValue(antibody, out var s) ? s
-        : context.AllScores.TryGetValue(antibody, out var a) ? a : 0;
+        Math.Max(context.Suspected.TryGetValue(antibody, out var s) ? s
+                 : context.AllScores.TryGetValue(antibody, out var a) ? a : 0,
+                 context.ResidualFindings.Where(f => f.Antibody == antibody).Select(f => f.Score).DefaultIfEmpty(0).Max());
 
     private static IEnumerable<int[]> Subsets(int n, int maxSize)
     {
@@ -718,29 +744,46 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
         var placed = solution.Antibodies.Where(context.Suspected.ContainsKey).ToList();
         double floor = placed.Count > 0 ? placed.Min(a => context.Suspected[a]) : 1.0;
         if (placed.Count > 0) floor = ApplyMasked(context, solution, obs, required, floor);
-        // Compound Rh antigens go last: they explain a pattern only when no single antigen does.
-        foreach (var (antibody, score) in context.Suspected
-                     .OrderBy(kv => kv.Key.Length > 5 && CompoundRhAntigens.IsCompound(kv.Key[5..]))
-                     .ThenByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).ToList())
+        // Compound Rh antigens go last: they explain a pattern only when no single antigen does. Then, as
+        // the panel cannot tell them apart, the commoner alloantibody first (the shared prevalence model),
+        // and linked passengers (#15: C beside anti-D, S beside anti-M, P1/Xga/Leb) after the antibodies the
+        // set explains only by chance, since their fit comes from travelling with a member's antigen.
+        var demotable = new List<(string Antibody, double Score, bool Compound, List<string> ExplainedBy, List<string> Linked)>();
+        foreach (var (antibody, score) in context.Suspected)
         {
             if (solution.Antibodies.Contains(antibody) || solution.Masked.ContainsKey(antibody) || placed.Count == 0) continue;
             var ag = antibody[5..];
             if (!AntigenConstants.IsKnown(ag)) continue;
             if (unexplainedObs.Any(o => StateOf(context, o, ag) is Presence.Heterozygous or Presence.Homozygous or Presence.Enhanced)) continue;
+            var explainedBy = ExplainedBy(context, obs, ag, memberAntigens);
+            var linked = explainedBy.Where(m => HaplotypeLinkage.Linked(ag, m)).ToList();
+            demotable.Add((antibody, score, CompoundRhAntigens.IsCompound(ag), explainedBy, linked));
+        }
+        foreach (var (antibody, score, _, explainedBy, linked) in demotable
+                     .OrderBy(d => d.Compound).ThenBy(d => context.Prevalence.FrequencyOf(d.Antibody))
+                     .ThenBy(d => d.Linked.Count > 0)
+                     .ThenByDescending(d => d.Score).ThenBy(d => d.Antibody, StringComparer.Ordinal))
+        {
+            var ag = antibody[5..];
             // Each one ranks below the set and below the one before it (compound antigens come last).
             var capped = Math.Round(Math.Min(score, floor - 0.01), 3);
             floor = capped;
             var alternative = solution.Alternatives.Any(alt => alt.Contains(antibody));
-            var explainedBy = ExplainedBy(context, obs, ag, memberAntigens);
             var reason = $"Every reactive {ag}+ cell is explained by {solution.Display}" +
                          (explainedBy.Count > 0 && explainedBy.Count < memberAntigens.Count
                              ? $" ({string.Join(", ", explainedBy.Select(a => "anti-" + a))} on those cells)" : string.Empty) +
+                         (linked.Count > 0
+                             ? $"; {antibody} is explained by {string.Join(" + ", linked.Select(a => "anti-" + a))} ({string.Join("; ", linked.Select(m => HaplotypeLinkage.Describe(ag, m)))})"
+                             : string.Empty) +
                          (alternative
                              ? $"; {antibody} fits the cells about as well in another set, so it is not excluded and selected cells would separate them."
                              : $"; {antibody} is not needed to explain the panel. It is not excluded (no rule-out).");
             solution.Demoted[antibody] = reason;
             if (context.SuspectedStatistics.TryGetValue(antibody, out var stExplained))
+            {
                 stExplained.ExplainedBy = explainedBy.Select(a => "anti-" + a).ToList();
+                stExplained.LinkedTo = linked.Select(a => "anti-" + a).ToList();
+            }
             if (score <= capped + 0.0005) continue;
             context.Suspected[antibody] = capped;
             if (context.SuspectedStatistics.TryGetValue(antibody, out var st))

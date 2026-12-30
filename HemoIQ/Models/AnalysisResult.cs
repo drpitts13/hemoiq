@@ -197,6 +197,13 @@ namespace HemoIQ.Models
         /// </summary>
         public List<string> Alternatives { get; set; } = new();
         public bool IsAmbiguous => Alternatives.Count > 0;
+        /// <summary>
+        /// True when the finding was added to the suspected list (round 3 #12: the multiple-antibody solver
+        /// applies the findings its best set uses, or every finding when it does not apply).
+        /// </summary>
+        public bool Applied { get; set; } = true;
+        /// <summary>Why the solver did not apply the finding; empty when applied.</summary>
+        public string SolverNote { get; set; } = string.Empty;
         public string Explanation { get; set; } = string.Empty;
     }
 
@@ -368,6 +375,11 @@ namespace HemoIQ.Models
         /// "anti-f explained by anti-c"), when the solver ranks it below the set. Empty otherwise.
         /// </summary>
         public List<string> ExplainedBy { get; set; } = new();
+        /// <summary>
+        /// The members of <see cref="ExplainedBy"/> whose antigen this one usually travels with (round 3 #15:
+        /// C with D on R1, S with M, P1/Xga/Leb on most cells): a linked passenger, ranked below the rest.
+        /// </summary>
+        public List<string> LinkedTo { get; set; } = new();
         /// <summary>
         /// Combination-aware identification rule (round 3 #17): antigen-negative cells that react because of
         /// another antibody of the solved set; they count as unavailable rather than as failures. 0 when none.
@@ -550,6 +562,12 @@ namespace HemoIQ.Models
         public int Ab2Only { get; set; }
         public int Neither { get; set; }
         public double CombinationScore { get; set; }
+        /// <summary>One of the common combinations of round 3 #16 (anti-D + anti-C, c + E, Fya + Fyb, ...).</summary>
+        public bool CommonPattern { get; set; }
+        /// <summary>For a common combination: every reactive cell carries one of the antigens and every nonreactive cell lacks both.</summary>
+        public bool PatternFits { get; set; }
+        /// <summary>For a common combination: how well the pattern fits and how to tell the pair apart; empty otherwise.</summary>
+        public string SeparationNote { get; set; } = string.Empty;
     }
 
     /// <summary>
