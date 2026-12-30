@@ -156,6 +156,14 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
     - daratumumab with anti-K.
     The study's own scoring would also give credit for a "suspected despite rule-out" result. The baseline file is rewritten, and the study gate stays in place so no case that was correct can get worse.
 
+31. **Per-analysis override of the identification rule (M).** The lab-wide setting (cell count N of 1–3, and the method: cell count, Fisher or Either) stays the default. On an analysis, staff with permission to record results can choose a different rule for that analysis only, for example 1+1 on one specimen. The override:
+    - needs a recorded reason;
+    - is audited;
+    - is saved with that analysis and used when it is reopened or re-analysed;
+    - is shown on the result, the report and the rule trace;
+    - never changes the lab-wide setting.
+    Added 2026-12-30 at the laboratory owner's request.
+
 ---
 
 **Suggested core set:** 1, 2, 6, 10, 12, 13, 17, 18 and 19. Together these target most of the 21 misses and the largest groups of partials. The rest can be done in any order.

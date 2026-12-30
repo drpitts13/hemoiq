@@ -2799,6 +2799,9 @@ namespace HemoIQ.Resources
         public static string Prefs_IDCellRuleLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IDCellRuleLabel));
         /// <summary>Identification rule method</summary>
         public static string Prefs_IdentificationRuleMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IdentificationRuleMode));
+        public static string Prefs_RuleModeCells => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeCells));
+        public static string Prefs_RuleModeFisher => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeFisher));
+        public static string Prefs_RuleModeEither => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeEither));
         /// <summary>Identification rule method:</summary>
         public static string Prefs_IdentificationRuleModeLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IdentificationRuleModeLabel));
         /// <summary>Import…</summary>

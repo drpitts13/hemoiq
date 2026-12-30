@@ -190,7 +190,8 @@ public class AntibodySolverTests
     [Fact]
     public void GapPlan_NamesUntestedInventoryCells_AndSelectedCellVials()
     {
-        var (r, iso) = Analyze("B1-08", i => i.Db.AddSelectedCell(new SelectedCellVial
+        // B1-08 (anti-K alone) now meets the default Either rule through Fisher, so a combination case is used.
+        var (r, iso) = Analyze("B1-29", i => i.Db.AddSelectedCell(new SelectedCellVial
         {
             CellLabel = "K+k- donor 77",
             LotNumber = "SEL-1",

@@ -1,15 +1,15 @@
 # HemoIQ antibody identification study: accepted verdict per scenario.
-# 310 correct, 86 partial, 20 missed of 416.
-# The study test fails if the correct count drops below 310 or a Correct scenario regresses.
+# 320 correct, 76 partial, 20 missed of 416.
+# The study test fails if the correct count drops below 320 or a Correct scenario regresses.
 # Regenerate after an accepted change: HEMOIQ_STUDY_WRITE_BASELINE=1 dotnet test --filter FullyQualifiedName~AntibodyStudyTests
 B1-01 Correct
 B1-02 Correct
 B1-03 Correct
 B1-04 Correct
 B1-05 Correct
-B1-06 Partial
+B1-06 Correct
 B1-07 Partial
-B1-08 Partial
+B1-08 Correct
 B1-09 Partial
 B1-10 Correct
 B1-11 Correct
@@ -25,7 +25,7 @@ B1-20 Correct
 B1-21 Correct
 B1-22 Partial
 B1-23 Partial
-B1-24 Partial
+B1-24 Correct
 B1-25 Correct
 B1-26 Correct
 B1-27 Partial
@@ -38,7 +38,7 @@ B1-33 Correct
 B2-01 Correct
 B2-02 Correct
 B2-03 Correct
-B2-04 Partial
+B2-04 Correct
 B2-05 Correct
 B2-06 Correct
 B2-07 Correct
@@ -101,18 +101,18 @@ B3-32 Correct
 B4-01 Correct
 B4-02 Correct
 B4-03 Correct
-B4-04 Partial
+B4-04 Correct
 B4-05 Correct
 B4-06 Correct
 B4-07 Correct
 B4-08 Correct
 B4-09 Correct
-B4-10 Partial
+B4-10 Correct
 B4-11 Correct
 B4-12 Correct
 B4-13 Correct
 B4-14 Correct
-B4-15 Partial
+B4-15 Correct
 B4-16 Correct
 B4-17 Correct
 B4-18 Correct
@@ -197,7 +197,7 @@ B5-R56 Correct
 B5-R57 Correct
 B5-R58 Correct
 B5-R59 Correct
-B5-R60 Partial
+B5-R60 Correct
 B6-R01 Correct
 B6-R02 Correct
 B6-R03 Partial
@@ -230,7 +230,7 @@ B6-R29 Correct
 B6-R30 Partial
 B6-R31 Correct
 B6-R32 Correct
-B6-R33 Partial
+B6-R33 Correct
 B6-R34 Correct
 B6-R35 Correct
 B6-R36 Correct
@@ -384,7 +384,7 @@ B8W-R18 Partial
 B8W-R19 Partial
 B8W-R20 Correct
 B8W-R21 Correct
-B8W-R22 Partial
+B8W-R22 Correct
 B8W-R23 Correct
 B8W-R24 Correct
 B8W-R25 Correct

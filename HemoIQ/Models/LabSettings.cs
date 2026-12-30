@@ -224,11 +224,11 @@ namespace HemoIQ.Models
         public string IdentificationRuleMode { get; set; } = DefaultIdentificationRuleMode;
         public const string RuleModeCells = "3+3", RuleModeFisher = "Fisher", RuleModeEither = "Either";
         /// <summary>
-        /// "3+3", the behaviour before round 3 (#18). On the 416-case study "Either" made 10 more cases
-        /// correct with none regressing, but it turns the self-test's negative control (B1-08, anti-K on two
-        /// K+ cells) into an identification, so the change of default is left to the laboratory.
+        /// "Either" (3+3, or Fisher p ≤ 0.05 on distinct cells), chosen by the laboratory owner on 2026-12-30.
+        /// On the 416-case study it made 10 more cases correct with none regressing, mostly anti-K and anti-Cw
+        /// on panels with only two antigen-positive cells. A lab that wants the classic rule only sets "3+3".
         /// </summary>
-        public const string DefaultIdentificationRuleMode = RuleModeCells;
+        public const string DefaultIdentificationRuleMode = RuleModeEither;
         /// <summary>The method before round 3: settings files and analyses saved without the property used it.</summary>
         public const string LegacyIdentificationRuleMode = RuleModeCells;
         public static readonly string[] IdentificationRuleModes = { RuleModeCells, RuleModeFisher, RuleModeEither };

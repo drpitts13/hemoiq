@@ -81,8 +81,9 @@ namespace HemoIQ.Validation
 
         /// <summary>
         /// Known-answer cases from the study: the scenario and the verdict this release must give.
-        /// Anti-K on panel A is the negative control: two K+ cells cannot meet 3+3, so it must stay Partial
-        /// (suspected, not identified).
+        /// Anti-K on panel A has only two K+ cells: it cannot meet 3+3 but meets the default "Either" rule
+        /// through Fisher p ≤ 0.05. Anti-e on panel A is the negative control: panel A has a single e-negative
+        /// cell, so neither rule is met and it must stay Partial (suspected, not identified).
         /// </summary>
         public static IReadOnlyList<(string ScenarioId, StudyVerdict Expected, string What)> KnownAnswers { get; } = new[]
         {
@@ -91,7 +92,8 @@ namespace HemoIQ.Validation
             ("B1-10", StudyVerdict.Correct, "anti-Fya"),
             ("B1-15", StudyVerdict.Correct, "anti-S"),
             ("B1-17", StudyVerdict.Correct, "cold anti-M"),
-            ("B1-08", StudyVerdict.Partial, "anti-K with only two K+ cells is suspected but not identified (3+3 not met)"),
+            ("B1-08", StudyVerdict.Correct, "anti-K with only two K+ cells meets the default rule through Fisher p ≤ 0.05"),
+            ("B1-07", StudyVerdict.Partial, "anti-e with a single e-negative cell is suspected but not identified (no rule met)"),
         };
 
         /// <summary>An empty database in memory, with its own session and default settings.</summary>

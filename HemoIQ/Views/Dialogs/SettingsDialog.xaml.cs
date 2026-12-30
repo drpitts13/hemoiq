@@ -90,8 +90,15 @@ namespace HemoIQ.Views.Dialogs
             GradeScaleBox.Text = s.ReactionGradeScale;
             GradeSynonymsBox.Text = s.ReactionGradeSynonyms;
             MethodNamesBox.Text = s.MethodNames;
-            IdRuleModeBox.ItemsSource = LabSettings.IdentificationRuleModes;
-            IdRuleModeBox.SelectedItem = Array.IndexOf(LabSettings.IdentificationRuleModes, s.IdentificationRuleMode) >= 0
+            // The stored values stay "3+3", "Fisher" and "Either"; the cell-count method shows as "N+N"
+            // because the lab sets N (1 to 3) above.
+            IdRuleModeBox.ItemsSource = new[]
+            {
+                new DisplayChoice(LabSettings.RuleModeCells, HemoIQ.Resources.Strings.Prefs_RuleModeCells),
+                new DisplayChoice(LabSettings.RuleModeFisher, HemoIQ.Resources.Strings.Prefs_RuleModeFisher),
+                new DisplayChoice(LabSettings.RuleModeEither, HemoIQ.Resources.Strings.Prefs_RuleModeEither),
+            };
+            IdRuleModeBox.SelectedValue = Array.IndexOf(LabSettings.IdentificationRuleModes, s.IdentificationRuleMode) >= 0
                 ? s.IdentificationRuleMode : LabSettings.DefaultIdentificationRuleMode;
             RuleoutExcludedCellsBox.Text = s.RuleoutExcludedCellCount.ToString(CultureInfo.InvariantCulture);
             WeakBatchModeBox.ItemsSource = LabSettings.WeakBatchModes;
@@ -573,7 +580,7 @@ namespace HemoIQ.Views.Dialogs
             // Round 3 evidence settings: they change verdicts or the evidence, so they are audited as
             // update_settings (which marks open analyses stale) and recorded with every analysis.
             var evidenceBefore = EvidenceSettingsJson(AppSettings.Current);
-            AppSettings.Current.IdentificationRuleMode = IdRuleModeBox.SelectedItem as string ?? LabSettings.DefaultIdentificationRuleMode;
+            AppSettings.Current.IdentificationRuleMode = IdRuleModeBox.SelectedValue as string ?? LabSettings.DefaultIdentificationRuleMode;
             AppSettings.Current.RuleoutExcludedCellCount = excludedCells;
             AppSettings.Current.WeakBatchMode = WeakBatchModeBox.SelectedItem as string ?? "Auto";
             AppSettings.Current.WeakBatchHeterozygousFalseNegativePercent = weakHetFn;

@@ -409,6 +409,7 @@
             <Label Content="{loc:Str Prefs_IdentificationRuleModeLabel}" Grid.Row="58" VerticalAlignment="Center" Target="{Binding ElementName=IdRuleModeBox}"
                    ToolTip="{loc:Str Prefs_Tip_IdentificationRuleMode}"/>
             <ComboBox x:Name="IdRuleModeBox" Grid.Row="58" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                      DisplayMemberPath="Display" SelectedValuePath="Name"
                       AutomationProperties.Name="{loc:Str Prefs_IdentificationRuleMode}" ToolTip="{loc:Str Prefs_Tip_IdentificationRuleMode}"/>
             <Label Content="{loc:Str Prefs_RuleoutExcludedCellsLabel}" Grid.Row="59" VerticalAlignment="Center"
                    ToolTip="{loc:Str Prefs_Tip_RuleoutExcludedCells}"/>

@@ -2641,7 +2641,10 @@ Enter the reason.</value></data>
   <data name="Analysis_Tip_RuleoutStrength" xml:space="preserve"><value>Excluded: enough good-quality homozygous (or no-dosage) nonreactive cells. Probably excluded: ruled out only on heterozygous, variable-expression or reduced-quality cells, or on too few cells. Not excluded: the rule-out criterion is not met.</value></data>
   <data name="Prefs_IdentificationRuleModeLabel" xml:space="preserve"><value>Identification rule method:</value></data>
   <data name="Prefs_IdentificationRuleMode" xml:space="preserve"><value>Identification rule method</value></data>
-  <data name="Prefs_Tip_IdentificationRuleMode" xml:space="preserve"><value>3+3: the cell counts above (N antigen-positive reactive and N antigen-negative nonreactive cells). Fisher: one-sided Fisher exact p ≤ 0.05 on distinct cells, with at least 2 reactive antigen-positive cells (AABB; Kanter). Either: whichever is met. Conflicting cells stop the rule in every method.</value></data>
+  <data name="Prefs_RuleModeCells" xml:space="preserve"><value>Cell count (N+N)</value></data>
+  <data name="Prefs_RuleModeFisher" xml:space="preserve"><value>Fisher p ≤ 0.05</value></data>
+  <data name="Prefs_RuleModeEither" xml:space="preserve"><value>Either (cell count or Fisher)</value></data>
+  <data name="Prefs_Tip_IdentificationRuleMode" xml:space="preserve"><value>Cell count (N+N): the cell counts above (N antigen-positive reactive and N antigen-negative nonreactive cells). Fisher: one-sided Fisher exact p ≤ 0.05 on distinct cells, with at least 2 reactive antigen-positive cells (AABB; Kanter). Either: whichever is met. Conflicting cells stop the rule in every method.</value></data>
   <data name="Prefs_RuleoutExcludedCellsLabel" xml:space="preserve"><value>Cells for Excluded:</value></data>
   <data name="Prefs_RuleoutExcludedCells" xml:space="preserve"><value>Cells needed for Excluded</value></data>
   <data name="Prefs_Tip_RuleoutExcludedCells" xml:space="preserve"><value>Good-quality homozygous (or no-dosage) nonreactive donor cells needed before a rule-out shows as Excluded rather than Probably excluded (1–5). The rule-out count still decides whether the antibody is ruled out.</value></data>

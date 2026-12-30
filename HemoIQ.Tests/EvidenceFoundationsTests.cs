@@ -655,15 +655,17 @@ public class EvidenceFoundationsTests
     public void Settings_NewEvidenceSettings_ClampCloneTransferAndSnapshot()
     {
         var s = LabSettings.CreateDefault();
-        Assert.Equal("3+3", s.IdentificationRuleMode);
+        // The default is "Either", chosen by the laboratory owner (2026-12-30).
+        Assert.Equal("Either", s.IdentificationRuleMode);
         Assert.Equal(2, s.RuleoutExcludedCellCount);
         Assert.Equal("Auto", s.WeakBatchMode);
         Assert.Equal(50, s.WeakBatchHeterozygousFalseNegativePercent);
-        // At the defaults the recorded settings are those before round 3, so older analyses stay current.
-        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(s.ClinicalSnapshot()), s.ClinicalSettingsJson());
-        var either = LabSettings.CreateDefault();
-        either.IdentificationRuleMode = "Either";
-        Assert.Contains("\"IdentificationRuleMode\":\"Either\"", either.ClinicalSettingsJson());
+        // "Either" differs from the method before round 3, so it is recorded and older analyses show as changed.
+        Assert.Contains("\"IdentificationRuleMode\":\"Either\"", s.ClinicalSettingsJson());
+        // With the classic method the recorded settings are those before round 3.
+        var classic = LabSettings.CreateDefault();
+        classic.IdentificationRuleMode = "3+3";
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(classic.ClinicalSnapshot()), classic.ClinicalSettingsJson());
 
         s.IdentificationRuleMode = "bogus";
         s.RuleoutExcludedCellCount = 9;
@@ -671,7 +673,7 @@ public class EvidenceFoundationsTests
         s.WeakBatchHeterozygousFalseNegativePercent = 99;
         s.AntibodyPriorOverrides = "anti-K=0.3; anti-Q=0.2";
         s.Clamp();
-        Assert.Equal("3+3", s.IdentificationRuleMode);
+        Assert.Equal("Either", s.IdentificationRuleMode);
         Assert.Equal(5, s.RuleoutExcludedCellCount);
         Assert.Equal("Auto", s.WeakBatchMode);
         Assert.Equal(80, s.WeakBatchHeterozygousFalseNegativePercent);

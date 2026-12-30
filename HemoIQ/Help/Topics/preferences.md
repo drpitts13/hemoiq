@@ -166,7 +166,7 @@ HemoIQ checks the manifest's signature with a key built into the program, and ig
 
 ## Evidence settings
 
-- **Identification rule method** is **3+3** (the ID cell rule above), **Fisher** (one-sided Fisher exact p ≤ 0.05 with at least 2 reactive antigen-positive cells) or **Either** (whichever is met). The default is 3+3. See Suspected Antibodies.
+- **Identification rule method** is **Cell count (N+N)** (the ID cell rule above, where the lab sets N from 1 to 3, so 1+1, 2+2 or 3+3), **Fisher** (one-sided Fisher exact p ≤ 0.05 with at least 2 reactive antigen-positive cells) or **Either** (whichever is met). The default is **Either**; choose 3+3 for the classic rule only. See Suspected Antibodies.
 - **Cells for Excluded** (1–5, default 2) is how many good-quality, full-expression nonreactive donor cells a rule-out needs to show as **Excluded** rather than **Probably excluded**. It does not change whether an antibody is ruled out.
 - **Weak batch** is **Auto** (default: when every reactive cell is w+ to 1+), **On** or **Off**. In a weak batch heterozygous cells are not counted as rule-outs, and the likelihood uses the **Het FN** figure beside it (1–80, default 50).
 - **Antibody priors** replaces the built-in prevalence table for chosen specificities, for example anti-Kpa=0.01; anti-Lua=0.002. Each prior is between 0 and 1. Leave it blank to use the built-in table. The multiple-antibody solver and the likelihood both use it.
