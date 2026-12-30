@@ -68,6 +68,21 @@ namespace HemoIQ.Models
         public double Posterior { get; set; }
         public string ErrorModel { get; set; } = string.Empty;
 
+        // ── Ordinal ("preponderance of evidence") likelihood, round 3 #19 ──────
+
+        /// <summary>"binary" (reactive or not; the suspected-antibody figure) or "ordinal" (grade-aware); empty on older results.</summary>
+        public string Model { get; set; } = string.Empty;
+        /// <summary>True when the grades varied enough to be read (strong against weak reactions).</summary>
+        public bool GradesUsed { get; set; }
+        /// <summary>The heterozygous false-negative rate used for this antibody (the panel's dosage estimate or the lab's rate).</summary>
+        public double HeterozygousFalseNegativeUsed { get; set; }
+        /// <summary>True when the rate came from this panel's dosage evidence (round 3 #7).</summary>
+        public bool DosageRateFromPanel { get; set; }
+        /// <summary>Donor cells nonreactive untreated but reactive after ficin or papain, read as reactive (round 3 #8).</summary>
+        public int EnzymeEnhancedCells { get; set; }
+        /// <summary>Distinct donor cells read.</summary>
+        public int DonorCells { get; set; }
+
         public string LikelihoodRatioDisplay => LikelihoodMath.FormatRatio(LikelihoodRatio);
 
         public string PosteriorDisplay =>

@@ -656,6 +656,7 @@ namespace HemoIQ.Services
             }
             if (analysis.WeakReactivity?.IsWeak == true && !string.IsNullOrEmpty(analysis.WeakReactivity.Explanation))
                 sb.AppendLine(analysis.WeakReactivity.Explanation);
+            AppendReconsideredRuleouts(sb, analysis);
             // A confirmed call is checked as confirmed; otherwise the antibodies meeting the ID rule.
             var separation = s.HasFinalCall
                 ? ctx.Analyzer.EvaluateFinalCall(s.AccessionNumber, s.FinalAntibodies, AnalysisSettings)
@@ -847,10 +848,27 @@ namespace HemoIQ.Services
             return $"Software {version}{rules}{who}{absorption}  Settings: {settingsText}  Input fingerprint: {fingerprint}";
         }
 
+        /// <summary>
+        /// Rule-outs the evidence questions (round 3 #1): the reason, the evidence and the retest
+        /// recommendation for each, after the rule-out list.
+        /// </summary>
+        public static void AppendReconsideredRuleouts(StringBuilder sb, AnalysisResult analysis)
+        {
+            var list = analysis.ReconsideredRuleouts ?? new List<ReconsideredRuleout>();
+            if (list.Count == 0) return;
+            sb.AppendLine("Ruled out, but evidence suggests a false-negative rule-out (not identified; retest):");
+            foreach (var r in list)
+                sb.AppendLine($"  {r.Antibody}: {r.Reason}");
+        }
+
         private static string FormatSuspectedAntibodyLine(string antibody, double probability,
             AnalysisResult analysis)
         {
             analysis.SuspectedStatistics.TryGetValue(antibody, out var stats);
+            // A reconsidered rule-out (round 3 #1) is marked as such, never as an identification.
+            if (analysis.ReconsideredRuleoutFor(antibody) is { } reconsidered)
+                return $"  {antibody}  {probability * 100:F1}%  Ruled out; evidence suggests a false-negative rule-out " +
+                       $"({reconsidered.LikelihoodRatioDisplay}:1). Not identified.";
             var id = stats != null ? $"  {stats.IdentificationDetail}" : "";
             return $"  {antibody}  {probability * 100:F1}%{id}";
         }

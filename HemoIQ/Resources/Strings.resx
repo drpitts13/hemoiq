@@ -261,6 +261,7 @@
   <data name="Analysis_Separation" xml:space="preserve"><value>Separation</value></data>
   <data name="Analysis_LRSupporting" xml:space="preserve"><value>LR (supporting)</value></data>
   <data name="Analysis_PosteriorModel" xml:space="preserve"><value>Posterior (model)</value></data>
+  <data name="Analysis_EvidenceRatio" xml:space="preserve"><value>Evidence (grades)</value></data>
   <data name="Analysis_RuleStatus" xml:space="preserve"><value>Rule status</value></data>
   <data name="Analysis_SupportingCells" xml:space="preserve"><value>Supporting cells</value></data>
   <data name="Analysis_Panel" xml:space="preserve"><value>Panel</value></data>
@@ -2657,6 +2658,10 @@ Enter the reason.</value></data>
   <data name="Prefs_Tip_AntibodyPriors" xml:space="preserve"><value>Your laboratory's prevalence priors, for example anti-Kpa=0.01; anti-Lua=0.002. They replace the built-in table for the multiple-antibody solver and the likelihood. Blank uses the built-in table.</value></data>
   <data name="Prefs_Msg_RuleoutExcludedCellsMustBetween" xml:space="preserve"><value>Cells for Excluded must be a whole number from 1 to 5.</value></data>
   <data name="Prefs_Msg_WeakBatchHetFnMustBetween" xml:space="preserve"><value>The weak-batch heterozygous false-negative percent must be a whole number from 1 to 80.</value></data>
+  <data name="Prefs_ReconsiderationLabel" xml:space="preserve"><value>Reconsider rule-outs at:</value></data>
+  <data name="Prefs_Reconsideration" xml:space="preserve"><value>Likelihood ratio to reconsider a rule-out</value></data>
+  <data name="Prefs_Tip_Reconsideration" xml:space="preserve"><value>Rule-out reconsideration: the grade-aware likelihood ratio, on the cells the best explaining set leaves unexplained, at which a ruled-out antibody is shown as "ruled out, but evidence suggests a false-negative rule-out" and returns to the suspected list with a retest recommendation (ten times this when the rule-out is Excluded). It is never identified on this alone. 0 turns it off; otherwise 2 to 1,000,000 (default 100).</value></data>
+  <data name="Prefs_Msg_ReconsiderationMustBetween" xml:space="preserve"><value>The rule-out reconsideration ratio must be 0 (off) or a whole number from 2 to 1,000,000.</value></data>
   <data name="Prefs_Msg_AntibodyPriors" xml:space="preserve"><value>Antibody priors: {0}</value></data>
   <data name="PanelRunDialog_Msg_AbsorbedPhenotypedCells" xml:space="preserve"><value>Absorbed: phenotyped allogeneic cells</value></data>
   <data name="PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells" xml:space="preserve"><value>Serum: absorbed with allogeneic cells of the phenotype recorded below. Antibodies to antigens typed + on those cells count as removed; antigens typed − are expected to remain.</value></data>

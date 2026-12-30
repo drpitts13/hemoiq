@@ -182,6 +182,7 @@ namespace HemoIQ.Services
             Bool("interferenceSetAsideHtla", s => s.InterferenceSetAsideHtla, (s, v) => s.InterferenceSetAsideHtla = v),
             Bool("interferenceSetAsideRouleaux", s => s.InterferenceSetAsideRouleaux, (s, v) => s.InterferenceSetAsideRouleaux = v),
             Bool("interferenceDttScoring", s => s.InterferenceDttScoring, (s, v) => s.InterferenceDttScoring = v),
+            Int("reconsiderationLikelihoodRatio", 0, LabSettings.MaxReconsiderationLikelihoodRatio, s => s.ReconsiderationLikelihoodRatio, (s, v) => s.ReconsiderationLikelihoodRatio = v),
         };
 
         /// <summary>

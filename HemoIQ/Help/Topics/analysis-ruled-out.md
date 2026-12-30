@@ -46,3 +46,20 @@ Each rule-out cell also has a **quality**:
 **Zygosity from the Rh phenotype.** When a cell's partner antigen is not typed, the cell's Rh phenotype (for example R1R1 or R2r) settles the zygosity of C, c, E and e. A value of ++ is homozygous when the partner is not typed. A typed partner always wins.
 
 **Weak batch.** When every reactive cell is w+ to 1+ (at least 3 reactive cells; or always, with **Weak batch** set to On), heterozygous cells of dosage antigens are not counted as rule-outs even where a rule allows them, because a weak antibody may miss them. The explanation and the report say so. **Weak batch: Off** turns the check off.
+
+## Ruled out, but evidence suggests a false-negative rule-out
+
+After the multiple-antibody solver, HemoIQ looks again at every ruled-out antibody. It sets aside the cells the solver's best set explains (cells carrying one of its antigens) and computes the grade-aware likelihood ratio of the antibody on the cells that remain (see **Preponderance of evidence** on Suspected). The ratio uses this panel's dosage evidence, enzyme enhancement and each donor once, and reads a reduced-quality rule-out cell as a weaker rule-out.
+
+When the evidence strongly favours the antibody, its row reads **Ruled out, reconsider** and the explanation starts with "Ruled out, but evidence suggests a false-negative rule-out". The threshold is **Reconsider rule-outs at** in Preferences (a likelihood ratio, default 100, that is 100 : 1). An **Excluded** rule-out needs ten times as much. 0 turns reconsideration off. It also needs at least two reactive antigen-positive cells among the remaining cells, and it never applies when an enzyme-treated homozygous cell of an antigen the enzyme enhances (Rh, Kidd, P1) is nonreactive, because that is a stronger rule-out.
+
+A reconsidered antibody:
+
+- **stays ruled out** under the lab's rule. The count, the strength and the cells are unchanged;
+- **returns to Suspected**, ranked below every antibody that is not ruled out, with the reason in the Tier column and its tooltip;
+- **is never identified on this alone**: it does not meet the ID rule, whatever the lab's N + N rule or method;
+- comes with a **retest recommendation**: which rule-out cell to retest first (a reduced-quality cell, then a heterozygous or variable-expression cell) and how (a homozygous cell, ficin- or papain-treated cells, or the most sensitive method the lab uses);
+- is treated as a candidate by pattern matching and Selected Cells, and does not count towards "All clinically significant antibodies ruled out" until it is retested.
+
+Suggestions and the report list each one under "Ruled out, but evidence suggests a false-negative rule-out (not identified; retest)". This replaces the single fixed rule used before (combined score above 0.95, no reactive antigen-negative cell, at most 2 rule-outs, at least 3 reactive cells), which never took the antibody off the ruled-out list either.
+

@@ -99,6 +99,8 @@
                 <RowDefinition Height="36"/>
                 <!-- Interference before scoring (round 3 #23-#25) -->
                 <RowDefinition Height="Auto"/>
+                <!-- Rule-out reconsideration (round 3 #1) -->
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="{loc:Str Prefs_LabNameLabel}" Grid.Row="0" VerticalAlignment="Center"/>
@@ -441,6 +443,10 @@
                 <CheckBox x:Name="InterferenceDttCheck" Content="{loc:Str Prefs_InterferenceDtt}" Margin="0,2,12,2"
                           AutomationProperties.Name="{loc:Str Prefs_InterferenceDtt}"/>
             </WrapPanel>
+            <Label Content="{loc:Str Prefs_ReconsiderationLabel}" Grid.Row="63" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_Reconsideration}"/>
+            <TextBox x:Name="ReconsiderationRatioBox" Grid.Row="63" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="{loc:Str Prefs_Reconsideration}" ToolTip="{loc:Str Prefs_Tip_Reconsideration}"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

@@ -226,6 +226,7 @@ namespace HemoIQ.Resources
         /// <summary>Rule-out detail</summary>
         public static string Analysis_RuleOutDetail => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_RuleOutDetail));
         /// <summary>Rule status</summary>
+        public static string Analysis_EvidenceRatio => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_EvidenceRatio));
         public static string Analysis_RuleStatus => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_RuleStatus));
         /// <summary>Ruled Out</summary>
         public static string Analysis_RuledOut => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_RuledOut));
@@ -2948,6 +2949,10 @@ namespace HemoIQ.Resources
         public static string Prefs_Msg_Validation => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_Validation));
         /// <summary>The weak-batch heterozygous false-negative percent must be a whole number from 1 to 80.</summary>
         public static string Prefs_Msg_WeakBatchHetFnMustBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_WeakBatchHetFnMustBetween));
+        public static string Prefs_ReconsiderationLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ReconsiderationLabel));
+        public static string Prefs_Reconsideration => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Reconsideration));
+        public static string Prefs_Tip_Reconsideration => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_Reconsideration));
+        public static string Prefs_Msg_ReconsiderationMustBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_ReconsiderationMustBetween));
         /// <summary>Multiple-Ab separation</summary>
         public static string Prefs_MultipleAbSeparation => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_MultipleAbSeparation));
         /// <summary>Multiple-Ab separation:</summary>

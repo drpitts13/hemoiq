@@ -70,7 +70,7 @@ public sealed class ResidualAntibodyStage : IAnalysisStage
             {
                 if (explained.Contains(ag) || !AntigenConstants.IsKnown(ag)) continue;
                 var antibody = $"anti-{ag}";
-                if (context.RuledOut.ContainsKey(antibody)) continue;
+                if (context.SkipsAsRuledOut(antibody)) continue;
                 if (AntigenConstants.AntitheticalPairs.TryGetValue(ag, out var partner)
                     && explained.Contains(partner) && !NullPhenotypeCommon.Contains(ag)) continue;
                 if (!HasUntreatedNegativeCell(ag, contexts, cellsByPanel)) continue;

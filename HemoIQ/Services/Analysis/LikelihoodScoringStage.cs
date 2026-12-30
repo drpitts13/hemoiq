@@ -43,13 +43,38 @@ public sealed class LikelihoodScoringStage : IAnalysisStage
             if (counts.Total <= 0) continue;
             // The one prevalence prior (round 3 #22): the table with the lab's overrides.
             var (prior, source) = context.Prevalence.PriorFor(antibody);
-            var likelihood = Compute(antibody, antigen, counts, model, prior, source != "default");
+            // The panel's own heterozygous false-negative rate for this antibody when its dosage evidence gives one (round 3 #7).
+            var likelihood = Compute(antibody, antigen, counts, ModelFor(context, model, antibody), prior, source != "default");
             likelihood.PriorSource = source;
+            likelihood.Model = "binary";
             result.Likelihoods[antibody] = likelihood;
             result.PrevalencePriors.Add(context.Prevalence.Describe(antibody));
         }
-        return $"{result.Likelihoods.Count} likelihood ratio(s) as supporting evidence; verdicts unchanged" +
+        // The grade-aware likelihood of every candidate, ruled-out ones included (round 3 #19).
+        result.EvidenceLikelihoods = new Dictionary<string, CandidateLikelihood>(StringComparer.Ordinal);
+        foreach (var antigen in context.Antigens)
+        {
+            if (!AntigenConstants.IsKnown(antigen)) continue;
+            var ordinal = OrdinalLikelihood.Compute(context, "anti-" + antigen, antigen);
+            if (ordinal != null) result.EvidenceLikelihoods["anti-" + antigen] = ordinal;
+        }
+        return $"{result.Likelihoods.Count} likelihood ratio(s) as supporting evidence, {result.EvidenceLikelihoods.Count} grade-aware; verdicts unchanged" +
                (context.WeakReactivity?.IsWeak == true ? $"; weak batch, heterozygous false-negative {model.HeterozygousFalseNegative * 100:0}%" : "");
+    }
+
+    /// <summary>
+    /// <paramref name="model"/> with the heterozygous false-negative rate the panel's dosage evidence gives
+    /// <paramref name="antibody"/> (round 3 #7), or <paramref name="model"/> itself without one.
+    /// </summary>
+    public static LikelihoodErrorModel ModelFor(AnalysisContext context, LikelihoodErrorModel model, string antibody)
+    {
+        if (!context.HeterozygousFalseNegativeRates.TryGetValue(antibody, out var rate)) return model;
+        return new LikelihoodErrorModel
+        {
+            FalsePositive = model.FalsePositive,
+            FalseNegative = model.FalseNegative,
+            HeterozygousFalseNegative = rate,
+        };
     }
 
     /// <summary>

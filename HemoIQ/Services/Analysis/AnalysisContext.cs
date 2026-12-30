@@ -278,4 +278,44 @@ public sealed class AnalysisContext
     /// <summary>The heterozygous false-negative rate for <paramref name="antibody"/>, or <paramref name="fallback"/> without dosage evidence.</summary>
     public double HeterozygousFalseNegativeRate(string antibody, double fallback) =>
         HeterozygousFalseNegativeRates.TryGetValue(antibody, out var rate) ? rate : fallback;
+
+    // ── Round 3 wave 2: preponderance of evidence (#1, #6-#8, #19) ──────
+
+    /// <summary>The dosage evidence per antibody and run group, set by <see cref="DosageEvidenceStage"/>.</summary>
+    public List<DosageAssessment> DosageAssessments { get; } = new();
+
+    /// <summary>True when the dosage signature (#6) holds for <paramref name="antibody"/>.</summary>
+    public bool HasDosageSignature(string antibody) =>
+        DosageSignatures.TryGetValue(antibody, out var signature) && signature;
+
+    private Dictionary<string, List<EnzymeEnhancementObservation>>? _enzymeEnhancements;
+
+    /// <summary>
+    /// The enzyme comparisons of an enzyme-enhanced antigen (#8), computed once per antigen on first use
+    /// (<see cref="EnzymeEnhancementEvidence"/>). Empty for an antigen without ficin or papain testing.
+    /// </summary>
+    public List<EnzymeEnhancementObservation> EnzymeEnhancementsFor(string antigen)
+    {
+        _enzymeEnhancements ??= new Dictionary<string, List<EnzymeEnhancementObservation>>(StringComparer.Ordinal);
+        if (!_enzymeEnhancements.TryGetValue(antigen, out var list))
+        {
+            list = EnzymeEnhancementEvidence.Find(this, antigen);
+            _enzymeEnhancements[antigen] = list;
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// Ruled-out antibodies the evidence strongly favours (#1), keyed by antibody, set by
+    /// <see cref="RuleoutReconsiderationStage"/>. They stay in <see cref="RuledOut"/>.
+    /// </summary>
+    public Dictionary<string, ReconsideredRuleout> ReconsideredRuleouts { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// True when <paramref name="antibody"/> is ruled out and not reconsidered (#1): the stages that
+    /// skip ruled-out antibodies (residual search, pattern matching, selected cells) treat a
+    /// reconsidered rule-out as a suspect.
+    /// </summary>
+    public bool SkipsAsRuledOut(string antibody) =>
+        RuledOut.ContainsKey(antibody) && !ReconsideredRuleouts.ContainsKey(antibody);
 }

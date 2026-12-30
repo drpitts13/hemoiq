@@ -7,8 +7,9 @@ namespace HemoIQ.Services.Analysis;
 /// on the 2×2 table (reactive or not, antigen present or not, treated runs weighted) and a
 /// pattern score (share of reactive cells that carry the antigen), averaged into the combined
 /// score. Runs that do not type the antigen, destroy it, or are excluded for the antibody are
-/// skipped. Antibodies above the probability threshold become suspected; a ruled-out antibody is
-/// kept only with a near-perfect pattern. Records the 3 + 3 cell counts for each suspected antibody.
+/// skipped. Antibodies above the probability threshold become suspected unless ruled out (a ruled-out
+/// antibody can return later through <see cref="RuleoutReconsiderationStage"/>, round 3 #1). Records
+/// the N + N cell counts for each suspected antibody.
 /// </summary>
 /// <remarks>
 /// Round 3:
@@ -29,6 +30,9 @@ namespace HemoIQ.Services.Analysis;
 /// <item><b>Patient phenotype (#21).</b> <see cref="PatientPhenotypeEvidence"/>: antigen-negative typing
 /// adds a little support, antigen-positive typing marks the score down strongly (never below the
 /// threshold), with the reason recorded in <see cref="SuspectedStatistics.PhenotypeNote"/>.</item>
+/// <item><b>Dosage signature (#6).</b> Where <see cref="AnalysisContext.DosageSignatures"/> holds for the
+/// antibody (every reactive antigen-positive cell homozygous, every nonreactive one heterozygous), its
+/// heterozygous nonreactive cells are left out of the 2×2 table: they no longer count against it.</item>
 /// </list>
 /// </remarks>
 public sealed class CandidateScoringStage : IAnalysisStage
@@ -80,6 +84,9 @@ public sealed class CandidateScoringStage : IAnalysisStage
         {
             var antibody = $"anti-{ag}";
             var t = new AntigenTable { Antigen = ag };
+            // The dosage signature (round 3 #6): heterozygous nonreactive cells are an expected miss of a
+            // dosage-dependent antibody, so they do not count against it in the 2×2 table.
+            var signature = context.HasDosageSignature(antibody);
 
             foreach (var (runId, runReactions) in context.ScoringByRun)
             {
@@ -114,7 +121,11 @@ public sealed class CandidateScoringStage : IAnalysisStage
                         t.Tally.Add(donor, PosWithoutAg, weight);
                         t.ReactiveNegative.Add((donor, weight, ctx, cell));
                     }
-                    else if (!isPos && agPresent) t.Tally.Add(donor, NegWithAg, weight);
+                    else if (!isPos && agPresent)
+                    {
+                        if (signature && cell.Zygosity(ag) == CellZygosity.Heterozygous) continue;
+                        t.Tally.Add(donor, NegWithAg, weight);
+                    }
                     else t.Tally.Add(donor, NegWithoutAg, weight);
 
                     if (!isPos && !agPresent && ctx.IsNegative(rxn))
@@ -174,13 +185,10 @@ public sealed class CandidateScoringStage : IAnalysisStage
 
             if (combined <= threshold) continue;
 
-            bool include;
-            if (context.RuledOut.TryGetValue(antibody, out var ruleoutCnt))
-                include = combined > 0.95 && posWithoutAg == 0 && ruleoutCnt <= 2 && posWithAg >= 3;
-            else
-                include = true;
-
-            if (!include) continue;
+            // A ruled-out antibody is not suspected here. Round 3 #1 replaced the old hard-coded gate
+            // (combined > 0.95, no reactive antigen-negative cell, at most 2 rule-outs, at least 3 reactive
+            // cells) with RuleoutReconsiderationStage, which runs after the solver on the likelihood.
+            if (context.RuledOut.ContainsKey(antibody)) continue;
 
             double scored = combined;
             var phenotype = PatientPhenotypeEvidence.Apply(typing, antibody, ag, ref scored, threshold, reactiveAutocontrol);

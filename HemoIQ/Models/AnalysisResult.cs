@@ -155,6 +155,37 @@ namespace HemoIQ.Models
 
         /// <summary>The prevalence priors this analysis used for the suspected antibodies (round 3 #22).</summary>
         public List<PrevalencePriorUse> PrevalencePriors { get; set; } = new();
+
+        // ── Preponderance of evidence (round 3 #1, #6-#8, #19) ────────────────
+
+        /// <summary>
+        /// The grade-aware (ordinal) likelihood of every candidate antibody, ruled-out ones included
+        /// (round 3 #19): the "preponderance of evidence" figure, with the panel's dosage rates, enzyme
+        /// enhancement and each donor counted once. Keyed by antibody. Evidence for review, not a diagnosis.
+        /// </summary>
+        public Dictionary<string, CandidateLikelihood> EvidenceLikelihoods { get; set; } = new();
+
+        /// <summary>
+        /// Ruled-out antibodies whose evidence strongly favours them on the cells the best explaining set
+        /// leaves unexplained (round 3 #1): "ruled out, but evidence suggests a false-negative rule-out".
+        /// Each is also in <see cref="Suspected"/> (ranked below every antibody that is not ruled out) and
+        /// stays in <see cref="RuledOut"/>; none meets the identification rule on this alone.
+        /// </summary>
+        public List<ReconsideredRuleout> ReconsideredRuleouts { get; set; } = new();
+
+        /// <summary>The dosage evidence per antibody and run group (round 3 #6, #7).</summary>
+        public List<DosageAssessment> DosageAssessments { get; set; } = new();
+
+        /// <summary>Enzyme comparisons of enzyme-enhanced antigens (round 3 #8).</summary>
+        public List<EnzymeEnhancementObservation> EnzymeEnhancements { get; set; } = new();
+
+        /// <summary>The reconsideration of <paramref name="antibody"/>, or null when it was not reconsidered.</summary>
+        public ReconsideredRuleout? ReconsideredRuleoutFor(string antibody)
+        {
+            foreach (var r in ReconsideredRuleouts ?? new List<ReconsideredRuleout>())
+                if (string.Equals(r.Antibody, antibody, System.StringComparison.Ordinal)) return r;
+            return null;
+        }
     }
 
     /// <summary>
@@ -598,5 +629,17 @@ namespace HemoIQ.Models
         public int HomozygousCount { get; set; }
         public int HeterozygousCount { get; set; }
         public string Severity { get; set; } = "medium";
+        /// <summary>"untreated" or "enzyme" (round 3 #7); empty on older results.</summary>
+        public string Group { get; set; } = string.Empty;
+        /// <summary>The phase of the strongest grade trend (round 3 #7); empty on older results.</summary>
+        public string Phase { get; set; } = string.Empty;
+        /// <summary>One-sided Mann–Whitney p of the grade trend (round 3 #7); null on older results.</summary>
+        public double? TrendPValue { get; set; }
+        /// <summary>The dosage signature (round 3 #6): reactive cells all homozygous, nonreactive cells all heterozygous.</summary>
+        public bool Signature { get; set; }
+        /// <summary>The heterozygous false-negative rate estimated for the antibody from this panel (round 3 #7); null when none.</summary>
+        public double? HeterozygousFalseNegativeRate { get; set; }
+        /// <summary>One sentence for the result and the report (round 3 #6, #7); empty on older results.</summary>
+        public string Explanation { get; set; } = string.Empty;
     }
 }

@@ -106,33 +106,35 @@ matches `AnalysisPipeline.Stages`.
 | 2 | `AdsorptionPairing` | Marks panreactive untreated runs paired with an adsorbed aliquot, so ordinary scores leave them out. |
 | 3 | `Interference` | Before rule-outs and scoring (round 3 #23–#25): finds cold-autoantibody, rouleaux, HTLA and anti-CD38 pictures per run and publishes the interference model and the scoring view (`ScoringByRun`) that rule-out, scoring, identification-rule, residual and solver stages read. Set-aside cells read as not read (no conflict, no rule-out); an untreated run whose anti-CD38 panreactivity a DTT run resolves is left out. Each adjustment has a Preferences switch. |
 | 4 | `RuleOut` | Counts nonreactive antigen-positive cells with the prewarm, serum-removal and destroyed-antigen gates and the dosage rule; builds rule-out evaluations with conflicting reactive cells. |
-| 5 | `CandidateScoring` | Fisher exact and pattern scores per antigen; suspected list and 3 + 3 cell counts. |
-| 6 | `ResidualAntibodies` | Second pass on the cells the leading antibody cannot explain; adds up to three antibodies. |
-| 7 | `MultipleAntibodySolver` | Smallest set of antibodies (up to four, none ruled out) that explains every reactive cell, scored on unexplained cells, conflicting nonreactive cells, per-phase reaction strength with dosage, set size and small priors (antibody frequency, patient typing, compound Rh antigens last). Adds members not yet suspected and ranks suspected antibodies the set fully explains just below it (not excluded); compound Rh antigens (f, Ce, cE, CE, G) are ranked below a component that explains them. |
-| 8 | `IdentificationRule` | Fails the identification rule when an antigen-positive cell that should react did not. |
-| 9 | `PatternMatching` | Matches and mismatches of reactive cells for antibodies not ruled out. |
-| 10 | `SuspectedEvidence` | Supporting and conflicting reactive cells for each suspected antibody. |
-| 11 | `AntibodyCombinations` | Pairs of suspected antibodies that together explain the reactive cells. |
-| 12 | `PhaseProbabilities` | Fisher and pattern score per interpretable phase. |
-| 13 | `DosageEffects` | Homozygous versus heterozygous reaction strength. |
-| 14 | `TreatmentInferences` | Reactivity lost on enzyme- or DTT-treated cells, consistent with a suspected antibody. A treated run with no untreated run on its own panel is paired with an untreated run on another panel (lot or vendor), cells matched by antigen profile (`CrossPanelTreatmentPairing`). |
-| 15 | `LockCheck` | A storing run refuses a locked specimen (`RecordLockedException`). |
-| 16 | `Coverage` | Clinically significant antigens not typed, and specificities the panels cannot type. |
-| 17 | `AcsEvaluation` | All clinically significant antibodies ruled out, with exceptions. |
-| 18 | `ResultAssembly` | Creates the `AnalysisResult` with the rule engine version, rule note and operator. |
-| 19 | `PatientHistory` | Phenotype and history evidence: transfusion and transplant context, patient typing, earlier phenotype, prior antibodies, review notes. |
-| 20 | `SpecialReactionNotes` | Weak, mixed-field and hemolysis grades, mixed-field autocontrol or DAT, eluate evidence. |
-| 21 | `ReactionPatterns` | Panreactive, autoantibody, HTLA and similar patterns; HTLA titration and neutralization notes; copies the interference adjustments and adsorption assessments to the result, reports interference pictures, and flags a single unexplained reactive cell as a possible random false positive. |
-| 22 | `MultipleAntibodySeparation` | Separation criterion for antibodies that meet the identification rule. |
-| 23 | `SelectedCells` | Inventory cells that would resolve remaining candidates or fill a separation shortfall. |
-| 24 | `WorkupPlan` | Withdraws the panreactive tag when a small set explains the cells; cold reactivity removed by prewarm; low-incidence and high-prevalence workups; the 3 + 3 gap plan (cells needed and which inventory cells or selected-cell vials supply them); the possible / probable / meets-rule tier of every candidate (never confirmed). |
-| 25 | `TreatmentComparisons` | Enzyme, DTT and adsorption comparisons (including cross-panel pairs matched by antigen profile, with per-antigen effect and match quality); the sorted score-exclusion notes. |
-| 26 | `LikelihoodScoring` | Supporting evidence only: likelihood ratio and posterior per suspected antibody (error model in Preferences, priors in the embedded `antibody-priors.json`) and the explicit identification-rule status. Changes no verdict. |
-| 27 | `Explanations` | Candidate explanations and the ordered suggestion list. |
-| 28 | `ClinicalWorkup` | Notes only (round 2 #11, #13, #15, #18, #20): anti-CD38 interference and DTT/K− guidance, warm-autoantibody adsorption plan and what each adsorbed aliquot rules out, eluate interpretation, evanescent antibodies in the patient's history, specimen age. Appended to the suggestions as WORKUP lines; changes no candidate, score or rule-out. |
-| 29 | `Persist` | Storing run only: rule-outs, suspected antibodies and the analysis snapshot. |
+| 5 | `DosageEvidence` | Before scoring (round 3 #6, #7): for every antibody to an antigen with an antithetical partner, homozygous against heterozygous cells (distinct donors), untreated and ficin/papain runs apart, with a one-sided Mann–Whitney grade-trend test per phase. Publishes the dosage signature (reactive cells all homozygous, nonreactive cells all heterozygous; those heterozygous cells stop counting against the antibody in the score, the solver and the likelihood) and a per-antibody heterozygous false-negative rate that the solver, the likelihood and rule-out reconsideration read. |
+| 6 | `CandidateScoring` | Fisher exact and pattern scores per antigen; suspected list (ruled-out antibodies excluded) and N + N cell counts. |
+| 7 | `ResidualAntibodies` | Second pass on the cells the leading antibody cannot explain; adds up to three antibodies. |
+| 8 | `MultipleAntibodySolver` | Smallest set of antibodies (up to four, none ruled out) that explains every reactive cell, scored on unexplained cells, conflicting nonreactive cells, per-phase reaction strength with dosage, set size and small priors (antibody frequency, patient typing, compound Rh antigens last). Adds members not yet suspected and ranks suspected antibodies the set fully explains just below it (not excluded); compound Rh antigens (f, Ce, cE, CE, G) are ranked below a component that explains them. |
+| 9 | `IdentificationRule` | Fails the identification rule when an antigen-positive cell that should react did not. |
+| 10 | `RuleoutReconsideration` | After the solver (round 3 #1): for every ruled-out antibody, the grade-aware likelihood ratio on the cells the solver's best set does not explain, with dosage rates, enzyme enhancement (#8), each donor once and rule-out quality. At the lab's threshold (Preferences; ten times it for an Excluded rule-out) the antibody is marked "ruled out, but evidence suggests a false-negative rule-out": it stays ruled out, returns to the suspected list below every antibody not ruled out, never meets the identification rule on this alone, and carries a retest recommendation. Replaces the old hard-coded gate in `CandidateScoring`. |
+| 11 | `PatternMatching` | Matches and mismatches of reactive cells for antibodies not ruled out. |
+| 12 | `SuspectedEvidence` | Supporting and conflicting reactive cells for each suspected antibody. |
+| 13 | `AntibodyCombinations` | Pairs of suspected antibodies that together explain the reactive cells. |
+| 14 | `PhaseProbabilities` | Fisher and pattern score per interpretable phase. |
+| 15 | `DosageEffects` | Reports a dosage effect for each suspected antibody from the dosage evidence of stage 5: the grade trend (p ≤ 0.05) or the dosage signature, with the panel's heterozygous false-negative rate. |
+| 16 | `TreatmentInferences` | Reactivity lost on enzyme- or DTT-treated cells, consistent with a suspected antibody. A treated run with no untreated run on its own panel is paired with an untreated run on another panel (lot or vendor), cells matched by antigen profile (`CrossPanelTreatmentPairing`). |
+| 17 | `LockCheck` | A storing run refuses a locked specimen (`RecordLockedException`). |
+| 18 | `Coverage` | Clinically significant antigens not typed, and specificities the panels cannot type. |
+| 19 | `AcsEvaluation` | All clinically significant antibodies ruled out, with exceptions. |
+| 20 | `ResultAssembly` | Creates the `AnalysisResult` with the rule engine version, rule note and operator. |
+| 21 | `PatientHistory` | Phenotype and history evidence: transfusion and transplant context, patient typing, earlier phenotype, prior antibodies, review notes. |
+| 22 | `SpecialReactionNotes` | Weak, mixed-field and hemolysis grades, mixed-field autocontrol or DAT, eluate evidence. |
+| 23 | `ReactionPatterns` | Panreactive, autoantibody, HTLA and similar patterns; HTLA titration and neutralization notes; copies the interference adjustments and adsorption assessments to the result, reports interference pictures, and flags a single unexplained reactive cell as a possible random false positive. |
+| 24 | `MultipleAntibodySeparation` | Separation criterion for antibodies that meet the identification rule. |
+| 25 | `SelectedCells` | Inventory cells that would resolve remaining candidates or fill a separation shortfall. |
+| 26 | `WorkupPlan` | Withdraws the panreactive tag when a small set explains the cells; cold reactivity removed by prewarm; low-incidence and high-prevalence workups; the 3 + 3 gap plan (cells needed and which inventory cells or selected-cell vials supply them); the possible / probable / meets-rule tier of every candidate (never confirmed). |
+| 27 | `TreatmentComparisons` | Enzyme, DTT and adsorption comparisons (including cross-panel pairs matched by antigen profile, with per-antigen effect and match quality); the sorted score-exclusion notes. |
+| 28 | `LikelihoodScoring` | Supporting evidence only: likelihood ratio and posterior per suspected antibody (error model in Preferences, priors in the embedded `antibody-priors.json`, the panel's heterozygous false-negative rate where the dosage evidence gives one) and the explicit identification-rule status; and the grade-aware "preponderance of evidence" likelihood of every candidate, ruled-out ones included (round 3 #19). Changes no verdict. |
+| 29 | `Explanations` | Candidate explanations and the ordered suggestion list. |
+| 30 | `ClinicalWorkup` | Notes only (round 2 #11, #13, #15, #18, #20): anti-CD38 interference and DTT/K− guidance, warm-autoantibody adsorption plan and what each adsorbed aliquot rules out, eluate interpretation, evanescent antibodies in the patient's history, specimen age. Appended to the suggestions as WORKUP lines; changes no candidate, score or rule-out. |
+| 31 | `Persist` | Storing run only: rule-outs, suspected antibodies and the analysis snapshot. |
 
-The rule sandbox (`RuleSandbox`, Rules › Sandbox…) runs these stages without `Persist`, in a preview context, once with the stored rules and once with proposed rules substituted after `InputAssembly`; its only write is one `rule_sandbox_run` audit entry. Reference data used by stages 14 and 24 and by the genotype import and unit calculator are embedded JSON tables (`HemoIQ/Resources/Data`: ISBT allele catalog, antibody priors, antigen frequencies), each naming its source and version, validated at startup (`EmbeddedDataValidation`).
+The rule sandbox (`RuleSandbox`, Rules › Sandbox…) runs these stages without `Persist`, in a preview context, once with the stored rules and once with proposed rules substituted after `InputAssembly`; its only write is one `rule_sandbox_run` audit entry. Reference data used by stages 16 and 26 and by the genotype import and unit calculator are embedded JSON tables (`HemoIQ/Resources/Data`: ISBT allele catalog, antibody priors, antigen frequencies), each naming its source and version, validated at startup (`EmbeddedDataValidation`).
 
 ## Data stores
 

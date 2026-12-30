@@ -141,8 +141,11 @@ public class AnalysisSettingsSnapshotTests
             Assert.True(hook.Runs >= AnalysisPipeline.Stages.Count - 1, $"the hook ran {hook.Runs} time(s)");
             Assert.Equal(ResultJson(baseline), ResultJson(hooked));
             Assert.Equal(before.ClinicalSettingsJson(), hooked.SettingsUsed!.ClinicalSettingsJson());
-            Assert.All(hooked.Likelihoods.Values, l =>
-                Assert.Equal(LikelihoodErrorModel.From(before).Describe(), l.ErrorModel));
+            // The heterozygous false-negative rate may come from the panel's dosage evidence (round 3 #7);
+            // the lab's false-positive and false-negative rates are always the ones the run started with.
+            var labRates = LikelihoodErrorModel.From(before).Describe();
+            labRates = labRates[..labRates.IndexOf(", heterozygous", StringComparison.Ordinal)];
+            Assert.All(hooked.Likelihoods.Values, l => Assert.StartsWith(labRates + ", heterozygous", l.ErrorModel));
 
             // What was stored is what was used, not whatever the shared object held at Persist.
             var snap = iso.Db.GetLatestAnalysisSnapshot(sid);
