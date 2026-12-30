@@ -193,8 +193,8 @@ public class AnalysisPipelineTests
 
     private static readonly string[] DocumentedStages =
     {
-        "InputAssembly", "AdsorptionPairing", "Interference", "RuleOut", "CandidateScoring", "ResidualAntibodies",
-        "MultipleAntibodySolver", "IdentificationRule", "PatternMatching", "SuspectedEvidence", "AntibodyCombinations",
+        "InputAssembly", "AdsorptionPairing", "Interference", "RuleOut", "DosageEvidence", "CandidateScoring", "ResidualAntibodies",
+        "MultipleAntibodySolver", "IdentificationRule", "RuleoutReconsideration", "PatternMatching", "SuspectedEvidence", "AntibodyCombinations",
         "PhaseProbabilities", "DosageEffects", "TreatmentInferences", "LockCheck", "Coverage",
         "AcsEvaluation", "ResultAssembly", "PatientHistory", "SpecialReactionNotes", "ReactionPatterns",
         "MultipleAntibodySeparation", "SelectedCells", "WorkupPlan", "TreatmentComparisons", "LikelihoodScoring", "Explanations", "ClinicalWorkup", "Persist",

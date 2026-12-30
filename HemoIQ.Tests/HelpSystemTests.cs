@@ -67,7 +67,7 @@ public class HelpSystemTests
         Assert.Contains("exceeds 50 percent", combinations);
 
         var dosage = HelpCatalog.Find("analysis-dosage")!.Markdown;
-        Assert.Contains("at least 60 percent", dosage);
+        Assert.Contains("The grid is empty when no suspected antibody shows either", dosage);
         Assert.Contains("nothing is suspected", dosage);
 
         var special = HelpCatalog.Find("analysis-special")!.Markdown;

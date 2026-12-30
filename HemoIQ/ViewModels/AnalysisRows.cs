@@ -30,6 +30,12 @@ namespace HemoIQ.ViewModels
         public string Tier { get; set; } = "-";
         /// <summary>Why the candidate is in its tier, and any ranking note, shown as a tooltip.</summary>
         public string TierReason { get; set; } = string.Empty;
+        /// <summary>The grade-aware "preponderance of evidence" likelihood ratio (round 3 #19); "-" when not computed.</summary>
+        public string EvidenceRatio { get; set; } = "-";
+        /// <summary>The grade-aware likelihood sentence, shown as a tooltip.</summary>
+        public string EvidenceDetail { get; set; } = string.Empty;
+        /// <summary>True when the antibody is ruled out but the evidence suggests a false-negative rule-out (round 3 #1).</summary>
+        public bool Reconsidered { get; set; }
 
         /// <summary>The Explain Analysis text of this antibody (round 2 #39); empty when there is none.</summary>
         public string Why { get; set; } = string.Empty;
@@ -53,6 +59,10 @@ namespace HemoIQ.ViewModels
         public string Strength { get; set; } = string.Empty;
         /// <summary>True when the antibody is ruled out only as probably excluded.</summary>
         public bool IsProbablyExcluded { get; set; }
+        /// <summary>True when the evidence suggests a false-negative rule-out (round 3 #1): the antibody is back on the suspected list.</summary>
+        public bool Reconsidered { get; set; }
+
+        public const string ReconsideredStatus = "Ruled out, reconsider";
 
         /// <summary>The Explain Analysis text of this antibody (round 2 #39); empty when there is none.</summary>
         public string Why { get; set; } = string.Empty;

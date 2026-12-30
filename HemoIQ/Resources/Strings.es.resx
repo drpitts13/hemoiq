@@ -261,6 +261,7 @@
   <data name="Analysis_Separation" xml:space="preserve"><value>Separación</value></data>
   <data name="Analysis_LRSupporting" xml:space="preserve"><value>RV (a favor)</value></data>
   <data name="Analysis_PosteriorModel" xml:space="preserve"><value>Posterior (modelo)</value></data>
+  <data name="Analysis_EvidenceRatio" xml:space="preserve"><value>Evidencia (grados)</value></data>
   <data name="Analysis_RuleStatus" xml:space="preserve"><value>Estado de la regla</value></data>
   <data name="Analysis_SupportingCells" xml:space="preserve"><value>Células de apoyo</value></data>
   <data name="Analysis_Panel" xml:space="preserve"><value>Panel</value></data>
@@ -2657,6 +2658,10 @@ Indique el motivo.</value></data>
   <data name="Prefs_Tip_AntibodyPriors" xml:space="preserve"><value>Las probabilidades previas de prevalencia de su laboratorio, por ejemplo anti-Kpa=0.01; anti-Lua=0.002. Sustituyen la tabla integrada para el solucionador de múltiples anticuerpos y la verosimilitud. En blanco usa la tabla integrada.</value></data>
   <data name="Prefs_Msg_RuleoutExcludedCellsMustBetween" xml:space="preserve"><value>Células para Excluido debe ser un número entero de 1 a 5.</value></data>
   <data name="Prefs_Msg_WeakBatchHetFnMustBetween" xml:space="preserve"><value>El porcentaje de falsos negativos heterocigotos en lote débil debe ser un número entero de 1 a 80.</value></data>
+  <data name="Prefs_ReconsiderationLabel" xml:space="preserve"><value>Reconsiderar descartes a:</value></data>
+  <data name="Prefs_Reconsideration" xml:space="preserve"><value>Razón de verosimilitud para reconsiderar un descarte</value></data>
+  <data name="Prefs_Tip_Reconsideration" xml:space="preserve"><value>Reconsideración de descartes: la razón de verosimilitud por grados, en las células que el mejor conjunto explicativo deja sin explicar, a partir de la cual un anticuerpo descartado se muestra como "descartado, pero la evidencia sugiere un descarte falso negativo" y vuelve a la lista de sospechosos con una recomendación de repetir la prueba (diez veces este valor si el descarte es Excluido). Nunca se identifica solo por esto. 0 la desactiva; si no, de 2 a 1.000.000 (100 por defecto).</value></data>
+  <data name="Prefs_Msg_ReconsiderationMustBetween" xml:space="preserve"><value>La razón de reconsideración de descartes debe ser 0 (desactivada) o un número entero de 2 a 1.000.000.</value></data>
   <data name="Prefs_Msg_AntibodyPriors" xml:space="preserve"><value>Probabilidades previas: {0}</value></data>
   <data name="PanelRunDialog_Msg_AbsorbedPhenotypedCells" xml:space="preserve"><value>Adsorbido: células alogénicas fenotipadas</value></data>
   <data name="PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells" xml:space="preserve"><value>Suero: adsorbido con células alogénicas del fenotipo registrado abajo. Los anticuerpos contra antígenos + en esas células se cuentan como eliminados; los antígenos − deberían permanecer.</value></data>

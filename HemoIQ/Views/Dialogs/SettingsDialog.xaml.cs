@@ -105,6 +105,7 @@ namespace HemoIQ.Views.Dialogs
             WeakBatchModeBox.SelectedItem = Array.IndexOf(LabSettings.WeakBatchModes, s.WeakBatchMode) >= 0 ? s.WeakBatchMode : "Auto";
             WeakBatchHetFnBox.Text = s.WeakBatchHeterozygousFalseNegativePercent.ToString(CultureInfo.InvariantCulture);
             AntibodyPriorsBox.Text = s.AntibodyPriorOverrides;
+            ReconsiderationRatioBox.Text = s.ReconsiderationLikelihoodRatio.ToString(CultureInfo.InvariantCulture);
             SyncSuggestedChecks();
             OpenHomeCheck.IsChecked = s.OpenHomeOnStartup;
             LoadDisplayChoices(s);
@@ -570,6 +571,14 @@ namespace HemoIQ.Views.Dialogs
                 WeakBatchHetFnBox.Focus();
                 return;
             }
+            if (!int.TryParse(ReconsiderationRatioBox.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var reconsiderRatio)
+                || reconsiderRatio < 0 || reconsiderRatio == 1 || reconsiderRatio > LabSettings.MaxReconsiderationLikelihoodRatio)
+            {
+                MessageBox.Show(Strings.Prefs_Msg_ReconsiderationMustBetween,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
+                ReconsiderationRatioBox.Focus();
+                return;
+            }
             if (!Services.Analysis.AntibodyPrevalenceModel.TryParseOverrides(AntibodyPriorsBox.Text, out var priorOverrides, out var priorProblem))
             {
                 MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_AntibodyPriors), priorProblem),
@@ -585,6 +594,7 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.WeakBatchMode = WeakBatchModeBox.SelectedItem as string ?? "Auto";
             AppSettings.Current.WeakBatchHeterozygousFalseNegativePercent = weakHetFn;
             AppSettings.Current.AntibodyPriorOverrides = Services.Analysis.AntibodyPrevalenceModel.Format(priorOverrides);
+            AppSettings.Current.ReconsiderationLikelihoodRatio = reconsiderRatio;
             var evidenceAfter = EvidenceSettingsJson(AppSettings.Current);
 
             var before = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
@@ -718,6 +728,7 @@ namespace HemoIQ.Views.Dialogs
             s.WeakBatchMode,
             s.WeakBatchHeterozygousFalseNegativePercent,
             s.AntibodyPriorOverrides,
+            s.ReconsiderationLikelihoodRatio,
         });
     }
 }

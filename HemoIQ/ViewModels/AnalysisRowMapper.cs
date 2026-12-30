@@ -18,6 +18,8 @@ namespace HemoIQ.ViewModels
                 result.SuspectedStatistics.TryGetValue(ab, out var stats);
                 var sep = result.SeparationEvaluations.FirstOrDefault(e => e.Antibody == ab);
                 result.Likelihoods.TryGetValue(ab, out var lr);
+                var evidence = result.EvidenceLikelihoods != null && result.EvidenceLikelihoods.TryGetValue(ab, out var ev) ? ev : null;
+                var reconsidered = result.ReconsideredRuleoutFor(ab);
                 rows.Add(new SuspectedRow
                 {
                     Antibody = ab,
@@ -36,9 +38,13 @@ namespace HemoIQ.ViewModels
                     Posterior = lr?.PosteriorDisplay ?? "-",
                     LikelihoodDetail = lr?.Summary ?? "Not computed.",
                     RuleStatus = stats != null ? Services.Analysis.LikelihoodScoringStage.CheckRule(stats).Status : "-",
-                    Tier = stats?.TierDisplay ?? "-",
-                    TierReason = stats == null ? string.Empty
-                        : string.Join(" ", new[] { stats.TierReason, stats.RankNote }.Where(s => !string.IsNullOrWhiteSpace(s))),
+                    Tier = reconsidered != null ? "Ruled out; evidence suggests false-negative rule-out" : stats?.TierDisplay ?? "-",
+                    TierReason = reconsidered != null ? reconsidered.Reason
+                        : stats == null ? string.Empty
+                        : string.Join(" ", new[] { stats.TierReason, stats.RankNote }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct()),
+                    EvidenceRatio = evidence?.LikelihoodRatioDisplay ?? "-",
+                    EvidenceDetail = evidence == null ? "Not computed." : EvidenceText(evidence),
+                    Reconsidered = reconsidered != null,
                     Why = WhyTooltip.ForAntibody(result, ab) ?? "",
                 });
             }
@@ -56,18 +62,41 @@ namespace HemoIQ.ViewModels
             return rows;
         }
 
+        /// <summary>The grade-aware likelihood in one sentence (round 3 #19), for the grid tooltip and the report.</summary>
+        public static string EvidenceText(CandidateLikelihood l) =>
+            FormattableString.Invariant(
+                $"Preponderance of evidence (grade-aware likelihood): {l.LikelihoodRatioDisplay}:1 for {l.Antibody} on {l.DonorCells} donor cell(s) ") +
+            FormattableString.Invariant(
+                $"({l.Counts.AgPositiveReactive + l.Counts.HeterozygousReactive:0.#} Ag+ reactive, {l.Counts.AgPositiveNonreactive + l.Counts.HeterozygousNonreactive:0.#} Ag+ nonreactive, ") +
+            FormattableString.Invariant(
+                $"{l.Counts.AgNegativeReactive:0.#} Ag- reactive, {l.Counts.AgNegativeNonreactive:0.#} Ag- nonreactive; {l.ErrorModel}") +
+            (l.DosageRateFromPanel ? "; heterozygous rate from this panel's dosage evidence" : "") +
+            (l.EnzymeEnhancedCells > 0 ? $"; {l.EnzymeEnhancedCells} cell(s) reactive only after enzyme treatment" : "") +
+            $"; posterior {l.PosteriorDisplay}). Evidence for review, not a diagnosis.";
+
         private static List<RuleoutRow> RuleoutRowsWithoutWhy(AnalysisResult result, int defaultRequired)
         {
             if (result.RuleoutEvaluations.Count > 0)
                 return result.RuleoutEvaluations
                     .OrderByDescending(e => e.MeetsCriteria)
                     .ThenBy(e => e.Antibody)
-                    .Select(e => RuleoutRow.From(e))
+                    .Select(e => WithReconsideration(RuleoutRow.From(e), result))
                     .ToList();
             var required = result.Acs.RequiredRuleoutCount > 0 ? result.Acs.RequiredRuleoutCount : defaultRequired;
             return result.RuledOut.OrderBy(x => x.Key)
                 .Select(x => RuleoutRow.From(x.Key, x.Value, required))
                 .ToList();
+        }
+
+        /// <summary>Marks a rule-out the evidence questions (round 3 #1): status, and the reason before the criterion.</summary>
+        private static RuleoutRow WithReconsideration(RuleoutRow row, AnalysisResult result)
+        {
+            var r = result.ReconsideredRuleoutFor(row.Antibody);
+            if (r == null) return row;
+            row.Reconsidered = true;
+            row.Status = RuleoutRow.ReconsideredStatus;
+            row.Explanation = r.Reason + " " + row.Explanation;
+            return row;
         }
 
         public static List<PatternRow> PatternRows(AnalysisResult result) =>

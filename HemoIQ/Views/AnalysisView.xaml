@@ -271,6 +271,14 @@
                                     </Style>
                                 </DataGridTextColumn.CellStyle>
                             </DataGridTextColumn>
+                            <!-- Preponderance of evidence (grade-aware likelihood, round 3 #19): every candidate, ruled-out ones included. -->
+                            <DataGridTextColumn Header="{loc:Str Analysis_EvidenceRatio}" Binding="{Binding EvidenceRatio}" Width="105">
+                                <DataGridTextColumn.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="ToolTip" Value="{Binding EvidenceDetail}"/>
+                                    </Style>
+                                </DataGridTextColumn.CellStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="{loc:Str Analysis_RuleStatus}" Binding="{Binding RuleStatus}" Width="260"/>
                         </DataGrid.Columns>
                     </DataGrid>

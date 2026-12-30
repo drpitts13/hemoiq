@@ -27,7 +27,8 @@ public sealed class PatternMatchingStage : IAnalysisStage
         foreach (var ag in context.Antigens)
         {
             var antibody = $"anti-{ag}";
-            if (context.RuledOut.ContainsKey(antibody)) continue;
+            // A reconsidered rule-out (round 3 #1) is matched like a suspect.
+            if (context.SkipsAsRuledOut(antibody)) continue;
 
             int matches = 0, mismatches = 0;
             foreach (var (runId, runReactions) in context.ByRun)

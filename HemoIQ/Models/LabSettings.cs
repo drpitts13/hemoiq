@@ -257,6 +257,17 @@ namespace HemoIQ.Models
         /// </summary>
         public string AntibodyPriorOverrides { get; set; } = "";
         public const int MaxAntibodyPriorOverridesLength = 2000;
+
+        /// <summary>
+        /// Rule-out reconsideration (round 3 #1): the likelihood ratio, on the cells the best explaining
+        /// set leaves unexplained, at which a ruled-out antibody is marked "ruled out, but evidence suggests
+        /// a false-negative rule-out" and returns to the suspected list (ten times this for a rule-out
+        /// whose strength is Excluded). 0 turns reconsideration off; otherwise 2 to 1,000,000. The default,
+        /// 100, is "decisive" on the usual evidence scale, so only strong evidence questions a rule-out.
+        /// </summary>
+        public int ReconsiderationLikelihoodRatio { get; set; } = DefaultReconsiderationLikelihoodRatio;
+        public const int DefaultReconsiderationLikelihoodRatio = 100;
+        public const int MaxReconsiderationLikelihoodRatio = 1_000_000;
         // ── Interference before scoring (round 3 #23–#25) ─────────────────────
         // Each switch decides whether a detected picture changes how rule-outs and scores read the
         // reactions. Off, the picture is still reported and every reaction is read as entered.
@@ -371,6 +382,8 @@ namespace HemoIQ.Models
             RuleoutExcludedCellCount = Math.Clamp(RuleoutExcludedCellCount, 1, 5);
             if (Array.IndexOf(WeakBatchModes, WeakBatchMode) < 0) WeakBatchMode = "Auto";
             WeakBatchHeterozygousFalseNegativePercent = Math.Clamp(WeakBatchHeterozygousFalseNegativePercent, 1, 80);
+            ReconsiderationLikelihoodRatio = ReconsiderationLikelihoodRatio <= 0 ? 0
+                : Math.Clamp(ReconsiderationLikelihoodRatio, 2, MaxReconsiderationLikelihoodRatio);
             AntibodyPriorOverrides = (AntibodyPriorOverrides ?? "").Length > MaxAntibodyPriorOverridesLength
                 ? "" : Services.Analysis.AntibodyPrevalenceModel.Normalize(AntibodyPriorOverrides);
             if (MaxDatabaseSizeMb > 10240) MaxDatabaseSizeMb = 10240;
@@ -526,6 +539,8 @@ namespace HemoIQ.Models
                 extras.Add($"\"WeakBatchHeterozygousFalseNegativePercent\":{WeakBatchHeterozygousFalseNegativePercent}");
             if (!string.IsNullOrEmpty(AntibodyPriorOverrides))
                 extras.Add($"\"AntibodyPriorOverrides\":{JsonSerializer.Serialize(AntibodyPriorOverrides)}");
+            if (ReconsiderationLikelihoodRatio != DefaultReconsiderationLikelihoodRatio)
+                extras.Add($"\"ReconsiderationLikelihoodRatio\":{ReconsiderationLikelihoodRatio}");
             return extras.Count == 0 ? json : json[..^1] + "," + string.Join(",", extras) + "}";
         }
 

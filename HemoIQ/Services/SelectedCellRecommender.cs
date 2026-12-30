@@ -58,7 +58,8 @@ namespace HemoIQ.Services
 
             foreach (var ab in result.Suspected.Keys.OrderByDescending(k => result.Suspected[k]))
             {
-                if (result.RuledOut.ContainsKey(ab)) continue;
+                // A reconsidered rule-out (round 3 #1) is a candidate: a cell that confirms or overturns it helps.
+                if (result.RuledOut.ContainsKey(ab) && result.ReconsideredRuleoutFor(ab) == null) continue;
                 if (seen.Add(ab)) list.Add(ab);
             }
 

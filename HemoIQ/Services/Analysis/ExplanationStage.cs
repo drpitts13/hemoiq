@@ -61,7 +61,11 @@ public sealed class ExplanationStage : IAnalysisStage
         }
 
         foreach (var ab in result.RuledOut.Keys)
-            if (result.Suspected.ContainsKey(ab))
+            if (result.ReconsideredRuleoutFor(ab) is { } reconsidered)
+                critical.Add($"WARNING: {ab} is ruled out, but evidence suggests a false-negative rule-out " +
+                    $"(likelihood {reconsidered.LikelihoodRatioDisplay}:1 on the cells {reconsidered.ExplainedBy} does not explain). " +
+                    $"It is not identified on this alone. {reconsidered.Retest}");
+            else if (result.Suspected.ContainsKey(ab))
                 critical.Add($"WARNING: {ab} is both ruled out and suspected. " +
                     "This may indicate weak antigen expression or testing issues.");
 
@@ -204,7 +208,8 @@ public sealed class ExplanationStage : IAnalysisStage
         }
 
         foreach (var de in result.DosageEffects)
-            important.Add($"{de.Antibody} shows dosage effect (homozygous avg: {de.AvgHomozygous:F2}, " +
+            important.Add(de.Explanation.Length > 0 ? de.Explanation
+                : $"{de.Antibody} shows dosage effect (homozygous avg: {de.AvgHomozygous:F2}, " +
                 $"heterozygous avg: {de.AvgHeterozygous:F2}). " +
                 $"Consider additional homozygous {de.Antigen}+ cells.");
 

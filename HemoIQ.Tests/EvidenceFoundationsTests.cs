@@ -172,7 +172,11 @@ public class EvidenceFoundationsTests
         var reactions = new List<Reaction>();
         for (int i = 1; i <= 6; i++) { cells.Add(Cell(i.ToString(), ("Lea", "+"))); reactions.Add(Rx(10, i.ToString(), i == 6 ? "0" : "2+")); }
         for (int i = 7; i <= 12; i++) { cells.Add(Cell(i.ToString(), ("Leb", "+"))); reactions.Add(Rx(10, i.ToString(), "0")); }
-        var context = Context(cells, new List<PanelRun> { Run(10) }, reactions);
+        // Two rule-out cells needed, so the one nonreactive Le(a+) cell leaves anti-Lea a suspect: a ruled-out
+        // antibody is not suspected by its score alone (round 3 #1).
+        var settings = LabSettings.CreateDefault();
+        settings.DefaultMinRuleoutCount = 2;
+        var context = Context(cells, new List<PanelRun> { Run(10) }, reactions, settings);
         RunScoring(context);
         var st = context.SuspectedStatistics["anti-Lea"];
         Assert.Empty(st.ConflictingCells);
@@ -482,6 +486,7 @@ public class EvidenceFoundationsTests
         reactions.Add(Rx(10, "13", "0"));
         var settings = LabSettings.CreateDefault();
         settings.IdentificationRuleMode = "Either";
+        settings.DefaultMinRuleoutCount = 2; // keeps anti-K a suspect despite its one nonreactive K+ cell
         var context = Context(cells, new List<PanelRun> { Run(10) }, reactions, settings);
         RunScoring(context);
         Assert.False(context.SuspectedStatistics["anti-K"].MeetsIdentificationRule);

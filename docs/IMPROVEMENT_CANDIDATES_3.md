@@ -26,7 +26,7 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
 
 ## A. Rule-outs that may be wrong ("preponderance of evidence")
 
-1. **Rule-out reconsideration stage (L).**
+1. **Rule-out reconsideration stage (L).** · **Done**
    - A new stage after the solver calculates a likelihood ratio for every ruled-out antibody, using only the cells the solver's best set does *not* explain.
    - Where the evidence strongly favours the antibody, it is marked "ruled out, but evidence suggests a false-negative rule-out". It goes back into the suspects with the reason shown and a recommendation to retest the rule-out cell.
    - It never counts as identified on its own.
@@ -54,16 +54,16 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
 
 ## B. Dosage
 
-6. **Dosage signature detector (M).** This flags the classic Kidd/Duffy/MNS/Rh dosage picture: every reactive antigen-positive cell is homozygous, and every nonreactive one is heterozygous.
+6. **Dosage signature detector (M).** · **Done** This flags the classic Kidd/Duffy/MNS/Rh dosage picture: every reactive antigen-positive cell is homozygous, and every nonreactive one is heterozygous.
    - When the picture is present, those heterozygous nonreactive cells stop counting against the antibody in scoring and the solver.
    - The result says: "Pattern consistent with a dosage-dependent anti-Jka. Heterozygous cells are nonreactive, as expected."
 
-7. **Dosage feeds the score and the solver (M).** Today `DosageEffectStage` only reports.
+7. **Dosage feeds the score and the solver (M).** · **Done** Today `DosageEffectStage` only reports.
    - Its output adjusts the heterozygous false-negative rate used for that antibody in the likelihood and the solver.
    - The fixed 0.6 and 0.5 thresholds become a grade-trend test.
    - Analysis can be per phase, with enzyme-enhanced runs kept separate from untreated ones.
 
-8. **Enzyme enhancement as evidence (M).** Ficin or papain makes Rh, Kidd, Lewis, P1 and I antigens react more strongly. A cell nonreactive untreated but reactive after enzyme treatment, for an enhanced antigen, is evidence *for* that antibody and against the untreated rule-out.
+8. **Enzyme enhancement as evidence (M).** · **Partial** (evidence enters the grade-aware likelihood and reconsideration, and an enzyme run counts at full weight for enhanced antigens; the 0.7 enzyme weight in the Fisher score and solver is unchanged for other antigens, and Lewis and I, which the treatment table does not list as enhanced, count as evidence for only, never as a stronger enzyme rule-out) Ficin or papain makes Rh, Kidd, Lewis, P1 and I antigens react more strongly. A cell nonreactive untreated but reactive after enzyme treatment, for an enhanced antigen, is evidence *for* that antibody and against the untreated rule-out.
    - A nonreactive enzyme-treated homozygous cell is a stronger rule-out than an untreated one.
    - Today enzyme runs are only down-weighted, by 0.7.
 
@@ -106,7 +106,7 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
 
 18. **Probability-based identification rule (S).** · **Done** The lab can set the rule to "3+3", "Fisher p ≤ 0.05" or "either". The p ≤ 0.05 method is accepted by AABB and in Kanter's method: for example, 2 reactive K+ cells with 9 nonreactive K− cells gives p ≈ 0.018. This targets the 32 partials with too few antigen-positive cells: K, Kpa, Lua and Cw.
 
-19. **Grade-aware (ordinal) likelihood (M).** `LikelihoodScoringStage` would use reaction grades, not just reactive versus nonreactive, and run for every candidate, not only suspected ones. A w+ on a heterozygous cell then fits a dosage antibody better than a 3+ does. This likelihood becomes the score that "preponderance of evidence" means.
+19. **Grade-aware (ordinal) likelihood (M).** · **Partial** (computed for every candidate and shown as **Evidence (grades)**; it changes the list only through rule-out reconsideration, because the study has 0 false rule-outs of a present antibody and so gives no evidence that ranking by it would improve results) `LikelihoodScoringStage` would use reaction grades, not just reactive versus nonreactive, and run for every candidate, not only suspected ones. A w+ on a heterozygous cell then fits a dosage antibody better than a 3+ does. This likelihood becomes the score that "preponderance of evidence" means.
 
 20. **Remove the score's step and its penalty for a second antibody (S).** · **Done**
     - Today the Fisher term jumps from 0 to 1 − p at p = 0.5; the change makes it continuous.

@@ -75,3 +75,17 @@ A conflicting cell stops the rule in every method. The rule actually used (the l
 - **Cold reactivity removed by prewarming.** When a prewarmed run removes the room-temperature reactivity of the untreated run, the Cold pattern is reported.
 
 These are evidence for review, not a diagnosis.
+
+## Preponderance of evidence
+
+**Evidence (grades)** is a second likelihood ratio, computed for every candidate antibody, ruled-out ones included. It is the "preponderance of evidence" figure: how much more likely all the reactions are with the antibody than without it. Hover it for the counts and the rates used. Unlike **LR (supporting)** it reads grades:
+
+- A reaction is **strong** when its grade is at least the median grade of the reactive cells, otherwise **weak**. For an antigen with dosage, a homozygous cell is a little more likely to react strongly and a heterozygous cell a little more likely to react weakly, so a w+ on a heterozygous cell fits a dosage antibody better than a 3+ does. For other antigens the grades are neutral.
+- **Dosage.** When this panel's dosage evidence gives the antibody its own heterozygous false-negative rate (see Dosage), that rate is used. Where the dosage signature holds, heterozygous nonreactive cells do not count against the antibody.
+- **Enzymes.** A cell nonreactive untreated but reactive after ficin or papain (the same cell or the same donor) is read as reactive, for antigens the enzyme enhances (Rh, Kidd, Lewis, P1, I). An enzyme-treated cell of such an antigen is read at full weight, with half the usual false-negative rate.
+- **Same donor once**, as everywhere else.
+
+**How it may change the list.** The figure ranks nothing on its own. It is used by rule-out reconsideration (see Ruled Out): a ruled-out antibody the evidence strongly favours comes back to this list, at the bottom, marked **Ruled out; evidence suggests false-negative rule-out**, never meeting the ID rule on this alone. **LR (supporting)** for suspected antibodies also uses the panel's dosage rate for the antibody when there is one. Evidence for review, not a diagnosis.
+
+**The dosage signature in the score.** When every reactive antigen-positive cell is homozygous and every nonreactive one heterozygous (for example anti-Jka reacting only with Jk(a+b−) cells), the heterozygous nonreactive cells are left out of the Fisher table, so they no longer count against the antibody. The ID rule cell counts are unchanged.
+
