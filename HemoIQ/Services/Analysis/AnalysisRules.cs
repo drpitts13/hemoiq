@@ -15,7 +15,8 @@ public static class AnalysisRules
         ctx.AbsorbedAntibodies.Any(a => RuleoutPolicy.SameAntibody(a, antibody));
 
     public static bool IsAdsorptionRun(RunContext ctx) =>
-        ctx.IsAutoAdsorbed || ctx.AbsorbedAntibodies.Count > 0;
+        ctx.IsAutoAdsorbed || ctx.AbsorbedAntibodies.Count > 0
+        || ctx.Run.SerumTreatment == SerumTreatment.AlloAdsorption;
 
     /// <summary>
     /// An adsorbed aliquot is not ordinary panel evidence for specificities

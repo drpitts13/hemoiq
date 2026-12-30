@@ -71,7 +71,11 @@ namespace HemoIQ.Services
             {
                 sb.Append(run.RunId).Append('|')
                     .Append(run.CellTreatment).Append('|')
-                    .Append(run.SerumTreatment).Append(';');
+                    .Append(run.SerumTreatment);
+                // Round 3 #27: added only when recorded, so the fingerprint of every earlier run is unchanged.
+                if (!string.IsNullOrEmpty(run.AdsorbingPhenotype) || !string.IsNullOrEmpty(run.AdsorptionCompleteness))
+                    sb.Append('|').Append(run.AdsorbingPhenotype).Append('|').Append(run.AdsorptionCompleteness);
+                sb.Append(';');
             }
             foreach (var rx in reactions.OrderBy(r => r.RunId).ThenBy(r => r.CellNumber, StringComparer.Ordinal))
             {

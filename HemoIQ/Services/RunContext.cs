@@ -26,7 +26,7 @@ namespace HemoIQ.Services
             _nonInterpretablePhases = new HashSet<string>(
                 AntigenTreatmentEffects.GetNonInterpretablePhases(run.SerumTreatment),
                 StringComparer.OrdinalIgnoreCase);
-            _absorbedAntibodies = AntigenTreatmentEffects.GetAbsorbedAntibodies(run.SerumTreatment);
+            _absorbedAntibodies = AdsorptionModel.RemovedAntibodies(run);
             _extraAntigens = extraAntigens != null
                 ? new HashSet<string>(extraAntigens, StringComparer.Ordinal)
                 : new HashSet<string>(StringComparer.Ordinal);

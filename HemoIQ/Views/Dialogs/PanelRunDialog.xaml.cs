@@ -25,6 +25,14 @@ namespace HemoIQ.Views.Dialogs
             { Strings.PanelRunDialog_Msg_AbsorbedR2R2DcEDcE, SerumTreatment.AlloAdsorptionR2R2  },
             { Strings.PanelRunDialog_Msg_AbsorbedRrCeCe,    SerumTreatment.AlloAdsorptionRr    },
             { Strings.PanelRunDialog_Msg_Autoadsorption, SerumTreatment.AutoAdsorption       },
+            { Strings.PanelRunDialog_Msg_AbsorbedPhenotypedCells, SerumTreatment.AlloAdsorption },
+        };
+
+        private static Dictionary<string, string> CompletenessOptions => new()
+        {
+            { Strings.PanelRunDialog_Msg_CompletenessNotRecorded, AdsorptionCompleteness.NotRecorded },
+            { Strings.PanelRunDialog_Msg_CompletenessComplete, AdsorptionCompleteness.Complete },
+            { Strings.PanelRunDialog_Msg_CompletenessIncomplete, AdsorptionCompleteness.Incomplete },
         };
 
         // Choices as shown: the lab's method name (Preferences) first when it has one, e.g. "Ficin panel (Ficin-treated)".
@@ -43,6 +51,18 @@ namespace HemoIQ.Views.Dialogs
             names.ByKey.TryGetValue(key, out var custom) ? $"{custom} ({usual})" : usual;
 
         public string RunLabel => LabelBox.Text.Trim();
+
+        /// <summary>True when the selected serum treatment is an adsorption, so the phenotype and completeness apply.</summary>
+        public bool IsAdsorption =>
+            SelectedSerumTreatment == SerumTreatment.AutoAdsorption || Services.AdsorptionModel.IsAlloAdsorption(SelectedSerumTreatment);
+
+        /// <summary>The adsorbing cells' phenotype as typed (blank when not an adsorption).</summary>
+        public string AdsorbingPhenotype => IsAdsorption ? AdsorbingPhenotypeBox.Text.Trim() : string.Empty;
+
+        /// <summary>The <see cref="Models.AdsorptionCompleteness"/> code chosen (blank when not an adsorption).</summary>
+        public string AdsorptionCompletenessCode =>
+            IsAdsorption && CompletenessOptions.TryGetValue(AdsorptionCompletenessBox.SelectedItem?.ToString() ?? "", out var code)
+                ? code : AdsorptionCompleteness.NotRecorded;
         public bool CopyGradesFromCurrentRun => CopyGradesCheck.IsChecked == true;
 
         public PanelRunDialog()
@@ -58,6 +78,8 @@ namespace HemoIQ.Views.Dialogs
             CellTreatmentBox.SelectedIndex = 0;
             SerumTreatmentBox.ItemsSource = _serumChoices.Keys.ToList();
             SerumTreatmentBox.SelectedIndex = 0;
+            AdsorptionCompletenessBox.ItemsSource = CompletenessOptions.Keys.ToList();
+            AdsorptionCompletenessBox.SelectedIndex = 0;
 
             CellTreatmentBox.SelectionChanged += (_, _) => UpdateInfoText();
             SerumTreatmentBox.SelectionChanged += (_, _) => UpdateInfoText();
@@ -86,6 +108,11 @@ namespace HemoIQ.Views.Dialogs
                 lines.Add(Strings.PanelRunDialog_Msg_SerumAbsorbedRrRemovesAntiC);
             else if (st == SerumTreatment.AutoAdsorption)
                 lines.Add(Strings.PanelRunDialog_Msg_SerumAutoadsorbedAutoantibodyRemovedAlloantibodi);
+            else if (st == SerumTreatment.AlloAdsorption)
+                lines.Add(Strings.PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells);
+
+            AdsorbingPhenotypeBox.IsEnabled = IsAdsorption;
+            AdsorptionCompletenessBox.IsEnabled = IsAdsorption;
 
             InfoText.Text = string.Join("\n", lines);
         }

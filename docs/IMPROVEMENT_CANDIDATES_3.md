@@ -122,21 +122,21 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
 
 ## E. Interference and false reactions
 
-23. **Interference checks before scoring (M).** Detect HTLA, cold, panreactive and daratumumab patterns *before* scoring and adjust the scoring accordingly. Today they are detected after scoring.
+23. **Interference checks before scoring (M).** Detect HTLA, cold, panreactive and daratumumab patterns *before* scoring and adjust the scoring accordingly. Today they are detected after scoring. · **Partial** (cold, HTLA, rouleaux and anti-CD38 are set aside before rule-outs and scores through `AnalysisContext.ScoringByRun`; a panreactive warm-autoantibody picture is still only reported, because it needs an adsorbed aliquot to score)
     - **Cold autoantibody:** reactions only at immediate spin or room temperature are kept out of the IgG scores.
     - **HTLA:** reactions that are weak and evenly spread don't count as conflicts on antigen-negative cells.
     - **Panreactive daratumumab:** handled as described in item 25.
 
-24. **Rouleaux and false-positive model (S).** This looks for rouleaux: immediate-spin or 37 °C reactions on most cells, a negative AHG, and often a reactive autocontrol. Those reactions are set aside and saline replacement is recommended. A separate check flags a single cell reacting in a way no candidate explains, as a possible random false positive, rather than letting it push a wrong antibody up the list.
+24. **Rouleaux and false-positive model (S).** This looks for rouleaux: immediate-spin or 37 °C reactions on most cells, a negative AHG, and often a reactive autocontrol. Those reactions are set aside and saline replacement is recommended. A separate check flags a single cell reacting in a way no candidate explains, as a possible random false positive, rather than letting it push a wrong antibody up the list. · **Partial** (the random-false-positive flag is reported and explained but does not change ranking)
 
-25. **Daratumumab (anti-CD38) classifier (S).** The pattern is uniform weak-to-moderate AHG panreactivity, a negative autocontrol and a negative or weak DAT, often with a recorded drug.
+25. **Daratumumab (anti-CD38) classifier (S).** The pattern is uniform weak-to-moderate AHG panreactivity, a negative autocontrol and a negative or weak DAT, often with a recorded drug. · **Partial** (B9-10 meets its expected partial result; B9-08 has no DTT run and expects the pattern `DttDestroyed`, so it stays a miss until the scenario accepts `AntiCD38`)
     - It is reported as possible anti-CD38 interference, and a DTT or anti-CD38-neutralised panel is recommended.
     - When a DTT run exists, only the DTT run is scored for non-Kell antibodies, and anti-K is assessed with a K-negative strategy.
     Targets: B9-08 and B9-10.
 
-26. **Passive anti-D from RhIG (S).** When anti-D is within the RhIG window from the patient history, the result checks two things: whether the reaction is weak, and whether it is D-only. If both hold, the antibody is labelled "probably passive anti-D", with a recommendation to check titre and timing. Any other antibody found alongside it is still worked up normally.
+26. **Passive anti-D from RhIG (S).** When anti-D is within the RhIG window from the patient history, the result checks two things: whether the reaction is weak, and whether it is D-only. If both hold, the antibody is labelled "probably passive anti-D", with a recommendation to check titre and timing. Any other antibody found alongside it is still worked up normally. · **Done**
 
-27. **Phenotype-based adsorption model (M).** Record the adsorbing cells' phenotype, for example R1R1 K− Jk(a−) for allogeneic adsorption.
+27. **Phenotype-based adsorption model (M).** Record the adsorbing cells' phenotype, for example R1R1 K− Jk(a−) for allogeneic adsorption. · **Partial** (phenotype and completeness are entered when the run is added and stored by migration 17; there is no dialog to edit them on an existing run (only `DatabaseService.UpdatePanelRunAdsorption`), and the Clinical Workup adsorption-aliquot record is not yet fed into the analysis)
     - Antibodies whose antigens are on the adsorbing cells count as removed.
     - Antibodies whose antigens aren't on them are expected to remain.
     - Adsorption completeness is recorded.

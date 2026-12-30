@@ -149,6 +149,8 @@ namespace HemoIQ.Data
                         created_at {TMax} NOT NULL,
                         UNIQUE (program, survey_id, specimen_id)
                     )")),
+            new Migration(17, AdsorbingPhenotypeMigrationDescription,
+                db => db.SqlServerAdsorbingPhenotype()),
         };
 
         // ── Schema version and schema lock ──────────────────────────────────

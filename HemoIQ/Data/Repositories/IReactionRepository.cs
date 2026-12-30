@@ -22,7 +22,9 @@ namespace HemoIQ.Data.Repositories
         int AddPanelRun(string specimenId, int panelId,
             CellTreatment cellTreatment,
             SerumTreatment serumTreatment,
-            string label = "");
+            string label = "",
+            string? adsorbingPhenotype = null,
+            string? adsorptionCompleteness = null);
 
         /// <summary>
         /// Returns the run_id of the untreated (default) run for a specimen/panel pair,

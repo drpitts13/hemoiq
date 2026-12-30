@@ -16,6 +16,8 @@
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
                 <RowDefinition Height="36"/>
+                <RowDefinition Height="Auto" MinHeight="36"/>
+                <RowDefinition Height="Auto" MinHeight="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="{loc:Str PanelRunDialog_CellTreatmentLabel}" Grid.Row="0" VerticalAlignment="Center"/>
@@ -30,6 +32,21 @@
             <TextBox AutomationProperties.Name="{loc:Str PanelRunDialog_LabelOptional}" x:Name="LabelBox" Grid.Row="2" Grid.Column="1"
                      VerticalAlignment="Center" Margin="0,2"
                      ToolTip="{loc:Str PanelRunDialog_Tip_LeaveBlankAutoGenerateSelectedTreatments}"/>
+
+            <!-- Round 3 #27: the adsorbing cells' phenotype and the adsorption's completeness (adsorbed aliquots only). -->
+            <Label Grid.Row="3" VerticalAlignment="Center" Target="{Binding ElementName=AdsorbingPhenotypeBox}">
+                <TextBlock Text="{loc:Str PanelRunDialog_AdsorbingPhenotypeLabel}" TextWrapping="Wrap"/>
+            </Label>
+            <TextBox AutomationProperties.Name="{loc:Str PanelRunDialog_AdsorbingPhenotype}" x:Name="AdsorbingPhenotypeBox" Grid.Row="3" Grid.Column="1"
+                     VerticalAlignment="Center" Margin="0,2" MaxLength="200"
+                     ToolTip="{loc:Str PanelRunDialog_Tip_AdsorbingPhenotype}"/>
+
+            <Label Grid.Row="4" VerticalAlignment="Center" Target="{Binding ElementName=AdsorptionCompletenessBox}">
+                <TextBlock Text="{loc:Str PanelRunDialog_AdsorptionCompletenessLabel}" TextWrapping="Wrap"/>
+            </Label>
+            <ComboBox AutomationProperties.Name="{loc:Str PanelRunDialog_AdsorptionCompleteness}" x:Name="AdsorptionCompletenessBox" Grid.Row="4" Grid.Column="1"
+                      VerticalAlignment="Center" Margin="0,2"
+                      ToolTip="{loc:Str PanelRunDialog_Tip_AdsorptionCompleteness}"/>
         </Grid>
 
         <CheckBox x:Name="CopyGradesCheck" Content="{loc:Str PanelRunDialog_CopyGradesCurrentRun}"

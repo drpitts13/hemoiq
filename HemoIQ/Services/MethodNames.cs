@@ -37,6 +37,7 @@ namespace HemoIQ.Services
             new MethodKind(nameof(SerumTreatment.AlloAdsorptionR2R2), "Absorbed: R2R2", "alloadsorption with R2R2 cells"),
             new MethodKind(nameof(SerumTreatment.AlloAdsorptionRr), "Absorbed: rr", "alloadsorption with rr cells"),
             new MethodKind(nameof(SerumTreatment.AutoAdsorption), "Autoadsorbed", "autoadsorption"),
+            new MethodKind(nameof(SerumTreatment.AlloAdsorption), "Absorbed: phenotyped cells", "alloadsorption with cells of a recorded phenotype"),
         };
 
         public static MethodNames None { get; } = new(new Dictionary<string, string>());

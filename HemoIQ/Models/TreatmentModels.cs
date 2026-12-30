@@ -24,6 +24,7 @@ namespace HemoIQ.Models
         AlloAdsorptionR2R2,  // absorbed with R2R2 (DcE/DcE) cells; removes anti-D, anti-c, anti-E
         AlloAdsorptionRr,    // absorbed with rr (ce/ce) cells; removes anti-c, anti-e
         AutoAdsorption,      // absorbed with patient's own phenotype-matched cells; removes autoantibody
+        AlloAdsorption,      // absorbed with allogeneic cells of a recorded phenotype (PanelRun.AdsorbingPhenotype); removes antibodies to the antigens they carry
     }
 
     /// <summary>
@@ -175,7 +176,8 @@ namespace HemoIQ.Models
                 SerumTreatment.AlloAdsorptionR1R1 => R1R1AbsorbedAntibodies,
                 SerumTreatment.AlloAdsorptionR2R2 => R2R2AbsorbedAntibodies,
                 SerumTreatment.AlloAdsorptionRr   => RrAbsorbedAntibodies,
-                // Auto-adsorption removes autoantibody (pan-reactive); no specific list
+                // Auto-adsorption removes autoantibody (pan-reactive); no specific list. A phenotyped
+                // alloadsorption's list comes from the adsorbing cells (AdsorptionModel.RemovedAntibodies).
                 _ => System.Array.Empty<string>(),
             };
 
@@ -220,6 +222,7 @@ namespace HemoIQ.Models
             SerumTreatment.AlloAdsorptionR2R2  => "Absorbed: R2R2",
             SerumTreatment.AlloAdsorptionRr    => "Absorbed: rr",
             SerumTreatment.AutoAdsorption      => "Autoadsorbed",
+            SerumTreatment.AlloAdsorption      => "Absorbed: phenotyped cells",
             _                                  => t.ToString(),
         };
     }

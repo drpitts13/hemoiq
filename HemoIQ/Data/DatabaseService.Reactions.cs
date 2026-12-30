@@ -30,20 +30,27 @@ namespace HemoIQ.Data
         /// <summary>
         /// Creates a new panel run and returns its run_id.
         /// Throws a <see cref="DbException"/> if a run with the same
-        /// (specimen, panel, cell_treatment, serum_treatment) already exists.
+        /// (specimen, panel, cell_treatment, serum_treatment) already exists. An adsorbed aliquot may carry the
+        /// adsorbing cells' phenotype and the adsorption's completeness (round 3 #27).
         /// </summary>
         public int AddPanelRun(string specimenId, int panelId,
             CellTreatment cellTreatment,
             SerumTreatment serumTreatment,
-            string label = "")
+            string label = "",
+            string? adsorbingPhenotype = null,
+            string? adsorptionCompleteness = null)
         {
             EnsureCanRecord();
             EnsureSpecimenUnlocked(specimenId);
+            var (phenotype, completeness) = ValidateAdsorption(serumTreatment, adsorbingPhenotype, adsorptionCompleteness);
             using var cmd = CreateCommand();
             cmd.CommandText = @"
-                INSERT INTO panel_runs (specimen_id, panel_id, cell_treatment, serum_treatment, label, created_date)
-                VALUES ($sid, $pid, $ct, $st, $lbl, $dt);
+                INSERT INTO panel_runs (specimen_id, panel_id, cell_treatment, serum_treatment, label, created_date,
+                                        adsorbing_phenotype, adsorption_completeness)
+                VALUES ($sid, $pid, $ct, $st, $lbl, $dt, $aph, $acp);
                 SELECT last_insert_rowid();";
+            cmd.Parameters.AddWithValue("$aph", (object?)phenotype ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$acp", (object?)completeness ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$sid", specimenId);
             cmd.Parameters.AddWithValue("$pid", panelId);
             cmd.Parameters.AddWithValue("$ct", cellTreatment.ToString());
@@ -58,6 +65,8 @@ namespace HemoIQ.Data
                 cellTreatment = cellTreatment.ToString(),
                 serumTreatment = serumTreatment.ToString(),
                 label = string.IsNullOrWhiteSpace(label) ? null : label.Trim(),
+                adsorbingPhenotype = phenotype,
+                adsorptionCompleteness = completeness,
             }));
             return runId;
         }
