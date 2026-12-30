@@ -12,6 +12,7 @@ The note at the top of the tab states that threshold. The grid columns are:
 - **Both +** — cells that carry both antigens.
 - **Ab1 Only** and **Ab2 Only** — cells that carry only one of the two.
 - **Neither** — cells that carry neither antigen.
+- **Separation** — for a common combination (below), whether its usual pattern fits and the cells that would tell the two apart. Point at the cell to read the whole note. It is empty for other pairs.
 
 Read the pair against the reaction grid. A strong combination score is a prompt to look for two antibodies, not a confirmed identification. Confirm each specificity that you accept on **Suspected Antibodies**, and record both in **Final ID** separated by a semicolon, for example anti-E; anti-K.
 
@@ -34,3 +35,7 @@ The solver searches every set of up to four antibodies for the one that best exp
 ## The identification rule with more than one antibody
 
 When the solver's set has more than one antibody, an antigen-negative cell that reacts because of another member's antigen is counted as unavailable, not as a failure of the lab's N + N rule (or of the Fisher table). **Suspected Antibodies** then shows the cells still needed for each antibody. These are antigen-positive or antigen-negative cells that also lack the other antibodies' antigens, for example K− c− cells for anti-K beside anti-c. The selected-cell recommender ranks the cells that fit first.
+
+## Not separately demonstrated
+
+An antibody can reach the cell counts of the rule only because its antigen sits on cells that another antibody explains, for example anti-K when every reactive K+ cell is also E+ beside anti-E. When every reactive cell carrying its antigen is explained by the other antibodies, and the cells carrying its antigen without theirs were tested and did not react, the antibody is shown as **Not separately demonstrated** and does not meet the identification rule. It is not ruled out. The tooltip names the explaining antibodies, and the cells still needed are its antigen-positive cells without their antigens (K+ E- in the example); the selected-cell recommender ranks such cells. When no such cell has been tested at all, the antibody keeps its rule status and is described as explained by the set or possibly masked, as above.

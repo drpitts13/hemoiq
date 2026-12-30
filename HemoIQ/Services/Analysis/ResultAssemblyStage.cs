@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 17. Creates the <see cref="AnalysisResult"/> from the rule-out, scoring and evidence
+/// Stage 20. Creates the <see cref="AnalysisResult"/> from the rule-out, scoring and evidence
 /// outputs, with the rule engine version, the rule configuration note and the operator. Later
 /// stages add review notes, patterns, separation, recommendations and suggestions to it.
 /// </summary>

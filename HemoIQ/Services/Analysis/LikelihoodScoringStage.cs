@@ -5,7 +5,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 25. Supporting evidence beside the Fisher score for each suspected antibody: a likelihood
+/// Stage 28. Supporting evidence beside the Fisher score for each suspected antibody: a likelihood
 /// ratio from the four cell groups (antigen-positive reactive and nonreactive, antigen-negative
 /// reactive and nonreactive) under a stated error model, and a posterior probability from a
 /// population prior (embedded table antibody-priors.json). Also states the identification-rule

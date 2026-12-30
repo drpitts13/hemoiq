@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 6. Multiple-antibody solver: the main path for combinations (round 3 #12). It searches
+/// Stage 8. Multiple-antibody solver: the main path for combinations (round 3 #12). It searches
 /// every set of at most <see cref="MaxSetSize"/> antibodies for the one that best explains the
 /// panel, the way a technologist works a mixture. Each set is scored on
 /// <list type="bullet">

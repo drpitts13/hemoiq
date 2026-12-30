@@ -117,7 +117,8 @@ namespace HemoIQ.ViewModels
                 BothSupport = c.BothSupport,
                 Ab1Only = c.Ab1Only,
                 Ab2Only = c.Ab2Only,
-                Neither = c.Neither
+                Neither = c.Neither,
+                SeparationNote = c.SeparationNote ?? string.Empty,
             }).ToList();
 
         public static List<GatedRuleoutRow> GatedRuleoutRows(AnalysisResult result) =>
@@ -217,7 +218,9 @@ namespace HemoIQ.ViewModels
                 Status = exp.Status,
                 Supporting = exp.SupportingCells.Count.ToString(),
                 Conflicting = exp.ConflictingCells.Count.ToString(),
-                Narrative = exp.Narrative,
+                Reasoning = exp.Reasoning,
+                // The reasoning line first (round 3 #29), then the full narrative.
+                Narrative = WhyTooltip.Text(exp),
             }).ToList();
 
         /// <summary>The supporting and conflicting cells behind one suspected antibody.</summary>

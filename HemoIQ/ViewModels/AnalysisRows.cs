@@ -156,6 +156,13 @@ namespace HemoIQ.ViewModels
         public int Ab1Only { get; set; }
         public int Ab2Only { get; set; }
         public int Neither { get; set; }
+        /// <summary>
+        /// For a common combination (round 3 #16): whether its usual pattern fits and the cells that would
+        /// separate the pair; empty for other pairs.
+        /// </summary>
+        public string SeparationNote { get; set; } = string.Empty;
+        /// <summary>The note as a tooltip; null (no tooltip) when there is none.</summary>
+        public string? SeparationToolTip => string.IsNullOrWhiteSpace(SeparationNote) ? null : WhyTooltip.Wrap(SeparationNote);
     }
 
     public class GatedRuleoutRow
@@ -231,6 +238,8 @@ namespace HemoIQ.ViewModels
         /// not Ag−-but-reactive pattern conflicts from the Suspected Antibodies tab.
         /// </summary>
         public string Conflicting { get; set; } = string.Empty;
+        /// <summary>The plain-language reasoning line (round 3 #29); empty on analyses saved before it.</summary>
+        public string Reasoning { get; set; } = string.Empty;
         public string Narrative { get; set; } = string.Empty;
     }
 

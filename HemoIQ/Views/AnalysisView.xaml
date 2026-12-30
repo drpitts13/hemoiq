@@ -177,6 +177,13 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:Str Analysis_Antibody}" Binding="{Binding Antibody}" Width="110"/>
                                 <DataGridTextColumn Header="{loc:Str Analysis_Status}" Binding="{Binding Status}" Width="180"/>
+                                <DataGridTextColumn Header="{loc:Str Analysis_Reasoning}" Binding="{Binding Reasoning}" Width="*">
+                                    <DataGridTextColumn.CellStyle>
+                                        <Style TargetType="DataGridCell">
+                                            <Setter Property="ToolTip" Value="{Binding Reasoning}"/>
+                                        </Style>
+                                    </DataGridTextColumn.CellStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Binding="{Binding Supporting}" Width="70">
                                     <DataGridTextColumn.Header>
                                         <TextBlock Text="{loc:Str Analysis_Support}"
@@ -474,6 +481,13 @@
                             <DataGridTextColumn Header="{loc:Str Analysis_Ab1Only}" Binding="{Binding Ab1Only}" Width="75"/>
                             <DataGridTextColumn Header="{loc:Str Analysis_Ab2Only}" Binding="{Binding Ab2Only}" Width="75"/>
                             <DataGridTextColumn Header="{loc:Str Analysis_Neither}" Binding="{Binding Neither}" Width="65"/>
+                            <DataGridTextColumn Header="{loc:Str Analysis_Separation}" Binding="{Binding SeparationNote}" Width="2*">
+                                <DataGridTextColumn.CellStyle>
+                                    <Style TargetType="DataGridCell">
+                                        <Setter Property="ToolTip" Value="{Binding SeparationToolTip}"/>
+                                    </Style>
+                                </DataGridTextColumn.CellStyle>
+                            </DataGridTextColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

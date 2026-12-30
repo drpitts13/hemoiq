@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 4 (round 3 #6, #7). Reads the dosage evidence of every antibody to an antigen with an
+/// Stage 5 (round 3 #6, #7). Reads the dosage evidence of every antibody to an antigen with an
 /// antithetical partner, before scoring, so the score, the multiple-antibody solver, the likelihood
 /// and the rule-out reconsideration all see it. For each antigen it compares homozygous with
 /// heterozygous antigen-positive cells (distinct donors), keeping untreated runs apart from ficin and

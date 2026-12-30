@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 18. Phenotype and history evidence: assesses the transfusion and transplant context,
+/// Stage 21. Phenotype and history evidence: assesses the transfusion and transplant context,
 /// parses the patient's typing, genotype and earlier phenotype, adds antibodies confirmed on
 /// other specimens, and writes the review notes (antigen-negative requirements, specimen dating,
 /// passive anti-D, transfusion history, expired reagents, untyped panel cells, hemolysis and

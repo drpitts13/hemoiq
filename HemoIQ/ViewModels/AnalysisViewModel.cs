@@ -188,6 +188,8 @@ namespace HemoIQ.ViewModels
             FinalId = new FinalIdentificationViewModel(db, analyzer, main,
                 () => SelectedSpecimen, () => SuspectedRows, () => _lastResult?.Acs, session);
             RuleOverride = new RuleOverrideViewModel(db, () => SelectedSpecimen, session ?? db.Session, RefreshStaleState);
+            // Confirm ID and Clear on this screen lock and unlock the rule override (round 3 gap b).
+            FinalId.FinalCallChanged += RuleOverride.RefreshLockState;
 
             AnalyzeCommand = new AsyncRelayCommand(RunAnalysisAsync, () => SelectedSpecimen != null && IsNotBusy);
             RefreshSpecimensCommand = new RelayCommand(Refresh, () => IsNotBusy);

@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Reports a dosage effect for each suspected antibody (reconsidered rule-outs included) to an antigen
+/// Stage 15. Reports a dosage effect for each suspected antibody (reconsidered rule-outs included) to an antigen
 /// with an antithetical partner, from the dosage evidence read before scoring
 /// (<see cref="DosageEvidenceStage"/>, round 3 #6, #7). A dosage effect is reported when the grade-trend
 /// test finds homozygous cells reacting more strongly than heterozygous ones (one-sided Mann–Whitney

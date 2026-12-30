@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 22. Recommends untested inventory cells (active panels, or every panel when none is
+/// Stage 25. Recommends untested inventory cells (active panels, or every panel when none is
 /// active) that would resolve the remaining candidates, fill a separation shortfall, or supply
 /// a rare antigen-negative cell.
 /// </summary>
