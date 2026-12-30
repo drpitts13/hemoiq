@@ -2799,9 +2799,6 @@ namespace HemoIQ.Resources
         public static string Prefs_IDCellRuleLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IDCellRuleLabel));
         /// <summary>Identification rule method</summary>
         public static string Prefs_IdentificationRuleMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IdentificationRuleMode));
-        public static string Prefs_RuleModeCells => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeCells));
-        public static string Prefs_RuleModeFisher => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeFisher));
-        public static string Prefs_RuleModeEither => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeEither));
         /// <summary>Identification rule method:</summary>
         public static string Prefs_IdentificationRuleModeLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IdentificationRuleModeLabel));
         /// <summary>Import…</summary>
@@ -2986,6 +2983,12 @@ namespace HemoIQ.Resources
         public static string Prefs_RhIGPassiveWindowDays => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RhIGPassiveWindowDays));
         /// <summary>RhIG passive window (days):</summary>
         public static string Prefs_RhIGPassiveWindowDaysLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RhIGPassiveWindowDaysLabel));
+        /// <summary>Cell count (N+N)</summary>
+        public static string Prefs_RuleModeCells => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeCells));
+        /// <summary>Either (cell count or Fisher)</summary>
+        public static string Prefs_RuleModeEither => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeEither));
+        /// <summary>Fisher p ≤ 0.05</summary>
+        public static string Prefs_RuleModeFisher => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleModeFisher));
         /// <summary>Cells needed for Excluded</summary>
         public static string Prefs_RuleoutExcludedCells => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleoutExcludedCells));
         /// <summary>Cells for Excluded:</summary>
@@ -2998,6 +3001,14 @@ namespace HemoIQ.Resources
         public static string Prefs_ShowInactiveSpecimensPanelsDefault => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ShowInactiveSpecimensPanelsDefault));
         /// <summary>Solid</summary>
         public static string Prefs_Solid => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Solid));
+        /// <summary>Mixture boost (grades):</summary>
+        public static string Prefs_SolverBoost => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_SolverBoost));
+        /// <summary>Combinations:</summary>
+        public static string Prefs_SolverLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_SolverLabel));
+        /// <summary>Consider probably-excluded antibodies</summary>
+        public static string Prefs_SolverRuledOut => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_SolverRuledOut));
+        /// <summary>Look for masked antibodies</summary>
+        public static string Prefs_SolverUnmasking => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_SolverUnmasking));
         /// <summary>Specimen dating (days)</summary>
         public static string Prefs_SpecimenDatingDays => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_SpecimenDatingDays));
         /// <summary>Specimen dating (days):</summary>
@@ -3044,7 +3055,7 @@ namespace HemoIQ.Resources
         public static string Prefs_Tip_HidePatientDataBehindLockScreen => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_HidePatientDataBehindLockScreen));
         /// <summary>https address of release-manifest.json. Its signature is read from the same address with .sig added.</summary>
         public static string Prefs_Tip_HttpsAddressReleaseManifestJsonIts => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_HttpsAddressReleaseManifestJsonIts));
-        /// <summary>3+3: the cell counts above (N antigen-positive reactive and N antigen-negative nonreactive cells). Fisher: ...</summary>
+        /// <summary>Cell count (N+N): the cell counts above (N antigen-positive reactive and N antigen-negative nonreactive cel...</summary>
         public static string Prefs_Tip_IdentificationRuleMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_IdentificationRuleMode));
         /// <summary>If the patient was transfused this many days or fewer before collection, specimen dating is checked against...</summary>
         public static string Prefs_Tip_IfPatientWasTransfusedManyDays => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_IfPatientWasTransfusedManyDays));
@@ -3100,6 +3111,14 @@ namespace HemoIQ.Resources
         public static string Prefs_Tip_ShowHomeDashboardWorkWaitingToday => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_ShowHomeDashboardWorkWaitingToday));
         /// <summary>Solid-phase / Capture IAT column. Counts as IAT-like, not a diagnosis.</summary>
         public static string Prefs_Tip_SolidPhaseCaptureIATColumnCounts => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_SolidPhaseCaptureIATColumnCounts));
+        /// <summary>How the multiple-antibody solver searches for a set of antibodies that explains the panel. Its findings are...</summary>
+        public static string Prefs_Tip_Solver => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_Solver));
+        /// <summary>How many grades stronger a cell with the antigens of two antibodies may react than the stronger antibody al...</summary>
+        public static string Prefs_Tip_SolverBoost => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_SolverBoost));
+        /// <summary>An antibody ruled out only on heterozygous or weak cells may join the solver's set at a penalty. It is repo...</summary>
+        public static string Prefs_Tip_SolverRuledOut => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_SolverRuledOut));
+        /// <summary>List an antibody as possibly masked when cells carrying its antigen, all explained by another antibody, rea...</summary>
+        public static string Prefs_Tip_SolverUnmasking => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_SolverUnmasking));
         /// <summary>A specimen recorded as Transfused with a last transfusion this many days or fewer before the specimen date ...</summary>
         public static string Prefs_Tip_SpecimenRecordedTransfusedLastTransfusionMany => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_SpecimenRecordedTransfusedLastTransfusionMany));
         /// <summary>Specimen validity after collection when the patient has no transfusion or pregnancy within the dating look-...</summary>

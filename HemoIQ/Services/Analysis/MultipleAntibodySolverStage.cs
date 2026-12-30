@@ -43,9 +43,9 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     internal const double StrengthCost = 0.75;
     internal const double MemberCost = 1.5;
     /// <summary>Other sets whose total cost is within this of the best are listed as alternatives (#12).</summary>
-    internal const double AlternativeTolerance = 1.0;
+    public const double AlternativeTolerance = 1.0;
     /// <summary>Most alternative sets listed.</summary>
-    internal const int MaxAlternatives = 3;
+    public const int MaxAlternatives = 3;
     /// <summary>Tie-breaker: sets whose members score well on all cells (Fisher and pattern) are preferred.</summary>
     private const double ScoreWeight = 0.3;
     /// <summary>
@@ -64,8 +64,11 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     internal const double UnmaskMinGain = StrengthCost;
     /// <summary>Most possibly-masked antibodies listed.</summary>
     private const int MaxMasked = 2;
-    /// <summary>Fewest nonreactive observations the solver needs.</summary>
-    private const int MinNegativeObservations = 2;
+    /// <summary>
+    /// Fewest nonreactive observations the solver needs. One is enough: a panel with a single nonreactive
+    /// cell (anti-Fya + anti-Fyb, three common antibodies) is where a set search helps most.
+    /// </summary>
+    private const int MinNegativeObservations = 1;
 
     /// <summary>The common antibody combinations of #16: the pairs the separation notes cover.</summary>
     public static readonly IReadOnlyList<(string A, string B)> CommonCombinations = new[]

@@ -2675,4 +2675,12 @@ Indique el motivo.</value></data>
   <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
   <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
   <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: puntuar la serie DTT</value></data>
+  <data name="Prefs_SolverLabel" xml:space="preserve"><value>Combinaciones:</value></data>
+  <data name="Prefs_Tip_Solver" xml:space="preserve"><value>Cómo busca el solucionador de anticuerpos múltiples un conjunto de anticuerpos que explique el panel. Sus hallazgos son evidencia para revisar; nada se identifica automáticamente.</value></data>
+  <data name="Prefs_SolverRuledOut" xml:space="preserve"><value>Considerar anticuerpos probablemente excluidos</value></data>
+  <data name="Prefs_Tip_SolverRuledOut" xml:space="preserve"><value>Un anticuerpo excluido solo con células heterocigotas o débiles puede entrar en el conjunto del solucionador con una penalización. Se informa para revisar las células de exclusión y nunca se vuelve a añadir a la lista de sospechados. Un anticuerpo excluido con firmeza nunca participa.</value></data>
+  <data name="Prefs_SolverUnmasking" xml:space="preserve"><value>Buscar anticuerpos enmascarados</value></data>
+  <data name="Prefs_Tip_SolverUnmasking" xml:space="preserve"><value>Indicar un anticuerpo como posiblemente enmascarado cuando las células con su antígeno, todas explicadas por otro anticuerpo, reaccionan con más fuerza que ese anticuerpo solo.</value></data>
+  <data name="Prefs_SolverBoost" xml:space="preserve"><value>Refuerzo de mezcla (grados):</value></data>
+  <data name="Prefs_Tip_SolverBoost" xml:space="preserve"><value>Cuántos grados más fuerte puede reaccionar una célula con los antígenos de dos anticuerpos que el anticuerpo más fuerte solo. 0 (predeterminado) lee cada célula con su anticuerpo más fuerte.</value></data>
 </root>

@@ -428,6 +428,13 @@ namespace HemoIQ.Models
                 var parts = new List<string>();
                 if (ConflictingCells.Count > 0)
                     parts.Add($"{ConflictingCells.Count} antigen-positive cell(s) did not react ({string.Join("; ", ConflictingCells)})");
+                // Round 3 #10, #17: a possibly masked antibody, cells unavailable because of a co-antibody, and the cells still needed.
+                if (MaskedBy.Count > 0)
+                    parts.Add($"possibly masked by {string.Join(" + ", MaskedBy)}");
+                if (UnavailableNegativeCount > 0)
+                    parts.Add($"{UnavailableNegativeCount} antigen-negative cell(s) reacted because of another antibody (not counted)");
+                if (CellsStillNeeded.Length > 0)
+                    parts.Add(CellsStillNeeded.TrimEnd('.'));
                 return string.Join("; ", parts);
             }
         }

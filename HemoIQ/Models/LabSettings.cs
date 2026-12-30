@@ -285,7 +285,10 @@ namespace HemoIQ.Models
         public bool SolverStrengthUnmasking { get; set; } = true;
         /// <summary>
         /// Additive strength model (#11): how many grades stronger (0–2) a cell carrying the antigens of two
-        /// antibodies may react than the stronger antibody alone, without counting against the pair.
+        /// antibodies may react than the stronger antibody alone, without counting against the pair. The
+        /// default 0 reads a cell as reacting with its strongest antibody: tuned on the study, where 1 hid
+        /// anti-E beside anti-c + anti-Jka (the extra grade was put down to the pair). A lab whose technique
+        /// shows mixtures adding up can set 1.
         /// </summary>
         public int SolverCombinationBoostGrades { get; set; } = 0;
 
@@ -550,7 +553,7 @@ namespace HemoIQ.Models
                 extras.Add("\"SolverConsidersRuledOut\":false");
             if (!SolverStrengthUnmasking)
                 extras.Add("\"SolverStrengthUnmasking\":false");
-            if (SolverCombinationBoostGrades != 1)
+            if (SolverCombinationBoostGrades != 0)
                 extras.Add($"\"SolverCombinationBoostGrades\":{SolverCombinationBoostGrades}");
             return extras.Count == 0 ? json : json[..^1] + "," + string.Join(",", extras) + "}";
         }
