@@ -2995,10 +2995,6 @@ namespace HemoIQ.Resources
         public static string Prefs_Msg_Validation => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_Validation));
         /// <summary>The weak-batch heterozygous false-negative percent must be a whole number from 1 to 80.</summary>
         public static string Prefs_Msg_WeakBatchHetFnMustBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_WeakBatchHetFnMustBetween));
-        public static string Prefs_ReconsiderationLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ReconsiderationLabel));
-        public static string Prefs_Reconsideration => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Reconsideration));
-        public static string Prefs_Tip_Reconsideration => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_Reconsideration));
-        public static string Prefs_Msg_ReconsiderationMustBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_ReconsiderationMustBetween));
         public static string Prefs_ReconsiderationSingleCellLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ReconsiderationSingleCellLabel));
         public static string Prefs_ReconsiderationSingleCell => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ReconsiderationSingleCell));
         public static string Prefs_Tip_ReconsiderationSingleCell => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_ReconsiderationSingleCell));
