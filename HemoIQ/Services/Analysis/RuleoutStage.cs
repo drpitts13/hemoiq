@@ -64,7 +64,7 @@ public sealed class RuleoutStage : IAnalysisStage
         var gatedRuleouts = new List<GatedRuleout>();
         var gatedSeen = new HashSet<string>(StringComparer.Ordinal); // prevent duplicate gate messages
 
-        foreach (var (runId, runReactions) in context.ByRun)
+        foreach (var (runId, runReactions) in context.ScoringByRun)
         {
             if (!context.Contexts.TryGetValue(runId, out var ctx)) continue;
             var cellDict = context.CellsByNumber(ctx.Run.PanelId);
@@ -151,7 +151,7 @@ public sealed class RuleoutStage : IAnalysisStage
         var weak = context.WeakReactivity?.IsWeak == true;
         var behaviour = new Dictionary<string, AntibodyPhaseBehaviour>(StringComparer.Ordinal);
 
-        foreach (var (runId, runReactions) in context.ByRun)
+        foreach (var (runId, runReactions) in context.ScoringByRun)
         {
             if (!context.Contexts.TryGetValue(runId, out var ctx)) continue;
             var panelName = context.PanelName(ctx.Run.PanelId);
@@ -359,7 +359,7 @@ public sealed class RuleoutStage : IAnalysisStage
         // Ordinal: anti-K and anti-k are different antibodies with different conflicting cells.
         var result = new Dictionary<string, List<ReactiveConflictCell>>(StringComparer.Ordinal);
         var seen = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        foreach (var (runId, runReactions) in context.ByRun)
+        foreach (var (runId, runReactions) in context.ScoringByRun)
         {
             if (!context.Contexts.TryGetValue(runId, out var ctx)) continue;
             var panelName = context.PanelName(ctx.Run.PanelId);

@@ -130,6 +130,32 @@ public sealed class AnalysisContext
     public bool ExcludedFromOrdinaryScores(RunContext ctx, string antibody) =>
         AnalysisRules.ExcludedFromOrdinaryScores(ctx, antibody, PanreactiveUntreatedRunIds, ScoreExclusions);
 
+    // ── Interference (round 3 #23–#25) ─────────────────────────────────────
+
+    /// <summary>
+    /// Interference found by <see cref="InterferenceStage"/> before rule-outs: which cells and runs the
+    /// rule-out and scoring stages read as not read, and why. Empty until that stage runs.
+    /// </summary>
+    public InterferenceModel Interference { get; set; } = new();
+
+    /// <summary>Per adsorbed aliquot: removed, expected-to-remain and completeness (round 3 #27), from <see cref="AdsorptionPairingStage"/>.</summary>
+    public List<AdsorptionAssessment> AdsorptionAssessments { get; } = new();
+
+    private Dictionary<int, List<Reaction>>? _scoringByRun;
+
+    /// <summary>
+    /// The reactions the rule-out, scoring, identification-rule, residual and solver stages read:
+    /// <see cref="ByRun"/> with the interference adjustments applied. A set-aside cell has every phase
+    /// "NT" (neither reactive nor nonreactive: no conflict and no rule-out); a set-aside run is left out.
+    /// The same object as <see cref="ByRun"/> when nothing is set aside. Pattern, treatment and
+    /// absorption comparisons keep reading <see cref="ByRun"/>, the reactions as entered.
+    /// </summary>
+    public Dictionary<int, List<Reaction>> ScoringByRun
+    {
+        get => _scoringByRun ?? ByRun;
+        set => _scoringByRun = value;
+    }
+
     // ── Rule-out outputs ──────────────────────────────────────────────────
 
     /// <summary>Qualifying nonreactive antigen-positive cells per antibody (dosage rule applied).</summary>

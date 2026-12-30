@@ -173,6 +173,10 @@ HemoIQ checks the manifest's signature with a key built into the program, and ig
 
 These settings change the analysis: a change is written to the audit log (update_settings), marks open analyses out of date, is recorded with each analysis and is included in the Preferences export.
 
+## Interference before scoring
+
+**Interference before scoring** has one switch per adjustment: **Cold autoantibody**, **HTLA**, **Rouleaux**, and **Anti-CD38: score the DTT run**. All are on by default. When a switch is on and the picture is found, the interfering reactions are read as not tested before rule-outs and scores (Special Panels explains each picture). When it is off, the picture is still reported and every reaction is read as entered. The switches are included in the Preferences export.
+
 ## Theme and language
 
 These two settings belong to this workstation. They are not part of the Preferences export, and they apply as soon as you choose **Save**, without restarting.

@@ -15,9 +15,84 @@ public sealed class AdsorptionPairingStage : IAnalysisStage
     public string Execute(AnalysisContext context)
     {
         Mark(context.ByRun, context.Contexts, context.PanreactiveUntreatedRunIds, context.ScoreExclusions);
-        return context.PanreactiveUntreatedRunIds.Count == 0
+        context.AdsorptionAssessments.Clear();
+        context.AdsorptionAssessments.AddRange(Assess(context));
+        return (context.PanreactiveUntreatedRunIds.Count == 0
             ? "no panreactive untreated run beside adsorption"
-            : $"{context.PanreactiveUntreatedRunIds.Count} panreactive untreated run(s) left out of ordinary scores";
+            : $"{context.PanreactiveUntreatedRunIds.Count} panreactive untreated run(s) left out of ordinary scores") +
+            (context.AdsorptionAssessments.Count == 0 ? string.Empty : $", {context.AdsorptionAssessments.Count} adsorbed aliquot(s) assessed");
+    }
+
+    /// <summary>
+    /// Round 3 #27. For each adsorbed aliquot: the antibodies counted as removed (antigens on the adsorbing cells,
+    /// or the fixed R1R1/R2R2/rr list), those expected to remain (antigens the adsorbing cells lack), and the
+    /// completeness: as recorded, and checked against the aliquot itself (still panreactive, or reactive with
+    /// cells carrying only removed specificities, suggests an incomplete adsorption). Evidence for review.
+    /// </summary>
+    public static List<AdsorptionAssessment> Assess(AnalysisContext context)
+    {
+        var list = new List<AdsorptionAssessment>();
+        foreach (var ctx in context.Contexts.Values.OrderBy(c => c.Run.RunId))
+        {
+            if (!AnalysisRules.IsAdsorptionRun(ctx)) continue;
+            var run = ctx.Run;
+            var auto = ctx.IsAutoAdsorbed;
+            var removed = ctx.AbsorbedAntibodies.ToList();
+            var remain = auto ? new List<string>() : AdsorptionModel.ExpectedToRemain(run, context.Antigens)
+                .Where(ab => !removed.Any(r => RuleoutPolicy.SameAntibody(r, ab))).ToList();
+            var source = auto ? "autologous"
+                : !string.IsNullOrWhiteSpace(run.AdsorbingPhenotype) ? "run"
+                : run.SerumTreatment == SerumTreatment.AlloAdsorption ? "not recorded" : "fixed";
+            int reactive = 0, evaluated = 0;
+            if (context.ByRun.TryGetValue(run.RunId, out var rxns))
+                AnalysisRules.IsPanreactive(ctx, rxns, out reactive, out evaluated);
+            var stillPanreactive = evaluated >= 4 && reactive * 5 >= evaluated * 4;
+            var label = run.DisplayLabel;
+            var sb = new System.Text.StringBuilder($"{label}: ");
+            if (auto)
+                sb.Append("autoadsorption is expected to remove the autoantibody; alloantibodies are expected to remain. ");
+            else if (source == "not recorded")
+                sb.Append("the adsorbing cells' phenotype is not recorded, so no specificity counts as removed: record it on the run to use this aliquot fully. ");
+            else
+            {
+                sb.Append(source == "run"
+                    ? $"adsorbed with cells typed {run.AdsorbingPhenotype.Trim()}. "
+                    : "adsorbed with the standard cells of this treatment (no phenotype recorded beyond the Rh type). ");
+                sb.Append(removed.Count == 0 ? "No specificity counts as removed. " : $"Counted as removed (antigen on the adsorbing cells): {string.Join(", ", removed)}. ");
+                if (remain.Count > 0)
+                    sb.Append($"Expected to remain (antigen absent from the adsorbing cells): {string.Join(", ", remain)}. ");
+                sb.Append("Antibodies to antigens not typed on the adsorbing cells are neither removed nor expected. ");
+            }
+            switch (run.AdsorptionCompleteness)
+            {
+                case AdsorptionCompleteness.Complete:
+                    sb.Append("Adsorption recorded as complete. ");
+                    break;
+                case AdsorptionCompleteness.Incomplete:
+                    sb.Append("Adsorption recorded as incomplete: the specificities counted as removed may still react, so repeat the adsorption before relying on this aliquot. ");
+                    break;
+                default:
+                    sb.Append("Completeness not recorded. ");
+                    break;
+            }
+            if (stillPanreactive)
+                sb.Append($"The aliquot still reacts with {reactive} of {evaluated} evaluated cells, which suggests an incomplete adsorption (or an antibody the cells cannot remove). ");
+            sb.Append("Not a diagnosis.");
+            list.Add(new AdsorptionAssessment
+            {
+                RunId = run.RunId,
+                RunLabel = label,
+                AdsorbingPhenotype = source == "fixed" ? AntigenTreatmentEffects.GetDisplayName(run.SerumTreatment) : run.AdsorbingPhenotype.Trim(),
+                Source = source,
+                Removed = removed,
+                ExpectedToRemain = remain,
+                Completeness = run.AdsorptionCompleteness,
+                ReactiveCells = reactive,
+                EvaluatedCells = evaluated,
+                Explanation = sb.ToString(),
+            });
+        }
+        return list;
     }
 
     public static void Mark(

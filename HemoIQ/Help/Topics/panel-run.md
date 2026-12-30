@@ -14,6 +14,11 @@
 - **Prewarmed serum** records a prewarmed test.
 - **Absorbed: R1R1 (DCe/DCe)**, **Absorbed: R2R2 (DcE/DcE)**, and **Absorbed: rr (ce/ce)** are allogeneic adsorptions.
 - **Autoadsorption** is an autoadsorbed aliquot.
+- **Absorbed: phenotyped allogeneic cells** is an allogeneic adsorption whose cells you describe in **Adsorbing cells' phenotype**.
+
+## Adsorbing cells' phenotype and completeness
+
+For an adsorbed aliquot, **Adsorbing cells' phenotype** records the antigens of the adsorbing cells, for example `R1R1 K- Jk(a-) Fy(a+b-)`. Antibodies to antigens typed + on those cells count as removed from the aliquot, so they are not ruled out or scored on it. Antibodies to antigens typed − are expected to remain. Untyped antigens are unknown. On an R1R1, R2R2 or rr run the phenotype adds to the fixed profile: it can add antigens (K+) or correct one. **Adsorption completeness** records whether the adsorption was shown to be complete. Both are blank unless the serum treatment is an adsorption. They are stored on the run and written to the audit log, and the Special Panels tab shows the adsorption assessment.
 
 The italic note under the lists explains what the selected combination will mean when you analyze.
 

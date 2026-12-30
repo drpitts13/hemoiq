@@ -54,7 +54,7 @@ public sealed class IdentificationRuleStage : IAnalysisStage
             var reactiveNeg = new HashSet<string>(StringComparer.Ordinal);
             var nonreactivePos = new HashSet<string>(StringComparer.Ordinal);
             var nonreactiveNeg = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var (runId, reactions) in context.ByRun)
+            foreach (var (runId, reactions) in context.ScoringByRun)
             {
                 if (!context.Contexts.TryGetValue(runId, out var ctx)) continue;
                 if (!ctx.TypesAntigen(ag)) continue;

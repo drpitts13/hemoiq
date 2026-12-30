@@ -178,6 +178,10 @@ namespace HemoIQ.Services
             Text("antibodyPriorOverrides", LabSettings.MaxAntibodyPriorOverridesLength, s => s.AntibodyPriorOverrides,
                 (s, v) => s.AntibodyPriorOverrides = Analysis.AntibodyPrevalenceModel.Normalize(v),
                 v => Analysis.AntibodyPrevalenceModel.TryParseOverrides(v, out _, out var problem) ? null : problem),
+            Bool("interferenceSetAsideCold", s => s.InterferenceSetAsideCold, (s, v) => s.InterferenceSetAsideCold = v),
+            Bool("interferenceSetAsideHtla", s => s.InterferenceSetAsideHtla, (s, v) => s.InterferenceSetAsideHtla = v),
+            Bool("interferenceSetAsideRouleaux", s => s.InterferenceSetAsideRouleaux, (s, v) => s.InterferenceSetAsideRouleaux = v),
+            Bool("interferenceDttScoring", s => s.InterferenceDttScoring, (s, v) => s.InterferenceDttScoring = v),
         };
 
         /// <summary>

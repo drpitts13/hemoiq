@@ -8,6 +8,23 @@ When the workup has only an untreated run, the comparison note is blank and the 
 
 Enzyme and DTT runs are compared only with an untreated run on the same panel. The note under the heading names a run that was not compared, a comparison with fewer than three paired cells, or a comparison that fit no pattern. Scores in that note are evidence, not a diagnosis.
 
+## Interference before scoring
+
+Before rule-outs and scores, HemoIQ looks on each untreated, non-adsorbed run for reactivity that is not an alloantibody to a panel antigen. The pictures are also listed under **Special reactions** on the Suspected Antibodies tab.
+
+- **Cold autoantibody.** The autocontrol and at least 80% of the cells (with at least 4 cells read) react at IS, RT or 4°C. Cells that react only in those phases, and the autocontrol, are set aside.
+- **HTLA.** The autocontrol is nonreactive, the DAT is not positive, every cell reacts, and at least 3 cells react weakly (1+ or less) only at the antiglobulin phase. The weak reactions must be at least half the cells, or every weak cell must lack an antigen that all the stronger cells carry (HTLA plus one underlying antibody); otherwise several alloantibodies with weaker heterozygous cells are the likelier reading and nothing is set aside. Those weak cells are set aside, so a stronger antibody can still be scored.
+- **Rouleaux.** The autocontrol and at least 80% of the cells react at IS or 37°C with the antiglobulin phase nonreactive. Those cells are set aside, and saline replacement is recommended.
+- **Anti-CD38 (daratumumab, isatuximab).** The autocontrol is nonreactive, the DAT is at most 1+, at least 80% of the cells react at the antiglobulin phase with similar strength. It is reported when anti-CD38 therapy is recorded for the patient (RhIG and medications tab, or the specimen notes) or a DTT run on the same panel is not panreactive. When that DTT run exists, the untreated run is left out of rule-outs and scores, so only the DTT run is scored for non-Kell antibodies. DTT destroys Kell antigens, so anti-K is neither ruled out nor found that way: give K-negative units unless the patient is K+, and when the K+ cells reacted more strongly than every K− cell on the untreated run, the note says anti-K is not excluded.
+
+**Set aside** means the reaction is read as not tested: it neither conflicts with an antibody nor rules one out, and in the probability score the cell counts as a nonreactive cell. The reactions you entered are not changed, and the treatment, absorption and pattern comparisons still use them. Each adjustment is listed with its reason in the score-exclusion notes and on the Explain tab. Preferences (**Interference before scoring**) can switch each adjustment off; the picture is then still reported and every reaction is read as entered.
+
+**Possible random false positive.** When the suspected antibodies explain at least 3 reactive cells and exactly one reactive cell carries none of their antigens, that cell is flagged as a possible random false positive. Repeat that cell, or test another cell of the same phenotype, before you accept a second antibody. The flag changes no rule-out or score.
+
+## Adsorption assessment
+
+For each adsorbed aliquot, HemoIQ records the adsorbing cells' phenotype and its source (the phenotype entered on the run, the fixed R1R1, R2R2 or rr profile, or autologous cells), the antibodies the adsorption is expected to remove (antigens on the adsorbing cells), the antibodies expected to remain (antigens the cells type negative for), and the completeness entered on the run. When the aliquot still reacts with most of the cells it was tested with, the note says the adsorption may be incomplete. The assessment is evidence for review, not a diagnosis.
+
 ## Gated rule-outs
 
 These rule-outs were suppressed because the antigen is destroyed by the cell treatment on that run. A ficin-treated or papain-treated panel cannot rule out an antibody to an enzyme-destroyed antigen. A DTT-treated panel cannot rule out an antibody to a DTT-destroyed antigen, including Kell-system antigens that DTT denatures.

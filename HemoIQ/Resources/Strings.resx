@@ -2655,4 +2655,21 @@ Enter the reason.</value></data>
   <data name="Prefs_Msg_RuleoutExcludedCellsMustBetween" xml:space="preserve"><value>Cells for Excluded must be a whole number from 1 to 5.</value></data>
   <data name="Prefs_Msg_WeakBatchHetFnMustBetween" xml:space="preserve"><value>The weak-batch heterozygous false-negative percent must be a whole number from 1 to 80.</value></data>
   <data name="Prefs_Msg_AntibodyPriors" xml:space="preserve"><value>Antibody priors: {0}</value></data>
+  <data name="PanelRunDialog_Msg_AbsorbedPhenotypedCells" xml:space="preserve"><value>Absorbed: phenotyped allogeneic cells</value></data>
+  <data name="PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells" xml:space="preserve"><value>Serum: absorbed with allogeneic cells of the phenotype recorded below. Antibodies to antigens typed + on those cells count as removed; antigens typed − are expected to remain.</value></data>
+  <data name="PanelRunDialog_AdsorbingPhenotypeLabel" xml:space="preserve"><value>Adsorbing cells:</value></data>
+  <data name="PanelRunDialog_AdsorbingPhenotype" xml:space="preserve"><value>Adsorbing cells' phenotype</value></data>
+  <data name="PanelRunDialog_Tip_AdsorbingPhenotype" xml:space="preserve"><value>Antigens of the adsorbing cells, for example R1R1 K- Jk(a-) Fy(a+b-). Antigens typed + count as removed from the aliquot, antigens typed − are expected to remain, untyped antigens are unknown. Only for an adsorbed aliquot.</value></data>
+  <data name="PanelRunDialog_AdsorptionCompletenessLabel" xml:space="preserve"><value>Completeness:</value></data>
+  <data name="PanelRunDialog_AdsorptionCompleteness" xml:space="preserve"><value>Adsorption completeness</value></data>
+  <data name="PanelRunDialog_Tip_AdsorptionCompleteness" xml:space="preserve"><value>Whether the adsorption was shown to be complete (for example the last adsorbed aliquot is nonreactive with the adsorbing cells). Only for an adsorbed aliquot.</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessNotRecorded" xml:space="preserve"><value>Not recorded</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessComplete" xml:space="preserve"><value>Complete</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessIncomplete" xml:space="preserve"><value>Incomplete</value></data>
+  <data name="Prefs_InterferenceLabel" xml:space="preserve"><value>Interference before scoring:</value></data>
+  <data name="Prefs_Tip_InterferenceBeforeScoring" xml:space="preserve"><value>When a picture is found before rule-outs and scoring, read the interfering reactions as not read (no conflict, no rule-out). Switched off, the picture is still reported and every reaction is read as entered.</value></data>
+  <data name="Prefs_InterferenceCold" xml:space="preserve"><value>Cold autoantibody</value></data>
+  <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
+  <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
+  <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: score the DTT run</value></data>
 </root>

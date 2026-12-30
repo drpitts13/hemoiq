@@ -81,7 +81,7 @@ public sealed class CandidateScoringStage : IAnalysisStage
             var antibody = $"anti-{ag}";
             var t = new AntigenTable { Antigen = ag };
 
-            foreach (var (runId, runReactions) in context.ByRun)
+            foreach (var (runId, runReactions) in context.ScoringByRun)
             {
                 if (!context.Contexts.TryGetValue(runId, out var ctx)) continue;
                 if (!ctx.TypesAntigen(ag)) continue;

@@ -2655,4 +2655,21 @@ Indique el motivo.</value></data>
   <data name="Prefs_Msg_RuleoutExcludedCellsMustBetween" xml:space="preserve"><value>Células para Excluido debe ser un número entero de 1 a 5.</value></data>
   <data name="Prefs_Msg_WeakBatchHetFnMustBetween" xml:space="preserve"><value>El porcentaje de falsos negativos heterocigotos en lote débil debe ser un número entero de 1 a 80.</value></data>
   <data name="Prefs_Msg_AntibodyPriors" xml:space="preserve"><value>Probabilidades previas: {0}</value></data>
+  <data name="PanelRunDialog_Msg_AbsorbedPhenotypedCells" xml:space="preserve"><value>Adsorbido: células alogénicas fenotipadas</value></data>
+  <data name="PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells" xml:space="preserve"><value>Suero: adsorbido con células alogénicas del fenotipo registrado abajo. Los anticuerpos contra antígenos + en esas células se cuentan como eliminados; los antígenos − deberían permanecer.</value></data>
+  <data name="PanelRunDialog_AdsorbingPhenotypeLabel" xml:space="preserve"><value>Fenotipo de las células adsorbentes:</value></data>
+  <data name="PanelRunDialog_AdsorbingPhenotype" xml:space="preserve"><value>Fenotipo de las células adsorbentes</value></data>
+  <data name="PanelRunDialog_Tip_AdsorbingPhenotype" xml:space="preserve"><value>Antígenos de las células adsorbentes, por ejemplo R1R1 K- Jk(a-) Fy(a+b-). Los antígenos + se cuentan como eliminados de la alícuota, los antígenos − deberían permanecer, los no tipificados son desconocidos. Solo para una alícuota adsorbida.</value></data>
+  <data name="PanelRunDialog_AdsorptionCompletenessLabel" xml:space="preserve"><value>Adsorción completa:</value></data>
+  <data name="PanelRunDialog_AdsorptionCompleteness" xml:space="preserve"><value>Integridad de la adsorción</value></data>
+  <data name="PanelRunDialog_Tip_AdsorptionCompleteness" xml:space="preserve"><value>Si se demostró que la adsorción fue completa (por ejemplo, la última alícuota adsorbida no reacciona con las células adsorbentes). Solo para una alícuota adsorbida.</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessNotRecorded" xml:space="preserve"><value>No registrado</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessComplete" xml:space="preserve"><value>Completa</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessIncomplete" xml:space="preserve"><value>Incompleta</value></data>
+  <data name="Prefs_InterferenceLabel" xml:space="preserve"><value>Interferencia antes de puntuar:</value></data>
+  <data name="Prefs_Tip_InterferenceBeforeScoring" xml:space="preserve"><value>Cuando se encuentra un patrón antes de las exclusiones y la puntuación, las reacciones interferentes se leen como no leídas (sin conflicto ni exclusión). Desactivado, el patrón se informa igualmente y cada reacción se lee tal como se registró.</value></data>
+  <data name="Prefs_InterferenceCold" xml:space="preserve"><value>Autoanticuerpo frío</value></data>
+  <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
+  <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
+  <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: puntuar la serie DTT</value></data>
 </root>

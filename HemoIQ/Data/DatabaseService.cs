@@ -232,6 +232,8 @@ namespace HemoIQ.Data
             var stStr = SafeGetString(r, "serum_treatment") ?? "None";
             run.CellTreatment = Enum.TryParse<CellTreatment>(ctStr, out var ct) ? ct : CellTreatment.None;
             run.SerumTreatment = Enum.TryParse<SerumTreatment>(stStr, out var st) ? st : SerumTreatment.None;
+            run.AdsorbingPhenotype = SafeGetString(r, "adsorbing_phenotype") ?? string.Empty;
+            run.AdsorptionCompleteness = AdsorptionCompleteness.Normalize(SafeGetString(r, "adsorption_completeness"));
             return run;
         }
 

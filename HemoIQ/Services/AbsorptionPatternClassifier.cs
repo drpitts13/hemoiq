@@ -268,6 +268,7 @@ namespace HemoIQ.Services
             serum is SerumTreatment.AlloAdsorptionR1R1
                 or SerumTreatment.AlloAdsorptionR2R2
                 or SerumTreatment.AlloAdsorptionRr
+                or SerumTreatment.AlloAdsorption
                 or SerumTreatment.AutoAdsorption;
 
         private static bool IsAutocontrol(string cellNumber) =>

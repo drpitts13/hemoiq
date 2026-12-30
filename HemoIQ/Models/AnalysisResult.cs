@@ -103,6 +103,18 @@ namespace HemoIQ.Models
         public List<WorkupRecommendation> WorkupRecommendations { get; set; } = new();
 
         /// <summary>
+        /// Interference found before rule-outs and scoring (cold autoantibody, HTLA, rouleaux, anti-CD38) and the
+        /// cells or runs those stages read as not read because of it (round 3 #23–#25). Evidence for review.
+        /// </summary>
+        public List<InterferenceAdjustment> InterferenceAdjustments { get; set; } = new();
+
+        /// <summary>The passive anti-D assessment when anti-D is suspected within the RhIG window (round 3 #26), else null.</summary>
+        public PassiveAntiDFinding? PassiveAntiD { get; set; }
+
+        /// <summary>Per adsorbed aliquot: antibodies removed, expected to remain, and completeness (round 3 #27).</summary>
+        public List<AdsorptionAssessment> AdsorptionAssessments { get; set; } = new();
+
+        /// <summary>
         /// The pipeline stages that produced this result, in order, with elapsed time and a short
         /// summary for each. Diagnostic only: not serialized and not part of the stored snapshot.
         /// </summary>

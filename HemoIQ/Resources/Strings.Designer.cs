@@ -2279,6 +2279,14 @@ namespace HemoIQ.Resources
         public static string PanelRunDialog_AddPanelRun => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_AddPanelRun));
         /// <summary>Add Run</summary>
         public static string PanelRunDialog_AddRun => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_AddRun));
+        /// <summary>Adsorbing cells' phenotype</summary>
+        public static string PanelRunDialog_AdsorbingPhenotype => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_AdsorbingPhenotype));
+        /// <summary>Adsorbing cells:</summary>
+        public static string PanelRunDialog_AdsorbingPhenotypeLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_AdsorbingPhenotypeLabel));
+        /// <summary>Adsorption completeness</summary>
+        public static string PanelRunDialog_AdsorptionCompleteness => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_AdsorptionCompleteness));
+        /// <summary>Completeness:</summary>
+        public static string PanelRunDialog_AdsorptionCompletenessLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_AdsorptionCompletenessLabel));
         /// <summary>Cell Treatment</summary>
         public static string PanelRunDialog_CellTreatment => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_CellTreatment));
         /// <summary>Cell Treatment:</summary>
@@ -2289,6 +2297,8 @@ namespace HemoIQ.Resources
         public static string PanelRunDialog_LabelOptional => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_LabelOptional));
         /// <summary>Label (optional):</summary>
         public static string PanelRunDialog_LabelOptionalLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_LabelOptionalLabel));
+        /// <summary>Absorbed: phenotyped allogeneic cells</summary>
+        public static string PanelRunDialog_Msg_AbsorbedPhenotypedCells => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_AbsorbedPhenotypedCells));
         /// <summary>Absorbed: R1R1 (DCe/DCe)</summary>
         public static string PanelRunDialog_Msg_AbsorbedR1R1DCeDCe => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_AbsorbedR1R1DCeDCe));
         /// <summary>Absorbed: R2R2 (DcE/DcE)</summary>
@@ -2301,6 +2311,12 @@ namespace HemoIQ.Resources
         public static string PanelRunDialog_Msg_CellsDestroysKKKpaKpb => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_CellsDestroysKKKpaKpb));
         /// <summary>Cells: destroys M, N, S, s, Fya, Fyb, Xga, Lea, Leb.  Enhances Rh, Kidd, P1.</summary>
         public static string PanelRunDialog_Msg_CellsDestroysMNSS => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_CellsDestroysMNSS));
+        /// <summary>Complete</summary>
+        public static string PanelRunDialog_Msg_CompletenessComplete => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_CompletenessComplete));
+        /// <summary>Incomplete</summary>
+        public static string PanelRunDialog_Msg_CompletenessIncomplete => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_CompletenessIncomplete));
+        /// <summary>Not recorded</summary>
+        public static string PanelRunDialog_Msg_CompletenessNotRecorded => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_CompletenessNotRecorded));
         /// <summary>DTT-treated</summary>
         public static string PanelRunDialog_Msg_DTTTreated => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_DTTTreated));
         /// <summary>Ficin-treated</summary>
@@ -2311,6 +2327,8 @@ namespace HemoIQ.Resources
         public static string PanelRunDialog_Msg_PapainTreated => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_PapainTreated));
         /// <summary>Prewarmed serum</summary>
         public static string PanelRunDialog_Msg_PrewarmedSerum => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_PrewarmedSerum));
+        /// <summary>Serum: absorbed with allogeneic cells of the phenotype recorded below. Antibodies to antigens typed + on th...</summary>
+        public static string PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells));
         /// <summary>Serum: absorbed with R1R1 — removes anti-D, anti-C, anti-e.</summary>
         public static string PanelRunDialog_Msg_SerumAbsorbedR1R1RemovesAntiD => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Msg_SerumAbsorbedR1R1RemovesAntiD));
         /// <summary>Serum: absorbed with R2R2 — removes anti-D, anti-c, anti-E.</summary>
@@ -2327,6 +2345,10 @@ namespace HemoIQ.Resources
         public static string PanelRunDialog_SerumTreatment => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_SerumTreatment));
         /// <summary>Serum Treatment:</summary>
         public static string PanelRunDialog_SerumTreatmentLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_SerumTreatmentLabel));
+        /// <summary>Antigens of the adsorbing cells, for example R1R1 K- Jk(a-) Fy(a+b-). Antigens typed + count as removed fro...</summary>
+        public static string PanelRunDialog_Tip_AdsorbingPhenotype => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Tip_AdsorbingPhenotype));
+        /// <summary>Whether the adsorption was shown to be complete (for example the last adsorbed aliquot is nonreactive with ...</summary>
+        public static string PanelRunDialog_Tip_AdsorptionCompleteness => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Tip_AdsorptionCompleteness));
         /// <summary>Leave blank to auto-generate from selected treatments</summary>
         public static string PanelRunDialog_Tip_LeaveBlankAutoGenerateSelectedTreatments => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(PanelRunDialog_Tip_LeaveBlankAutoGenerateSelectedTreatments));
         /// <summary>Start this run with the IS / 37°C / AHG / CC grades already entered on the selected run</summary>
@@ -2781,6 +2803,16 @@ namespace HemoIQ.Resources
         public static string Prefs_IdentificationRuleModeLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IdentificationRuleModeLabel));
         /// <summary>Import…</summary>
         public static string Prefs_Import => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Import));
+        /// <summary>Cold autoantibody</summary>
+        public static string Prefs_InterferenceCold => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_InterferenceCold));
+        /// <summary>Anti-CD38: score the DTT run</summary>
+        public static string Prefs_InterferenceDtt => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_InterferenceDtt));
+        /// <summary>HTLA</summary>
+        public static string Prefs_InterferenceHtla => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_InterferenceHtla));
+        /// <summary>Interference before scoring:</summary>
+        public static string Prefs_InterferenceLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_InterferenceLabel));
+        /// <summary>Rouleaux</summary>
+        public static string Prefs_InterferenceRouleaux => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_InterferenceRouleaux));
         /// <summary>Lab name</summary>
         public static string Prefs_LabName => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_LabName));
         /// <summary>Lab name:</summary>
@@ -3013,6 +3045,8 @@ namespace HemoIQ.Resources
         public static string Prefs_Tip_IdentificationRuleMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_IdentificationRuleMode));
         /// <summary>If the patient was transfused this many days or fewer before collection, specimen dating is checked against...</summary>
         public static string Prefs_Tip_IfPatientWasTransfusedManyDays => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_IfPatientWasTransfusedManyDays));
+        /// <summary>When a picture is found before rule-outs and scoring, read the interfering reactions as not read (no confli...</summary>
+        public static string Prefs_Tip_InterferenceBeforeScoring => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_InterferenceBeforeScoring));
         /// <summary>Laboratory follow-up note shown in the prenatal assessment while the titer is below the critical titer.</summary>
         public static string Prefs_Tip_LaboratoryFollowUpNoteShownPrenatal => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_LaboratoryFollowUpNoteShownPrenatal));
         /// <summary>Laboratory follow-up note shown in the prenatal assessment when the titer is at or above the critical titer.</summary>

@@ -90,7 +90,7 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     private static List<Observation> Observe(AnalysisContext context)
     {
         var list = new List<Observation>();
-        var byRun = ResidualAntibodyStage.WithoutDttResolvedPanreactivity(context.ByRun, context.Contexts);
+        var byRun = ResidualAntibodyStage.WithoutDttResolvedPanreactivity(context.ScoringByRun, context.Contexts);
         var names = context.PanelNamesByPanel();
         foreach (var (runId, reactions) in byRun)
         {
@@ -228,7 +228,7 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     /// antibody and a warm one together can leave every cell reactive in some phase).
     /// </summary>
     private static bool ReactiveAutocontrol(AnalysisContext context) =>
-        context.ByRun.Any(kv => context.Contexts.TryGetValue(kv.Key, out var ctx)
+        context.ScoringByRun.Any(kv => context.Contexts.TryGetValue(kv.Key, out var ctx)
                                 && kv.Value.Any(r => string.Equals(r.CellNumber, "AC", StringComparison.OrdinalIgnoreCase) && ctx.IsPositive(r)));
 
     private static int NegativeObservations(List<Observation> obs)
