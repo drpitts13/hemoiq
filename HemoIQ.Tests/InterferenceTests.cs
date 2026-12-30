@@ -192,8 +192,15 @@ public class InterferenceTests
         var rouleaux = Assert.Single(context.Interference.Adjustments);
         Assert.Equal(InterferenceKind.Rouleaux, rouleaux.Kind);
         Assert.Equal(9, rouleaux.SetAsideCells.Count);
+        Assert.Contains("C37", rouleaux.SetAsidePhases);
+        Assert.DoesNotContain("AHG", rouleaux.SetAsidePhases);
         Assert.Contains("saline replacement", rouleaux.Explanation, StringComparison.Ordinal);
-        Assert.Empty(context.RuledOut);
+        // Only the readings before washing are set aside: the AHG reading is kept, so IgG antibodies are ruled out on it.
+        var view = context.ScoringByRun[10].Single(r => r.CellNumber == "1");
+        Assert.Equal(ReactionGrade.NotTested, view.IS);
+        Assert.Equal(ReactionGrade.NotTested, view.C37);
+        Assert.Equal("0", view.AHG);
+        Assert.True(context.RuledOut.ContainsKey("anti-c"));
         Assert.Empty(context.Suspected);
         Assert.Contains(context.Interference.PatternNotes, n => n.Kind == InterferenceKind.Rouleaux);
     }
@@ -203,6 +210,76 @@ public class InterferenceTests
     {
         var reactions = Cells().Select(c => Rx(10, c.CellNumber, "0", isPhase: "2+", c37: "2+")).ToList();
         reactions.Add(Rx(10, "AC", "0"));
+        var context = Context(Cells(), new List<PanelRun> { Run(10) }, reactions);
+
+        Assert.DoesNotContain(InterferenceStage.Detect(context, new DatProfile(), null).Adjustments, a => a.Kind == InterferenceKind.Rouleaux);
+    }
+
+    /// <summary>Rouleaux (every cell and the autocontrol 1+ at IS and 37 °C) with an IgG anti-Fya on cells 1, 3, 5 and 7 (2+ at AHG).</summary>
+    private static AnalysisContext RouleauxPlusAntiFya(string acAhg = "0", string coldIs = "1+", string c37 = "1+")
+    {
+        var cells = Cells();
+        foreach (var c in cells.Where(c => int.Parse(c.CellNumber) % 2 == 1)) c.Antigens["Fya"] = "+";
+        var reactions = cells.Select(c => Rx(10, c.CellNumber, c.Antigens["Fya"] == "+" ? "2+" : "0", isPhase: coldIs, c37: c37)).ToList();
+        reactions.Add(Rx(10, "AC", acAhg, isPhase: coldIs, c37: c37));
+        return Context(cells, new List<PanelRun> { Run(10) }, reactions);
+    }
+
+    [Fact]
+    public void Rouleaux_WithAnAlloantibodyOnHalfTheCells_IsFound_AndTheAhgReadingIsKept()
+    {
+        // Half the cells react at AHG (anti-Fya), so "AHG nonreactive on most cells" cannot hold; rouleaux is read on
+        // the IS/37 °C picture across every cell with the autocontrol, and only the readings before washing are set aside.
+        var context = RouleauxPlusAntiFya();
+        RunScoring(context);
+
+        var rouleaux = Assert.Single(context.Interference.Adjustments);
+        Assert.Equal(InterferenceKind.Rouleaux, rouleaux.Kind);
+        Assert.Equal(9, rouleaux.SetAsideCells.Count);
+        Assert.Contains("only 4 cell(s) react at AHG", rouleaux.Explanation, StringComparison.Ordinal);
+        var fyaPos = context.ScoringByRun[10].Single(r => r.CellNumber == "1");
+        Assert.Equal(ReactionGrade.NotTested, fyaPos.IS);
+        Assert.Equal("2+", fyaPos.AHG);
+        // The four Fya− cells are nonreactive at AHG and now count for anti-Fya (before, they were set aside entirely).
+        Assert.True(context.Suspected.ContainsKey("anti-Fya"));
+        Assert.Equal(4, context.SuspectedStatistics["anti-Fya"].NegativeAgNegativeCount);
+        Assert.Equal(4, context.SuspectedStatistics["anti-Fya"].PositiveAgPositiveCount);
+        Assert.Equal(1.0, context.SuspectedStatistics["anti-Fya"].PatternScore);
+    }
+
+    [Fact]
+    public void Rouleaux_NotFound_ForAColdAutoantibody_WeakerAt37()
+    {
+        // Strongest at IS and weaker at 37 °C: the cold-autoantibody picture, not rouleaux. The cold rule then applies; it
+        // sets aside only cells reacting at IS/RT alone, so these 37 °C-reactive cells are read as entered.
+        var context = RouleauxPlusAntiFya(coldIs: "3+", c37: "1+");
+        var model = InterferenceStage.Detect(context, new DatProfile(), null);
+
+        Assert.DoesNotContain(model.Adjustments, a => a.Kind == InterferenceKind.Rouleaux);
+        Assert.True(model.NothingSetAside);
+
+        // Cold-only reactions (IS 3+, nothing at 37 °C) with a cold autocontrol: the cold rule sets the cells aside.
+        var cold = InterferenceStage.Detect(RouleauxPlusAntiFya(coldIs: "3+", c37: "0"), new DatProfile(), null);
+        Assert.DoesNotContain(cold.Adjustments, a => a.Kind == InterferenceKind.Rouleaux);
+        Assert.Contains(cold.Adjustments, a => a.Kind == InterferenceKind.ColdAutoantibody);
+    }
+
+    [Fact]
+    public void Rouleaux_NotFound_ForTheWarmAutoantibodyPicture()
+    {
+        // The autocontrol reacts at AHG, or the DAT is positive: a warm autoantibody, not rouleaux.
+        Assert.DoesNotContain(InterferenceStage.Detect(RouleauxPlusAntiFya(acAhg: "2+"), new DatProfile(), null).Adjustments,
+            a => a.Kind == InterferenceKind.Rouleaux);
+        Assert.DoesNotContain(InterferenceStage.Detect(RouleauxPlusAntiFya(), DatProfile.FromPolyspecific("2+"), null).Adjustments,
+            a => a.Kind == InterferenceKind.Rouleaux);
+    }
+
+    [Fact]
+    public void Rouleaux_NotFound_WhenAlmostEveryCellReactsAtAhg()
+    {
+        // AHG reactivity on almost every cell is panreactive IgG under the IS/37 °C reactions, not rouleaux.
+        var reactions = Cells().Select(c => Rx(10, c.CellNumber, c.CellNumber == "8" ? "0" : "2+", isPhase: "1+", c37: "1+")).ToList();
+        reactions.Add(Rx(10, "AC", "0", isPhase: "1+", c37: "1+"));
         var context = Context(Cells(), new List<PanelRun> { Run(10) }, reactions);
 
         Assert.DoesNotContain(InterferenceStage.Detect(context, new DatProfile(), null).Adjustments, a => a.Kind == InterferenceKind.Rouleaux);
@@ -308,6 +385,85 @@ public class InterferenceTests
         Assert.Empty(InterferenceStage.Detect(AntiCd38(dttRun: true), DatProfile.FromPolyspecific("3+"), "daratumumab").Adjustments);
     }
 
+    /// <summary>Anti-CD38 baseline 1+ at AHG on every cell, with an anti-K making the K+ cells (1–3) react 3+; autocontrol 0; no DTT run.</summary>
+    private static AnalysisContext AntiCd38PlusAntiK()
+    {
+        var reactions = Cells().Select(c => Rx(10, c.CellNumber, c.Antigens["K"] == "+" ? "3+" : "1+")).ToList();
+        reactions.Add(Rx(10, "AC", "0"));
+        return Context(Cells(), new List<PanelRun> { Run(10) }, reactions);
+    }
+
+    [Fact]
+    public void AntiCd38_WithTherapy_AStrongerSubsetDoesNotBreakTheBaseline_AndTakesPrecedenceOverHtla()
+    {
+        var context = AntiCd38PlusAntiK();
+        context.Interference = InterferenceStage.Detect(context, DatProfile.FromPolyspecific("0"), "the specimen notes mention daratumumab");
+        context.ScoringByRun = context.Interference.Apply(context.ByRun);
+        new RuleoutStage().Execute(context);
+        new CandidateScoringStage().Execute(context);
+
+        // Grades 3+ over 1+ are not uniform, but the baseline (five cells at 1+) is; the K+ cells are a possible alloantibody.
+        var cd38 = Assert.Single(context.Interference.Adjustments);
+        Assert.Equal(InterferenceKind.AntiCd38, cd38.Kind);
+        Assert.False(cd38.WholeRun);
+        Assert.True(cd38.Applied);
+        Assert.Equal(new[] { "4", "5", "6", "7", "8" }, cd38.SetAsideCells);
+        Assert.Contains("possible underlying alloantibody", cd38.Explanation, StringComparison.Ordinal);
+        Assert.Contains("anti-K is not excluded", cd38.Explanation, StringComparison.Ordinal);
+        Assert.DoesNotContain(context.Interference.Adjustments, a => a.Kind == InterferenceKind.Htla);
+        Assert.True(context.Suspected.ContainsKey("anti-K"));
+        Assert.Equal(0, context.SuspectedStatistics["anti-K"].NegativeAgNegativeCount);
+
+        // The stage-20 report keeps AntiCD38 and drops the classifier's HTLA note, saying why.
+        var result = new AnalysisResult
+        {
+            ReactionPatterns = new List<ReactionPatternNote> { new() { Kind = ReactionPatternClassifier.Htla, Explanation = "weak IAT" } },
+        };
+        ReactionPatternStage.AddInterference(context, result);
+        Assert.DoesNotContain(result.ReactionPatterns, p => p.Kind == ReactionPatternClassifier.Htla);
+        var note = Assert.Single(result.ReactionPatterns, p => p.Kind == InterferenceKind.AntiCd38);
+        Assert.Contains("resembles an HTLA antibody", note.Explanation, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AntiCd38_BaselineSwitchedOff_IsReportedButReadAsEntered()
+    {
+        var settings = LabSettings.CreateDefault();
+        settings.InterferenceSetAsideAntiCd38Baseline = false;
+        var reactions = AntiCd38PlusAntiK().Reactions;
+        var context = Context(Cells(), new List<PanelRun> { Run(10) }, reactions, settings);
+        var model = InterferenceStage.Detect(context, new DatProfile(), "daratumumab");
+
+        Assert.False(Assert.Single(model.Adjustments).Applied);
+        Assert.True(model.NothingSetAside);
+    }
+
+    [Fact]
+    public void AntiCd38_StrongerSubset_WithoutTherapy_IsNotClaimed()
+    {
+        // No therapy on record: a non-uniform picture is not anti-CD38 (here the HTLA picture with an underlying anti-K).
+        var model = InterferenceStage.Detect(AntiCd38PlusAntiK(), new DatProfile(), null);
+
+        Assert.DoesNotContain(model.Adjustments, a => a.Kind == InterferenceKind.AntiCd38);
+        Assert.Contains(model.Adjustments, a => a.Kind == InterferenceKind.Htla);
+        Assert.Empty(model.UnrecordedAntiCd38Pictures);
+    }
+
+    [Fact]
+    public void AntiCd38_UniformPicture_WithoutTherapyOrDtt_AsksAboutTherapy_WithoutClaimingIt()
+    {
+        var model = InterferenceStage.Detect(AntiCd38(dttRun: false), DatProfile.FromPolyspecific("0"), null);
+
+        Assert.DoesNotContain(model.PatternNotes, n => n.Kind == InterferenceKind.AntiCd38);
+        var note = InterferenceStage.UnrecordedAntiCd38Note(model);
+        Assert.NotNull(note);
+        Assert.Contains("ask whether the patient receives an anti-CD38 antibody", note, StringComparison.Ordinal);
+        Assert.Contains("DTT-treated panel cells", note, StringComparison.Ordinal);
+        // With a DTT run on file, or with the therapy recorded, the question is not asked.
+        Assert.Null(InterferenceStage.UnrecordedAntiCd38Note(InterferenceStage.Detect(AntiCd38(dttRun: true), new DatProfile(), null)));
+        Assert.Null(InterferenceStage.UnrecordedAntiCd38Note(InterferenceStage.Detect(AntiCd38(dttRun: false), new DatProfile(), "daratumumab")));
+    }
+
     // ── #26 Passive anti-D ────────────────────────────────────────────────
 
     private static AnalysisContext AntiD(string grade, bool dNegativeReacts = false)
@@ -318,7 +474,7 @@ public class InterferenceTests
             Cell("4", "C", "e"), Cell("5", "c", "e"), Cell("6", "c", "e"),
         };
         var reactions = cells.Select(c => Rx(10, c.CellNumber,
-            c.Antigens["D"] == "+" ? grade : dNegativeReacts && c.CellNumber == "4" ? "2+" : "0")).ToList();
+            c.Antigens["D"] == "+" ? grade : dNegativeReacts && c.CellNumber == "5" ? "2+" : "0")).ToList();
         var context = Context(cells, new List<PanelRun> { Run(10) }, reactions);
         context.Suspected["anti-D"] = 0.95;
         if (dNegativeReacts) context.Suspected["anti-C"] = 0.8;
@@ -353,6 +509,35 @@ public class InterferenceTests
         Assert.False(withC!.DOnly);
         Assert.Equal("Possibly passive anti-D", withC.Label);
         Assert.Contains("worked up as usual", withC.Explanation, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PassiveAntiD_DNegativeCellsAnotherAntibodyExplains_DoNotBreakDOnly()
+    {
+        // Weak anti-D with an immune anti-K: the D− K+ cell reacts 3+ because of anti-K, so it says nothing about anti-D.
+        var cells = new List<PanelCell>
+        {
+            Cell("1", "D", "C", "e"), Cell("2", "D", "c", "E"), Cell("3", "D", "C", "e"),
+            Cell("4", "c", "e", "K"), Cell("5", "c", "e"), Cell("6", "c", "e"),
+        };
+        var reactions = cells.Select(c => Rx(10, c.CellNumber,
+            c.Antigens["K"] == "+" ? "3+" : c.Antigens["D"] == "+" ? "1+" : "0")).ToList();
+        var context = Context(cells, new List<PanelRun> { Run(10) }, reactions);
+        context.Suspected["anti-D"] = 0.95;
+
+        // Without anti-K suspected the D− cell counts against "D-only".
+        Assert.False(PassiveAntiDCheck.Assess(context, RhigSpecimen("2026-05-10"), Array.Empty<RhigDose>(), 84)!.DOnly);
+
+        // Anti-K suspected, or only in the solver's antibody set: the cell is explained, and the anti-D is probably passive.
+        context.Suspected["anti-K"] = 0.9;
+        var finding = PassiveAntiDCheck.Assess(context, RhigSpecimen("2026-05-10"), Array.Empty<RhigDose>(), 84);
+        Assert.True(finding!.DOnly);
+        Assert.True(finding.ProbablyPassive);
+        Assert.Contains("worked up as usual", finding.Explanation, StringComparison.Ordinal);
+
+        context.Suspected.Remove("anti-K");
+        context.AntibodySolution = new AntibodySetSolution { Antibodies = new List<string> { "anti-D", "anti-K" } };
+        Assert.True(PassiveAntiDCheck.Assess(context, RhigSpecimen("2026-05-10"), Array.Empty<RhigDose>(), 84)!.ProbablyPassive);
     }
 
     [Fact]

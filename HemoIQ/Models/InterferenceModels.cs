@@ -12,7 +12,10 @@ namespace HemoIQ.Models
         public const string ColdAutoantibody = "ColdAutoantibody";
         /// <summary>HTLA-like: weak (w+ to 1+) IAT-only reactions, every cell reactive, autocontrol nonreactive.</summary>
         public const string Htla = "HTLAInterference";
-        /// <summary>Rouleaux: immediate-spin and 37 °C reactions on most cells and the autocontrol, AHG nonreactive.</summary>
+        /// <summary>
+        /// Rouleaux: immediate-spin and 37 °C reactions on almost every cell and the autocontrol, with the AHG reading
+        /// (after washing) nonreactive on the autocontrol and on at least part of the panel.
+        /// </summary>
         public const string Rouleaux = "Rouleaux";
         /// <summary>Anti-CD38 (daratumumab, isatuximab): uniform IAT panreactivity, autocontrol and DAT negative or weak.</summary>
         public const string AntiCd38 = "AntiCD38";
@@ -37,6 +40,12 @@ namespace HemoIQ.Models
         public bool WholeRun { get; set; }
         /// <summary>Cell numbers read as not read (the autocontrol is "AC"); empty for a whole-run adjustment.</summary>
         public List<string> SetAsideCells { get; set; } = new();
+        /// <summary>
+        /// The phases read as not read on <see cref="SetAsideCells"/> ("IS", "C37", "RT", ...). Empty means every
+        /// phase (the whole cell). Rouleaux sets aside only the readings taken before washing, so the AHG reading
+        /// stays valid for IgG antibodies.
+        /// </summary>
+        public List<string> SetAsidePhases { get; set; } = new();
         /// <summary>False when the lab switched this adjustment off: detected and reported, not applied.</summary>
         public bool Applied { get; set; } = true;
         public string Explanation { get; set; } = string.Empty;

@@ -27,6 +27,8 @@ public sealed class ClinicalWorkupStage : IAnalysisStage
         var hasDtt = context.Runs.Any(r => r.CellTreatment == CellTreatment.DTT);
         if (AntiCd38Interference.Note(db.GetPatientMedication(specimen.Mrn), untreatedPanreactive, hasDtt) is string cd38)
             notes.Add(cd38);
+        else if (InterferenceStage.UnrecordedAntiCd38Note(context.Interference) is string ask)
+            notes.Add(ask);
 
         var (plan, aliquots) = WarmAutoWorkup.ForSpecimen(db, specimen, settings);
         if (plan.Applies) notes.Add(plan.Text);

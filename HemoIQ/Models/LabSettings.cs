@@ -293,6 +293,12 @@ namespace HemoIQ.Models
         public bool InterferenceSetAsideRouleaux { get; set; } = true;
         /// <summary>Anti-CD38: an untreated run panreactive at IAT whose DTT-treated run is not is left out of rule-outs and scores; the DTT run is scored.</summary>
         public bool InterferenceDttScoring { get; set; } = true;
+        /// <summary>
+        /// Anti-CD38 with therapy recorded and no DTT run that resolves it: the baseline IAT reactions (within one grade
+        /// of the modal grade) are not read as conflicts, so a subset reacting more strongly (a possible alloantibody,
+        /// anti-K) is scored on its own cells. Applied only when such a stronger subset is present.
+        /// </summary>
+        public bool InterferenceSetAsideAntiCd38Baseline { get; set; } = true;
 
         // ── Combinations and masked antibodies (round 3 #10-#13) ─────────────
 

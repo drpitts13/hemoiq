@@ -446,6 +446,8 @@
                           AutomationProperties.Name="{loc:Str Prefs_InterferenceRouleaux}"/>
                 <CheckBox x:Name="InterferenceDttCheck" Content="{loc:Str Prefs_InterferenceDtt}" Margin="0,2,12,2"
                           AutomationProperties.Name="{loc:Str Prefs_InterferenceDtt}"/>
+                <CheckBox x:Name="InterferenceCd38BaselineCheck" Content="{loc:Str Prefs_InterferenceCd38Baseline}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceCd38Baseline}"/>
             </WrapPanel>
             <Label Content="{loc:Str Prefs_ReconsiderationLabel}" Grid.Row="63" VerticalAlignment="Center"
                    ToolTip="{loc:Str Prefs_Tip_Reconsideration}"/>

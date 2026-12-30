@@ -182,6 +182,7 @@ namespace HemoIQ.Services
             Bool("interferenceSetAsideHtla", s => s.InterferenceSetAsideHtla, (s, v) => s.InterferenceSetAsideHtla = v),
             Bool("interferenceSetAsideRouleaux", s => s.InterferenceSetAsideRouleaux, (s, v) => s.InterferenceSetAsideRouleaux = v),
             Bool("interferenceDttScoring", s => s.InterferenceDttScoring, (s, v) => s.InterferenceDttScoring = v),
+            Bool("interferenceSetAsideAntiCd38Baseline", s => s.InterferenceSetAsideAntiCd38Baseline, (s, v) => s.InterferenceSetAsideAntiCd38Baseline = v),
             Int("reconsiderationLikelihoodRatio", 0, LabSettings.MaxReconsiderationLikelihoodRatio, s => s.ReconsiderationLikelihoodRatio, (s, v) => s.ReconsiderationLikelihoodRatio = v),
             Int("reconsiderationSingleCellLikelihoodRatio", 0, LabSettings.MaxReconsiderationLikelihoodRatio, s => s.ReconsiderationSingleCellLikelihoodRatio, (s, v) => s.ReconsiderationSingleCellLikelihoodRatio = v),
             // Combinations and masked antibodies (round 3 #10, #11, #13).

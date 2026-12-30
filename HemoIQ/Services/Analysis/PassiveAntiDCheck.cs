@@ -10,7 +10,8 @@ namespace HemoIQ.Services.Analysis;
 /// <list type="bullet">
 /// <item><b>Weak:</b> every reactive D+ cell that no other suspected antibody explains reacts at
 /// <see cref="MaxPassiveStrength"/> (1+) or less;</item>
-/// <item><b>D-only:</b> no D− cell reacts.</item>
+/// <item><b>D-only:</b> no D− cell reacts, apart from cells another suspected (or solver-set) antibody
+/// explains (anti-K on a K+ D− cell).</item>
 /// </list>
 /// Both hold: "Probably passive anti-D", with titre and timing advice. Otherwise "Possibly passive
 /// anti-D". Either way anti-D stays suspected and every other antibody is worked up as usual.
@@ -37,10 +38,13 @@ public static class PassiveAntiDCheck
         var days = (reference - latest).Days;
         if (days > windowDays) return null;
 
+        // Other antibodies that can explain a reactive cell: the suspected list and the solver's antibody set.
         var suspected = (context.Result?.Suspected ?? context.Suspected).Keys
+            .Concat(context.AntibodySolution?.Antibodies ?? new List<string>())
             .Where(a => !RuleoutPolicy.SameAntibody(a, "anti-D"))
             .Select(a => a.StartsWith("anti-", StringComparison.Ordinal) ? a[5..] : a)
             .Where(AntigenConstants.IsKnown)
+            .Distinct(StringComparer.Ordinal)
             .ToList();
         double strongest = 0;
         var dPositiveReactive = 0;
@@ -55,12 +59,13 @@ public static class PassiveAntiDCheck
                 if (string.Equals(rxn.CellNumber, "AC", StringComparison.OrdinalIgnoreCase)) continue;
                 if (!cells.TryGetValue(rxn.CellNumber, out var cell) || !cell.HasTypedAntigen("D")) continue;
                 if (!ctx.IsPositive(rxn)) continue;
+                // A cell another antibody explains says nothing about anti-D, whether it is D+ or D− (anti-K on a K+ D− cell).
+                if (suspected.Any(ag => cell.HasTypedAntigen(ag) && ctx.IsAntigenPresent(cell, ag))) continue;
                 if (!ctx.IsAntigenPresent(cell, "D"))
                 {
                     dNegativeReactive.Add(rxn.CellNumber);
                     continue;
                 }
-                if (suspected.Any(ag => cell.HasTypedAntigen(ag) && ctx.IsAntigenPresent(cell, ag))) continue;
                 dPositiveReactive++;
                 strongest = Math.Max(strongest, ReactionGrade.Strength(ctx.GetStrongestPhase(rxn).value));
             }
@@ -75,7 +80,7 @@ public static class PassiveAntiDCheck
                   (dPositiveReactive == 0
                       ? "no D+ cell reacts apart from cells another suspected antibody explains"
                       : $"the D+ cells not explained by another antibody react {(weak ? "weakly" : "more strongly than passive anti-D usually does")} (strongest {grade})") +
-                  (dOnly ? ", and no D− cell reacts" : $", and D− cell(s) {string.Join(", ", dNegativeReactive.Distinct(StringComparer.OrdinalIgnoreCase))} react") + ".";
+                  (dOnly ? (suspected.Count > 0 ? ", and no D− cell reacts apart from cells another suspected antibody explains" : ", and no D− cell reacts") : $", and D− cell(s) {string.Join(", ", dNegativeReactive.Distinct(StringComparer.Ordinal))} react") + ".";
         var advice = probably
             ? " Passive anti-D from RhIG usually titers 4 or less and declines over weeks: check the anti-D titer and the RhIG dose and timing before reporting an immune anti-D, and retest a later specimen if needed."
             : " Review the titer (passive anti-D usually 4 or less) and the RhIG timing before reporting an immune anti-D.";
