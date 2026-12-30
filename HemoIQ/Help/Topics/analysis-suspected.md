@@ -43,7 +43,7 @@ Three more columns sit beside the Fisher score. They are supporting evidence and
 
 - **LR (supporting)** is a likelihood ratio: how much more likely the reactions are if the antibody is present than if they are unrelated to the antigen. With the antibody present, an antigen-positive cell is expected to react except for a small false-negative rate (higher for a heterozygous cell of a dosage antigen) and an antigen-negative cell is expected not to react except for a small false-positive rate. Without it, every cell reacts at the panel's overall reactive rate. The rates are set in Preferences (**Likelihood errors**). The same donor cell tested in several runs counts once. In a weak batch (see Ruled Out) the heterozygous false-negative rate is raised to the weak-batch figure in Preferences.
 - **Posterior (model)** combines the likelihood ratio with a prior: the approximate share of that specificity among identified alloantibodies, from the embedded table antibody-priors.json, which names its sources, or from **Antibody priors** in Preferences when the lab has set one. Specificities not in the table get a small default prior. The multiple-antibody solver uses the same priors (common, less common, rare). The tooltip shows the counts, the error rates and the prior.
-- **Rule status** states the identification rule in words: **Meets 3 + 3**; **Meets lab rule 2 + 2 with 2 + 3 cells; 3 + 3 not met (…)** when Preferences uses a smaller rule; or **Not met (3 + 3): needs 1 more antigen-negative nonreactive cell**, including antigen-positive cells that should have reacted and did not. It always agrees with the green or yellow row colour.
+- **Rule status** states the identification rule in words: **Meets 3 + 3**; **Meets the 2 + 2 rule with 2 + 3 cells; 3 + 3 not met (…)** when the rule in force (Preferences, or this analysis's override) is smaller; or **Not met (3 + 3): needs 1 more antigen-negative nonreactive cell**, including antigen-positive cells that should have reacted and did not. It always agrees with the green or yellow row colour.
 
 The same sentences appear in the candidate's explanation on the Explain tab. A model-based probability is not a diagnosis.
 
@@ -57,13 +57,13 @@ The same sentences appear in the candidate's explanation on the Explain tab. A m
 
 ## Identification rule method
 
-**Identification rule method** in Preferences chooses how **ID rule** is decided:
+**Identification rule method** in Preferences chooses how **ID rule** is decided (the Analysis tab can override N, the method or both for one analysis; see Analysis):
 
-- **3+3** (default): the cell counts from **ID cell rule**.
+- **Cell count (N+N)** (stored as 3+3): the cell counts from **ID cell rule**, where the lab sets N from 1 to 3.
 - **Fisher**: one-sided Fisher exact p ≤ 0.05 on distinct donor cells, with at least 2 reactive antigen-positive cells and 1 nonreactive antigen-negative cell (AABB; Kanter). For example, 2 reactive K+ cells with 9 nonreactive K− cells give p ≈ 0.018. **Rule status** then reads "Meets Fisher p ≤ 0.05 (p = 0.018)".
-- **Either**: whichever is met. On the validation study it made 10 more of 416 cases meet the rule correctly than 3+3 and none worse, mostly anti-K, anti-Cw and others with only two antigen-positive cells on the panel. Two antigen-positive cells then suffice where the p-value allows it, so choose it as a laboratory policy.
+- **Either** (default): whichever is met. On the validation study it made 10 more of 416 cases meet the rule correctly than 3+3 and none worse, mostly anti-K, anti-Cw and others with only two antigen-positive cells on the panel. Two antigen-positive cells then suffice where the p-value allows it, so choose it as a laboratory policy.
 
-A conflicting cell stops the rule in every method. The method is recorded with the analysis and in the rule trace.
+A conflicting cell stops the rule in every method. The rule actually used (the lab's, or this analysis's override) is recorded with the analysis and in the rule trace.
 
 ## Multiple antibodies, compound Rh antigens and workups
 

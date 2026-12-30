@@ -58,6 +58,9 @@ namespace HemoIQ.Data
             var settings = Settings.Current.Clone();
             var currentSettingsJson = settings.ClinicalSettingsJson();
             var savedSettings = GetLatestSnapshotSettingsBySpecimen();
+            // Round 3 #31: a specimen with its own identification rule is compared with that rule applied.
+            var ruleOverrides = GetAllIdentificationRuleOverrides();
+            var ruleOverrideChanges = GetIdentificationRuleOverrideChangeTimes();
 
             var configChanged = LastAnalysisConfigurationChange();
             // Read once (#48): three reads of a 50,000-specimen table were most of the Worklist's time.
@@ -117,8 +120,11 @@ namespace HemoIQ.Data
 
                     var drifted = !s.HasFinalCall && s.LastAnalyzedAt != null &&
                         savedSettings.TryGetValue(s.AccessionNumber, out var savedJson) &&
-                        LabSettings.ClinicalSettingsDiffer(savedJson, currentSettingsJson);
-                    var staleReason = Services.AnalysisCurrency.StaleReason(s, configChanged, drifted);
+                        LabSettings.ClinicalSettingsDiffer(savedJson, ruleOverrides.TryGetValue(s.AccessionNumber, out var ruleOverride)
+                            ? Services.IdentificationRuleOverrides.Apply(settings, ruleOverride).ClinicalSettingsJson()
+                            : currentSettingsJson);
+                    var staleReason = Services.AnalysisCurrency.StaleReason(s, configChanged, drifted,
+                        ruleOverrideChanges.GetValueOrDefault(s.AccessionNumber));
                     var neverAnalyzed = s.LastAnalyzedAt == null && panels.Count > 0;
                     if (staleReason != null || neverAnalyzed)
                     {

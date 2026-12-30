@@ -83,9 +83,9 @@ public class LikelihoodScoringTests
 
     [Theory]
     [InlineData(3, 3, 3, true, "Meets 3 + 3")]
-    [InlineData(2, 2, 3, true, "Meets lab rule 2 + 2 with 2 + 3 cells; 3 + 3 not met (needs 1 more antigen-positive reactive cell)")]
-    [InlineData(2, 3, 2, true, "Meets lab rule 2 + 2 with 3 + 2 cells; 3 + 3 not met (needs 1 more antigen-negative nonreactive cell)")]
-    [InlineData(2, 2, 2, true, "Meets lab rule 2 + 2 with 2 + 2 cells; 3 + 3 not met (needs 1 more antigen-positive reactive cell and needs 1 more antigen-negative nonreactive cell)")]
+    [InlineData(2, 2, 3, true, "Meets the 2 + 2 rule with 2 + 3 cells; 3 + 3 not met (needs 1 more antigen-positive reactive cell)")]
+    [InlineData(2, 3, 2, true, "Meets the 2 + 2 rule with 3 + 2 cells; 3 + 3 not met (needs 1 more antigen-negative nonreactive cell)")]
+    [InlineData(2, 2, 2, true, "Meets the 2 + 2 rule with 2 + 2 cells; 3 + 3 not met (needs 1 more antigen-positive reactive cell and needs 1 more antigen-negative nonreactive cell)")]
     [InlineData(3, 3, 2, false, "Not met (3 + 3): needs 1 more antigen-negative nonreactive cell")]
     [InlineData(3, 1, 0, false, "Not met (3 + 3): needs 2 more antigen-positive reactive cells and needs 3 more antigen-negative nonreactive cells")]
     public void RuleStatus_IsExplicit(int required, int pos, int neg, bool met, string expected)

@@ -83,7 +83,8 @@ namespace HemoIQ.Services
             var hasPanel = panels.Count > 0;
             var reactionsDone = hasPanel && incomplete.Count == 0;
             var staleReason = AnalysisCurrency.StaleReason(s, db.LastAnalysisConfigurationChange(),
-                settings == null ? db.SettingsDrifted(s) : db.SettingsDrifted(s, settings));
+                settings == null ? db.SettingsDrifted(s) : db.SettingsDrifted(s, settings),
+                s.HasFinalCall || s.LastAnalyzedAt == null ? null : db.IdentificationRuleOverrideChangedAt(s.AccessionNumber));
             var analysisCurrent = hasPanel && s.LastAnalyzedAt != null && staleReason == null;
 
             var receipt = settings == null ? ReceiptChecklist.Evaluate(db, s) : ReceiptChecklist.Evaluate(db, s, settings);

@@ -2675,4 +2675,25 @@ Indique el motivo.</value></data>
   <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
   <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
   <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: puntuar la serie DTT</value></data>
+  <data name="Analysis_RuleInForce" xml:space="preserve"><value>Regla de identificación vigente</value></data>
+  <data name="Analysis_RuleInForceLab" xml:space="preserve"><value>Regla de identificación: {0} (predeterminada del laboratorio).</value></data>
+  <data name="Analysis_RuleInForceOverridden" xml:space="preserve"><value>Regla de identificación para este análisis: {0}, cambiada por {1} el {2}: {3}. Predeterminada del laboratorio: {4}.</value></data>
+  <data name="Analysis_ChangeRuleForAnalysis" xml:space="preserve"><value>Cambiar la regla de identificación para este análisis</value></data>
+  <data name="Analysis_Tip_ChangeRuleForAnalysis" xml:space="preserve"><value>Use una regla de identificación diferente (por ejemplo 1 + 1) solo para el análisis de esta muestra. La regla de todo el laboratorio en Preferencias no cambia.</value></data>
+  <data name="Analysis_RuleCellCountLabel" xml:space="preserve"><value>Células (N + N):</value></data>
+  <data name="Analysis_RuleCellCount" xml:space="preserve"><value>Células (N + N)</value></data>
+  <data name="Analysis_RuleMethodLabel" xml:space="preserve"><value>Método:</value></data>
+  <data name="Analysis_RuleMethod" xml:space="preserve"><value>Método</value></data>
+  <data name="Analysis_RuleReasonLabel" xml:space="preserve"><value>Motivo:</value></data>
+  <data name="Analysis_RuleReason" xml:space="preserve"><value>Motivo de la regla de identificación de este análisis</value></data>
+  <data name="Analysis_ApplyRuleOverride" xml:space="preserve"><value>Usar para este análisis</value></data>
+  <data name="Analysis_ClearRuleOverride" xml:space="preserve"><value>Volver a la predeterminada</value></data>
+  <data name="Analysis_Tip_ApplyRuleOverride" xml:space="preserve"><value>Guarda esta regla solo para el análisis de esta muestra, con el motivo, en el registro de auditoría. Vuelva a ejecutar el análisis para aplicarla.</value></data>
+  <data name="Analysis_Tip_ClearRuleOverride" xml:space="preserve"><value>Quita la regla propia de este análisis para que vuelva a usar la regla de todo el laboratorio. Requiere un motivo; se audita.</value></data>
+  <data name="Analysis_RuleOverrideLocked" xml:space="preserve"><value>La identificación está confirmada o el estudio está cancelado, por lo que la regla no puede cambiar. Primero borre la confirmación (o reactive el estudio) con un motivo.</value></data>
+  <data name="Analysis_RuleOverrideNoneSaved" xml:space="preserve"><value>Este análisis usa la regla de identificación de todo el laboratorio definida en Preferencias.</value></data>
+  <data name="Analysis_RuleOverrideSaved" xml:space="preserve"><value>Guardada para este análisis: {0}, establecida por {1} el {2}: {3}</value></data>
+  <data name="Analysis_RuleChoiceLabDefault" xml:space="preserve"><value>Predeterminada del laboratorio ({0})</value></data>
+  <data name="Analysis_Msg_RuleOverrideSaved" xml:space="preserve"><value>Regla de identificación de {0} guardada solo para este análisis. Vuelva a ejecutar el análisis para aplicarla.</value></data>
+  <data name="Analysis_Msg_RuleOverrideCleared" xml:space="preserve"><value>{0} vuelve a usar la regla de identificación del laboratorio. Vuelva a ejecutar el análisis para aplicarla.</value></data>
 </root>

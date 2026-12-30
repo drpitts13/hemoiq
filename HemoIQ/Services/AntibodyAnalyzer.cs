@@ -31,15 +31,27 @@ namespace HemoIQ.Services
         /// suspected antibodies and analysis snapshot are stored (refused for a locked specimen).
         /// </summary>
         public AnalysisResult AnalyzeSpecimen(string specimenId, bool updateDb = true) =>
-            AnalysisPipeline.Run(new AnalysisContext(specimenId, _db, updateDb));
+            AnalyzeSpecimen(specimenId, updateDb, null);
 
         /// <summary>
         /// Analyzes with the given lab settings instead of the workstation's current ones (the run
         /// still takes its own copy). An operation that analyzes many specimens, such as the study or
         /// a report, passes one copy so that every analysis in it uses the same values.
+        /// The specimen's per-analysis identification rule override (round 3 #31), when it has one, is
+        /// applied to a copy of those settings here, before any stage runs: only N and the method change,
+        /// the lab-wide settings are never touched, and the result records the rule used and why.
         /// </summary>
-        public AnalysisResult AnalyzeSpecimen(string specimenId, bool updateDb, LabSettings? settings) =>
-            AnalysisPipeline.Run(new AnalysisContext(specimenId, _db, updateDb, settings));
+        public AnalysisResult AnalyzeSpecimen(string specimenId, bool updateDb, LabSettings? settings)
+        {
+            var lab = (settings ?? AppSettings.Current).Clone();
+            var ruleOverride = _db.GetIdentificationRuleOverride(specimenId);
+            var used = IdentificationRuleOverrides.Apply(lab, ruleOverride);
+            return AnalysisPipeline.Run(new AnalysisContext(specimenId, _db, updateDb, used)
+            {
+                RuleOverride = ruleOverride,
+                LabIdentificationRule = ruleOverride == null ? null : IdentificationRuleOverrides.RuleText(lab),
+            });
+        }
 
         /// <summary>
         /// Evaluates the suggested multiple-antibody separation criterion for the antibodies in a

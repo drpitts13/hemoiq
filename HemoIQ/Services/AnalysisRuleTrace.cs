@@ -15,7 +15,28 @@ namespace HemoIQ.Services
     {
         public const string EngineVersion = "2";
 
-        public static string Serialize(IEnumerable<Rule> rules, LabSettings settings)
+        /// <param name="ruleOverride">
+        /// The specimen's per-analysis identification rule override (round 3 #31), already applied to
+        /// <paramref name="settings"/>; recorded with who set it, when and why. Without one the trace is
+        /// exactly as before.
+        /// </param>
+        public static string Serialize(IEnumerable<Rule> rules, LabSettings settings, IdentificationRuleOverride? ruleOverride = null)
+        {
+            var json = SerializeCore(rules, settings);
+            if (ruleOverride == null) return json;
+            var extra = JsonSerializer.Serialize(new
+            {
+                ruleOverride.CellCount,
+                ruleOverride.RuleMode,
+                ruleOverride.Reason,
+                ruleOverride.SetBy,
+                ruleOverride.SetAt,
+                RuleInForce = IdentificationRuleOverrides.RuleText(settings),
+            });
+            return json[..^1] + ",\"IdentificationRuleOverride\":" + extra + "}";
+        }
+
+        private static string SerializeCore(IEnumerable<Rule> rules, LabSettings settings)
         {
             var payload = new
             {

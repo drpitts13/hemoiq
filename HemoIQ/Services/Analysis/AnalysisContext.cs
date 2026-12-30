@@ -38,6 +38,10 @@ public sealed class AnalysisContext
     /// this; it is never the shared <see cref="AppSettings.Current"/> object.
     /// </summary>
     public LabSettings Settings { get; }
+    /// <summary>The specimen's per-analysis identification rule override (round 3 #31), already applied to <see cref="Settings"/>; null when none.</summary>
+    public IdentificationRuleOverride? RuleOverride { get; init; }
+    /// <summary>The lab-wide identification rule in words when <see cref="RuleOverride"/> is set; null means the rule in <see cref="Settings"/>.</summary>
+    public string? LabIdentificationRule { get; init; }
 
     public List<Reaction> Reactions { get; set; } = new();
     public List<PanelRun> Runs { get; set; } = new();

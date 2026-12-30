@@ -2675,4 +2675,25 @@ Enter the reason.</value></data>
   <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
   <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
   <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: score the DTT run</value></data>
+  <data name="Analysis_RuleInForce" xml:space="preserve"><value>Identification rule in force</value></data>
+  <data name="Analysis_RuleInForceLab" xml:space="preserve"><value>Identification rule: {0} (lab default).</value></data>
+  <data name="Analysis_RuleInForceOverridden" xml:space="preserve"><value>Identification rule for this analysis: {0}, overridden by {1} on {2}: {3}. Lab default: {4}.</value></data>
+  <data name="Analysis_ChangeRuleForAnalysis" xml:space="preserve"><value>Change the identification rule for this analysis</value></data>
+  <data name="Analysis_Tip_ChangeRuleForAnalysis" xml:space="preserve"><value>Use a different identification rule (for example 1 + 1) for this specimen's analysis only. The lab-wide rule in Preferences does not change.</value></data>
+  <data name="Analysis_RuleCellCountLabel" xml:space="preserve"><value>Cells (N + N):</value></data>
+  <data name="Analysis_RuleCellCount" xml:space="preserve"><value>Cells (N + N)</value></data>
+  <data name="Analysis_RuleMethodLabel" xml:space="preserve"><value>Method:</value></data>
+  <data name="Analysis_RuleMethod" xml:space="preserve"><value>Method</value></data>
+  <data name="Analysis_RuleReasonLabel" xml:space="preserve"><value>Reason:</value></data>
+  <data name="Analysis_RuleReason" xml:space="preserve"><value>Reason for the identification rule of this analysis</value></data>
+  <data name="Analysis_ApplyRuleOverride" xml:space="preserve"><value>Use for this analysis</value></data>
+  <data name="Analysis_ClearRuleOverride" xml:space="preserve"><value>Return to lab default</value></data>
+  <data name="Analysis_Tip_ApplyRuleOverride" xml:space="preserve"><value>Saves this rule for this specimen's analysis only, with the reason, in the audit log. Run Analysis again to apply it.</value></data>
+  <data name="Analysis_Tip_ClearRuleOverride" xml:space="preserve"><value>Removes this analysis's own rule so it uses the lab-wide rule again. Needs a reason; audited.</value></data>
+  <data name="Analysis_RuleOverrideLocked" xml:space="preserve"><value>The identification is confirmed or the investigation is cancelled, so the rule cannot change. Clear the confirmation (or reinstate the investigation) with a reason first.</value></data>
+  <data name="Analysis_RuleOverrideNoneSaved" xml:space="preserve"><value>This analysis uses the lab-wide identification rule from Preferences.</value></data>
+  <data name="Analysis_RuleOverrideSaved" xml:space="preserve"><value>Saved for this analysis: {0}, set by {1} on {2}: {3}</value></data>
+  <data name="Analysis_RuleChoiceLabDefault" xml:space="preserve"><value>Lab default ({0})</value></data>
+  <data name="Analysis_Msg_RuleOverrideSaved" xml:space="preserve"><value>Identification rule for {0} saved for this analysis only. Run Analysis again to apply it.</value></data>
+  <data name="Analysis_Msg_RuleOverrideCleared" xml:space="preserve"><value>{0} uses the lab's identification rule again. Run Analysis again to apply it.</value></data>
 </root>

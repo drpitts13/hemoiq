@@ -88,6 +88,15 @@ copy is returned as `AnalysisResult.SettingsUsed` (not serialized). Other long o
 same: a report (`ReportService`) and its analyses, the Worklist build, the study runner and the
 self-test take one copy at their start.
 
+A specimen may carry a per-analysis identification rule override (round 3 #31, table
+`identification_rule_overrides`). `AntibodyAnalyzer` applies it to its copy of the settings before
+the context is created (`IdentificationRuleOverrides.Apply`: only `IdentificationCellCount` and
+`IdentificationRuleMode` change), passes the override on the context (`AnalysisContext.RuleOverride`)
+so the stored rule trace records who set it, when and why; `AnalysisPipeline.Run` records the rule
+used on the result (`IdentificationRuleOverrides.Record`).
+The lab-wide settings are never changed. Analysis currency compares the snapshot with the current
+settings with the override applied, so setting or clearing it makes the analysis stale.
+
 Run-level evidence gates are shared on the context: `ExcludedFromOrdinaryScores` leaves a run out
 of a specificity's scores (panreactive untreated run beside adsorption, prewarmed run for a cold
 antibody, adsorbed aliquot expected to remove the antibody) and records why. Stages that only read
