@@ -61,6 +61,10 @@ namespace HemoIQ.Views.Dialogs
             InterferenceHtlaCheck.IsChecked = s.InterferenceSetAsideHtla;
             InterferenceRouleauxCheck.IsChecked = s.InterferenceSetAsideRouleaux;
             InterferenceDttCheck.IsChecked = s.InterferenceDttScoring;
+            SolverRuledOutCheck.IsChecked = s.SolverConsidersRuledOut;
+            SolverUnmaskingCheck.IsChecked = s.SolverStrengthUnmasking;
+            SolverBoostBox.ItemsSource = new[] { 0, 1, 2 };
+            SolverBoostBox.SelectedItem = Math.Clamp(s.SolverCombinationBoostGrades, 0, 2);
             SessionLockWindowsCheck.IsChecked = s.SessionLockLocksWindows;
             CriticalTitersBox.Text = s.CriticalTiters;
             FollowUpBelowBox.Text = s.PrenatalFollowUpBelowCritical;
@@ -633,6 +637,9 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.InterferenceSetAsideHtla = InterferenceHtlaCheck.IsChecked == true;
             AppSettings.Current.InterferenceSetAsideRouleaux = InterferenceRouleauxCheck.IsChecked == true;
             AppSettings.Current.InterferenceDttScoring = InterferenceDttCheck.IsChecked == true;
+            AppSettings.Current.SolverConsidersRuledOut = SolverRuledOutCheck.IsChecked == true;
+            AppSettings.Current.SolverStrengthUnmasking = SolverUnmaskingCheck.IsChecked == true;
+            AppSettings.Current.SolverCombinationBoostGrades = SolverBoostBox.SelectedItem is int boost ? boost : 0;
             AppSettings.Current.UntransfusedSpecimenValidityDays = untransfusedDays;
             AppSettings.Current.CriticalCallLookbackDays = callDays;
             AppSettings.Current.EvanescentAntibodies = LabSettings.NormalizeEvanescent(EvanescentBox.Text);
@@ -729,6 +736,9 @@ namespace HemoIQ.Views.Dialogs
             s.WeakBatchHeterozygousFalseNegativePercent,
             s.AntibodyPriorOverrides,
             s.ReconsiderationLikelihoodRatio,
+            s.SolverConsidersRuledOut,
+            s.SolverStrengthUnmasking,
+            s.SolverCombinationBoostGrades,
         });
     }
 }

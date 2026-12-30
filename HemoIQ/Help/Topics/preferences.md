@@ -177,6 +177,16 @@ These settings change the analysis: a change is written to the audit log (update
 
 **Interference before scoring** has one switch per adjustment: **Cold autoantibody**, **HTLA**, **Rouleaux**, and **Anti-CD38: score the DTT run**. All are on by default. When a switch is on and the picture is found, the interfering reactions are read as not tested before rule-outs and scores (Special Panels explains each picture). When it is off, the picture is still reported and every reaction is read as entered. The switches are included in the Preferences export.
 
+## Combinations
+
+**Combinations** controls the multiple-antibody solver (see Combinations):
+
+- **Consider probably-excluded antibodies** (on by default) lets an antibody ruled out only on heterozygous or weak cells take part at a penalty. It is reported for review of the rule-out cells, never added back to the suspected list.
+- **Look for masked antibodies** (on by default) lists an antibody as possibly masked when cells carrying its antigen react more strongly than the antibody that explains them.
+- **Mixture boost (grades)** (0 to 2, default 0) is how many grades stronger a cell with two antibodies' antigens may react than the stronger antibody alone.
+
+The settings are lab-wide, recorded in each result's settings copy and audited, and included in the Preferences export.
+
 ## Theme and language
 
 These two settings belong to this workstation. They are not part of the Preferences export, and they apply as soon as you choose **Save**, without restarting.

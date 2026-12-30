@@ -12,7 +12,11 @@ namespace HemoIQ.Services.Analysis;
 /// the search repeats while reactive cells are left unexplained. On enzyme- or DTT-treated
 /// cells an antigen the treatment destroys counts as absent, so loss of reactivity is evidence.
 /// Rule-outs are never overridden, and an autocontrol-positive specimen is not searched.
-/// Added antibodies go into the suspected list with their remaining-cell score.
+/// <para>Round 3 #12: the greedy search no longer decides on its own. Its findings seed the
+/// multiple-antibody solver (they always take part in the global search), and the solver applies
+/// each finding that belongs to its best set, with the remaining-cell score (<see cref="ApplyFinding"/>).
+/// A finding the best set does not need stays in <see cref="AnalysisContext.ResidualFindings"/> with a
+/// note and is not added. When the solver does not apply, every finding is applied as before.</para>
 /// </summary>
 public sealed class ResidualAntibodyStage : IAnalysisStage
 {
@@ -38,8 +42,8 @@ public sealed class ResidualAntibodyStage : IAnalysisStage
     {
         context.ResidualFindings = FindResidualAntibodies(context);
         return context.ResidualFindings.Count == 0
-            ? "no antibody added"
-            : "added " + string.Join(", ", context.ResidualFindings.Select(f => f.Antibody));
+            ? "no antibody found"
+            : "found " + string.Join(", ", context.ResidualFindings.Select(f => f.Antibody)) + " (seeds for the solver)";
     }
 
     private static List<ResidualFinding> FindResidualAntibodies(AnalysisContext context)
@@ -119,38 +123,52 @@ public sealed class ResidualAntibodyStage : IAnalysisStage
                 (best.ConflictingCells.Count > 0 ? $"; conflicting: {string.Join("; ", best.ConflictingCells)}" : "; no conflicting cells") +
                 $". Remaining-cell score {best.Score:P0}. Test further {best.Antigen}+ cells negative for " +
                 $"{string.Join(", ", best.ExplainedBy.Select(a => a[5..]))} to confirm." + alsoFits;
-            if (suspected.TryGetValue(best.Antibody, out var ordinary))
-            {
-                // Already suspected on the whole panel (round 3 #20 scores the pattern on the cells the
-                // other suspects leave unexplained, so a second antibody now often is). Its remaining-cell
-                // score is the evidence for it beside the leading antibody: keep the higher of the two.
-                if (best.Score > ordinary + 0.0005 && stats.TryGetValue(best.Antibody, out var existing))
-                {
-                    suspected[best.Antibody] = best.Score;
-                    existing.UnadjustedScore ??= existing.CombinedScore;
-                    existing.CombinedScore = best.Score;
-                    existing.RankNote = CompoundRhAntigens.AppendNote(existing.RankNote,
-                        $"Scored {best.Score:P0} on the {best.RemainingCells} cell(s) left once the cells positive for " +
-                        $"{string.Join(", ", best.ExplainedBy.Select(a => a[5..]))} are set aside (whole panel {ordinary:P0}).");
-                }
-                findings.Add(best);
-                continue;
-            }
-            suspected[best.Antibody] = best.Score;
-            var all = TallyAntigen(context, best.Antigen, best.Antibody, byRun, cellsByPanel, panelNames, (_, _) => true);
-            int required = AnalysisRules.IdentificationCellCount(context.Settings);
-            stats[best.Antibody] = new SuspectedStatistics
-            {
-                CombinedScore = best.Score,
-                PatternScore = Math.Round(best.SupportingCells.Count / (double)Math.Max(1, best.SupportingCells.Count + best.ConflictingCells.Count), 4),
-                PositiveAgPositiveCount = all.Supporting.Count,
-                NegativeAgNegativeCount = all.NegAgNegCells,
-                IdentificationRequired = required,
-                MeetsIdentificationRule = all.Supporting.Count >= required && all.NegAgNegCells >= required,
-            };
             findings.Add(best);
         }
         return findings;
+    }
+
+    /// <summary>
+    /// Adds one finding to the suspected list with its remaining-cell score, or raises the score of an
+    /// antibody already suspected on the whole panel to it (the multiple-antibody solver calls this for
+    /// the findings in its best set, or for every finding when it does not apply).
+    /// </summary>
+    internal static void ApplyFinding(AnalysisContext context, ResidualFinding best)
+    {
+        var suspected = context.Suspected;
+        var stats = context.SuspectedStatistics;
+        var byRun = WithoutDttResolvedPanreactivity(context.ScoringByRun, context.Contexts);
+        var cellsByPanel = context.CellsByNumberByPanel();
+        var panelNames = context.PanelNamesByPanel();
+        best.Applied = true;
+        if (suspected.TryGetValue(best.Antibody, out var ordinary))
+        {
+            // Already suspected on the whole panel (round 3 #20 scores the pattern on the cells the
+            // other suspects leave unexplained, so a second antibody now often is). Its remaining-cell
+            // score is the evidence for it beside the leading antibody: keep the higher of the two.
+            if (best.Score > ordinary + 0.0005 && stats.TryGetValue(best.Antibody, out var existing))
+            {
+                suspected[best.Antibody] = best.Score;
+                existing.UnadjustedScore ??= existing.CombinedScore;
+                existing.CombinedScore = best.Score;
+                existing.RankNote = CompoundRhAntigens.AppendNote(existing.RankNote,
+                    $"Scored {best.Score:P0} on the {best.RemainingCells} cell(s) left once the cells positive for " +
+                    $"{string.Join(", ", best.ExplainedBy.Select(a => a[5..]))} are set aside (whole panel {ordinary:P0}).");
+            }
+            return;
+        }
+        suspected[best.Antibody] = best.Score;
+        var all = TallyAntigen(context, best.Antigen, best.Antibody, byRun, cellsByPanel, panelNames, (_, _) => true);
+        int required = AnalysisRules.IdentificationCellCount(context.Settings);
+        stats[best.Antibody] = new SuspectedStatistics
+        {
+            CombinedScore = best.Score,
+            PatternScore = Math.Round(best.SupportingCells.Count / (double)Math.Max(1, best.SupportingCells.Count + best.ConflictingCells.Count), 4),
+            PositiveAgPositiveCount = all.Supporting.Count,
+            NegativeAgNegativeCount = all.NegAgNegCells,
+            IdentificationRequired = required,
+            MeetsIdentificationRule = all.Supporting.Count >= required && all.NegAgNegCells >= required,
+        };
     }
 
     /// <summary>

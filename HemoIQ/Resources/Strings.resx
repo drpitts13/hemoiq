@@ -2701,4 +2701,12 @@ Enter the reason.</value></data>
   <data name="Analysis_RuleChoiceLabDefault" xml:space="preserve"><value>Lab default ({0})</value></data>
   <data name="Analysis_Msg_RuleOverrideSaved" xml:space="preserve"><value>Identification rule for {0} saved for this analysis only. Run Analysis again to apply it.</value></data>
   <data name="Analysis_Msg_RuleOverrideCleared" xml:space="preserve"><value>{0} uses the lab's identification rule again. Run Analysis again to apply it.</value></data>
+  <data name="Prefs_SolverLabel" xml:space="preserve"><value>Combinations:</value></data>
+  <data name="Prefs_Tip_Solver" xml:space="preserve"><value>How the multiple-antibody solver searches for a set of antibodies that explains the panel. Its findings are evidence for review; nothing is identified automatically.</value></data>
+  <data name="Prefs_SolverRuledOut" xml:space="preserve"><value>Consider probably-excluded antibodies</value></data>
+  <data name="Prefs_Tip_SolverRuledOut" xml:space="preserve"><value>An antibody ruled out only on heterozygous or weak cells may join the solver's set at a penalty. It is reported for review of the rule-out cells, never added back to the suspected list. A firmly excluded antibody never takes part.</value></data>
+  <data name="Prefs_SolverUnmasking" xml:space="preserve"><value>Look for masked antibodies</value></data>
+  <data name="Prefs_Tip_SolverUnmasking" xml:space="preserve"><value>List an antibody as possibly masked when cells carrying its antigen, all explained by another antibody, react more strongly than that antibody alone.</value></data>
+  <data name="Prefs_SolverBoost" xml:space="preserve"><value>Mixture boost (grades):</value></data>
+  <data name="Prefs_Tip_SolverBoost" xml:space="preserve"><value>How many grades stronger a cell with the antigens of two antibodies may react than the stronger antibody alone. 0 (default) reads each cell with its strongest antibody.</value></data>
 </root>

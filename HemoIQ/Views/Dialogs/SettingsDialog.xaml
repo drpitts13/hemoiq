@@ -101,6 +101,8 @@
                 <RowDefinition Height="Auto"/>
                 <!-- Rule-out reconsideration (round 3 #1) -->
                 <RowDefinition Height="36"/>
+                <!-- Combinations and masked antibodies (round 3 #10, #11, #13) -->
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <Label Content="{loc:Str Prefs_LabNameLabel}" Grid.Row="0" VerticalAlignment="Center"/>
@@ -447,6 +449,18 @@
                    ToolTip="{loc:Str Prefs_Tip_Reconsideration}"/>
             <TextBox x:Name="ReconsiderationRatioBox" Grid.Row="63" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                      AutomationProperties.Name="{loc:Str Prefs_Reconsideration}" ToolTip="{loc:Str Prefs_Tip_Reconsideration}"/>
+            <Label Content="{loc:Str Prefs_SolverLabel}" Grid.Row="64" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_Solver}"/>
+            <WrapPanel Grid.Row="64" Grid.Column="1" VerticalAlignment="Center" Margin="0,4"
+                       ToolTip="{loc:Str Prefs_Tip_Solver}">
+                <CheckBox x:Name="SolverRuledOutCheck" Content="{loc:Str Prefs_SolverRuledOut}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_SolverRuledOut}" ToolTip="{loc:Str Prefs_Tip_SolverRuledOut}"/>
+                <CheckBox x:Name="SolverUnmaskingCheck" Content="{loc:Str Prefs_SolverUnmasking}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_SolverUnmasking}" ToolTip="{loc:Str Prefs_Tip_SolverUnmasking}"/>
+                <TextBlock Text="{loc:Str Prefs_SolverBoost}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <ComboBox x:Name="SolverBoostBox" Width="50" Margin="0,2"
+                          AutomationProperties.Name="{loc:Str Prefs_SolverBoost}" ToolTip="{loc:Str Prefs_Tip_SolverBoost}"/>
+            </WrapPanel>
         </Grid>
         </ScrollViewer>
     </DockPanel>

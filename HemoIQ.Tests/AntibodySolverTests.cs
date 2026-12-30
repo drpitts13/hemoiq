@@ -139,7 +139,7 @@ public class AntibodySolverTests
     }
 
     [Fact]
-    public void Solver_DoesNotRun_WithAReactiveAutocontrol()
+    public void Solver_DoesNotRun_WhenNoCellReactsAboveTheReactiveAutocontrol()
     {
         var context = RhPanel(r2r2: "2+", rr: "2+", r1r: "2+");
         context.Reactions.Add(Rx("AC", "2+"));

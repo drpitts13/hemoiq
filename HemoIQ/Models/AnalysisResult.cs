@@ -246,6 +246,13 @@ namespace HemoIQ.Models
         /// </summary>
         public List<string> Alternatives { get; set; } = new();
         public bool IsAmbiguous => Alternatives.Count > 0;
+        /// <summary>
+        /// True when the finding was added to the suspected list (round 3 #12: the multiple-antibody solver
+        /// applies the findings its best set uses, or every finding when it does not apply).
+        /// </summary>
+        public bool Applied { get; set; } = true;
+        /// <summary>Why the solver did not apply the finding; empty when applied.</summary>
+        public string SolverNote { get; set; } = string.Empty;
         public string Explanation { get; set; } = string.Empty;
     }
 
@@ -406,6 +413,39 @@ namespace HemoIQ.Models
         /// <summary>The patient-typing sentence for this antibody's score; empty when the typing was not used.</summary>
         public string PhenotypeNote { get; set; } = string.Empty;
 
+        /// <summary>
+        /// The set members that mask this antibody (round 3 #10): every reactive antigen-positive cell also
+        /// carries one of their antigens, and only reaction strength points to it. A masked antibody does not
+        /// meet the identification rule until it is shown on cells without those antigens. Empty otherwise.
+        /// </summary>
+        public List<string> MaskedBy { get; set; } = new();
+        /// <summary>
+        /// The set members that explain every reactive cell carrying this antibody's antigen (round 3 #15,
+        /// "anti-f explained by anti-c"), when the solver ranks it below the set. Empty otherwise.
+        /// </summary>
+        public List<string> ExplainedBy { get; set; } = new();
+        /// <summary>
+        /// The members of <see cref="ExplainedBy"/> whose antigen this one usually travels with (round 3 #15:
+        /// C with D on R1, S with M, P1/Xga/Leb on most cells): a linked passenger, ranked below the rest.
+        /// </summary>
+        public List<string> LinkedTo { get; set; } = new();
+        /// <summary>
+        /// Combination-aware identification rule (round 3 #17): antigen-negative cells that react because of
+        /// another antibody of the solved set; they count as unavailable rather than as failures. 0 when none.
+        /// </summary>
+        public int UnavailableNegativeCount { get; set; }
+        /// <summary>
+        /// The cells still needed for this antibody alone (round 3 #17), such as "2 more nonreactive E- cells,
+        /// also c-"; empty when the rule is met.
+        /// </summary>
+        public string CellsStillNeeded { get; set; } = string.Empty;
+        /// <summary>Antigens the cells still needed should also lack: those of the other antibodies of the solved set (#17).</summary>
+        public List<string> AvoidAntigens { get; set; } = new();
+        /// <summary>Reactive antigen-positive cells still needed for the lab's N + N rule (#17).</summary>
+        public int NeedPositiveCells { get; set; }
+        /// <summary>Nonreactive antigen-negative cells still needed for the lab's N + N rule (#17).</summary>
+        public int NeedNegativeCells { get; set; }
+
         /// <summary>The tier as shown: meeting the rule always shows as such, and a stored "meets" without the rule does not.</summary>
         [JsonIgnore]
         public IdentificationTier EffectiveTier =>
@@ -437,6 +477,13 @@ namespace HemoIQ.Models
                 var parts = new List<string>();
                 if (ConflictingCells.Count > 0)
                     parts.Add($"{ConflictingCells.Count} antigen-positive cell(s) did not react ({string.Join("; ", ConflictingCells)})");
+                // Round 3 #10, #17: a possibly masked antibody, cells unavailable because of a co-antibody, and the cells still needed.
+                if (MaskedBy.Count > 0)
+                    parts.Add($"possibly masked by {string.Join(" + ", MaskedBy)}");
+                if (UnavailableNegativeCount > 0)
+                    parts.Add($"{UnavailableNegativeCount} antigen-negative cell(s) reacted because of another antibody (not counted)");
+                if (CellsStillNeeded.Length > 0)
+                    parts.Add(CellsStillNeeded.TrimEnd('.'));
                 return string.Join("; ", parts);
             }
         }
@@ -571,6 +618,12 @@ namespace HemoIQ.Models
         public int Ab2Only { get; set; }
         public int Neither { get; set; }
         public double CombinationScore { get; set; }
+        /// <summary>One of the common combinations of round 3 #16 (anti-D + anti-C, c + E, Fya + Fyb, ...).</summary>
+        public bool CommonPattern { get; set; }
+        /// <summary>For a common combination: every reactive cell carries one of the antigens and every nonreactive cell lacks both.</summary>
+        public bool PatternFits { get; set; }
+        /// <summary>For a common combination: how well the pattern fits and how to tell the pair apart; empty otherwise.</summary>
+        public string SeparationNote { get; set; } = string.Empty;
     }
 
     /// <summary>

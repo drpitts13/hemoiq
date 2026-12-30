@@ -71,36 +71,36 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
 
 ## C. Combinations and masked antibodies
 
-10. **Strength-based unmasking (L).** This finds an antibody hiding under another, the largest single cause of misses at 10 cases. The engine compares grades:
+10. **Strength-based unmasking (L).** · **Partial** (B7-R40 and B8W-R34 move from miss to partial; the other targets show no strength excess in the study's strongest-grade reaction model, so nothing can unmask them) This finds an antibody hiding under another, the largest single cause of misses at 10 cases. The engine compares grades:
     - cells carrying both antigens react more strongly than cells carrying only the lead antigen;
     - for example, c+E+ cells at 3+ against c+E− cells at 2+ suggest anti-E as well.
     - Targets: B6-R08, B7-R38, B7-R40, B8-R02, B8-R27, B8-R35, B8W-R31, B8W-R34, B5-R39 and B8W-R14.
 
-11. **Additive strength model in the solver (M).** Today the solver predicts a cell's grade as the strongest of the antibodies acting on it. The change predicts it as the strongest antibody's grade plus a boost when a second antibody also reacts with that cell, which makes strength unmasking possible inside the solver. The solver would also allow an antigen-enhanced state for enzyme runs.
+11. **Additive strength model in the solver (M).** · **Partial** (the additive model and the enzyme-enhanced state are in the solver; the boost defaults to 0 grades because the study's reactions take the strongest grade, and 1 hid anti-E in B2-07) Today the solver predicts a cell's grade as the strongest of the antibodies acting on it. The change predicts it as the strongest antibody's grade plus a boost when a second antibody also reacts with that cell, which makes strength unmasking possible inside the solver. The solver would also allow an antigen-enhanced state for enzyme runs.
 
-12. **Global search replaces the greedy residual search (M).** The solver already searches every set of up to 4 antibodies. The change makes it the main path:
+12. **Global search replaces the greedy residual search (M).** · **Partial** (the solver is the combination path: the residual search only seeds it, the 80% gate is gone and up to 3 alternatives are shown; B5-R38, B6-R50 and B5-R01 are not fixed, B8-R19 see report) The solver already searches every set of up to 4 antibodies. The change makes it the main path:
     - the greedy residual search is retired, or only seeds the solver;
     - the 80% "explains enough" gate goes;
     - up to 3 alternative sets with similar cost are shown.
     This targets the 4 wrong-first-pick misses: B5-R38, B6-R50, B8-R19 and B5-R01.
 
-13. **Solver may include ruled-out antibodies (S).** Ruled-out antibodies join the candidate pool at a cost penalty set by their rule-out strength from item 3, instead of being barred. A combination needing a weakly excluded antibody can then win if it explains the panel much better. This works together with item 1.
+13. **Solver may include ruled-out antibodies (S).** · **Done** Ruled-out antibodies join the candidate pool at a cost penalty set by their rule-out strength from item 3, instead of being barred. A combination needing a weakly excluded antibody can then win if it explains the panel much better. This works together with item 1.
 
-14. **Solver works when the autocontrol is reactive (M).** Today the solver and the residual search turn off entirely when the autocontrol is reactive. The change:
+14. **Solver works when the autocontrol is reactive (M).** · **Partial** (clean-run and baseline modes; B3-27, B4-32 and B9-03 now name the alloantibody but stay partial, as the rule cannot be met with every cell reactive; B9-10 unchanged) Today the solver and the residual search turn off entirely when the autocontrol is reactive. The change:
     - runs them on adsorbed or DTT data;
     - or treats the autocontrol strength as a baseline and models only the reactions above it.
     Targets: B3-27, B4-32, B9-03 and B9-10.
 
-15. **Haplotype-aware ranking (M).** When two antigens usually travel together, the ranking accounts for it. Examples are C with e (R1), c with E (R2), M with S, f with c/e, and P1/Xga/Leb as passengers.
+15. **Haplotype-aware ranking (M).** · **Done** When two antigens usually travel together, the ranking accounts for it. Examples are C with e (R1), c with E (R2), M with S, f with c/e, and P1/Xga/Leb as passengers.
     - A linked antigen that adds nothing beyond the true antibody is ranked lower, and the report says so ("anti-f explained by anti-c").
     - This targets the 7 wrong-ranking partials and the 151 cases where a passenger antibody also meets the 3+3 rule.
 
-16. **Ready-made patterns for common combinations (S).**
+16. **Ready-made patterns for common combinations (S).** · **Done**
     - The combinations are anti-D+C, D+E, c+E, e+C, Fya+Fyb, Jka+Jkb, M+N and Lea+Leb.
     - Each gets its own expected-pattern check with a plain-language note on how to tell the pair apart.
     - Common Rh combinations are treated as one unit in the prior, so D+C costs less than two unrelated antibodies.
 
-17. **Combination-aware 3+3 rule (M).** When several antibodies are present, antigen-negative cells that react because of the *other* antibody are counted as unavailable, not as failures. The report gives the antigen-negative cells still needed to confirm each antibody separately, and these feed the selected-cell recommender. Targets: about 40 combination partials.
+17. **Combination-aware 3+3 rule (M).** · **Done** When several antibodies are present, antigen-negative cells that react because of the *other* antibody are counted as unavailable, not as failures. The report gives the antigen-negative cells still needed to confirm each antibody separately, and these feed the selected-cell recommender. Targets: about 40 combination partials.
 
 ## D. Statistics and the identification rule
 

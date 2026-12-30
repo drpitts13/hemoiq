@@ -1,6 +1,6 @@
 # HemoIQ antibody identification study: accepted verdict per scenario.
-# 320 correct, 76 partial, 20 missed of 416.
-# The study test fails if the correct count drops below 320 or a Correct scenario regresses.
+# 345 correct, 56 partial, 15 missed of 416.
+# The study test fails if the correct count drops below 345 or a Correct scenario regresses.
 # Regenerate after an accepted change: HEMOIQ_STUDY_WRITE_BASELINE=1 dotnet test --filter FullyQualifiedName~AntibodyStudyTests
 B1-01 Correct
 B1-02 Correct
@@ -28,10 +28,10 @@ B1-23 Partial
 B1-24 Correct
 B1-25 Correct
 B1-26 Correct
-B1-27 Partial
+B1-27 Correct
 B1-28 Correct
 B1-29 Partial
-B1-30 Partial
+B1-30 Correct
 B1-31 Correct
 B1-32 Correct
 B1-33 Correct
@@ -55,7 +55,7 @@ B2-17 Correct
 B2-18 Correct
 B2-19 Correct
 B2-20 Correct
-B2-21 Partial
+B2-21 Correct
 B2-22 Correct
 B2-23 Partial
 B2-24 Correct
@@ -63,17 +63,17 @@ B2-25 Correct
 B2-26 Correct
 B2-27 Partial
 B2-28 Correct
-B2-29 Partial
+B2-29 Correct
 B2-30 Correct
 B2-31 Correct
 B3-01 Correct
 B3-02 Correct
-B3-03 Partial
+B3-03 Correct
 B3-04 Correct
 B3-05 Correct
 B3-06 Correct
 B3-07 Correct
-B3-08 Partial
+B3-08 Correct
 B3-09 Correct
 B3-10 Partial
 B3-11 Partial
@@ -84,13 +84,13 @@ B3-15 Correct
 B3-16 Correct
 B3-17 Correct
 B3-18 Correct
-B3-19 Partial
+B3-19 Correct
 B3-20 Correct
 B3-21 Correct
-B3-22 Partial
+B3-22 Correct
 B3-23 Correct
 B3-24 Partial
-B3-25 Partial
+B3-25 Correct
 B3-26 Correct
 B3-27 Partial
 B3-28 Correct
@@ -124,11 +124,11 @@ B4-23 Correct
 B4-24 Correct
 B4-25 Correct
 B4-26 Correct
-B4-27 Partial
+B4-27 Correct
 B4-28 Correct
 B4-29 Correct
 B4-30 Partial
-B4-31 Partial
+B4-31 Correct
 B4-32 Partial
 B4-33 Correct
 B4-34 Correct
@@ -139,11 +139,11 @@ B5-04 Correct
 B5-05 Correct
 B5-06 Correct
 B5-R01 Partial
-B5-R02 Partial
+B5-R02 Correct
 B5-R03 Correct
 B5-R04 Correct
-B5-R05 Partial
-B5-R06 Partial
+B5-R05 Correct
+B5-R06 Correct
 B5-R07 Partial
 B5-R08 Correct
 B5-R09 Correct
@@ -156,9 +156,9 @@ B5-R15 Partial
 B5-R16 Correct
 B5-R17 Correct
 B5-R18 Correct
-B5-R19 Partial
+B5-R19 Correct
 B5-R20 Correct
-B5-R21 Partial
+B5-R21 Correct
 B5-R22 Correct
 B5-R23 Correct
 B5-R24 Correct
@@ -202,7 +202,7 @@ B6-R01 Correct
 B6-R02 Correct
 B6-R03 Partial
 B6-R04 Partial
-B6-R05 Miss
+B6-R05 Partial
 B6-R06 Correct
 B6-R07 Correct
 B6-R08 Miss
@@ -227,7 +227,7 @@ B6-R26 Correct
 B6-R27 Partial
 B6-R28 Correct
 B6-R29 Correct
-B6-R30 Partial
+B6-R30 Correct
 B6-R31 Correct
 B6-R32 Correct
 B6-R33 Correct
@@ -246,8 +246,8 @@ B6-R45 Correct
 B6-R46 Correct
 B6-R47 Correct
 B6-R48 Correct
-B6-R49 Partial
-B6-R50 Miss
+B6-R49 Correct
+B6-R50 Partial
 B6-R51 Correct
 B6-R52 Correct
 B6-R53 Correct
@@ -267,7 +267,7 @@ B7-R06 Correct
 B7-R07 Correct
 B7-R08 Correct
 B7-R09 Correct
-B7-R10 Partial
+B7-R10 Correct
 B7-R11 Correct
 B7-R12 Correct
 B7-R13 Correct
@@ -280,7 +280,7 @@ B7-R19 Correct
 B7-R20 Correct
 B7-R21 Correct
 B7-R22 Correct
-B7-R23 Partial
+B7-R23 Correct
 B7-R24 Partial
 B7-R25 Correct
 B7-R26 Correct
@@ -292,12 +292,12 @@ B7-R31 Partial
 B7-R32 Correct
 B7-R33 Correct
 B7-R34 Correct
-B7-R35 Partial
+B7-R35 Correct
 B7-R36 Correct
 B7-R37 Correct
 B7-R38 Miss
 B7-R39 Correct
-B7-R40 Miss
+B7-R40 Partial
 B7-R41 Correct
 B7-R42 Correct
 B7-R43 Correct
@@ -327,16 +327,16 @@ B8-R06 Correct
 B8-R07 Partial
 B8-R08 Correct
 B8-R09 Correct
-B8-R10 Partial
+B8-R10 Correct
 B8-R11 Correct
 B8-R12 Correct
 B8-R13 Correct
 B8-R14 Correct
-B8-R15 Partial
+B8-R15 Correct
 B8-R16 Correct
 B8-R17 Correct
 B8-R18 Partial
-B8-R19 Miss
+B8-R19 Partial
 B8-R20 Correct
 B8-R21 Correct
 B8-R22 Correct
@@ -369,13 +369,13 @@ B8W-R03 Correct
 B8W-R04 Correct
 B8W-R05 Correct
 B8W-R06 Correct
-B8W-R07 Partial
+B8W-R07 Correct
 B8W-R08 Correct
 B8W-R09 Partial
 B8W-R10 Correct
 B8W-R11 Correct
 B8W-R12 Partial
-B8W-R13 Partial
+B8W-R13 Correct
 B8W-R14 Miss
 B8W-R15 Correct
 B8W-R16 Partial
@@ -396,7 +396,7 @@ B8W-R30 Partial
 B8W-R31 Miss
 B8W-R32 Partial
 B8W-R33 Correct
-B8W-R34 Miss
+B8W-R34 Partial
 B8W-R35 Correct
 B8W-R36 Partial
 B8W-R37 Partial
