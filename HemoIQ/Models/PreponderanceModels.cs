@@ -98,6 +98,20 @@ namespace HemoIQ.Models
         /// <summary>One sentence for the explanation, the grid and the report.</summary>
         public string Reason { get; set; } = string.Empty;
 
+        // ── Round 3 follow-up (robust explaining set, single-cell threshold, ranking) ──
+
+        /// <summary>
+        /// Which explaining set gave the evidence: "the solver's best set", "an alternative set of the solver",
+        /// one of those less its implausible members, or "the suspected antibodies". Empty on older results.
+        /// </summary>
+        public string ExplainingSetBasis { get; set; } = string.Empty;
+        /// <summary>Members of that set left out as implausible for the reactions they explain, with the reason.</summary>
+        public List<string> SetAside { get; set; } = new();
+        /// <summary>True when the lower single-cell threshold (one rule-out cell, reduced quality or the only discordant cell) was used.</summary>
+        public bool SingleCellThreshold { get; set; }
+        /// <summary>Suspects moved below this antibody because their evidence is weaker, conflicting or explained by others.</summary>
+        public List<string> RankedAbove { get; set; } = new();
+
         public string LikelihoodRatioDisplay => LikelihoodMath.FormatRatio(LikelihoodRatio);
 
         public string ThresholdDisplay => Threshold.ToString("#,0", CultureInfo.InvariantCulture);

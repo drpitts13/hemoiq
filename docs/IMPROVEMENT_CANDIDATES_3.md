@@ -33,6 +33,7 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
    - Where the evidence strongly favours the antibody, it is marked "ruled out, but evidence suggests a false-negative rule-out". It goes back into the suspects with the reason shown and a recommendation to retest the rule-out cell.
    - It never counts as identified on its own.
    - This replaces the single hard-coded gate in `CandidateScoringStage`.
+   - Follow-up after study batch B10 · **Done**: reconsideration reads every explaining set (best, alternatives, and each without an implausible cold member) and takes the strongest; a single-cell rule-out (reduced quality, or the only discordant cell among ≥ 5 concordant) uses the lab's lower single-cell threshold (`ReconsiderationSingleCellLikelihoodRatio`, default 10); the likelihood reads the weak-batch rate for every antigen-positive cell and tube-only readings of a PEG/gel-only antibody as low-sensitivity; reconsidered antibodies are ranked by their evidence. B10-01, -02, -04, -05 and -06 move from Miss to Partial (suspected despite the rule-out); false rule-outs 5 → 0, wrong reconsiderations 0.
 
 2. **Rule-out quality check (M).** · **Done** Each rule-out cell gets a quality grade. Weak rule-outs count less, and the report says why. A cell is weak when:
    - the check cell failed (today this is only a note);

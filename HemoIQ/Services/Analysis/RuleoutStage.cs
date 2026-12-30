@@ -263,7 +263,8 @@ public sealed class RuleoutStage : IAnalysisStage
         detail.Quality = detail.QualityReasons.Count > 0 ? RuleoutQuality.Reduced : RuleoutQuality.Good;
     }
 
-    private static bool TestedByEnhancedMethod(RunContext ctx, Reaction rxn) =>
+    /// <summary>True when the reaction was read by an interpretable PEG, gel or solid-phase phase (shared with <see cref="OrdinalLikelihood"/>).</summary>
+    internal static bool TestedByEnhancedMethod(RunContext ctx, Reaction rxn) =>
         rxn.ExtraPhases.Any(kv => AntibodyPhaseBehaviour.IsEnhancedPhase(kv.Key) && ctx.IsPhaseInterpretable(kv.Key)
                                   && !ReactionGrade.IsNotTested(kv.Value));
 

@@ -15,7 +15,10 @@ namespace HemoIQ.Services.Analysis;
 /// expression), the heterozygous rate (dosage antigens, and variable-expression antigens) or a lower rate
 /// for an enzyme-treated cell of an antigen the enzyme enhances (FN × <see cref="EnzymeEnhancedFalseNegativeFactor"/>,
 /// round 3 #8). A rule-out cell of reduced quality (round 3 #2) is read with at least
-/// <see cref="ReducedQualityFalseNegative"/>. If it is absent (H0) every cell reacts with the smoothed
+/// <see cref="ReducedQualityFalseNegative"/>; for an antibody that reacts only by PEG, gel or solid phase, an
+/// antigen-positive cell read only by tube AHG with at least <see cref="MethodMismatchFalseNegative"/>. The
+/// heterozygous rate is never below the full-expression rate (a reading error), and in a weak batch every
+/// antigen-positive cell uses the weak-batch rate (<see cref="LikelihoodScoringStage.ErrorModelFor"/>). If it is absent (H0) every cell reacts with the smoothed
 /// reactive share q = (R + 1) / (N + 2) of the cells read.</para>
 /// <para><b>Grades.</b> A reaction is "strong" when its grade is at least the median grade of the reactive
 /// cells read, else "weak"; grades are read only when both occur. Under H0 a reaction is strong with the
@@ -42,10 +45,17 @@ public static class OrdinalLikelihood
     public const double EnzymeEnhancedFalseNegativeFactor = 0.5;
     /// <summary>The least false-negative rate of a rule-out cell whose quality is reduced (failed check cell, expiry, method, phase).</summary>
     public const double ReducedQualityFalseNegative = 0.3;
+    /// <summary>
+    /// The least false-negative rate of an antigen-positive cell read only by tube AHG, for an antibody that in
+    /// this specimen reacts only by an enhanced method (PEG, gel or solid phase; the method mismatch of
+    /// <see cref="RuleoutStage.AssessQuality"/>). A tube AHG reading of such an antibody misses it about as often
+    /// as it detects it, so these cells are low-sensitivity evidence, not firm evidence against.
+    /// </summary>
+    public const double MethodMismatchFalseNegative = 0.5;
 
     private enum CellClass { Negative, Full, Heterozygous, Variable }
 
-    private sealed record Reading(double Weight, CellClass Class, bool Reactive, double Grade, bool EnzymeEnhanced, bool Reduced);
+    private sealed record Reading(double Weight, CellClass Class, bool Reactive, double Grade, bool EnzymeEnhanced, bool Reduced, bool LowSensitivity = false);
 
     /// <summary>
     /// The ordinal likelihood of <paramref name="antibody"/>, or null when no cell is read.
@@ -61,6 +71,9 @@ public static class OrdinalLikelihood
         var variable = AntigenExpression.IsVariable(antigen);
         var enhancedByEnzyme = EnzymeEnhancementEvidence.EnzymeRuleoutIsStronger(antigen);
         var signature = context.HasDosageSignature(antibody);
+        // An antibody seen only by PEG, gel or solid phase: a tube AHG reading of an antigen-positive cell is weak evidence.
+        var enhancedOnly = AntibodyPhaseBehaviour.Observe(context, antigen, antibody).EnhancedOnly;
+        var lowSensitivityCells = 0;
 
         // Untreated nonreactive readings contradicted by a reaction after enzyme treatment (#8).
         var rescued = new HashSet<(int, string)>();
@@ -100,9 +113,12 @@ public static class OrdinalLikelihood
                     continue;
                 }
                 var grade = pos ? RunContext.ReactionToNumeric(ctx.GetStrongestPhase(rxn).value) : 0;
+                var lowSensitivity = enhancedOnly && cls != CellClass.Negative && !RuleoutStage.TestedByEnhancedMethod(ctx, rxn);
+                if (lowSensitivity) lowSensitivityCells++;
                 var reading = new Reading(weight, cls, pos, grade,
                     EnzymeEnhanced: ctx.IsEnzymeTreated && enhancedByEnzyme && cls != CellClass.Negative,
-                    Reduced: neg && reduced != null && reduced.Contains((runId, rxn.CellNumber)));
+                    Reduced: neg && reduced != null && reduced.Contains((runId, rxn.CellNumber)),
+                    LowSensitivity: lowSensitivity);
                 if (!donors.TryGetValue(donor, out var list)) donors[donor] = list = new List<Reading>();
                 list.Add(reading);
             }
@@ -133,7 +149,10 @@ public static class OrdinalLikelihood
         double strong = reactive.Where(x => x.R.Grade >= median && x.R.Grade > 0).Sum(x => x.W);
         double s = (strong + 1.0) / (reactive.Where(x => x.R.Grade > 0).Sum(x => x.W) + 2.0);
 
-        double fp = model.FalsePositive, fnFull = model.FalseNegative, fnHet = model.HeterozygousFalseNegative;
+        double fp = model.FalsePositive, fnFull = model.FalseNegative;
+        // A heterozygous cell misses at least as often as a full-expression one: the lab's false-negative rate is
+        // also the rate of a reading or clerical error, which a panel's own dosage estimate cannot go below.
+        double fnHet = Math.Max(model.HeterozygousFalseNegative, fnFull);
         double log10 = 0;
         var counts = new LikelihoodCounts();
         foreach (var (w, r) in weighted)
@@ -146,6 +165,7 @@ public static class OrdinalLikelihood
             };
             if (r.EnzymeEnhanced) fn *= EnzymeEnhancedFalseNegativeFactor;
             if (r.Reduced) fn = Math.Max(fn, ReducedQualityFalseNegative);
+            if (r.LowSensitivity) fn = Math.Max(fn, MethodMismatchFalseNegative);
             double ratio;
             if (signature && r.Class == CellClass.Heterozygous && !r.Reactive)
                 ratio = 1; // the dosage signature: an expected miss, not evidence against (#6)
@@ -191,7 +211,11 @@ public static class OrdinalLikelihood
             PriorFromTable = source != "default",
             PriorSource = source,
             Posterior = posterior,
-            ErrorModel = model.Describe() + (gradesUsed ? ", grades read" : ""),
+            ErrorModel = model.Describe() + (gradesUsed ? ", grades read" : "") +
+                         (lowSensitivityCells > 0
+                             ? FormattableString.Invariant($", {lowSensitivityCells} antigen-positive reading(s) by tube AHG only read at {MethodMismatchFalseNegative * 100:0}% false-negative (the antibody reacts only by an enhanced method)")
+                             : ""),
+            LowSensitivityReadings = lowSensitivityCells,
             Model = "ordinal",
             GradesUsed = gradesUsed,
             HeterozygousFalseNegativeUsed = fnHet,

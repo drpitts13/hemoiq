@@ -78,19 +78,21 @@ public sealed class LikelihoodScoringStage : IAnalysisStage
     }
 
     /// <summary>
-    /// The lab's error model, with the weak-batch heterozygous false-negative rate when the panel's
-    /// reactions are weak overall (round 3 #9).
+    /// The lab's error model, with the weak-batch false-negative rate when the panel's reactions are weak
+    /// overall (round 3 #9). In a weak batch the rate applies to every antigen-positive cell, homozygous
+    /// ones included: when everything reacts w+ to 1+, a double-dose cell can also read just negative, so
+    /// a single nonreactive homozygous cell is no longer firm evidence against.
     /// </summary>
     public static LikelihoodErrorModel ErrorModelFor(AnalysisContext context)
     {
         var model = LikelihoodErrorModel.From(context.Settings);
         if (context.WeakReactivity?.IsWeak != true) return model;
+        var weakRate = context.WeakReactivity.HeterozygousFalseNegativePercent / 100.0;
         return new LikelihoodErrorModel
         {
             FalsePositive = model.FalsePositive,
-            FalseNegative = model.FalseNegative,
-            HeterozygousFalseNegative = Math.Max(model.HeterozygousFalseNegative,
-                context.WeakReactivity.HeterozygousFalseNegativePercent / 100.0),
+            FalseNegative = Math.Max(model.FalseNegative, weakRate),
+            HeterozygousFalseNegative = Math.Max(model.HeterozygousFalseNegative, weakRate),
         };
     }
 

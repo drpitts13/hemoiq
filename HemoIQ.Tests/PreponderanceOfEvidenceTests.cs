@@ -373,9 +373,10 @@ public class PreponderanceOfEvidenceTests
     }
 
     [Fact]
-    public void Reconsideration_RanksBelowEveryAntibodyNotRuledOut()
+    public void Reconsideration_RanksBelowSuspectsItDoesNotOutrank_AboveTheOthers()
     {
         // anti-E on cells 1-4 as well; anti-E is suspected, anti-Jka ruled out on its heterozygous cells.
+        // Round 3 follow-up: ranked by its evidence, never above a suspect meeting the rule with no conflict.
         var (cells, rx) = KiddDosage();
         foreach (var c in cells.Take(4)) c.Antigens["E"] = "+";
         cells[^1].Antigens["E"] = "+";
@@ -383,8 +384,14 @@ public class PreponderanceOfEvidenceTests
         var context = Context(cells, rx, rules: HeterozygousJkaRule());
         AnalysisPipeline.Run(context, ThroughReconsideration);
         if (!context.ReconsideredRuleouts.ContainsKey("anti-Jka")) return; // anti-E explains cells 1-4: nothing left to reconsider on.
-        var open = context.Suspected.Where(kv => !context.RuledOut.ContainsKey(kv.Key)).Select(kv => kv.Value).ToList();
-        Assert.All(open, s => Assert.True(context.Suspected["anti-Jka"] < s));
+        var found = context.ReconsideredRuleouts["anti-Jka"];
+        foreach (var (ab, score) in context.Suspected.Where(kv => !context.RuledOut.ContainsKey(kv.Key)))
+        {
+            if (found.RankedAbove.Contains(ab)) Assert.True(context.Suspected["anti-Jka"] > score);
+            else Assert.True(context.Suspected["anti-Jka"] < score);
+            var st = context.SuspectedStatistics[ab];
+            if (st.MeetsIdentificationRule && st.ConflictingCells.Count == 0) Assert.DoesNotContain(ab, found.RankedAbove);
+        }
     }
 
     [Fact]

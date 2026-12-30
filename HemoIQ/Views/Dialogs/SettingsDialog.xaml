@@ -103,6 +103,8 @@
                 <RowDefinition Height="36"/>
                 <!-- Combinations and masked antibodies (round 3 #10, #11, #13) -->
                 <RowDefinition Height="Auto"/>
+                <!-- Single-cell rule-out reconsideration threshold (round 3 follow-up) -->
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="{loc:Str Prefs_LabNameLabel}" Grid.Row="0" VerticalAlignment="Center"/>
@@ -461,6 +463,10 @@
                 <ComboBox x:Name="SolverBoostBox" Width="50" Margin="0,2"
                           AutomationProperties.Name="{loc:Str Prefs_SolverBoost}" ToolTip="{loc:Str Prefs_Tip_SolverBoost}"/>
             </WrapPanel>
+            <Label Content="{loc:Str Prefs_ReconsiderationSingleCellLabel}" Grid.Row="65" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_ReconsiderationSingleCell}"/>
+            <TextBox x:Name="ReconsiderationSingleCellBox" Grid.Row="65" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="{loc:Str Prefs_ReconsiderationSingleCell}" ToolTip="{loc:Str Prefs_Tip_ReconsiderationSingleCell}"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

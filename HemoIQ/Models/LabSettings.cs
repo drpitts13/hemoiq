@@ -268,6 +268,19 @@ namespace HemoIQ.Models
         public int ReconsiderationLikelihoodRatio { get; set; } = DefaultReconsiderationLikelihoodRatio;
         public const int DefaultReconsiderationLikelihoodRatio = 100;
         public const int MaxReconsiderationLikelihoodRatio = 1_000_000;
+        /// <summary>
+        /// The lower reconsideration ratio for a rule-out that rests on ONE donor cell whose result is of reduced
+        /// quality, or which is the only nonreactive antigen-positive cell among at least 5 reactive
+        /// antigen-positive cells (a possible reading or clerical error). Never above
+        /// <see cref="ReconsiderationLikelihoodRatio"/>; ten times this for an Excluded rule-out. 0 uses
+        /// <see cref="ReconsiderationLikelihoodRatio"/> for every rule-out; otherwise 2 to 1,000,000. The default,
+        /// 10, is "strong" evidence on the same (Jeffreys) scale on which the main default of 100 is "decisive":
+        /// one doubtful cell is weaker evidence against than several concordant ones, so less is needed to
+        /// question it. In the study the single-cell rule-outs of present antibodies reach 17:1 and more, and
+        /// those of absent antibodies stay below 8:1.
+        /// </summary>
+        public int ReconsiderationSingleCellLikelihoodRatio { get; set; } = DefaultReconsiderationSingleCellLikelihoodRatio;
+        public const int DefaultReconsiderationSingleCellLikelihoodRatio = 10;
         // ── Interference before scoring (round 3 #23–#25) ─────────────────────
         // Each switch decides whether a detected picture changes how rule-outs and scores read the
         // reactions. Off, the picture is still reported and every reaction is read as entered.
@@ -406,6 +419,8 @@ namespace HemoIQ.Models
             WeakBatchHeterozygousFalseNegativePercent = Math.Clamp(WeakBatchHeterozygousFalseNegativePercent, 1, 80);
             ReconsiderationLikelihoodRatio = ReconsiderationLikelihoodRatio <= 0 ? 0
                 : Math.Clamp(ReconsiderationLikelihoodRatio, 2, MaxReconsiderationLikelihoodRatio);
+            ReconsiderationSingleCellLikelihoodRatio = ReconsiderationSingleCellLikelihoodRatio <= 0 ? 0
+                : Math.Clamp(ReconsiderationSingleCellLikelihoodRatio, 2, MaxReconsiderationLikelihoodRatio);
             SolverCombinationBoostGrades = Math.Clamp(SolverCombinationBoostGrades, 0, 2);
             AntibodyPriorOverrides = (AntibodyPriorOverrides ?? "").Length > MaxAntibodyPriorOverridesLength
                 ? "" : Services.Analysis.AntibodyPrevalenceModel.Normalize(AntibodyPriorOverrides);
@@ -564,6 +579,8 @@ namespace HemoIQ.Models
                 extras.Add($"\"AntibodyPriorOverrides\":{JsonSerializer.Serialize(AntibodyPriorOverrides)}");
             if (ReconsiderationLikelihoodRatio != DefaultReconsiderationLikelihoodRatio)
                 extras.Add($"\"ReconsiderationLikelihoodRatio\":{ReconsiderationLikelihoodRatio}");
+            if (ReconsiderationSingleCellLikelihoodRatio != DefaultReconsiderationSingleCellLikelihoodRatio)
+                extras.Add($"\"ReconsiderationSingleCellLikelihoodRatio\":{ReconsiderationSingleCellLikelihoodRatio}");
             if (!SolverConsidersRuledOut)
                 extras.Add("\"SolverConsidersRuledOut\":false");
             if (!SolverStrengthUnmasking)
