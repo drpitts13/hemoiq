@@ -502,6 +502,8 @@ Record each adsorbed aliquot: the method, the adsorbing cells, the antigens on t
 
 Record each Rh immune globulin dose (date and, if known, the dose in µg) on the **RhIG and medications** tab. Doses belong to the patient. When anti-D is suspected or confirmed within the lab's **RhIG passive window** (Preferences, default 84 days) after a dose, or after the RhIG date on the specimen, analysis flags **Possibly passive anti-D** and explains the timing. When an anti-D titer is recorded, the note says whether it is in the range usually seen with passive RhIG (4 or less) or above it.
 
+Within that window the reactions are also read. When the D+ cells react 1+ or weaker (apart from cells explained by other suspected antibodies) and no D− cell reacts, the finding is **Probably passive anti-D**; otherwise it stays **Possibly passive anti-D**. The note gives the days since the dose and recommends an anti-D titer (passive anti-D is usually 4 or less) and a repeat sample after the window. Other reactivity is worked up as usual: the finding rules nothing out and identifies nothing.
+
 ## Anti-CD38 therapy (daratumumab)
 
 Tick **Patient receives anti-CD38 therapy** and save (the drug defaults to daratumumab). When the untreated panel is then panreactive, analysis recommends testing DTT-treated cells and explains that DTT destroys Kell antigens, so anti-K cannot be excluded on them: K− units are added to the transfusion requirements.
@@ -856,6 +858,11 @@ w+, MF, and hemolysis count as reactive. They cannot be used to rule an antibody
 - **Prewarmed serum** records a prewarmed test.
 - **Absorbed: R1R1 (DCe/DCe)**, **Absorbed: R2R2 (DcE/DcE)**, and **Absorbed: rr (ce/ce)** are allogeneic adsorptions.
 - **Autoadsorption** is an autoadsorbed aliquot.
+- **Absorbed: phenotyped allogeneic cells** is an allogeneic adsorption whose cells you describe in **Adsorbing cells' phenotype**.
+
+## Adsorbing cells' phenotype and completeness
+
+For an adsorbed aliquot, **Adsorbing cells' phenotype** records the antigens of the adsorbing cells, for example `R1R1 K- Jk(a-) Fy(a+b-)`. Antibodies to antigens typed + on those cells count as removed from the aliquot, so they are not ruled out or scored on it. Antibodies to antigens typed − are expected to remain. Untyped antigens are unknown. On an R1R1, R2R2 or rr run the phenotype adds to the fixed profile: it can add antigens (K+) or correct one. **Adsorption completeness** records whether the adsorption was shown to be complete. Both are blank unless the serum treatment is an adsorption. They are stored on the run and written to the audit log, and the Special Panels tab shows the adsorption assessment.
 
 The italic note under the lists explains what the selected combination will mean when you analyze.
 
@@ -879,11 +886,25 @@ Analysis computes rule-outs, scores, and pattern statistics from the grades and 
 
 - **Find** filters specimens by accession, type, phenotype, previous antibodies, notes, or final ID.
 - **Specimen** selects the accession to review. Selecting a specimen updates the status line to name that accession.
-- An orange **Analysis is stale** warning says why the results shown are out of date. Either grades were saved after the last run, or analysis rules or clinical Preferences changed after it (for investigations without a confirmed identification). Click **Run Analysis** again before you rely on the tabs. The status strip on Specimens, the Worklist and the Pending Work report all use this same rule.
+- An orange **Analysis is stale** warning says why the results shown are out of date. Either grades were saved after the last run, or analysis rules or clinical Preferences changed after it, or the identification rule for this analysis was set or cleared after it (for investigations without a confirmed identification). Click **Run Analysis** again before you rely on the tabs. The status strip on Specimens, the Worklist and the Pending Work report all use this same rule.
 - **Enter Reactions** jumps to the Reactions tab for this specimen.
 - **Clinical Report** opens the clinical identification report.
 - **Run Analysis** recalculates every inner tab.
 - **Help** opens help for the inner tab you are viewing, or this overview if no inner topic is available.
+
+## Identification rule for this analysis
+
+The line under the toolbar states the identification rule the shown analysis used, for example **Identification rule: 3 + 3 or Fisher p ≤ 0.05 (lab default)**. The lab-wide rule (N + N, the method, or both) is set in Preferences and is the default for every analysis.
+
+For one specimen you can use a different rule, for example **1 + 1** when only one antigen-negative cell of a rare type can be tested:
+
+1. Open **Change the identification rule for this analysis**.
+2. Choose **Cells (N + N)** (1 + 1, 2 + 2 or 3 + 3), the **Method** (Cell count, Fisher or Either), or both. **Lab default** keeps the lab's value for that part.
+3. Enter a **Reason** and click **Use for this analysis**. Then click **Run Analysis**.
+
+The rule is saved with the specimen and used every time it is reopened or analysed again, by the report too. It never changes Preferences. While an override is saved the line turns orange and reads, for example, **Identification rule for this analysis: 1 + 1, overridden by tech on 2026-12-30 10:15: reason. Lab default: 3 + 3 or Fisher p ≤ 0.05.** The same line is printed on the clinical report, the rule appears in the Summary's rule configuration, and the stored analysis records it with who set it, when and why. Results say which rule was met ("Meets 1 + 1").
+
+Setting, changing or clearing the rule needs permission to record results and a reason. Each is written to the audit log (set_identification_rule_override, clear_identification_rule_override) and marks the analysis out of date until **Run Analysis** runs again. **Return to lab default** removes the override. A confirmed identification (or a cancelled investigation) is locked: clear the confirmation with a reason first, as for any other change, and confirm again after re-analysis.
 
 When the engine has testing suggestions, they appear in the yellow **Suggestions** box under the toolbar. Read them as next steps, such as cells still worth testing. The box is ordered by priority. Warnings and REVIEW items come first, then important next steps, then informational notes.
 
@@ -913,6 +934,7 @@ The Explain tab lists every antibody candidate that has reviewable evidence. Sco
 
 - **Antibody** is the specificity.
 - **Status** summarizes where that candidate stands, such as suspected or ruled out.
+- **Reasoning** is one plain-language line built from the evidence: how the antibody was ruled out (the number of homozygous and heterozygous cells, and any cell of reduced quality), the dosage pattern or trend, the grade-aware likelihood ratio, its part in the multiple-antibody solver's set (member, possibly masked, explained by another antibody, or not separately demonstrated), the cells still needed for the lab's N+N rule, and the next test. For example: "anti-Jka: ruled out on 1 heterozygous cell (probably excluded); dosage pattern present; evidence favours anti-Jka 14.0:1; next: retest with a homozygous Jka+ Jkb- cell." The line names the rule this analysis used (the lab's, or this analysis's override). It is evidence for review, not a diagnosis. The same line opens the detail below the grid, the "why" tooltip on the Suspected Antibodies and Ruled Out rows, and the printed clinical report ("Reasoning per antibody").
 - **Support** counts antigen-positive cells that reacted. Those cells support the candidate.
 - **Blocks rule-out** counts antigen-positive cells that reacted, so they cannot be used to rule this antibody out. That column is not the same thing as **Conflicting cells (Ag− but reactive)** on the Suspected Antibodies tab. Conflicting cells are antigen-negative cells that still reacted.
 
@@ -967,22 +989,54 @@ Confirm only after you agree with the evidence. The software does not confirm an
 
 Three more columns sit beside the Fisher score. They are supporting evidence and change nothing that is suspected or ruled out.
 
-- **LR (supporting)** is a likelihood ratio: how much more likely the reactions are if the antibody is present than if they are unrelated to the antigen. With the antibody present, an antigen-positive cell is expected to react except for a small false-negative rate (higher for a heterozygous cell of a dosage antigen) and an antigen-negative cell is expected not to react except for a small false-positive rate. Without it, every cell reacts at the panel's overall reactive rate. The rates are set in Preferences (**Likelihood errors**). Each counted reaction is treated as independent, which overstates the evidence when the same cell is tested in several runs.
-- **Posterior (model)** combines the likelihood ratio with a prior: the approximate share of that specificity among identified alloantibodies, from the embedded table antibody-priors.json, which names its sources. Specificities not in the table get a small default prior. The tooltip shows the counts, the error rates and the prior.
-- **Rule status** states the identification rule in words: **Meets 3 + 3**; **Meets lab rule 2 + 2 with 2 + 3 cells; 3 + 3 not met (…)** when Preferences uses a smaller rule; or **Not met (3 + 3): needs 1 more antigen-negative nonreactive cell**, including antigen-positive cells that should have reacted and did not. It always agrees with the green or yellow row colour.
+- **LR (supporting)** is a likelihood ratio: how much more likely the reactions are if the antibody is present than if they are unrelated to the antigen. With the antibody present, an antigen-positive cell is expected to react except for a small false-negative rate (higher for a heterozygous cell of a dosage antigen) and an antigen-negative cell is expected not to react except for a small false-positive rate. Without it, every cell reacts at the panel's overall reactive rate. The rates are set in Preferences (**Likelihood errors**). The same donor cell tested in several runs counts once. In a weak batch (see Ruled Out) the heterozygous false-negative rate is raised to the weak-batch figure in Preferences.
+- **Posterior (model)** combines the likelihood ratio with a prior: the approximate share of that specificity among identified alloantibodies, from the embedded table antibody-priors.json, which names its sources, or from **Antibody priors** in Preferences when the lab has set one. Specificities not in the table get a small default prior. The multiple-antibody solver uses the same priors (common, less common, rare). The tooltip shows the counts, the error rates and the prior.
+- **Rule status** states the identification rule in words: **Meets 3 + 3**; **Meets the 2 + 2 rule with 2 + 3 cells; 3 + 3 not met (…)** when the rule in force (Preferences, or this analysis's override) is smaller; or **Not met (3 + 3): needs 1 more antigen-negative nonreactive cell**, including antigen-positive cells that should have reacted and did not. It always agrees with the green or yellow row colour.
 
 The same sentences appear in the candidate's explanation on the Explain tab. A model-based probability is not a diagnosis.
 
+## How the score is built
+
+- **Fisher term.** The one-sided Fisher exact p of the antigen against the reactions is turned into a term: 1 − p below p = 0.5, then falling in a straight line from 0.5 to 0 at p = 0.6. There is no jump at p = 0.5.
+- **Pattern term.** The share of reactive cells that carry the antigen. Reactive antigen-negative cells that carry the antigen of another suspected antibody are left out: they are that antibody's reactions, not evidence against this one. This applies only when the antibody has at least one reactive antigen-positive cell that no other suspect explains. The score is the mean of the two terms.
+- **Same donor once.** A donor cell tested in several runs or panels counts once in the 2 × 2 table and in the likelihood.
+- **Patient phenotype.** When the patient's own typing is usable (the transfusion and transplant checks do not set it aside), a patient negative for the antigen adds a little support ("Consistent with the patient phenotype"). A patient positive for the antigen marks the score down by up to 0.25, never below the threshold, and the tooltip says what that suggests: an autoantibody (especially with a reactive autocontrol), a variant (partial D; partial C, c or e; Fy GATA) or a typing error. The antibody is not excluded. A variant typing (for example weak D) changes nothing. This also separates high-incidence antibodies that tie on the cells (anti-k, Kpb, Lub, Jsb) when the patient is typed.
+- When the antibody is also scored on the cells the leading antibody leaves unexplained (the second pass), the higher of the two scores is used and the tooltip says so.
+
+## Identification rule method
+
+**Identification rule method** in Preferences chooses how **ID rule** is decided (the Analysis tab can override N, the method or both for one analysis; see Analysis):
+
+- **Cell count (N+N)** (stored as 3+3): the cell counts from **ID cell rule**, where the lab sets N from 1 to 3.
+- **Fisher**: one-sided Fisher exact p ≤ 0.05 on distinct donor cells, with at least 2 reactive antigen-positive cells and 1 nonreactive antigen-negative cell (AABB; Kanter). For example, 2 reactive K+ cells with 9 nonreactive K− cells give p ≈ 0.018. **Rule status** then reads "Meets Fisher p ≤ 0.05 (p = 0.018)".
+- **Either** (default): whichever is met. On the validation study it made 10 more of 416 cases meet the rule correctly than 3+3 and none worse, mostly anti-K, anti-Cw and others with only two antigen-positive cells on the panel. Two antigen-positive cells then suffice where the p-value allows it, so choose it as a laboratory policy.
+
+A conflicting cell stops the rule in every method. The rule actually used (the lab's, or this analysis's override) is recorded with the analysis and in the rule trace.
+
 ## Multiple antibodies, compound Rh antigens and workups
 
-- **Multiple-antibody solver.** When the autocontrol is negative, HemoIQ searches for the smallest set of antibodies (up to four) that explains every reactive cell without reacting with a nonreactive cell that carries the antigen on both chromosomes. It also uses the strength of each reaction and the phase it appears in: a cell that reacts more strongly than one antibody alone predicts points to a second antibody (for example R2R2 cells reacting 3+ with anti-c 2+ show an anti-E). An antibody the set needs is added to the list, and antibodies the set does not need are ranked below it. Nothing is ruled out by the solver. Suggestions gives the set, the cells it explains, the strength evidence and any equally good alternative set. When such a set explains a panel in which every cell reacts, the case is no longer called panreactive or high-prevalence (Special reactions says so).
+- **Multiple-antibody solver.** HemoIQ searches for the smallest set of antibodies (up to four) that explains every reactive cell without reacting with a nonreactive cell that carries the antigen on both chromosomes. It also uses the strength of each reaction and the phase it appears in: a cell that reacts more strongly than one antibody alone predicts points to a second antibody (for example R2R2 cells reacting 3+ with anti-c 2+ show an anti-E). An antibody the set needs is added to the list, and antibodies the set does not need are ranked below it. Nothing is ruled out by the solver. Suggestions gives the set, the cells it explains, the strength evidence and up to three alternative sets of similar cost. With a reactive autocontrol it reads the runs whose autocontrol is nonreactive (adsorbed or DTT-treated) or only the reactions above the autocontrol's grade. A possibly masked antibody, an antibody explained by a set member (with the haplotype when the antigens travel together, for example "anti-f explained by anti-c") and a ruled-out antibody the set would need are described under Combinations. When such a set explains a panel in which every cell reacts, the case is no longer called panreactive or high-prevalence (Special reactions says so).
 - **Compound Rh antigens** (f, Ce, rhi, cE, CE, G) are ranked below the single antigen they are built from (for example anti-f below anti-c or anti-e) whenever that antigen explains every reactive cell. They are not excluded: a reactive cell positive for the compound antigen and negative for the single antigen would show the compound antibody is real.
-- **Cells still needed for the identification rule.** For each candidate short of the ID rule, Suggestions says how many more antigen-positive and antigen-negative cells are needed and names untested cells from the active panels and in-stock vials from the selected-cell inventory, preferring cells that are negative for the other candidates and homozygous for dosage antigens.
+- **Cells still needed for the identification rule.** For each candidate short of the ID rule, Suggestions says how many more antigen-positive and antigen-negative cells are needed and names untested cells from the active panels and in-stock vials from the selected-cell inventory, preferring cells that are negative for the other candidates and homozygous for dosage antigens. When the solver's set has more than one antibody, antigen-negative cells that react because of another member are not counted against the lab's N + N or Fisher rule; the tooltip gives the cells still needed, which also lack the other members' antigens.
+- **Not separately demonstrated.** An antibody whose every reactive antigen-positive cell is explained by other antibodies, and whose own antigen-positive cells (without their antigens) were tested and did not react, shows **ID rule: Not separately demonstrated** and does not meet the rule, even when the cell counts would. It is not ruled out; the tooltip names the explaining antibodies and the cells still needed. See Combinations.
 - **High-prevalence workup.** When every cell reacts in a uniform way and the autocontrol is negative, Suggestions lists the high-incidence antigens on the panels to consider and the next steps: phenotype the patient's cells, test rare antigen-negative cells, DTT, enzyme and neutralization studies, ask about daratumumab (anti-CD38) therapy, and refer to a reference laboratory. If the patient types negative for one of these antigens, that antibody is named as probable.
 - **Low-incidence antigens.** A single reactive cell carrying a low-incidence antigen is reported as probable, with a recommendation to test more cells positive for that antigen.
 - **Cold reactivity removed by prewarming.** When a prewarmed run removes the room-temperature reactivity of the untreated run, the Cold pattern is reported.
 
 These are evidence for review, not a diagnosis.
+
+## Preponderance of evidence
+
+**Evidence (grades)** is a second likelihood ratio, computed for every candidate antibody, ruled-out ones included. It is the "preponderance of evidence" figure: how much more likely all the reactions are with the antibody than without it. Hover it for the counts and the rates used. Unlike **LR (supporting)** it reads grades:
+
+- A reaction is **strong** when its grade is at least the median grade of the reactive cells, otherwise **weak**. For an antigen with dosage, a homozygous cell is a little more likely to react strongly and a heterozygous cell a little more likely to react weakly, so a w+ on a heterozygous cell fits a dosage antibody better than a 3+ does. For other antigens the grades are neutral.
+- **Dosage.** When this panel's dosage evidence gives the antibody its own heterozygous false-negative rate (see Dosage), that rate is used. Where the dosage signature holds, heterozygous nonreactive cells do not count against the antibody.
+- **Enzymes.** A cell nonreactive untreated but reactive after ficin or papain (the same cell or the same donor) is read as reactive, for antigens the enzyme enhances (Rh, Kidd, Lewis, P1, I). An enzyme-treated cell of such an antigen is read at full weight, with half the usual false-negative rate.
+- **Same donor once**, as everywhere else.
+
+**How it may change the list.** The figure ranks nothing on its own. It is used by rule-out reconsideration (see Ruled Out): a ruled-out antibody the evidence strongly favours comes back to this list, at the bottom, marked **Ruled out; evidence suggests false-negative rule-out**, never meeting the ID rule on this alone. **LR (supporting)** for suspected antibodies also uses the panel's dosage rate for the antibody when there is one. Evidence for review, not a diagnosis.
+
+**The dosage signature in the score.** When every reactive antigen-positive cell is homozygous and every nonreactive one heterozygous (for example anti-Jka reacting only with Jk(a+b−) cells), the heterozygous nonreactive cells are left out of the Fisher table, so they no longer count against the antibody. The ID rule cell counts are unchanged.
 
 ---
 
@@ -1016,6 +1070,41 @@ Antigen-positive cells that reacted do not rule the antibody out. w+, mixed fiel
 
 The specimen detail pane on the Specimens tab repeats the ruled-out list as a summary. This tab is the one that shows the cells behind each count.
 
+## Rule-out strength and cell quality
+
+**Strength** grades each row: **Excluded**, **Probably excluded** or **Not excluded**. It never changes whether the antibody is ruled out; it says how much the rule-out rests on.
+
+- **Excluded**: at least **Cells for Excluded** (Preferences, default 2, never fewer than the rule-out count) good-quality donor cells with full expression ruled it out. Full expression means homozygous for a dosage antigen, or any positive cell for an antigen without dosage.
+- **Probably excluded**: the rule-out count is met, but only on heterozygous cells, on cells of a variable-expression antigen (P1, Xga, Lea, Leb), on reduced-quality cells, or on too few good cells. The explanation adds "Probably excluded only: …" with the reason, and Suggestions lists clinically significant antibodies excluded only this way.
+- **Not excluded**: the rule-out count is not met.
+
+Each rule-out cell also has a **quality**:
+
+- **Reduced**: AHG 0 with a check cell of 0 (the negative is not controlled; repeat the test); the panel lot had expired on the day of the run; the antibody reacts only by an enhanced method (PEG, gel or solid phase) and this cell was read only by tube AHG; or the antibody reacts only cold and this cell was not tested at IS or RT. A reduced cell still counts toward the rule-out count, but not toward **Excluded**. The lower grid shows it as **Counted: Yes (reduced: …)** with the reason.
+- **Good**: none of the above.
+
+**The same donor counts once.** A cell tested in several runs (untreated and enzyme, for example), or the same donor in two panels of the same lot or with the same donor id, is one rule-out cell. The Count column, the homozygous and heterozygous counts and the scores count donors, not reactions; the lower grid still lists every reaction.
+
+**Zygosity from the Rh phenotype.** When a cell's partner antigen is not typed, the cell's Rh phenotype (for example R1R1 or R2r) settles the zygosity of C, c, E and e. A value of ++ is homozygous when the partner is not typed. A typed partner always wins.
+
+**Weak batch.** When every reactive cell is w+ to 1+ (at least 3 reactive cells; or always, with **Weak batch** set to On), heterozygous cells of dosage antigens are not counted as rule-outs even where a rule allows them, because a weak antibody may miss them. The explanation and the report say so. **Weak batch: Off** turns the check off.
+
+## Ruled out, but evidence suggests a false-negative rule-out
+
+After the multiple-antibody solver, HemoIQ looks again at every ruled-out antibody. It sets aside the cells the solver's best set explains (cells carrying one of its antigens) and computes the grade-aware likelihood ratio of the antibody on the cells that remain (see **Preponderance of evidence** on Suspected). The ratio uses this panel's dosage evidence, enzyme enhancement and each donor once, and reads a reduced-quality rule-out cell as a weaker rule-out.
+
+When the evidence strongly favours the antibody, its row reads **Ruled out, reconsider** and the explanation starts with "Ruled out, but evidence suggests a false-negative rule-out". The threshold is **Reconsider rule-outs at** in Preferences (a likelihood ratio, default 100, that is 100 : 1). An **Excluded** rule-out needs ten times as much. 0 turns reconsideration off. It also needs at least two reactive antigen-positive cells among the remaining cells, and it never applies when an enzyme-treated homozygous cell of an antigen the enzyme enhances (Rh, Kidd, P1) is nonreactive, because that is a stronger rule-out.
+
+A reconsidered antibody:
+
+- **stays ruled out** under the lab's rule. The count, the strength and the cells are unchanged;
+- **returns to Suspected**, ranked below every antibody that is not ruled out, with the reason in the Tier column and its tooltip;
+- **is never identified on this alone**: it does not meet the ID rule, whatever the lab's N + N rule or method;
+- comes with a **retest recommendation**: which rule-out cell to retest first (a reduced-quality cell, then a heterozygous or variable-expression cell) and how (a homozygous cell, ficin- or papain-treated cells, or the most sensitive method the lab uses);
+- is treated as a candidate by pattern matching and Selected Cells, and does not count towards "All clinically significant antibodies ruled out" until it is retested.
+
+Suggestions and the report list each one under "Ruled out, but evidence suggests a false-negative rule-out (not identified; retest)". This replaces the single fixed rule used before (combined score above 0.95, no reactive antigen-negative cell, at most 2 rule-outs, at least 3 reactive cells), which never took the antibody off the ruled-out list either.
+
 ---
 
 # Pattern Matches
@@ -1045,7 +1134,7 @@ This tab does not rule an antibody out and it does not confirm an identification
 
 Combinations lists antibody pairs whose combination score is above 50 percent. That score suggests both antibodies may be present together when a single specificity leaves reactions unexplained.
 
-The grid is empty when fewer than two antibodies are suspected. A pair is taken from the suspected list only. It is listed when at least one reactive cell carries both antigens and the combination score exceeds 50 percent. The score is the share of those reactive cells that carry one or both antigens. A workup with nothing suspected, including a nonreactive panel used for rule-out, has no pairs.
+The grid is empty when fewer than two antibodies are suspected. A pair is taken from the top five suspected antibodies, plus any member of the multiple-antibody solver's set. It is listed when at least one reactive cell carries both antigens and the combination score exceeds 50 percent. The score is the share of those reactive cells that carry one or both antigens. A workup with nothing suspected, including a nonreactive panel used for rule-out, has no pairs.
 
 The note at the top of the tab states that threshold. The grid columns are:
 
@@ -1055,8 +1144,33 @@ The note at the top of the tab states that threshold. The grid columns are:
 - **Both +** — cells that carry both antigens.
 - **Ab1 Only** and **Ab2 Only** — cells that carry only one of the two.
 - **Neither** — cells that carry neither antigen.
+- **Separation** — for a common combination (below), whether its usual pattern fits and the cells that would tell the two apart. Point at the cell to read the whole note. It is empty for other pairs.
 
 Read the pair against the reaction grid. A strong combination score is a prompt to look for two antibodies, not a confirmed identification. Confirm each specificity that you accept on **Suspected Antibodies**, and record both in **Final ID** separated by a semicolon, for example anti-E; anti-K.
+
+## Common combinations
+
+Some pairs are seen together often: anti-D + anti-C, anti-D + anti-E, anti-c + anti-E, anti-e + anti-C, anti-Fya + anti-Fyb, anti-Jka + anti-Jkb, anti-M + anti-N and anti-Lea + anti-Leb. For these pairs the analysis checks the expected pattern: every reactive cell carries one of the two antigens, and every nonreactive cell lacks both. A note then says whether the reactions fit and how to tell the pair apart, for example with r'r and R0r cells for anti-D + anti-C (and the anti-G caution), or with enzyme-treated cells for anti-Fya + anti-Fyb. The solver also counts the common Rh pairs as slightly more likely than two unrelated antibodies.
+
+## The multiple-antibody solver
+
+The solver searches every set of up to four antibodies for the one that best explains the panel. The analysis explanation (**Explain**) lists its findings:
+
+- **Best set and alternatives.** Up to three other sets of similar cost are listed as "about as good". The second-pass residual search only proposes antibodies; a proposal is added to the suspected list when it is in the best set or in one of these alternatives.
+- **Masked antibodies.** When cells carrying a second antigen are all explained by the leading antibody but react more strongly than it alone, the evidence suggests the second antibody may be masked. It is listed just below the set with the cells to test (for example E+ c− cells beside anti-c). A masked antibody never meets the identification rule until those cells are tested.
+- **Ruled-out antibodies.** An antibody ruled out only on heterozygous or weak cells may take part at a penalty. If the best set needs it, the explanation says so and asks you to review the rule-out cells. It is not added back to the suspected list. A firmly excluded antibody never takes part.
+- **Linked antigens.** An antibody whose reactions are explained by a set member is ranked below the set. When the two antigens travel together on a common haplotype (C with D and e on R1, E with D and c on R2, f with c and e, S with M), the note names the haplotype, for example "anti-f explained by anti-c".
+- **Reactive autocontrol.** The solver reads the runs whose autocontrol is nonreactive, such as an adsorbed or DTT-treated run. Without one, it models only the reactions above the autocontrol's grade. An autoantibody can still hide an alloantibody, so test an adsorbed aliquot.
+
+**Preferences > Combinations** turns the ruled-out penalty and the masked-antibody search on or off. It also sets the mixture boost: how many grades stronger a cell with both antigens may react than the stronger antibody alone (0 by default).
+
+## The identification rule with more than one antibody
+
+When the solver's set has more than one antibody, an antigen-negative cell that reacts because of another member's antigen is counted as unavailable, not as a failure of the lab's N + N rule (or of the Fisher table). **Suspected Antibodies** then shows the cells still needed for each antibody. These are antigen-positive or antigen-negative cells that also lack the other antibodies' antigens, for example K− c− cells for anti-K beside anti-c. The selected-cell recommender ranks the cells that fit first.
+
+## Not separately demonstrated
+
+An antibody can reach the cell counts of the rule only because its antigen sits on cells that another antibody explains, for example anti-K when every reactive K+ cell is also E+ beside anti-E. When every reactive cell carrying its antigen is explained by the other antibodies, and the cells carrying its antigen without theirs were tested and did not react, the antibody is shown as **Not separately demonstrated** and does not meet the identification rule. It is not ruled out. The tooltip names the explaining antibodies, and the cells still needed are its antigen-positive cells without their antigens (K+ E- in the example); the selected-cell recommender ranks such cells. When no such cell has been tested at all, the antibody keeps its rule status and is described as explained by the set or possibly masked, as above.
 
 ---
 
@@ -1064,7 +1178,19 @@ Read the pair against the reaction grid. A strong combination score is a prompt 
 
 Dosage compares reaction strength on homozygous cells with reaction strength on heterozygous cells for suspected antibodies.
 
-A row appears only when a suspected antibody scores at least 60 percent, the antigen has an antithetical partner, both a homozygous cell and a heterozygous cell were graded, and the homozygous average is stronger by more than half a grade. The grid is empty when no suspected antibody meets that pattern. A workup where nothing is suspected, including a nonreactive panel used for rule-out, has no dosage rows.
+A row appears for a suspected antibody to an antigen with an antithetical partner when either of these holds:
+
+- **Grade trend.** In some phase (IS/RT, 37 °C or AHG), homozygous cells react more strongly than heterozygous ones by a one-sided Mann–Whitney test at p ≤ 0.05, nonreactive cells counted as 0, with at least two cells of each kind.
+- **Dosage signature.** Every reactive antigen-positive cell is homozygous and every nonreactive one heterozygous, with at least two reactive homozygous cells: "Pattern consistent with a dosage-dependent anti-Jka. Heterozygous cells are nonreactive, as expected."
+
+Neither is read when another antigen explains the same split: one antigen carried by every reactive antigen-positive cell and by none of the nonreactive ones (for example M on the reactive Jk(b+) cells of an anti-M), or antigens of antibodies not ruled out that together cover the reactive cells.
+
+Untreated runs and ficin or papain runs are compared apart (enzymes enhance Rh and Kidd antigens, so heterozygous cells may react there and not untreated); the untreated reading is shown when both qualify. Each donor counts once. The grid is empty when no suspected antibody shows either. A workup where nothing is suspected, including a nonreactive panel used for rule-out, has no dosage rows.
+
+**What the dosage evidence changes.** It is read for every dosage antigen before scoring:
+
+- Where the signature holds, heterozygous nonreactive cells stop counting against the antibody in the score, the multiple-antibody solver and the likelihood.
+- When at least two homozygous cells react and none is nonreactive, the antibody gets its own heterozygous false-negative rate from this panel: (nonreactive heterozygous + 4 × the lab's rate) / (heterozygous + 4). It can rise above the lab's rate only with the trend or the signature, and never above 80 percent. The likelihood columns, the solver and rule-out reconsideration use it; the suggestion text gives it.
 
 The note at the top of the tab describes the comparison. The grid columns are:
 
@@ -1088,6 +1214,23 @@ When the workup has only an untreated run, the comparison note is blank and the 
 ## Treatment comparison
 
 Enzyme and DTT runs are compared only with an untreated run on the same panel. The note under the heading names a run that was not compared, a comparison with fewer than three paired cells, or a comparison that fit no pattern. Scores in that note are evidence, not a diagnosis.
+
+## Interference before scoring
+
+Before rule-outs and scores, HemoIQ looks on each untreated, non-adsorbed run for reactivity that is not an alloantibody to a panel antigen. The pictures are also listed under **Special reactions** on the Suspected Antibodies tab.
+
+- **Cold autoantibody.** The autocontrol and at least 80% of the cells (with at least 4 cells read) react at IS, RT or 4°C. Cells that react only in those phases, and the autocontrol, are set aside.
+- **HTLA.** The autocontrol is nonreactive, the DAT is not positive, every cell reacts, and at least 3 cells react weakly (1+ or less) only at the antiglobulin phase. The weak reactions must be at least half the cells, or every weak cell must lack an antigen that all the stronger cells carry (HTLA plus one underlying antibody); otherwise several alloantibodies with weaker heterozygous cells are the likelier reading and nothing is set aside. Those weak cells are set aside, so a stronger antibody can still be scored.
+- **Rouleaux.** The autocontrol and at least 80% of the cells react at IS or 37°C with the antiglobulin phase nonreactive. Those cells are set aside, and saline replacement is recommended.
+- **Anti-CD38 (daratumumab, isatuximab).** The autocontrol is nonreactive, the DAT is at most 1+, at least 80% of the cells react at the antiglobulin phase with similar strength. It is reported when anti-CD38 therapy is recorded for the patient (RhIG and medications tab, or the specimen notes) or a DTT run on the same panel is not panreactive. When that DTT run exists, the untreated run is left out of rule-outs and scores, so only the DTT run is scored for non-Kell antibodies. DTT destroys Kell antigens, so anti-K is neither ruled out nor found that way: give K-negative units unless the patient is K+, and when the K+ cells reacted more strongly than every K− cell on the untreated run, the note says anti-K is not excluded.
+
+**Set aside** means the reaction is read as not tested: it neither conflicts with an antibody nor rules one out, and in the probability score the cell counts as a nonreactive cell. The reactions you entered are not changed, and the treatment, absorption and pattern comparisons still use them. Each adjustment is listed with its reason in the score-exclusion notes and on the Explain tab. Preferences (**Interference before scoring**) can switch each adjustment off; the picture is then still reported and every reaction is read as entered.
+
+**Possible random false positive.** When the suspected antibodies explain at least 3 reactive cells and exactly one reactive cell carries none of their antigens, that cell is flagged as a possible random false positive. Repeat that cell, or test another cell of the same phenotype, before you accept a second antibody. The flag changes no rule-out or score.
+
+## Adsorption assessment
+
+For each adsorbed aliquot, HemoIQ records the adsorbing cells' phenotype and its source (the phenotype entered on the run, the fixed R1R1, R2R2 or rr profile, or autologous cells), the antibodies the adsorption is expected to remove (antigens on the adsorbing cells), the antibodies expected to remain (antigens the cells type negative for), and the completeness entered on the run. When the aliquot still reacts with most of the cells it was tested with, the note says the adsorption may be incomplete. The assessment is evidence for review, not a diagnosis.
 
 ## Gated rule-outs
 
@@ -1170,6 +1313,11 @@ The note on the tab says these are testing suggestions, not identifications. The
 - **Why this cell** — the short reason, such as which antibody it could rule out or support.
 
 When two or more antibodies are called together and one falls short of the multiple-antibody separation criterion (see **Separation** on Suspected Antibodies), cells with the missing phenotype rank first. For anti-E with anti-K, a K+ E- cell would rank first if anti-K falls short. **Why this cell** says the cell would count toward the criterion if the serum reacts with it, and Suggestions names these cells. A rule on the Rules tab that exempts a partner antigen removes that antigen from the phenotype needed.
+
+Two more kinds of cell are ranked (round 3):
+
+- **A doubtful rule-out.** When an antibody is ruled out only as *probably excluded* (on heterozygous or variable-expression cells, on a cell of reduced quality, or with a check cell that did not react), or the analysis says evidence suggests a false-negative rule-out, a cell with full expression of the antigen (homozygous, for example Jka+ Jkb-) that lacks the suspected antibodies' antigens ranks high. **Why this cell** says that nonreactive it would confirm the rule-out and reactive it would overturn it, and why the rule-out is doubtful. For an antigen that enzymes enhance (Rh, Kidd, P1) it adds that the cell tested enzyme-treated would also enhance the antibody.
+- **A masked or not separately demonstrated antibody.** A cell that carries the antibody's antigen and none of the antigens hiding it, for example E+ c- for an anti-E beside anti-c, ranks high: reactive, it would show the antibody apart from the other; nonreactive, it argues against it.
 
 Use the list to choose the next cells to test. Enter the new grades on **Reactions**, then **Run Analysis** again. The suggestions box at the top of Analysis repeats the highest-priority next steps when the engine has them.
 
@@ -1561,7 +1709,7 @@ Delete a rule from the Rules tab if you want that antibody to return to the defa
 
 1. The grid starts with a copy of the current rules. Edit the copy: change rule-out cell counts, allow heterozygous cells, add or delete rows. The real rules are not changed.
 2. Choose the cases: **Specimens created from … to …**, or a list of accession numbers. At most 500 cases run at once.
-3. **Run sandbox** analyzes each case twice in memory, with the current rules and with the proposed rules.
+3. **Run sandbox** analyzes each case twice in memory, with the current rules and with the proposed rules. Each case uses its own identification-rule override (an analysis that was set to 1+1, for example) exactly as Run Analysis does, with one copy of the lab settings for the whole run.
 
 The table shows each case's suspected antibodies under both rule sets, the number of ruled-out antibodies under each, whether the confirmed final identification agrees (each confirmed antibody suspected and none ruled out), and what changed. A case where the proposed rules would rule out an antibody that was confirmed is marked **RULES OUT A CONFIRMED ANTIBODY**. The summary counts cases changed, rule-outs and suspected antibodies added or removed, and final-ID agreement lost or gained.
 
@@ -1773,6 +1921,29 @@ HemoIQ checks the manifest's signature with a key built into the program, and ig
 ## Likelihood errors
 
 **Likelihood errors (%)** sets the error model of the supporting likelihood ratio on the Suspected Antibodies tab: **FP**, the chance that an antigen-negative cell reacts although the antibody is present (1–20, default 2); **FN**, the chance that a full-expression antigen-positive cell does not react (1–30, default 5); and **Het FN**, the same for a heterozygous cell of a dosage antigen (1–50, default 20). These figures change only the supporting likelihood ratio and posterior, never which antibodies are suspected or ruled out, so changing them does not mark analyses out of date. Changes are written to the audit log (update_likelihood_model) and are included in the Preferences export.
+
+## Evidence settings
+
+- **Identification rule method** is **Cell count (N+N)** (the ID cell rule above, where the lab sets N from 1 to 3, so 1+1, 2+2 or 3+3), **Fisher** (one-sided Fisher exact p ≤ 0.05 with at least 2 reactive antigen-positive cells) or **Either** (whichever is met). The default is **Either**; choose 3+3 for the classic rule only. See Suspected Antibodies. This is the lab-wide rule: staff who may record results can use a different rule (for example 1 + 1) for one specimen's analysis on the Analysis tab, with a reason. That override is audited and never changes these Preferences.
+- **Cells for Excluded** (1–5, default 2) is how many good-quality, full-expression nonreactive donor cells a rule-out needs to show as **Excluded** rather than **Probably excluded**. It does not change whether an antibody is ruled out.
+- **Weak batch** is **Auto** (default: when every reactive cell is w+ to 1+), **On** or **Off**. In a weak batch heterozygous cells are not counted as rule-outs, and the likelihood uses the **Het FN** figure beside it (1–80, default 50).
+- **Antibody priors** replaces the built-in prevalence table for chosen specificities, for example anti-Kpa=0.01; anti-Lua=0.002. Each prior is between 0 and 1. Leave it blank to use the built-in table. The multiple-antibody solver and the likelihood both use it.
+
+These settings change the analysis: a change is written to the audit log (update_settings), marks open analyses out of date, is recorded with each analysis and is included in the Preferences export.
+
+## Interference before scoring
+
+**Interference before scoring** has one switch per adjustment: **Cold autoantibody**, **HTLA**, **Rouleaux**, and **Anti-CD38: score the DTT run**. All are on by default. When a switch is on and the picture is found, the interfering reactions are read as not tested before rule-outs and scores (Special Panels explains each picture). When it is off, the picture is still reported and every reaction is read as entered. The switches are included in the Preferences export.
+
+## Combinations
+
+**Combinations** controls the multiple-antibody solver (see Combinations):
+
+- **Consider probably-excluded antibodies** (on by default) lets an antibody ruled out only on heterozygous or weak cells take part at a penalty. It is reported for review of the rule-out cells, never added back to the suspected list.
+- **Look for masked antibodies** (on by default) lists an antibody as possibly masked when cells carrying its antigen react more strongly than the antibody that explains them.
+- **Mixture boost (grades)** (0 to 2, default 0) is how many grades stronger a cell with two antibodies' antigens may react than the stronger antibody alone.
+
+The settings are lab-wide, recorded in each result's settings copy and audited, and included in the Preferences export.
 
 ## Theme and language
 
@@ -2192,7 +2363,7 @@ Sample records are still stored in the same database as laboratory work. Delete 
 1. **New case**. Enter the program (for example CAP J), the survey id, the survey specimen id, the date received and the technologist who worked it up. Program, survey and specimen together must be unique.
 2. Choose the **Panel tested**. Its antigen typing is copied into the case, so later edits to the panel do not change the survey record.
 3. Enter the grades for each cell (IS, 37, AHG and CC; the AC row too) in the grid, then **Save case**. Until the answer is recorded, the case can be edited and saved again.
-4. **Show analysis** runs HemoIQ's analysis on the case in a scratch workspace and shows the evidence (suspected antibodies, whether each meets the 3+3 rule, and what is ruled out). It is evidence for the technologist, not the answer, and it is not saved.
+4. **Show analysis** runs HemoIQ's analysis on the case in a scratch workspace and shows the evidence (suspected antibodies, whether each meets the lab's identification rule, and what is ruled out). It is evidence for the technologist, not the answer, and it is not saved.
 
 ## Answer and grade
 
