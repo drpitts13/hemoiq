@@ -11,7 +11,7 @@
 1. **New case**. Enter the program (for example CAP J), the survey id, the survey specimen id, the date received and the technologist who worked it up. Program, survey and specimen together must be unique.
 2. Choose the **Panel tested**. Its antigen typing is copied into the case, so later edits to the panel do not change the survey record.
 3. Enter the grades for each cell (IS, 37, AHG and CC; the AC row too) in the grid, then **Save case**. Until the answer is recorded, the case can be edited and saved again.
-4. **Show analysis** runs HemoIQ's analysis on the case in a scratch workspace and shows the evidence (suspected antibodies, whether each meets the 3+3 rule, and what is ruled out). It is evidence for the technologist, not the answer, and it is not saved.
+4. **Show analysis** runs HemoIQ's analysis on the case in a scratch workspace and shows the evidence (suspected antibodies, whether each meets the lab's identification rule, and what is ruled out). It is evidence for the technologist, not the answer, and it is not saved.
 
 ## Answer and grade
 

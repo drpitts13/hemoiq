@@ -57,7 +57,7 @@ public sealed class PersistStage : IAnalysisStage
                 result.Acs.SuggestedCombinedResult
             }),
             AnalysisRuleTrace.EngineVersion,
-            AnalysisRuleTrace.Serialize(db.GetAllRules(), settings),
+            AnalysisRuleTrace.Serialize(db.GetAllRules(), settings, context.RuleOverride),
             result.AnalyzedBy,
             JsonSerializer.Serialize(new AdsorptionAudit
             {

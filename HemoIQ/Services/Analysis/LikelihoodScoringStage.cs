@@ -183,7 +183,7 @@ public sealed class LikelihoodScoringStage : IAnalysisStage
         if (check.MeetsLabRule)
         {
             check.Missing = MissingFor(3, pos, neg);
-            check.Status = $"Meets lab rule {k} + {k} with {pos} + {neg} cells; 3 + 3 not met ({string.Join(" and ", check.Missing)})";
+            check.Status = $"Meets the {k} + {k} rule with {pos} + {neg} cells; 3 + 3 not met ({string.Join(" and ", check.Missing)})";
             return check;
         }
         check.Missing = MissingFor(k, pos, neg);

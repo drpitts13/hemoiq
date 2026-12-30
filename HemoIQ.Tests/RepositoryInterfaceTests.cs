@@ -33,6 +33,7 @@ public class RepositoryInterfaceTests
         (typeof(IAccountRepository), new[] { "DatabaseService.Accounts.cs" }),
         (typeof(ISignatureRepository), new[] { "DatabaseService.Signatures.cs" }),
         (typeof(IProficiencyRepository), new[] { "DatabaseService.Proficiency.cs" }),
+        (typeof(IIdentificationRuleOverrideRepository), new[] { "DatabaseService.RuleOverrides.cs" }),
     };
 
     [Fact]

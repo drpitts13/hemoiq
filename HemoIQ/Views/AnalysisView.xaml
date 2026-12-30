@@ -49,6 +49,78 @@
                     ToolTip="{loc:Str Common_HelpToolTip}"/>
         </Grid>
 
+        <!-- Identification rule in force, and the per-analysis override (round 3 #31) -->
+        <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,4" BorderThickness="1" CornerRadius="3">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource InfoBackground}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource InfoBorder}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding RuleOverride.IsOverridden}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource WarningBackground}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBorder}"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <TextBlock x:Name="RuleInForceText" Text="{Binding RuleOverride.BannerText}" TextWrapping="Wrap"
+                           AutomationProperties.Name="{loc:Str Analysis_RuleInForce}"
+                           Visibility="{Binding RuleOverride.HasBanner, Converter={x:Static local:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="FontWeight" Value="Normal"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding RuleOverride.IsOverridden}" Value="True">
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Expander x:Name="RuleOverrideExpander" Header="{loc:Str Analysis_ChangeRuleForAnalysis}" Margin="0,2,0,0"
+                          AutomationProperties.Name="{loc:Str Analysis_ChangeRuleForAnalysis}"
+                          ToolTip="{loc:Str Analysis_Tip_ChangeRuleForAnalysis}">
+                    <StackPanel Margin="0,4,0,2">
+                        <TextBlock Text="{Binding RuleOverride.SavedText}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Foreground="{DynamicResource SecondaryText}"/>
+                        <WrapPanel Orientation="Horizontal">
+                            <Label Content="{loc:Str Analysis_RuleCellCountLabel}" VerticalAlignment="Center" Target="{Binding ElementName=RuleCellCountBox}"/>
+                            <ComboBox x:Name="RuleCellCountBox" MinWidth="130" Margin="0,2,12,2" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{loc:Str Analysis_RuleCellCount}"
+                                      ItemsSource="{Binding RuleOverride.CellCountChoices}" DisplayMemberPath="Display"
+                                      SelectedItem="{Binding RuleOverride.SelectedCellCount}"
+                                      IsEnabled="{Binding RuleOverride.CanEdit}"/>
+                            <Label Content="{loc:Str Analysis_RuleMethodLabel}" VerticalAlignment="Center" Target="{Binding ElementName=RuleMethodBox}"/>
+                            <ComboBox x:Name="RuleMethodBox" MinWidth="200" Margin="0,2,12,2" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{loc:Str Analysis_RuleMethod}"
+                                      ItemsSource="{Binding RuleOverride.MethodChoices}" DisplayMemberPath="Display"
+                                      SelectedItem="{Binding RuleOverride.SelectedMethod}"
+                                      IsEnabled="{Binding RuleOverride.CanEdit}"/>
+                        </WrapPanel>
+                        <DockPanel Margin="0,2,0,0">
+                            <Label DockPanel.Dock="Left" Content="{loc:Str Analysis_RuleReasonLabel}" VerticalAlignment="Center" Target="{Binding ElementName=RuleReasonBox}"/>
+                            <Button DockPanel.Dock="Right" Content="{loc:Str Analysis_ClearRuleOverride}" Command="{Binding RuleOverride.ClearCommand}"
+                                    MinWidth="84" Padding="8,2" Margin="6,2,0,2"
+                                    ToolTip="{loc:Str Analysis_Tip_ClearRuleOverride}"/>
+                            <Button DockPanel.Dock="Right" Content="{loc:Str Analysis_ApplyRuleOverride}" Command="{Binding RuleOverride.ApplyCommand}"
+                                    MinWidth="84" Padding="8,2" Margin="6,2,0,2"
+                                    ToolTip="{loc:Str Analysis_Tip_ApplyRuleOverride}"/>
+                            <TextBox x:Name="RuleReasonBox" Margin="0,2" VerticalAlignment="Center"
+                                     AutomationProperties.Name="{loc:Str Analysis_RuleReason}"
+                                     Text="{Binding RuleOverride.Reason, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding RuleOverride.CanEdit}" MaxLength="500"/>
+                        </DockPanel>
+                        <TextBlock Text="{loc:Str Analysis_RuleOverrideLocked}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource WarningStrong}"
+                                   Visibility="{Binding RuleOverride.IsLocked, Converter={x:Static local:BoolToVisibilityConverter.Instance}}"/>
+                        <TextBlock Text="{Binding RuleOverride.StatusText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource SecondaryText}"/>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </Border>
+
         <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8,6" Background="{DynamicResource WarningBackground}" BorderBrush="{DynamicResource WarningBorder}"
                 BorderThickness="1" CornerRadius="3"
                 Visibility="{Binding Suggestions.HasSuggestions, Converter={x:Static local:BoolToVisibilityConverter.Instance}}">

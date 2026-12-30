@@ -48,6 +48,8 @@ namespace HemoIQ.ViewModels
         public SuggestionsPaneViewModel Suggestions { get; } = new();
         /// <summary>The Final identification row: suggested or confirmed call, Confirm ID and Clear.</summary>
         public FinalIdentificationViewModel FinalId { get; }
+        /// <summary>The identification rule row: the rule in force and the per-analysis override (round 3 #31).</summary>
+        public RuleOverrideViewModel RuleOverride { get; }
 
         private AnalysisResult? _lastResult;
 
@@ -185,6 +187,7 @@ namespace HemoIQ.ViewModels
             _main = main;
             FinalId = new FinalIdentificationViewModel(db, analyzer, main,
                 () => SelectedSpecimen, () => SuspectedRows, () => _lastResult?.Acs, session);
+            RuleOverride = new RuleOverrideViewModel(db, () => SelectedSpecimen, session ?? db.Session, RefreshStaleState);
 
             AnalyzeCommand = new AsyncRelayCommand(RunAnalysisAsync, () => SelectedSpecimen != null && IsNotBusy);
             RefreshSpecimensCommand = new RelayCommand(Refresh, () => IsNotBusy);
@@ -251,11 +254,13 @@ namespace HemoIQ.ViewModels
             if (SelectedSpecimen == null)
             {
                 FinalId.Load(null);
+                RuleOverride.Load(null);
                 return true;
             }
 
             RefreshStaleState();
             FinalId.Load(SelectedSpecimen);
+            RuleOverride.Load(SelectedSpecimen);
 
             // Only auto-populate if a previous analysis run exists
             if (SelectedSpecimen.LastAnalyzedAt == null) return true;
@@ -344,6 +349,7 @@ namespace HemoIQ.ViewModels
             HeatMap.Clear();
             InventoryMatchRows.Clear();
             SummaryText = string.Empty;
+            RuleOverride?.ShowResult(null);
             _lastResult = null;
             _selectedSuspected = null;
             _selectedRuleout = null;
@@ -382,6 +388,7 @@ namespace HemoIQ.ViewModels
             SelectedRuleout = RuleoutRows.FirstOrDefault();
 
             SummaryText = AnalysisSummaryBuilder.Build(result);
+            RuleOverride.ShowResult(result);
             FinalId.Load(SelectedSpecimen);
             ShowHeatMapAndInventory(result);
         }

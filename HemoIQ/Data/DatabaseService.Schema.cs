@@ -106,6 +106,8 @@ namespace HemoIQ.Data
                 db => db.MigrateProficiencySurveys()),
             new Migration(17, AdsorbingPhenotypeMigrationDescription,
                 db => db.MigrateAdsorbingPhenotype()),
+            new Migration(18, RuleOverrideMigrationDescription,
+                db => db.MigrateIdentificationRuleOverrides()),
         };
 
         /// <summary>

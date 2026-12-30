@@ -46,6 +46,24 @@ namespace HemoIQ.Models
         public string AnalyzedBy { get; set; } = string.Empty;
         public string OperatorNote { get; set; } = string.Empty;
 
+        // ── Identification rule in force (round 3 #31) ────────────────────────
+
+        /// <summary>
+        /// The identification rule this analysis used, in words ("1 + 1", "Fisher p ≤ 0.05", "3 + 3 or Fisher p ≤ 0.05"):
+        /// the lab's rule, or the specimen's per-analysis override. Empty for a result not made by the analyzer.
+        /// </summary>
+        public string IdentificationRuleUsed { get; set; } = string.Empty;
+        /// <summary>N of the rule used (1 to 3); 0 when not recorded.</summary>
+        public int IdentificationRuleCellCount { get; set; }
+        /// <summary>The method used: "3+3" (cell count), "Fisher" or "Either"; empty when not recorded.</summary>
+        public string IdentificationRuleMethod { get; set; } = string.Empty;
+        /// <summary>The lab-wide rule from Preferences, in words, for comparison with an override.</summary>
+        public string LabIdentificationRule { get; set; } = string.Empty;
+        /// <summary>True when the rule was overridden for this analysis only.</summary>
+        public bool IdentificationRuleOverridden { get; set; }
+        /// <summary>The override (values, who, when and why) when <see cref="IdentificationRuleOverridden"/>; null otherwise.</summary>
+        public IdentificationRuleOverride? IdentificationRuleOverride { get; set; }
+
         // ── Special-panel inference outputs ───────────────────────────────────
 
         /// <summary>
@@ -350,7 +368,7 @@ namespace HemoIQ.Models
         public double? IdentificationPValue { get; set; }
         /// <summary>"cells" (N + N), "fisher" (p ≤ 0.05), or empty when the rule is not met.</summary>
         public string RuleMetBy { get; set; } = string.Empty;
-        /// <summary>The lab's identification rule for this analysis: "3+3", "Fisher" or "Either" (round 3 #18).</summary>
+        /// <summary>The identification rule method for this analysis: "3+3" (cell count), "Fisher" or "Either" (round 3 #18).</summary>
         public string RuleMode { get; set; } = string.Empty;
         /// <summary>The change the patient's own typing made to the combined score (round 3 #21); 0 when none.</summary>
         public double PhenotypeAdjustment { get; set; }

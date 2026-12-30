@@ -32,7 +32,8 @@ namespace HemoIQ.Data
         /// </summary>
         public string? AnalysisStaleText(string specimenId) =>
             GetSpecimen(specimenId) is Specimen s
-                ? Services.AnalysisCurrency.StaleReason(s, LastAnalysisConfigurationChange(), SettingsDrifted(s))
+                ? Services.AnalysisCurrency.StaleReason(s, LastAnalysisConfigurationChange(), SettingsDrifted(s),
+                    IdentificationRuleOverrideChangedAt(s.AccessionNumber))
                 : null;
 
         /// <summary>
@@ -44,11 +45,13 @@ namespace HemoIQ.Data
         /// <summary>
         /// <see cref="SettingsDrifted(Specimen)"/> against the given settings, for an operation that
         /// took its own copy (the Worklist) so every specimen is compared with the same values.
+        /// The specimen's per-analysis identification rule override (round 3 #31) is applied first, so an
+        /// analysis run with its override is current, and setting or clearing the override makes it stale.
         /// </summary>
         public bool SettingsDrifted(Specimen s, LabSettings settings) =>
             !s.HasFinalCall && s.LastAnalyzedAt != null &&
             LabSettings.ClinicalSettingsDiffer(GetLatestAnalysisSnapshot(s.AccessionNumber)?.SettingsJson,
-                settings.ClinicalSettingsJson());
+                EffectiveAnalysisSettings(s.AccessionNumber, settings).ClinicalSettingsJson());
 
         public bool IsSpecimenAnalysisStale(string specimenId) =>
             GetAnalysisStaleReason(specimenId) != AnalysisStaleReason.None;
@@ -76,8 +79,11 @@ namespace HemoIQ.Data
             {
                 var saved = GetLatestAnalysisSnapshot(specimenId)?.SettingsJson;
                 var configChanged = LastAnalysisConfigurationChange();
-                preferencesChanged = LabSettings.ClinicalSettingsDiffer(saved, Settings.Current.ClinicalSettingsJson()) ||
-                    (configChanged != null && string.Compare(configChanged, la, StringComparison.Ordinal) > 0);
+                var overrideChanged = IdentificationRuleOverrideChangedAt(specimenId);
+                preferencesChanged = LabSettings.ClinicalSettingsDiffer(saved,
+                        EffectiveAnalysisSettings(specimenId, Settings.Current).ClinicalSettingsJson()) ||
+                    (configChanged != null && string.Compare(configChanged, la, StringComparison.Ordinal) > 0) ||
+                    (overrideChanged != null && string.Compare(overrideChanged, la, StringComparison.Ordinal) > 0);
             }
             return AnalysisFreshness.Combine(reactionsChanged, preferencesChanged);
         }

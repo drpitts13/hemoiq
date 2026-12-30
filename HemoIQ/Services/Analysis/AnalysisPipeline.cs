@@ -61,6 +61,7 @@ public static class AnalysisPipeline
         var result = context.Result ?? new AnalysisResult { SpecimenId = context.SpecimenId };
         result.StageTrace = context.Trace;
         result.SettingsUsed = context.Settings;
+        IdentificationRuleOverrides.Record(result, context.Settings, context.RuleOverride, context.LabIdentificationRule);
         return result;
     }
 

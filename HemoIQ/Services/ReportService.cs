@@ -587,6 +587,10 @@ namespace HemoIQ.Services
         {
             var s = ctx.Specimen;
             var analysis = ctx.Analysis;
+            // Round 3 #31: the identification rule in force, and who overrode it for this analysis and why.
+            var ruleLine = IdentificationRuleOverrides.Banner(analysis);
+            if (ruleLine.Length > 0)
+                sb.AppendLine(ruleLine);
             if (s.HasFinalCall)
             {
                 sb.AppendLine("Analyzer suspected (for reference):");
@@ -758,6 +762,9 @@ namespace HemoIQ.Services
         private static void AppendSuspectedAndRuleouts(StringBuilder sb, AnalysisResult result)
         {
             var suspected = SpecimenPatternEvidence.SuspectedRows(result);
+            var ruleLine = IdentificationRuleOverrides.Banner(result);
+            if (ruleLine.Length > 0)
+                sb.AppendLine(ruleLine);
             sb.AppendLine($"SUSPECTED ANTIBODIES ({suspected.Count}):");
             foreach (var a in suspected)
                 sb.AppendLine($"  {a.Antibody}  {a.Probability * 100:F1}%");
@@ -833,7 +840,7 @@ namespace HemoIQ.Services
             var snap = _db.GetLatestAnalysisSnapshot(specimenId);
             var version = snap?.SoftwareVersion ?? SoftwareIdentity.Version;
             var settingsText = snap?.SettingsJson
-                ?? $"threshold={settings.ProbabilityThreshold:0.00}; idRule={settings.IdentificationRuleLabel}; acs={settings.AcsRuleoutCount}";
+                ?? $"threshold={settings.ProbabilityThreshold:0.00}; idRule={IdentificationRuleOverrides.RuleText(_db.EffectiveAnalysisSettings(specimenId, settings))}; acs={settings.AcsRuleoutCount}";
             var fingerprint = snap == null ? "n/a" : snap.InputFingerprint;
             var rules = snap?.RuleEngineVersion == null
                 ? ""

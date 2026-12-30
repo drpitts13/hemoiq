@@ -151,6 +151,8 @@ namespace HemoIQ.Data
                     )")),
             new Migration(17, AdsorbingPhenotypeMigrationDescription,
                 db => db.SqlServerAdsorbingPhenotype()),
+            new Migration(18, RuleOverrideMigrationDescription,
+                db => db.SqlServerIdentificationRuleOverrides()),
         };
 
         // ── Schema version and schema lock ──────────────────────────────────

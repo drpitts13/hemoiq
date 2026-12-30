@@ -95,6 +95,7 @@ public class SessionAccessTests
     [InlineData("ReactionsViewModel", "SaveCommand,SaveAnalyzeCommand,ClearCommand,FillNegativesCommand,AddRunCommand,DeleteRunCommand")]
     [InlineData("FinalIdentificationViewModel", "ConfirmIdCommand,ClearConfirmationCommand")]
     [InlineData("RulesViewModel", "AddCommand,EditCommand,DeleteCommand,ImportCommand")]
+    [InlineData("RuleOverrideViewModel", "ApplyCommand,ClearCommand")]
     public void ChangeCommands_AreDisabledWhenViewOnly(string viewModel, string commands)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
