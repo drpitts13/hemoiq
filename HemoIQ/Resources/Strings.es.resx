@@ -307,6 +307,7 @@
   <data name="Analysis_Ab1Only" xml:space="preserve"><value>Solo Ac1</value></data>
   <data name="Analysis_Ab2Only" xml:space="preserve"><value>Solo Ac2</value></data>
   <data name="Analysis_Neither" xml:space="preserve"><value>Ninguno</value></data>
+  <data name="Analysis_Reasoning" xml:space="preserve"><value>Razonamiento</value></data>
   <data name="Analysis_Dosage" xml:space="preserve"><value>Efecto de dosis</value></data>
   <data name="Analysis_HomozygousVsHeterozygousReactionStrength" xml:space="preserve"><value>Intensidad de reacción homocigota frente a heterocigota para los anticuerpos sospechados.</value></data>
   <data name="Analysis_Antigen" xml:space="preserve"><value>Antígeno</value></data>

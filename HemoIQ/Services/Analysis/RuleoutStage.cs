@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 3. Counts nonreactive antigen-positive cells per antibody. A cell does not count when
+/// Stage 4. Counts nonreactive antigen-positive cells per antibody. A cell does not count when
 /// the run is prewarmed and the antibody is cold-reacting, the serum treatment removes the
 /// antibody, or the cell treatment destroys the antigen (each gate is reported once as a
 /// <see cref="GatedRuleout"/>). Heterozygous cells count only where the rules allow (and never in a

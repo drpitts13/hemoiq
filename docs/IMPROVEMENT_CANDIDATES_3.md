@@ -144,9 +144,9 @@ Each item lists the study cases it targets. Effort: **S** is under a day, **M** 
 
 ## F. Next steps and confirmation
 
-28. **Selected cells to test doubtful rule-outs (S).** The selected-cell recommender also proposes cells that would confirm or overturn a doubtful rule-out. Examples are a homozygous or enzyme-treated cell for an antibody ruled out only on heterozygous cells, or on a cell whose check cell failed. It also proposes cells that separate masked combinations, such as E+c− cells for an anti-c with suspected anti-E.
+28. **Selected cells to test doubtful rule-outs (S).** · **Done** The selected-cell recommender also proposes cells that would confirm or overturn a doubtful rule-out. Examples are a homozygous or enzyme-treated cell for an antibody ruled out only on heterozygous cells, or on a cell whose check cell failed. It also proposes cells that separate masked combinations, such as E+c− cells for an anti-c with suspected anti-E.
 
-29. **Plain-language reasoning per antibody (S).** Each antibody gets one line explaining its status, built from the new evidence. Example: "anti-Jka: ruled out on 1 heterozygous cell; dosage pattern present; evidence favours anti-Jka 14:1; retest with a Jk(a+b−) cell." It appears in the results grid tooltip and in the report.
+29. **Plain-language reasoning per antibody (S).** · **Done** Each antibody gets one line explaining its status, built from the new evidence. Example: "anti-Jka: ruled out on 1 heterozygous cell; dosage pattern present; evidence favours anti-Jka 14:1; retest with a Jk(a+b−) cell." It appears in the results grid tooltip and in the report.
 
 30. **New study cases and a scoring update (M).** About 30 new study cases test the new logic:
     - false-negative rule-outs, including the check-cell failure and method mismatch from item 2;

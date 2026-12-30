@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 16. Decides whether the specimen can result as All Clinically Significant antibodies
+/// Stage 19. Decides whether the specimen can result as All Clinically Significant antibodies
 /// ruled out: every configured antigen ruled out the required number of times, with antibodies
 /// scoring at or above the ACS cutoff listed as exceptions.
 /// </summary>

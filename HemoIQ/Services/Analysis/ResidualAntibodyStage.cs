@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 5. Second pass: reactivity the leading antibody cannot explain.
+/// Stage 7. Second pass: reactivity the leading antibody cannot explain.
 /// Each antibody is first scored on every cell, so reactive cells caused by a second
 /// antibody count against it: with anti-Fya present, the Fya+ K- cells that react make
 /// anti-K look unlikely. This pass sets aside the cells the leading antibody explains

@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 4. Scores every analyzed antigen on all included cells: a one-sided Fisher exact test
+/// Stage 6. Scores every analyzed antigen on all included cells: a one-sided Fisher exact test
 /// on the 2×2 table (reactive or not, antigen present or not, treated runs weighted) and a
 /// pattern score (share of reactive cells that carry the antigen), averaged into the combined
 /// score. Runs that do not type the antigen, destroy it, or are excluded for the antibody are
@@ -26,7 +26,7 @@ namespace HemoIQ.Services.Analysis;
 /// antibodies is marked down for the other's reactions. This applies only when
 /// the antibody has a reactive antigen-positive cell of its own that no other suspect explains;
 /// otherwise the whole-panel pattern is kept. The Fisher term still
-/// uses every cell. The multiple-antibody solver (stage 6) reworks the set afterwards.</item>
+/// uses every cell. The multiple-antibody solver (stage 8) reworks the set afterwards.</item>
 /// <item><b>Patient phenotype (#21).</b> <see cref="PatientPhenotypeEvidence"/>: antigen-negative typing
 /// adds a little support, antigen-positive typing marks the score down strongly (never below the
 /// threshold), with the reason recorded in <see cref="SuspectedStatistics.PhenotypeNote"/>.</item>

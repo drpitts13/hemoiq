@@ -445,6 +445,16 @@ namespace HemoIQ.Models
         public int NeedPositiveCells { get; set; }
         /// <summary>Nonreactive antigen-negative cells still needed for the lab's N + N rule (#17).</summary>
         public int NeedNegativeCells { get; set; }
+        /// <summary>
+        /// Round 3 (clinical safety): the antibodies that explain every reactive cell carrying this antibody's
+        /// antigen, each shown on reactive cells of its own without this antigen, while the cells carrying this
+        /// antigen and none of theirs did not react (<see cref="NotSeparatelyDemonstratedCells"/>). The cell
+        /// counts would meet the rule, but no reaction is this antibody's own: it is "not separately
+        /// demonstrated" and does not meet the identification rule. It is not ruled out. Empty otherwise.
+        /// </summary>
+        public List<string> NotSeparatelyDemonstratedBy { get; set; } = new();
+        /// <summary>The nonreactive cells carrying this antigen and none of the explaining antibodies' antigens; 0 when not flagged.</summary>
+        public int NotSeparatelyDemonstratedCells { get; set; }
 
         /// <summary>The tier as shown: meeting the rule always shows as such, and a stored "meets" without the rule does not.</summary>
         [JsonIgnore]
@@ -466,6 +476,7 @@ namespace HemoIQ.Models
             MeetsIdentificationRule && RuleMetBy == "fisher" && IdentificationPValue is double p
                 ? $"Meets Fisher p ≤ 0.05 (p = {p.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)})"
             : MeetsIdentificationRule ? $"Meets {IdentificationRuleLabel}"
+            : NotSeparatelyDemonstratedBy is { Count: > 0 } ? "Not separately demonstrated"
             : EffectiveTier == IdentificationTier.Probable ? "Incomplete (probable)" : "Incomplete";
 
         /// <summary>Why the rule is not met although the cell counts are; empty otherwise.</summary>
@@ -480,6 +491,10 @@ namespace HemoIQ.Models
                 // Round 3 #10, #17: a possibly masked antibody, cells unavailable because of a co-antibody, and the cells still needed.
                 if (MaskedBy.Count > 0)
                     parts.Add($"possibly masked by {string.Join(" + ", MaskedBy)}");
+                if (NotSeparatelyDemonstratedBy is { Count: > 0 })
+                    parts.Add($"not separately demonstrated: every reactive antigen-positive cell is explained by " +
+                              $"{string.Join(" + ", NotSeparatelyDemonstratedBy)}, and the {NotSeparatelyDemonstratedCells} " +
+                              "antigen-positive cell(s) without their antigens did not react (not ruled out)");
                 if (UnavailableNegativeCount > 0)
                     parts.Add($"{UnavailableNegativeCount} antigen-negative cell(s) reacted because of another antibody (not counted)");
                 if (CellsStillNeeded.Length > 0)
@@ -661,6 +676,12 @@ namespace HemoIQ.Models
         public string LikelihoodNote { get; set; } = string.Empty;
         /// <summary>Why the second pass over unexplained cells added this antibody; empty otherwise.</summary>
         public string ResidualNote { get; set; } = string.Empty;
+        /// <summary>
+        /// Plain-language reasoning in one line (round 3 #29), such as "anti-Jka: ruled out on 1 heterozygous cell
+        /// (probably excluded); dosage pattern present; evidence favours anti-Jka 14:1; next: retest with a
+        /// homozygous Jka+ Jkb- cell." Empty on analyses saved before it existed.
+        /// </summary>
+        public string Reasoning { get; set; } = string.Empty;
     }
 
     public class PatientTypingConsideration
@@ -686,6 +707,13 @@ namespace HemoIQ.Models
         public bool FillsSeparation { get; set; }
         /// <summary>True when the cell is homozygous for an antigen whose rule-out is held up by dosage.</summary>
         public bool CompletesRuleout { get; set; }
+        /// <summary>
+        /// Round 3 #28: true when the cell is a full-expression cell for a doubtful rule-out (reconsidered, or
+        /// probably excluded on heterozygous or reduced-quality cells): nonreactive it confirms, reactive it overturns.
+        /// </summary>
+        public bool TestsDoubtfulRuleout { get; set; }
+        /// <summary>Round 3 #28: true when the cell carries a masked (or not separately demonstrated) antibody's antigen and none of the antigens hiding it.</summary>
+        public bool SeparatesHiddenAntibody { get; set; }
         public bool IsExpired { get; set; }
         public bool IsExpiringSoon { get; set; }
         public string? ExpirationDate { get; set; }

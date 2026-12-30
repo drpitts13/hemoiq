@@ -307,6 +307,7 @@
   <data name="Analysis_Ab1Only" xml:space="preserve"><value>Ab1 Only</value></data>
   <data name="Analysis_Ab2Only" xml:space="preserve"><value>Ab2 Only</value></data>
   <data name="Analysis_Neither" xml:space="preserve"><value>Neither</value></data>
+  <data name="Analysis_Reasoning" xml:space="preserve"><value>Reasoning</value></data>
   <data name="Analysis_Dosage" xml:space="preserve"><value>Dosage</value></data>
   <data name="Analysis_HomozygousVsHeterozygousReactionStrength" xml:space="preserve"><value>Homozygous vs heterozygous reaction strength for suspected antibodies.</value></data>
   <data name="Analysis_Antigen" xml:space="preserve"><value>Antigen</value></data>

@@ -111,6 +111,8 @@ namespace HemoIQ.Services
             {
                 if (exp.Status.Contains("Cannot type", StringComparison.OrdinalIgnoreCase))
                     continue;
+                if (!string.IsNullOrWhiteSpace(exp.Reasoning))
+                    sb.AppendLine("In short: " + exp.Reasoning);
                 sb.AppendLine(exp.Narrative);
                 sb.AppendLine();
             }
@@ -137,7 +139,11 @@ namespace HemoIQ.Services
             var untypeable = result.UntypeableSpecificities.FirstOrDefault(u =>
                 string.Equals(u.Antibody, antibody, StringComparison.Ordinal));
             if (untypeable != null)
-                return ExplainUntypeable(antibody, untypeable, phenotype);
+            {
+                var cannotType = ExplainUntypeable(antibody, untypeable, phenotype);
+                cannotType.Reasoning = AntibodyReasoning.Line(antibody, result);
+                return cannotType;
+            }
 
             exp.Status = ResolveStatus(suspected, ruledOut, ruleEval, phenotype, pattern);
             if (ruleEval != null)
@@ -233,6 +239,7 @@ namespace HemoIQ.Services
             if (residual != null)
                 exp.ResidualNote = residual.Explanation;
 
+            exp.Reasoning = AntibodyReasoning.Line(antibody, result);
             exp.Narrative = FormatNarrative(exp, score, suspected);
             return exp;
         }

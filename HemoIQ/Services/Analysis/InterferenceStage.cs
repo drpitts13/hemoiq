@@ -97,7 +97,7 @@ public sealed class InterferenceModel
 }
 
 /// <summary>
-/// Runs after AdsorptionPairing and before RuleOut (round 3 #23–#25). Interference before rule-outs and scoring. Looks at each run that is not
+/// Stage 3. Runs after AdsorptionPairing and before RuleOut (round 3 #23–#25). Interference before rule-outs and scoring. Looks at each run that is not
 /// an adsorbed aliquot for four pictures and publishes the <see cref="InterferenceModel"/> and the scoring
 /// view (<see cref="AnalysisContext.ScoringByRun"/>) that the rule-out and scoring stages read:
 /// <list type="bullet">

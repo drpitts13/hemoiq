@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 23. Turns the evidence into a workup:
+/// Stage 26. Turns the evidence into a workup:
 /// <list type="bullet">
 /// <item>withdraws the Panreactive / HighPrevalence tags when the multiple-antibody solver
 /// explains the cells with a small set of common antibodies, and reports cold reactivity on an

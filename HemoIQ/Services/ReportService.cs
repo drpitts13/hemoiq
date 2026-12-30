@@ -31,6 +31,9 @@ namespace HemoIQ.Services
 
     public class ReportService
     {
+        /// <summary>Reasoning lines (round 3 #29) printed on the clinical report; the rest are on the Explain tab.</summary>
+        public const int MaxReasoningLines = 15;
+
         private readonly DatabaseService _db;
 
         private readonly ISettingsProvider _settings;
@@ -688,6 +691,17 @@ namespace HemoIQ.Services
                 sb.AppendLine("Ordinary probability and pattern scores excluded these reactions:");
                 foreach (var exclusion in analysis.AdsorptionScoreExclusions)
                     sb.AppendLine("  " + exclusion);
+            }
+            // Round 3 #29: one plain-language line per antibody, before the full narratives.
+            var reasoning = analysis.CandidateExplanations.Where(e => !string.IsNullOrWhiteSpace(e.Reasoning)).ToList();
+            if (reasoning.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("Reasoning per antibody (evidence for review, not a diagnosis):");
+                foreach (var exp in reasoning.Take(MaxReasoningLines))
+                    sb.AppendLine("  • " + exp.Reasoning);
+                if (reasoning.Count > MaxReasoningLines)
+                    sb.AppendLine($"  … and {reasoning.Count - MaxReasoningLines} more on the Explain tab.");
             }
             if (analysis.CandidateExplanations.Count > 0)
             {

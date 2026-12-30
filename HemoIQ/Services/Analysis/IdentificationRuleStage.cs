@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 7. The cell counts alone (Ag+ reactive, Ag- nonreactive) are not enough for the
+/// Stage 9. The cell counts alone (Ag+ reactive, Ag- nonreactive) are not enough for the
 /// identification rule: it is also not met when an antigen-positive cell that should react
 /// did not (homozygous for a dosage antigen, or positive for an antigen without dosage), on a
 /// run where the antigen is intact. Reactivity another antibody can explain is the separate
@@ -55,6 +55,7 @@ public sealed class IdentificationRuleStage : IAnalysisStage
         var members = solution is { Applied: true }
             ? solution.Antibodies.Where(a => !solution.RuledOutMembers.Contains(a)).Select(a => a[5..]).ToList()
             : new List<string>();
+        var tables = new Dictionary<string, (List<string> Co, int ReactivePos, int ReactiveNeg, int NonreactivePos)>(StringComparer.Ordinal);
         foreach (var (antibody, st) in stats)
         {
             var ag = antibody.StartsWith("anti-", StringComparison.Ordinal) ? antibody[5..] : antibody;
@@ -118,8 +119,116 @@ public sealed class IdentificationRuleStage : IAnalysisStage
                 st.PositiveAgPositiveCount, st.NegativeAgNegativeCount, p);
             st.MeetsIdentificationRule = metBy.Length > 0 && st.ConflictingCells.Count == 0 && st.MaskedBy.Count == 0;
             st.RuleMetBy = st.MeetsIdentificationRule ? metBy : string.Empty;
+            st.NotSeparatelyDemonstratedBy = new List<string>();
+            st.NotSeparatelyDemonstratedCells = 0;
             RecordCellsStillNeeded(context.Settings, ag, st, co, reactivePos.Count, reactiveNeg.Count, nonreactivePos.Count);
+            tables[antibody] = (co, reactivePos.Count, reactiveNeg.Count, nonreactivePos.Count);
         }
+        ApplySeparateDemonstration(context, members, cellsByPanel, tables);
+    }
+
+    /// <summary>
+    /// Clinical safety (round 3): an antibody that meets the rule only on cells other antibodies explain is
+    /// "not separately demonstrated" and does not meet the rule. It applies when (1) every reactive cell
+    /// carrying its antigen, where it can be read, also carries an explaining antibody's antigen, and (2) at
+    /// least one cell carrying its antigen and none of the explainers' antigens was tested, and none of those
+    /// reacted. Its own cells are then all negative, and its reactive cells count for the explainers, not for
+    /// it. The explainers of an antibody outside the multiple-antibody solver's set are the set's members on its
+    /// reactive cells. For a member of the set, or without a solved set (then the other suspected antibodies
+    /// whose cell counts meet the rule), an explainer must also react on cells of its own without this antigen,
+    /// so two antibodies cannot explain each other away. A cell's antigen counts as unknown (neither explaining
+    /// nor own) when a variable-expression antigen is only read as destroyed by the run's treatment (Lewis on
+    /// ficin), and as absent on a run that removes that explaining antibody (prewarm, adsorption). A masked
+    /// antibody, with no cell of its own tested, is left to the masking check. Nothing here rules an antibody
+    /// out or changes a score.
+    /// </summary>
+    private static void ApplySeparateDemonstration(AnalysisContext context, List<string> members,
+        Dictionary<int, Dictionary<string, PanelCell>> cellsByPanel,
+        Dictionary<string, (List<string> Co, int ReactivePos, int ReactiveNeg, int NonreactivePos)> tables)
+    {
+        var stats = context.SuspectedStatistics;
+        var countsMet = stats.Where(s => s.Key.StartsWith("anti-", StringComparison.Ordinal) && AnalysisRules.IdentificationRuleMetBy(context.Settings,
+                s.Value.PositiveAgPositiveCount, s.Value.NegativeAgNegativeCount, s.Value.IdentificationPValue).Length > 0)
+            .Select(s => s.Key[5..]).ToList();
+        var pool = members.Count > 0 ? members : countsMet;
+        var flagged = new List<(string Antibody, List<string> By, int Cells)>();
+        foreach (var (antibody, st) in stats)
+        {
+            if (!st.MeetsIdentificationRule || !tables.ContainsKey(antibody)) continue;
+            var ag = antibody[5..];
+            var candidates = pool.Where(y => !string.Equals(y, ag, StringComparison.Ordinal) && AntigenConstants.IsKnown(y)).ToList();
+            if (candidates.Count == 0) continue;
+            var cells = Observations(context, cellsByPanel, antibody, candidates);
+            var reactive = cells.Where(c => c.Reactive && c.Has(ag) == true).ToList();
+            bool outsideSet = members.Count > 0 && !members.Contains(ag);
+            var explainers = outsideSet
+                ? candidates.Where(y => reactive.Any(c => c.Has(y) == true)).ToList()
+                : candidates.Where(y => cells.Any(c => c.Reactive && c.Has(y) == true && c.Has(ag) == false)).ToList();
+            if (explainers.Count == 0) continue;
+            // (1) Every readable reactive cell with the antigen carries an explainer's antigen, and at least one does.
+            bool Explained(CellObservation c) => explainers.Any(y => c.Has(y) == true);
+            bool Unknown(CellObservation c) => explainers.Any(y => c.Has(y) == null);
+            if (!reactive.Any(Explained) || reactive.Any(c => !Explained(c) && !Unknown(c))) continue;
+            // (2) Its own cells (antigen-positive, every explainer antigen absent) were tested and none reacted.
+            var own = cells.Where(c => c.Has(ag) == true && explainers.All(y => c.Has(y) == false)).ToList();
+            if (own.Any(c => c.Reactive)) continue;
+            var nonreactive = own.Where(c => c.Nonreactive).Select(c => c.Donor).Distinct(StringComparer.Ordinal).Count();
+            if (nonreactive == 0) continue;
+            var by = explainers.Where(y => reactive.Any(c => c.Has(y) == true)).ToList();
+            flagged.Add((antibody, by, nonreactive));
+        }
+        foreach (var (antibody, by, count) in flagged)
+        {
+            var st = stats[antibody];
+            st.MeetsIdentificationRule = false;
+            st.RuleMetBy = string.Empty;
+            st.NotSeparatelyDemonstratedBy = by.Select(y => "anti-" + y).ToList();
+            st.NotSeparatelyDemonstratedCells = count;
+            var t = tables[antibody];
+            var co = t.Co.Union(by, StringComparer.Ordinal).ToList();
+            RecordCellsStillNeeded(context.Settings, antibody[5..], st, co, t.ReactivePos, t.ReactiveNeg, t.NonreactivePos);
+        }
+    }
+
+    /// <summary>One tested cell for the separate-demonstration check: reactive or not, and which antigens it carries.</summary>
+    private sealed record CellObservation(string Donor, bool Reactive, bool Nonreactive, Func<string, bool?> Has);
+
+    /// <summary>
+    /// The cells of the runs that score <paramref name="antibody"/> (typed for its antigen, antigen intact, run not
+    /// set aside for it), with the antigen state per run: true present, false absent, null unknown (not typed, or a
+    /// variable-expression antigen the treatment is only taken to destroy). The antigen of an explaining antibody
+    /// that the run removes (prewarm, adsorption) reads as absent: that antibody cannot react there.
+    /// </summary>
+    private static List<CellObservation> Observations(AnalysisContext context,
+        Dictionary<int, Dictionary<string, PanelCell>> cellsByPanel, string antibody, List<string> explainers)
+    {
+        var ag = antibody[5..];
+        var list = new List<CellObservation>();
+        foreach (var (runId, reactions) in context.ScoringByRun)
+        {
+            if (!context.Contexts.TryGetValue(runId, out var ctx)) continue;
+            if (!ctx.TypesAntigen(ag) || context.ExcludedFromOrdinaryScores(ctx, antibody)) continue;
+            if (AntigenTreatmentEffects.GetCellEffect(ctx.Run.CellTreatment, ag) == AntigenEffect.Destroyed) continue;
+            var run = ctx;
+            var removed = new HashSet<string>(explainers.Where(y => context.ExcludedFromOrdinaryScores(run, "anti-" + y)), StringComparer.Ordinal);
+            var panelCells = cellsByPanel[ctx.Run.PanelId];
+            foreach (var rxn in reactions)
+            {
+                if (rxn.CellNumber == "AC") continue;
+                if (!panelCells.TryGetValue(rxn.CellNumber, out var cell) || !cell.HasTypedAntigen(ag)) continue;
+                bool positive = ctx.IsPositive(rxn), negative = ctx.IsNegative(rxn);
+                if (!positive && !negative) continue;
+                list.Add(new CellObservation(context.DonorKey(ctx.Run.PanelId, cell), positive, negative, x =>
+                {
+                    if (!run.TypesAntigen(x) || !cell.HasTypedAntigen(x)) return null;
+                    if (removed.Contains(x)) return false;
+                    if (AntigenExpression.IsVariable(x) && run.GetAntigenEffect(x) == AntigenEffect.Destroyed)
+                        return cell.IsAntigenPositive(x) ? null : false;
+                    return run.IsAntigenPresent(cell, x);
+                }));
+            }
+        }
+        return list;
     }
 
     /// <summary>
@@ -139,7 +248,8 @@ public sealed class IdentificationRuleStage : IAnalysisStage
         if (st.MeetsIdentificationRule) return;
         int n = AnalysisRules.IdentificationCellCount(settings);
         var mode = AnalysisRules.IdentificationRuleMode(settings);
-        bool masked = st.MaskedBy.Count > 0;
+        // A masked or not separately demonstrated antibody has no reactive cell of its own yet.
+        bool masked = st.MaskedBy.Count > 0 || st.NotSeparatelyDemonstratedBy is { Count: > 0 };
         int pos = masked ? 0 : st.PositiveAgPositiveCount;
         int neg = st.NegativeAgNegativeCount;
         var cells = (Pos: Math.Max(0, n - pos), Neg: Math.Max(0, n - neg));

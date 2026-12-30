@@ -33,13 +33,22 @@ namespace HemoIQ.Services
             return considered ? AnalysisExplainer.Explain(name, result) : null;
         }
 
-        /// <summary>The Explain Analysis narrative of the antibody, wrapped for a tooltip; null when there is none.</summary>
+        /// <summary>
+        /// The plain-language reasoning line (round 3 #29) and the Explain Analysis narrative of the antibody,
+        /// wrapped for a tooltip; null when there is no narrative.
+        /// </summary>
         public static string? ForAntibody(AnalysisResult? result, string? antibody)
         {
             var exp = Find(result, antibody);
             if (exp == null || string.IsNullOrWhiteSpace(exp.Narrative)) return null;
-            return Wrap(exp.Narrative);
+            return Wrap(Text(exp));
         }
+
+        /// <summary>The reasoning line, a blank line and the narrative (the narrative alone on results saved before #29).</summary>
+        public static string Text(CandidateExplanation exp) =>
+            string.IsNullOrWhiteSpace(exp.Reasoning)
+                ? exp.Narrative
+                : exp.Reasoning + Environment.NewLine + Environment.NewLine + exp.Narrative;
 
         /// <summary>True when an evidence line ("Panel A cell 3 (…)") is about that cell.</summary>
         public static bool CitesCell(string line, string? panelName, string cellNumber)
@@ -62,6 +71,7 @@ namespace HemoIQ.Services
             if (exp == null) return null;
             var sb = new StringBuilder();
             sb.AppendLine($"{exp.Antibody}: {exp.Status}");
+            if (!string.IsNullOrWhiteSpace(exp.Reasoning)) sb.AppendLine(exp.Reasoning);
             void Section(string title, IEnumerable<string> lines)
             {
                 var cited = lines.Where(l => CitesCell(l, panelName, cellNumber)).ToList();

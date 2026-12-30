@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 8. For each antibody that is not ruled out, counts reactive cells that carry the
+/// Stage 11. For each antibody that is not ruled out, counts reactive cells that carry the
 /// antigen (matches) and reactive cells that lack it (mismatches), with the same run gating as
 /// the ordinary scores. Sorted by confidence (matches / reactive cells), highest first.
 /// </summary>

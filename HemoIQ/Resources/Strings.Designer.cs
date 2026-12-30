@@ -201,6 +201,7 @@ namespace HemoIQ.Resources
         public static string Analysis_Needed => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Needed));
         /// <summary>Neither</summary>
         public static string Analysis_Neither => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Neither));
+        public static string Analysis_Reasoning => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Reasoning));
         /// <summary>No in-stock inventory cell would help here. Add single cells and rare-cell vials on the Panels tab (Selecte...</summary>
         public static string Analysis_NoStockInventoryCellWould => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_NoStockInventoryCellWould));
         /// <summary>Nonreactive antigen-positive cells for this rule-out (Counted: No = left out for dosage)</summary>

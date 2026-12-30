@@ -148,7 +148,7 @@ namespace HemoIQ.ViewModels
             BuildChoices();
             StatusText = string.Empty;
             Reason = string.Empty;
-            IsLocked = specimen != null && (specimen.HasFinalCall || specimen.IsCancelled);
+            IsLocked = IsLockedNow(specimen);
             IdentificationRuleOverride? saved = null;
             if (specimen != null)
             {
@@ -165,6 +165,28 @@ namespace HemoIQ.ViewModels
                     saved.SetBy, saved.SetAt, saved.Reason);
             OnPropertyChanged(nameof(CanEdit));
             RaiseCommands();
+        }
+
+        /// <summary>
+        /// Re-reads whether the selected investigation is locked, after Confirm ID or Clear on the same screen
+        /// changed it: the specimen object the screen holds was read before, so the stored record decides.
+        /// The choices, the reason being typed and the status line are kept.
+        /// </summary>
+        public void RefreshLockState()
+        {
+            IsLocked = IsLockedNow(_specimen());
+            OnPropertyChanged(nameof(CanEdit));
+            RaiseCommands();
+        }
+
+        /// <summary>Confirmed or cancelled, read from the database when it can be (the given object may be stale).</summary>
+        private bool IsLockedNow(Specimen? specimen)
+        {
+            if (specimen == null) return false;
+            Specimen fresh = specimen;
+            try { fresh = _db.GetSpecimen(specimen.AccessionNumber) ?? specimen; }
+            catch (System.Data.Common.DbException) { fresh = specimen; }
+            return fresh.HasFinalCall || fresh.IsCancelled;
         }
 
         /// <summary>States the rule the shown analysis used; clears the banner with no result.</summary>
