@@ -40,7 +40,7 @@ public sealed class CandidateScoringStage : IAnalysisStage
             var posAgPosCells = new HashSet<(int PanelId, string CellNumber)>();
             var negAgNegCells = new HashSet<(int PanelId, string CellNumber)>();
 
-            foreach (var (runId, runReactions) in context.ByRun)
+            foreach (var (runId, runReactions) in context.ScoringByRun)
             {
                 if (!context.Contexts.TryGetValue(runId, out var ctx)) continue;
                 if (!ctx.TypesAntigen(ag)) continue;

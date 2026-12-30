@@ -214,6 +214,19 @@ namespace HemoIQ.Models
         /// <summary>Chance that a heterozygous cell of a dosage antigen does not react with the antibody (1–50).</summary>
         public int LikelihoodHeterozygousFalseNegativePercent { get; set; } = 20;
 
+        // ── Interference before scoring (round 3 #23–#25) ─────────────────────
+        // Each switch decides whether a detected picture changes how rule-outs and scores read the
+        // reactions. Off, the picture is still reported and every reaction is read as entered.
+
+        /// <summary>Cold autoantibody: cells reacting only at IS/RT (with a cold-reactive autocontrol) are not read for rule-outs or scores.</summary>
+        public bool InterferenceSetAsideCold { get; set; } = true;
+        /// <summary>HTLA-like: weak (w+ to 1+) IAT-only reactions, with every cell reactive and the autocontrol nonreactive, are not read as conflicts or rule-outs.</summary>
+        public bool InterferenceSetAsideHtla { get; set; } = true;
+        /// <summary>Rouleaux: cells reacting only at IS/37 °C (AHG nonreactive, autocontrol reactive) are not read for rule-outs or scores.</summary>
+        public bool InterferenceSetAsideRouleaux { get; set; } = true;
+        /// <summary>Anti-CD38: an untreated run panreactive at IAT whose DTT-treated run is not is left out of rule-outs and scores; the DTT run is scored.</summary>
+        public bool InterferenceDttScoring { get; set; } = true;
+
         // ── Clinical workflow (round 2 #11-20) ─────────────────────────────────
 
         /// <summary>

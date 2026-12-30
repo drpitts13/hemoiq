@@ -57,6 +57,10 @@ namespace HemoIQ.Views.Dialogs
             LikelihoodFpBox.Text = s.LikelihoodFalsePositivePercent.ToString();
             LikelihoodFnBox.Text = s.LikelihoodFalseNegativePercent.ToString();
             LikelihoodHetFnBox.Text = s.LikelihoodHeterozygousFalseNegativePercent.ToString();
+            InterferenceColdCheck.IsChecked = s.InterferenceSetAsideCold;
+            InterferenceHtlaCheck.IsChecked = s.InterferenceSetAsideHtla;
+            InterferenceRouleauxCheck.IsChecked = s.InterferenceSetAsideRouleaux;
+            InterferenceDttCheck.IsChecked = s.InterferenceDttScoring;
             SessionLockWindowsCheck.IsChecked = s.SessionLockLocksWindows;
             CriticalTitersBox.Text = s.CriticalTiters;
             FollowUpBelowBox.Text = s.PrenatalFollowUpBelowCritical;
@@ -569,6 +573,10 @@ namespace HemoIQ.Views.Dialogs
             AppSettings.Current.DatingTransfusionLookbackDays = lookback;
             AppSettings.Current.RhigPassiveWindowDays = rhigDays;
             AppSettings.Current.RequireGridReview = RequireGridReviewCheck.IsChecked == true;
+            AppSettings.Current.InterferenceSetAsideCold = InterferenceColdCheck.IsChecked == true;
+            AppSettings.Current.InterferenceSetAsideHtla = InterferenceHtlaCheck.IsChecked == true;
+            AppSettings.Current.InterferenceSetAsideRouleaux = InterferenceRouleauxCheck.IsChecked == true;
+            AppSettings.Current.InterferenceDttScoring = InterferenceDttCheck.IsChecked == true;
             AppSettings.Current.UntransfusedSpecimenValidityDays = untransfusedDays;
             AppSettings.Current.CriticalCallLookbackDays = callDays;
             AppSettings.Current.EvanescentAntibodies = LabSettings.NormalizeEvanescent(EvanescentBox.Text);

@@ -70,6 +70,10 @@ public sealed class PatientHistoryStage : IAnalysisStage
                 string.IsNullOrWhiteSpace(specimen.Mrn) ? db.GetTiterResults(specimen.AccessionNumber) : db.GetTiterResultsByMrn(specimen.Mrn!),
                 antiD, settings.RhigPassiveWindowDays) is string passive)
             result.TransfusionRequirementNotes.Insert(0, passive);
+        // Round 3 #26: weak and D-only reactivity within the RhIG window reads as probably passive.
+        result.PassiveAntiD = PassiveAntiDCheck.Assess(context, specimen, db.GetRhigDoses(specimen.Mrn), settings.RhigPassiveWindowDays);
+        if (result.PassiveAntiD is { } passiveFinding)
+            result.TransfusionRequirementNotes.Insert(0, passiveFinding.Explanation);
         if (historyFinding != null)
             result.TransfusionRequirementNotes.Insert(0, historyFinding.Note);
         foreach (var expired in ExpiredReagentCheck.Check(db, specimen.AccessionNumber))

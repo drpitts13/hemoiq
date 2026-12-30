@@ -168,6 +168,10 @@ namespace HemoIQ.Services
             Int("likelihoodFalsePositivePercent", 1, 20, s => s.LikelihoodFalsePositivePercent, (s, v) => s.LikelihoodFalsePositivePercent = v),
             Int("likelihoodFalseNegativePercent", 1, 30, s => s.LikelihoodFalseNegativePercent, (s, v) => s.LikelihoodFalseNegativePercent = v),
             Int("likelihoodHeterozygousFalseNegativePercent", 1, 50, s => s.LikelihoodHeterozygousFalseNegativePercent, (s, v) => s.LikelihoodHeterozygousFalseNegativePercent = v),
+            Bool("interferenceSetAsideCold", s => s.InterferenceSetAsideCold, (s, v) => s.InterferenceSetAsideCold = v),
+            Bool("interferenceSetAsideHtla", s => s.InterferenceSetAsideHtla, (s, v) => s.InterferenceSetAsideHtla = v),
+            Bool("interferenceSetAsideRouleaux", s => s.InterferenceSetAsideRouleaux, (s, v) => s.InterferenceSetAsideRouleaux = v),
+            Bool("interferenceDttScoring", s => s.InterferenceDttScoring, (s, v) => s.InterferenceDttScoring = v),
         };
 
         /// <summary>

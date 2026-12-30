@@ -15,6 +15,7 @@ public static class AnalysisPipeline
     {
         new InputAssemblyStage(),
         new AdsorptionPairingStage(),
+        new InterferenceStage(),
         new RuleoutStage(),
         new CandidateScoringStage(),
         new ResidualAntibodyStage(),

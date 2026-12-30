@@ -49,8 +49,8 @@ public sealed class ResidualAntibodyStage : IAnalysisStage
         var stats = context.SuspectedStatistics;
         var findings = new List<ResidualFinding>();
         if (suspected.Count == 0) return findings;
-        if (!ResidualSearchApplies(context.ByRun, contexts)) return findings;
-        var byRun = WithoutDttResolvedPanreactivity(context.ByRun, contexts);
+        if (!ResidualSearchApplies(context.ScoringByRun, contexts)) return findings;
+        var byRun = WithoutDttResolvedPanreactivity(context.ScoringByRun, contexts);
 
         var cellsByPanel = context.CellsByNumberByPanel();
         var panelNames = context.PanelNamesByPanel();

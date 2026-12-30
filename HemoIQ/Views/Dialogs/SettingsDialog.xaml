@@ -92,6 +92,8 @@
                 <RowDefinition Height="36"/>
                 <!-- Application log level (#47): per workstation, not transferred -->
                 <RowDefinition Height="36"/>
+                <!-- Interference before scoring (round 3 #23-#25) -->
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <Label Content="{loc:Str Prefs_LabNameLabel}" Grid.Row="0" VerticalAlignment="Center"/>
@@ -398,6 +400,20 @@
             <ComboBox x:Name="LogLevelBox" Grid.Row="57" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       AutomationProperties.Name="{loc:Str Prefs_LogLevel}"
                       ToolTip="{loc:Str Prefs_Tip_LowestLevelWrittenWorkstationSApplication2}"/>
+
+            <Label Content="{loc:Str Prefs_InterferenceLabel}" Grid.Row="58" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_InterferenceBeforeScoring}"/>
+            <WrapPanel Grid.Row="58" Grid.Column="1" VerticalAlignment="Center" Margin="0,4"
+                       ToolTip="{loc:Str Prefs_Tip_InterferenceBeforeScoring}">
+                <CheckBox x:Name="InterferenceColdCheck" Content="{loc:Str Prefs_InterferenceCold}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceCold}"/>
+                <CheckBox x:Name="InterferenceHtlaCheck" Content="{loc:Str Prefs_InterferenceHtla}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceHtla}"/>
+                <CheckBox x:Name="InterferenceRouleauxCheck" Content="{loc:Str Prefs_InterferenceRouleaux}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceRouleaux}"/>
+                <CheckBox x:Name="InterferenceDttCheck" Content="{loc:Str Prefs_InterferenceDtt}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceDtt}"/>
+            </WrapPanel>
         </Grid>
         </ScrollViewer>
     </DockPanel>
