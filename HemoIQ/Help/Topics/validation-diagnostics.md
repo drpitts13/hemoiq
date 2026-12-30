@@ -21,7 +21,7 @@ A report that fails names the failing check. It is evidence for the laboratory's
 
 ## Self-test
 
-`HemoIQ.exe --self-test [file]` runs the built-in self-test without opening a window and exits with code 0 when it passes and 1 when it fails (the release pipeline runs it on the installed program). The self-test works in a scratch database in memory, never the laboratory's: it checks the embedded reference data, the database schema and audit chain, antigen case sensitivity, the grade ladder, known-answer cases from the antibody study, and the whole antibody study (416 scenarios) against the release baseline (the study gate's per-scenario baseline, embedded in the program). `--skip-study` leaves the study out (faster).
+`HemoIQ.exe --self-test [file]` runs the built-in self-test without opening a window and exits with code 0 when it passes and 1 when it fails (the release pipeline runs it on the installed program). The self-test works in a scratch database in memory, never the laboratory's: it checks the embedded reference data, the database schema and audit chain, antigen case sensitivity, the grade ladder, known-answer cases from the antibody study, and the whole antibody study (449 scenarios, including batch 10's cases for false-negative rule-outs, masked combinations, rouleaux, passive anti-D, daratumumab and phenotyped adsorption) against the release baseline (the study gate's per-scenario baseline, embedded in the program). `--skip-study` leaves the study out (faster).
 
 ## Diagnostics bundle
 

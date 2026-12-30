@@ -17,14 +17,22 @@ public enum AbClass
 /// One antibody in a scenario. <paramref name="Homo"/> is the grade on cells homozygous
 /// for the antigen (or on any positive cell when the antigen shows no dosage);
 /// <paramref name="Het"/> is the grade on heterozygous cells, for dosage.
+/// <paramref name="EnhancedOnly"/> (round 3 #30): a weak IgG antibody detected only by an enhanced
+/// method (PEG or gel, a run token "A@PEG"); it gives nothing in tube AHG.
 /// </summary>
-public sealed record StudyAb(string Antigen, AbClass Class, string Homo, string? Het = null)
+public sealed record StudyAb(string Antigen, AbClass Class, string Homo, string? Het = null, bool EnhancedOnly = false)
 {
     /// <summary>Pseudo-specificities that react with every cell rather than one antigen.</summary>
     public const string WarmAuto = "*WAA", ColdAuto = "*COLD", Htla = "*HTLA", Dara = "*DARA";
 
     /// <summary>An HTLA antibody to a ficin-sensitive antigen (Chido/Rodgers-like): no reactivity with enzyme-treated cells.</summary>
     public const string HtlaEnzymeSensitive = "*HTLA-CH";
+
+    /// <summary>
+    /// Rouleaux (round 3 #30): serum protein stacking every cell and the autocontrol at immediate spin and
+    /// 37 °C; washing before AHG disperses it, so AHG is nonreactive.
+    /// </summary>
+    public const string Rouleaux = "*ROUL";
 
     public bool IsPanSpecific => Antigen.StartsWith('*');
     public string Name => "anti-" + Antigen;
@@ -37,6 +45,22 @@ public sealed record StudyAb(string Antigen, AbClass Class, string Homo, string?
 /// (Autoantibody, HTLA, Cold, HighPrevalence...), for cases with no single specificity.
 /// <paramref name="KnownLimit"/>, on the hard cases, says what the app cannot resolve from these
 /// runs and how the case is expected to score; it does not change the scoring.
+/// <para>Round 3 #30 adds opt-in simulator realism; every default keeps a scenario's reactions exactly as before:</para>
+/// <list type="bullet">
+/// <item><paramref name="Additive"/>: a cell reacting with two or more antibodies in a phase reads one grade
+/// above the strongest of them (capped at 4+), instead of the strongest alone.</item>
+/// <item><paramref name="Artifacts"/>: single-cell reading errors (a false-negative cell, a failed check cell,
+/// a random false positive).</item>
+/// <item><paramref name="RhigDaysAgo"/>: RhIG given this many days before the specimen (recorded on the specimen).</item>
+/// <item><paramref name="AdsorbingPhenotype"/>: the adsorbing cells' phenotype for "X:AlloAdsorb" runs; antibodies to
+/// antigens typed + on them are removed, and so is a warm autoantibody.</item>
+/// <item><paramref name="Absent"/>: a negative control. These antibodies are not present, and the rule-out
+/// reconsideration and the masked-antibody list must not name them; doing so is a negative-control violation and
+/// makes the case at best Partial.</item>
+/// </list>
+/// <paramref name="ExpectedPattern"/> may list alternatives separated by "|" (any one is accepted). Besides the
+/// engine's reaction-pattern kinds, the study reads "ProbablyPassiveAntiD" and "PossiblyPassiveAntiD" from the
+/// passive anti-D assessment.
 /// </summary>
 public sealed record StudyScenario(
     string Id,
@@ -49,7 +73,26 @@ public sealed record StudyScenario(
     string? ExpectedPattern = null,
     string SpecimenType = "plasma",
     string? History = null,
-    string? KnownLimit = null);
+    string? KnownLimit = null,
+    bool Additive = false,
+    StudyArtifact[]? Artifacts = null,
+    int? RhigDaysAgo = null,
+    string? AdsorbingPhenotype = null,
+    string[]? Absent = null);
+
+/// <summary>A single-cell reading error in the study simulator (round 3 #30).</summary>
+public enum StudyArtifactKind
+{
+    /// <summary>The cell reads 0 in every phase although an antibody should react; the check cell reacts (the error is not detectable).</summary>
+    FalseNegative,
+    /// <summary>The cell reads 0 in every phase and its check cell does not react either (inadequate washing, AHG not added).</summary>
+    FailedCheckCell,
+    /// <summary>The cell reacts at AHG (at <see cref="StudyArtifact.Grade"/>) although no antibody explains it.</summary>
+    FalsePositive,
+}
+
+/// <summary>One reading error: on run <paramref name="Run"/> (its token, "A" or "A@PEG"), cell <paramref name="Cell"/>.</summary>
+public sealed record StudyArtifact(string Run, string Cell, StudyArtifactKind Kind, string Grade = "1+");
 
 public static class StudyScenarios
 {
@@ -363,8 +406,8 @@ public static class StudyScenarios
             new StudyAb(StudyAb.Htla, AbClass.IgG, "1+", "w+"), G("Jkb", "3+", "2+")) with
             { KnownLimit = "Expected miss: the HTLA reactivity leaves no nonreactive cell, so anti-Jkb shows only as stronger grades, which the solver does not use without antigen-negative nonreactive cells; neutralization of the HTLA antibody would separate them." },
         P("B9-08", "Daratumumab panreactivity, no DTT run yet", "Myeloma patient on daratumumab; every cell 2+ at AHG, autocontrol negative.",
-            "A", null, "DttDestroyed", Dara()) with
-            { KnownLimit = "Expected miss: without DTT-treated cells the picture is that of an antibody to a high-prevalence antigen; the high-prevalence workup asks about anti-CD38 therapy and DTT-treated cells." },
+            "A", null, "AntiCD38|DttDestroyed", Dara()) with
+            { KnownLimit = "Without DTT-treated cells the picture alone resembles an antibody to a high-prevalence antigen; with the drug on record the anti-CD38 interference pattern (AntiCD38) is the expected answer (round 3 #30: before, the case expected DttDestroyed, which needs a DTT run), and DTT-treated cells are recommended." },
         P("B9-09", "Daratumumab + anti-Fya, DTT", "Anti-CD38 interference; the DTT-treated panel shows anti-Fya.", "A,A:DTT", null, "DttDestroyed",
             Dara(), G("Fya", "2+", "1+")),
         P("B9-10", "Daratumumab + anti-K, DTT", "Anti-CD38 interference with an underlying anti-K; DTT destroys K.", "C,C:DTT", null, "DttDestroyed",
@@ -372,5 +415,150 @@ public static class StudyScenarios
             { KnownLimit = "Expected partial: DTT removes the daratumumab reactivity but also destroys K, so anti-K cannot be named from either run (the DttDestroyed pattern is reported); K-negative units are given empirically." },
     };
 
-    public static IReadOnlyList<StudyScenario> All => Batch1.Concat(Batch2).Concat(Batch3).Concat(Batch4).Concat(Batch5).Concat(Batch6).Concat(Batch7).Concat(Batch8).Concat(Batch9).ToList();
+    private static StudyArtifact FalseNeg(string run, string cell) => new(run, cell, StudyArtifactKind.FalseNegative);
+    private static StudyArtifact CheckCellFailed(string run, string cell) => new(run, cell, StudyArtifactKind.FailedCheckCell);
+    private static StudyArtifact FalsePos(string run, string cell, string grade = "1+") => new(run, cell, StudyArtifactKind.FalsePositive, grade);
+    /// <summary>A weak IgG antibody seen only by PEG or gel (run tokens "A@PEG", "D@Gel").</summary>
+    private static StudyAb EnhancedOnly(string ag, string homo, string? het = null) => new(ag, AbClass.IgG, homo, het, EnhancedOnly: true);
+    private static StudyAb Roul(string grade = "2+") => new(StudyAb.Rouleaux, AbClass.IgM, grade);
+
+    /// <summary>
+    /// Batch 10 (round 3 #30): cases that exercise the round-3 logic the earlier batches cannot reach.
+    /// <list type="bullet">
+    /// <item>B10-01 to B10-08: a false-negative rule-out of a present antibody, which the rule-out
+    /// reconsideration (#1) should question: a failed check cell, a single-dose (FY*Null) cell, an expired lot,
+    /// tube versus PEG or gel (#2), a clerical zero, and a weak batch (B10-32).</item>
+    /// <item>B10-09 to B10-11: negative controls with the same reduced-quality cells but no false negative;
+    /// reconsideration must not fire.</item>
+    /// <item>B10-12 to B10-16: masked combinations with additive strength (#10, #11): E under c, Cw under e,
+    /// C under e, K under c. B10-17 and B10-18: single antibodies with the additive model on (controls).</item>
+    /// <item>B10-19 to B10-21: rouleaux (#24), alone and with an alloantibody; B10-22: a random false positive.</item>
+    /// <item>B10-23 to B10-25: anti-D within the RhIG window (#26), passive and immune.</item>
+    /// <item>B10-26 to B10-28: daratumumab (#25) with anti-K and no DTT, with DTT, and with no drug on record.</item>
+    /// <item>B10-29 and B10-30: allogeneic adsorption with a phenotyped adsorbing cell (#27).</item>
+    /// <item>B10-31 and B10-32: weak batches (#9). B10-33: an antibody in the history that is now absent.</item>
+    /// </list>
+    /// The antibody shares follow the literature weighting of the random batches (anti-E, anti-K, anti-c,
+    /// Kidd and Duffy most often). Lewis antibodies with the patient's secretor status are not included:
+    /// neither the specimen nor the analysis records secretor status.
+    /// </summary>
+    public static readonly StudyScenario[] Batch10 =
+    {
+        S("B10-01", "Anti-Jka, rule-out cell with a failed check cell",
+            "Transfused patient; panel A cell 4 (Jk(a+b-)) read 0 at AHG and its check cell did not react (inadequate washing).",
+            "A", G("Jka", "2+", "1+")) with { Artifacts = new[] { CheckCellFailed("A", "4") } },
+        S("B10-02", "Anti-Fyb, Fy(a-b+) cell with a silent FY allele",
+            "Weak anti-Fyb; cell 10 types Fy(a-b+) but carries FY*B/FY*Null (one dose, common in donors of African ancestry) and was nonreactive.",
+            "A", G("Fyb", "1+", "w+")) with { Artifacts = new[] { FalseNeg("A", "10") } },
+        S("B10-03", "Anti-Jkb on an expired panel lot",
+            "Weak anti-Jkb; the panel AX lot was 12 days past expiry and its Jk(a-b+) cell 7 had lost enough Jkb to read 0; fresh panel B reacts.",
+            "AX,B", G("Jkb", "1+", "w+")) with { Artifacts = new[] { FalseNeg("AX", "7") } },
+        S("B10-04", "Anti-E by PEG only, ruled out on a tube panel",
+            "Weak anti-E reacting only by PEG-IAT on panel A; panel B was read by LISS tube AHG only and its E+ cells, R2R2 cell 3 among them, were nonreactive.",
+            "A@PEG,B", EnhancedOnly("E", "2+", "1+")),
+        S("B10-05", "Anti-K by gel only, KK cell nonreactive by tube",
+            "Weak anti-K seen in gel on panel D; panel C was read by tube AHG only, so its K+k- cell 11 was nonreactive.",
+            "D@Gel,C", EnhancedOnly("K", "2+")),
+        S("B10-06", "Anti-c, one c+ cell recorded as negative",
+            "R1R1 patient with anti-c; cell 7 was recorded 0 (tube not inoculated, a clerical error), its check cell reacting.",
+            "A", G("c", "3+", "2+")) with { Artifacts = new[] { FalseNeg("A", "7") } },
+        S("B10-07", "Anti-Fya, failed check cell on the second panel",
+            "Anti-Fya on panels A and C; panel C cell 6 (Fy(a+b-)) read 0 with a nonreactive check cell.",
+            "A,C", G("Fya", "2+", "1+")) with { Artifacts = new[] { CheckCellFailed("C", "6") } },
+        S("B10-08", "Anti-S, S+s- cell with a failed check cell",
+            "Anti-S on panels A and B; panel A cell 6 (S+s-) read 0 with a nonreactive check cell.",
+            "A,B", G("S", "2+", "1+")) with { Artifacts = new[] { CheckCellFailed("A", "6") } },
+        S("B10-09", "Anti-Fya; a true-negative cell with a failed check cell (control)",
+            "Anti-Fya; Fy(a-) cell 4 is truly nonreactive but its check cell failed. Its rule-outs are of reduced quality and must not be questioned.",
+            "A", G("Fya", "2+", "1+")) with { Artifacts = new[] { CheckCellFailed("A", "4") }, Absent = new[] { "anti-Jka", "anti-e", "anti-Fyb" } },
+        S("B10-10", "Anti-K tested by PEG and by tube (control)",
+            "IgG anti-K reacting by both methods: panel A by PEG and tube, panel C by tube. No method mismatch.",
+            "A@PEG,C", G("K", "3+")) with { Absent = new[] { "anti-E", "anti-Jkb" } },
+        S("B10-11", "Anti-c on an expired lot (control)",
+            "Anti-c tested only on the expired panel AX lot: every rule-out is of reduced quality, but none is a false negative.",
+            "AX", G("c", "3+", "2+")) with { Absent = new[] { "anti-Jka", "anti-Fya", "anti-S" } },
+        S("B10-12", "Anti-c + anti-E, additive strength (E under c)",
+            "R1R1 patient; every E+ cell is also c+, and cells with both antigens react a grade stronger.",
+            "A", G("c", "2+", "1+"), G("E", "2+", "1+")) with { Additive = true },
+        S("B10-13", "Anti-e + anti-Cw, additive strength (Cw under e)",
+            "R2R2 patient with anti-e and anti-Cw; the R1wR1 cells (A1, B1) are e+ as well and react a grade stronger.",
+            "A,B", G("e", "2+", "1+"), G("Cw", "1+")) with
+            {
+                Additive = true,
+                KnownLimit = "Expected partial at best: the two Cw+ cells are both e+, so anti-Cw can be suspected (from the strength excess) but not identified without Cw+ e- cells.",
+            },
+        S("B10-14", "Anti-C + anti-e, additive strength (C under e)",
+            "R2R2 patient with anti-C and anti-e; every C+ cell is e+ as well.",
+            "A,C", G("C", "2+", "1+"), G("e", "3+", "2+")) with { Additive = true },
+        S("B10-15", "Anti-c + anti-K, additive strength (K under c)",
+            "R1R1 K- patient; on panel B both K+ cells are c+ and react a grade stronger.",
+            "B", G("c", "2+", "1+"), G("K", "2+")) with
+            {
+                Additive = true,
+                KnownLimit = "Expected partial at best: panel B's two K+ cells are both c+, so anti-K can be suspected but not identified without K+ c- cells.",
+            },
+        S("B10-16", "Anti-c + weak anti-E, panel D, additive strength",
+            "R1R1 patient; a weak anti-E under the anti-c; every E+ cell on panel D is c+.",
+            "D", G("c", "2+", "1+"), G("E", "1+", "w+")) with { Additive = true },
+        S("B10-17", "Anti-c alone, additive model (control)",
+            "Single anti-c with the additive strength model on: nothing should be unmasked.",
+            "A", G("c", "3+", "2+")) with { Additive = true, Absent = new[] { "anti-E", "anti-K" } },
+        S("B10-18", "Anti-e alone, additive model (control)",
+            "Single anti-e (R2R2 patient) with the additive strength model on: nothing should be unmasked.",
+            "A,C", G("e", "3+", "2+")) with { Additive = true, Absent = new[] { "anti-C", "anti-Cw" } },
+        P("B10-19", "Rouleaux, no alloantibody",
+            "Multiple myeloma with a high paraprotein: IS and 37 °C reactions on every cell and the autocontrol, AHG nonreactive.",
+            "A", null, "Rouleaux", Roul()),
+        P("B10-20", "Rouleaux + anti-K",
+            "Myeloma patient with rouleaux at IS and 37 °C and an IgG anti-K at AHG.",
+            "A,B", null, "Rouleaux", Roul("1+"), G("K", "3+")),
+        P("B10-21", "Rouleaux + anti-Fya",
+            "Rouleaux at IS and 37 °C with an IgG anti-Fya reacting at AHG on half the cells.",
+            "A", null, "Rouleaux", Roul("1+"), G("Fya", "2+", "1+")),
+        P("B10-22", "Anti-E with one random false-positive cell",
+            "Anti-E on panels A and D; panel D cell 10 (E-) reacts 1+ at AHG once (a dirty tube), and does not repeat.",
+            "A,D", null, "PossibleFalsePositive", G("E", "3+", "2+")) with { Artifacts = new[] { FalsePos("D", "10") } },
+        P("B10-23", "Passive anti-D, RhIG 3 weeks ago",
+            "Pregnant D- woman given antenatal RhIG at 28 weeks, 21 days before this specimen; weak anti-D only.",
+            "A,D", null, AntibodyStudyRunner.ProbablyPassiveAntiD, G("D", "w+")) with { RhigDaysAgo = 21 },
+        P("B10-24", "Passive anti-D + immune anti-K, RhIG 5 weeks ago",
+            "Pregnant D- woman, RhIG 35 days ago; weak anti-D with an immune anti-K that is worked up as usual.",
+            "A,C", null, AntibodyStudyRunner.ProbablyPassiveAntiD, G("D", "1+"), G("K", "3+")) with { RhigDaysAgo = 35 },
+        P("B10-25", "Immune anti-D within the RhIG window (control)",
+            "D- woman already alloimmunized; RhIG was given 30 days ago, but the anti-D reacts 3+, more than passive anti-D does.",
+            "A,D", null, AntibodyStudyRunner.PossiblyPassiveAntiD, G("D", "3+")) with { RhigDaysAgo = 30 },
+        P("B10-26", "Daratumumab + anti-K, no DTT run",
+            "Myeloma patient on daratumumab; weak panreactivity with stronger reactions on the K+ cells; no DTT run yet.",
+            "A", null, "AntiCD38", new StudyAb(StudyAb.Dara, AbClass.IgG, "1+"), G("K", "3+")) with
+            {
+                Additive = true,
+                KnownLimit = "Expected miss or partial: the untreated run is the only one, and DTT would destroy K anyway; anti-K shows only as stronger grades on the K+ cells, so K-negative red cells are given.",
+            },
+        P("B10-27", "Daratumumab + anti-Jka, DTT on two panels",
+            "Myeloma patient on daratumumab; DTT-treated panels A and D show the underlying anti-Jka.",
+            "A,A:DTT,D:DTT", null, "AntiCD38|DttDestroyed", Dara(), G("Jka", "2+", "1+")),
+        P("B10-28", "Uniform IgG panreactivity, drug history not recorded",
+            "Every cell 2+ at AHG, autocontrol and DAT negative; no medication history was available (the patient is in fact on an anti-myeloma antibody).",
+            "D", null, "AntiCD38", Dara()) with
+            { KnownLimit = "Expected miss: with no anti-CD38 therapy on record and no DTT run the picture is that of an antibody to a high-prevalence antigen; the workup should ask about anti-CD38 therapy." },
+        P("B10-29", "Warm autoantibody + anti-Jka, alloadsorbed with a phenotyped cell",
+            "WAIHA after transfusion; allogeneic adsorption with R1R1 K- Jk(a-b+) cells removes the autoantibody and leaves the anti-Jka.",
+            "A,A:AlloAdsorb,D:AlloAdsorb", null, "Autoantibody", Waa(), G("Jka", "2+", "1+")) with
+            { AdsorbingPhenotype = "R1R1 K- Jk(a-b+) Fy(a+b+) S-s+" },
+        P("B10-30", "Warm autoantibody + anti-E + anti-K, alloadsorbed with R1R1 K- cells",
+            "WAIHA; the R1R1 K- adsorbing cells lack E and K, so both alloantibodies remain in the adsorbed aliquot.",
+            "A,A:AlloAdsorb,C:AlloAdsorb", null, "Autoantibody", Waa(), G("E", "3+", "2+"), G("K", "3+")) with
+            { AdsorbingPhenotype = "R1R1 K- Jk(a+b+) Fy(a+b+) S+s+" },
+        S("B10-31", "Weak batch: anti-Fya + anti-Jkb",
+            "Weak reactions throughout (w+ to 1+); the anti-Jkb reacts only with Jk(a-b+) cells.",
+            "A,C", G("Fya", "1+", "w+"), G("Jkb", "w+", "0")),
+        S("B10-32", "Weak batch: anti-Jkb with a Jk(a-b+) cell read 0",
+            "Weak anti-Jkb (1+ homozygous, w+ heterozygous); panel D cell 13 (Jk(a-b+)) read 0 although it should react.",
+            "A,D", G("Jkb", "1+", "w+")) with { Artifacts = new[] { FalseNeg("D", "13") } },
+        S("B10-33", "History of anti-Jka, now undetectable",
+            "Anti-Jka identified two years ago (evanescent); every cell is now nonreactive. Jk(a-) units are still given, but no antibody is detectable today.",
+            "A,D") with { History = "anti-Jka", Absent = new[] { "anti-Jka" } },
+    };
+
+    public static IReadOnlyList<StudyScenario> All => Batch1.Concat(Batch2).Concat(Batch3).Concat(Batch4).Concat(Batch5).Concat(Batch6).Concat(Batch7).Concat(Batch8).Concat(Batch9).Concat(Batch10).ToList();
 }
