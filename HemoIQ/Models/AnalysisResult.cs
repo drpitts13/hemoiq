@@ -116,6 +116,33 @@ namespace HemoIQ.Models
         /// </summary>
         [JsonIgnore]
         public LabSettings? SettingsUsed { get; set; }
+
+        // ── Evidence foundations (round 3) ────────────────────────────────────
+
+        /// <summary>
+        /// How firmly each evaluated antibody is excluded (round 3 #3): Excluded, ProbablyExcluded or
+        /// NotExcluded. An antibody missing here is not excluded (see <see cref="RuleoutStrengthOf"/>).
+        /// </summary>
+        public Dictionary<string, RuleoutStrength> RuleoutStrengths { get; set; } = new();
+
+        /// <summary>The rule-out strength of an antibody; NotExcluded when it was not evaluated.</summary>
+        public RuleoutStrength RuleoutStrengthOf(string antibody)
+        {
+            foreach (var (key, value) in RuleoutStrengths)
+                if (Services.RuleoutPolicy.SameAntibody(key, antibody)) return value;
+            foreach (var e in RuleoutEvaluations)
+                if (Services.RuleoutPolicy.SameAntibody(e.Antibody, antibody)) return RuleoutStrengthText.Of(e);
+            return RuleoutStrength.NotExcluded;
+        }
+
+        /// <summary>The weak-reactivity (weak batch) assessment of round 3 #9; null on older results.</summary>
+        public WeakReactivityAssessment? WeakReactivity { get; set; }
+
+        /// <summary>The patient's typing as used in the main score, per antibody (round 3 #21).</summary>
+        public Dictionary<string, PhenotypeScoreEvidence> PhenotypeEvidence { get; set; } = new();
+
+        /// <summary>The prevalence priors this analysis used for the suspected antibodies (round 3 #22).</summary>
+        public List<PrevalencePriorUse> PrevalencePriors { get; set; } = new();
     }
 
     /// <summary>
@@ -304,6 +331,20 @@ namespace HemoIQ.Models
         /// <summary>Why the candidate is in its tier.</summary>
         public string TierReason { get; set; } = string.Empty;
 
+        /// <summary>
+        /// One-sided Fisher p on distinct donor cells (reactive or not, antigen present or not), used by
+        /// the "Fisher p ≤ 0.05" identification rule (round 3 #18); null when not computed.
+        /// </summary>
+        public double? IdentificationPValue { get; set; }
+        /// <summary>"cells" (N + N), "fisher" (p ≤ 0.05), or empty when the rule is not met.</summary>
+        public string RuleMetBy { get; set; } = string.Empty;
+        /// <summary>The lab's identification rule for this analysis: "3+3", "Fisher" or "Either" (round 3 #18).</summary>
+        public string RuleMode { get; set; } = string.Empty;
+        /// <summary>The change the patient's own typing made to the combined score (round 3 #21); 0 when none.</summary>
+        public double PhenotypeAdjustment { get; set; }
+        /// <summary>The patient-typing sentence for this antibody's score; empty when the typing was not used.</summary>
+        public string PhenotypeNote { get; set; } = string.Empty;
+
         /// <summary>The tier as shown: meeting the rule always shows as such, and a stored "meets" without the rule does not.</summary>
         [JsonIgnore]
         public IdentificationTier EffectiveTier =>
@@ -321,7 +362,9 @@ namespace HemoIQ.Models
             $"{IdentificationRequired} + {IdentificationRequired}";
 
         public string IdentificationStatus =>
-            MeetsIdentificationRule ? $"Meets {IdentificationRuleLabel}"
+            MeetsIdentificationRule && RuleMetBy == "fisher" && IdentificationPValue is double p
+                ? $"Meets Fisher p ≤ 0.05 (p = {p.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)})"
+            : MeetsIdentificationRule ? $"Meets {IdentificationRuleLabel}"
             : EffectiveTier == IdentificationTier.Probable ? "Incomplete (probable)" : "Incomplete";
 
         /// <summary>Why the rule is not met although the cell counts are; empty otherwise.</summary>
@@ -375,6 +418,18 @@ namespace HemoIQ.Models
         /// </summary>
         public List<RuleoutDetail> DosageExcludedCells { get; set; } = new();
         public List<ReactiveConflictCell> ConflictingReactiveCells { get; set; } = new();
+
+        /// <summary>
+        /// How firmly the antibody is excluded (round 3 #3); null on results saved before it existed
+        /// (read those through <see cref="RuleoutStrengthText.Of"/>).
+        /// </summary>
+        public RuleoutStrength? Strength { get; set; }
+        /// <summary>Why the antibody has its strength, in one sentence.</summary>
+        public string StrengthReason { get; set; } = string.Empty;
+        /// <summary>Distinct donor cells counted that are good quality and of full expression.</summary>
+        public int StrongCellCount { get; set; }
+        /// <summary>Nonreactive antigen-positive cells not counted because their result is invalid (failed check cell).</summary>
+        public List<RuleoutDetail> InvalidCells { get; set; } = new();
     }
 
     /// <summary>
@@ -407,6 +462,18 @@ namespace HemoIQ.Models
         public string C37 { get; set; } = "NT";
         public string AHG { get; set; } = "NT";
         public string CC { get; set; } = "NT";
+
+        /// <summary>The rule-out quality of this cell (round 3 #2); Good on results saved before it existed.</summary>
+        public RuleoutQuality Quality { get; set; }
+        /// <summary>Why the quality is reduced or invalid; empty when good.</summary>
+        public List<string> QualityReasons { get; set; } = new();
+        /// <summary>
+        /// The donor this cell comes from (round 3 #4): the donor id, or lot and cell number, or panel and
+        /// cell number. The same donor tested in several runs or panels counts once.
+        /// </summary>
+        public string DonorKey { get; set; } = string.Empty;
+        /// <summary>True when the cell has full expression: homozygous for a dosage antigen, or an antigen without dosage, and not of variable expression.</summary>
+        public bool FullExpression { get; set; }
     }
 
     public class SuspectedEvidence

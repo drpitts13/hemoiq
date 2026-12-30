@@ -261,6 +261,8 @@ namespace HemoIQ.Resources
         public static string Analysis_Stock => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Stock));
         /// <summary>In stock: selected-cell inventory (active, in date, vials left)</summary>
         public static string Analysis_StockSelectedCellInventoryActive => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_StockSelectedCellInventoryActive));
+        /// <summary>Strength</summary>
+        public static string Analysis_Strength => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Strength));
         /// <summary>Strongest</summary>
         public static string Analysis_Strongest => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Strongest));
         /// <summary>Suggestions</summary>
@@ -301,6 +303,8 @@ namespace HemoIQ.Resources
         public static string Analysis_Tip_OpenSpecimenReactionsTab => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Tip_OpenSpecimenReactionsTab));
         /// <summary>Reactive cells for this antigen that are negative for the other called antigens, out of the number required...</summary>
         public static string Analysis_Tip_ReactiveCellsAntigenNegativeOtherCalled => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Tip_ReactiveCellsAntigenNegativeOtherCalled));
+        /// <summary>Excluded: enough good-quality homozygous (or no-dosage) nonreactive cells. Probably excluded: ruled out onl...</summary>
+        public static string Analysis_Tip_RuleoutStrength => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Tip_RuleoutStrength));
         /// <summary>Warnings and review items are listed first. Show every suggestion, or collapse back to the first few.</summary>
         public static string Analysis_Tip_WarningsReviewItemsListedFirstShow => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Analysis_Tip_WarningsReviewItemsListedFirstShow));
         /// <summary>Treated cell</summary>
@@ -2655,6 +2659,10 @@ namespace HemoIQ.Resources
         public static string Prefs_AlsoWriteFHIRR4Bundle => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_AlsoWriteFHIRR4Bundle));
         /// <summary>Also write a FHIR R4 bundle beside each HL7 result</summary>
         public static string Prefs_AlsoWriteFHIRR4Bundle2 => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_AlsoWriteFHIRR4Bundle2));
+        /// <summary>Antibody prevalence priors</summary>
+        public static string Prefs_AntibodyPriors => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_AntibodyPriors));
+        /// <summary>Antibody priors:</summary>
+        public static string Prefs_AntibodyPriorsLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_AntibodyPriorsLabel));
         /// <summary>Back up every (hours)</summary>
         public static string Prefs_BackUpEveryHours => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_BackUpEveryHours));
         /// <summary>Back up every (hours):</summary>
@@ -2767,6 +2775,10 @@ namespace HemoIQ.Resources
         public static string Prefs_IDCellRule => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IDCellRule));
         /// <summary>ID cell rule:</summary>
         public static string Prefs_IDCellRuleLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IDCellRuleLabel));
+        /// <summary>Identification rule method</summary>
+        public static string Prefs_IdentificationRuleMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IdentificationRuleMode));
+        /// <summary>Identification rule method:</summary>
+        public static string Prefs_IdentificationRuleModeLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_IdentificationRuleModeLabel));
         /// <summary>Import…</summary>
         public static string Prefs_Import => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Import));
         /// <summary>Lab name</summary>
@@ -2813,6 +2825,8 @@ namespace HemoIQ.Resources
         public static string Prefs_Msg_ACSAntigensAdded => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_ACSAntigensAdded));
         /// <summary>ACS rule-outs must be a number between 1 and 5.</summary>
         public static string Prefs_Msg_ACSRuleOutsMustNumberBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_ACSRuleOutsMustNumberBetween));
+        /// <summary>Antibody priors: {0}</summary>
+        public static string Prefs_Msg_AntibodyPriors => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_AntibodyPriors));
         /// <summary>Back up every must be between 0 (off) and {0} hours; 24 is daily.</summary>
         public static string Prefs_Msg_BackUpEveryMustBetween0 => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_BackUpEveryMustBetween0));
         /// <summary>Backup folder must be a full path, such as D:\HemoIQ backups or \\server\share\HemoIQ, or blank for the def...</summary>
@@ -2881,6 +2895,8 @@ namespace HemoIQ.Resources
         public static string Prefs_Msg_RefusedValuesSkippedApplyTheseChanges => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_RefusedValuesSkippedApplyTheseChanges));
         /// <summary>RhIG passive window must be between 1 and 365 days.</summary>
         public static string Prefs_Msg_RhIGPassiveWindowMustBetween1 => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_RhIGPassiveWindowMustBetween1));
+        /// <summary>Cells for Excluded must be a whole number from 1 to 5.</summary>
+        public static string Prefs_Msg_RuleoutExcludedCellsMustBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_RuleoutExcludedCellsMustBetween));
         /// <summary>Score threshold must be a number between 0.30 and 0.95.</summary>
         public static string Prefs_Msg_ScoreThresholdMustNumberBetween0 => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_ScoreThresholdMustNumberBetween0));
         /// <summary>{0}: {1} of {2} sections</summary>
@@ -2895,6 +2911,8 @@ namespace HemoIQ.Resources
         public static string Prefs_Msg_UpdateManifestURLMustHttpsAddress => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_UpdateManifestURLMustHttpsAddress));
         /// <summary>Validation</summary>
         public static string Prefs_Msg_Validation => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_Validation));
+        /// <summary>The weak-batch heterozygous false-negative percent must be a whole number from 1 to 80.</summary>
+        public static string Prefs_Msg_WeakBatchHetFnMustBetween => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Msg_WeakBatchHetFnMustBetween));
         /// <summary>Multiple-Ab separation</summary>
         public static string Prefs_MultipleAbSeparation => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_MultipleAbSeparation));
         /// <summary>Multiple-Ab separation:</summary>
@@ -2933,6 +2951,10 @@ namespace HemoIQ.Resources
         public static string Prefs_RhIGPassiveWindowDays => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RhIGPassiveWindowDays));
         /// <summary>RhIG passive window (days):</summary>
         public static string Prefs_RhIGPassiveWindowDaysLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RhIGPassiveWindowDaysLabel));
+        /// <summary>Cells needed for Excluded</summary>
+        public static string Prefs_RuleoutExcludedCells => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleoutExcludedCells));
+        /// <summary>Cells for Excluded:</summary>
+        public static string Prefs_RuleoutExcludedCellsLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_RuleoutExcludedCellsLabel));
         /// <summary>Score threshold</summary>
         public static string Prefs_ScoreThreshold => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_ScoreThreshold));
         /// <summary>Score threshold:</summary>
@@ -2957,6 +2979,8 @@ namespace HemoIQ.Resources
         public static string Prefs_Tip_AfterVerifiedBackupOlderBackupsDatabase => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_AfterVerifiedBackupOlderBackupsDatabase));
         /// <summary>Anti-D found within this many days after Rh immune globulin is flagged as possibly passive (1–365, default ...</summary>
         public static string Prefs_Tip_AntiDFoundWithinManyDays => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_AntiDFoundWithinManyDays));
+        /// <summary>Your laboratory's prevalence priors, for example anti-Kpa=0.01; anti-Lua=0.002. They replace the built-in t...</summary>
+        public static string Prefs_Tip_AntibodyPriors => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_AntibodyPriors));
         /// <summary>Antibody=titer pairs separated by semicolons, for example anti-D=16; anti-K=8. A titer at or above it raise...</summary>
         public static string Prefs_Tip_AntibodyTiterPairsSeparatedSemicolonsExample => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_AntibodyTiterPairsSeparatedSemicolonsExample));
         /// <summary>Antigens added to the fixed ACS core (D, C, c, E, e, K, k, Fya, Fyb, Jka, Jkb, S, s). An antibody to each l...</summary>
@@ -2985,6 +3009,8 @@ namespace HemoIQ.Resources
         public static string Prefs_Tip_HidePatientDataBehindLockScreen => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_HidePatientDataBehindLockScreen));
         /// <summary>https address of release-manifest.json. Its signature is read from the same address with .sig added.</summary>
         public static string Prefs_Tip_HttpsAddressReleaseManifestJsonIts => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_HttpsAddressReleaseManifestJsonIts));
+        /// <summary>3+3: the cell counts above (N antigen-positive reactive and N antigen-negative nonreactive cells). Fisher: ...</summary>
+        public static string Prefs_Tip_IdentificationRuleMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_IdentificationRuleMode));
         /// <summary>If the patient was transfused this many days or fewer before collection, specimen dating is checked against...</summary>
         public static string Prefs_Tip_IfPatientWasTransfusedManyDays => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_IfPatientWasTransfusedManyDays));
         /// <summary>Laboratory follow-up note shown in the prenatal assessment while the titer is below the critical titer.</summary>
@@ -3025,6 +3051,8 @@ namespace HemoIQ.Resources
         public static string Prefs_Tip_ReadsSignedReleaseManifestShowsNotice => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_ReadsSignedReleaseManifestShowsNotice));
         /// <summary>Register users by Windows login and assign Technologist, Supervisor, or Administrator roles.</summary>
         public static string Prefs_Tip_RegisterUsersWindowsLoginAssignTechnologist => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_RegisterUsersWindowsLoginAssignTechnologist));
+        /// <summary>Good-quality homozygous (or no-dosage) nonreactive donor cells needed before a rule-out shows as Excluded r...</summary>
+        public static string Prefs_Tip_RuleoutExcludedCells => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_RuleoutExcludedCells));
         /// <summary>Save the laboratory-wide Preferences (as last saved) to a JSON file, for example to copy them to another He...</summary>
         public static string Prefs_Tip_SaveLaboratoryWidePreferencesLastSaved => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_SaveLaboratoryWidePreferencesLastSaved));
         /// <summary>A second person, not the one who confirmed the identification, records a review on the Specimens tab. Until...</summary>
@@ -3047,6 +3075,8 @@ namespace HemoIQ.Resources
         public static string Prefs_Tip_UnlockingThenNeedsWindowsPasswordSo => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_UnlockingThenNeedsWindowsPasswordSo));
         /// <summary>Warn when the database file reaches 80% of this size. Allowed range: 50–10240 MB.</summary>
         public static string Prefs_Tip_WarnWhenDatabaseFileReaches80 => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_WarnWhenDatabaseFileReaches80));
+        /// <summary>Auto: when every reactive cell is w+ to 1+, heterozygous cells are not counted as rule-outs and the likelih...</summary>
+        public static string Prefs_Tip_WeakBatch => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_WeakBatch));
         /// <summary>When set, HemoIQ writes the previous day's identifications, turnaround and prevalence as CSV files to this ...</summary>
         public static string Prefs_Tip_WhenSetHemoIQWritesPreviousDay => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_Tip_WhenSetHemoIQWritesPreviousDay));
         /// <summary>Where backups are written. Blank = the HemoIQ data folder's backups subfolder. A folder on another disk or ...</summary>
@@ -3079,6 +3109,12 @@ namespace HemoIQ.Resources
         public static string Prefs_UpdateManifestURLLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_UpdateManifestURLLabel));
         /// <summary>Users &amp; roles…</summary>
         public static string Prefs_UsersRoles => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_UsersRoles));
+        /// <summary>Weak batch heterozygous false-negative percent</summary>
+        public static string Prefs_WeakBatchHetFN => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_WeakBatchHetFN));
+        /// <summary>Weak batch:</summary>
+        public static string Prefs_WeakBatchLabel => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_WeakBatchLabel));
+        /// <summary>Weak batch handling</summary>
+        public static string Prefs_WeakBatchMode => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_WeakBatchMode));
         /// <summary>When the session locks, also lock Windows</summary>
         public static string Prefs_WhenSessionLocksAlsoLock => HemoIQ.Localization.LocalizedStrings.Instance.Get(nameof(Prefs_WhenSessionLocksAlsoLock));
         /// <summary> days</summary>

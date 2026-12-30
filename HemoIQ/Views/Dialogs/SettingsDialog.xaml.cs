@@ -86,6 +86,14 @@ namespace HemoIQ.Views.Dialogs
             GradeScaleBox.Text = s.ReactionGradeScale;
             GradeSynonymsBox.Text = s.ReactionGradeSynonyms;
             MethodNamesBox.Text = s.MethodNames;
+            IdRuleModeBox.ItemsSource = LabSettings.IdentificationRuleModes;
+            IdRuleModeBox.SelectedItem = Array.IndexOf(LabSettings.IdentificationRuleModes, s.IdentificationRuleMode) >= 0
+                ? s.IdentificationRuleMode : LabSettings.DefaultIdentificationRuleMode;
+            RuleoutExcludedCellsBox.Text = s.RuleoutExcludedCellCount.ToString(CultureInfo.InvariantCulture);
+            WeakBatchModeBox.ItemsSource = LabSettings.WeakBatchModes;
+            WeakBatchModeBox.SelectedItem = Array.IndexOf(LabSettings.WeakBatchModes, s.WeakBatchMode) >= 0 ? s.WeakBatchMode : "Auto";
+            WeakBatchHetFnBox.Text = s.WeakBatchHeterozygousFalseNegativePercent.ToString(CultureInfo.InvariantCulture);
+            AntibodyPriorsBox.Text = s.AntibodyPriorOverrides;
             SyncSuggestedChecks();
             OpenHomeCheck.IsChecked = s.OpenHomeOnStartup;
             LoadDisplayChoices(s);
@@ -537,6 +545,37 @@ namespace HemoIQ.Views.Dialogs
                 return;
             }
 
+            if (!int.TryParse(RuleoutExcludedCellsBox.Text.Trim(), out var excludedCells) || excludedCells < 1 || excludedCells > 5)
+            {
+                MessageBox.Show(Strings.Prefs_Msg_RuleoutExcludedCellsMustBetween,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
+                RuleoutExcludedCellsBox.Focus();
+                return;
+            }
+            if (!int.TryParse(WeakBatchHetFnBox.Text.Trim(), out var weakHetFn) || weakHetFn < 1 || weakHetFn > 80)
+            {
+                MessageBox.Show(Strings.Prefs_Msg_WeakBatchHetFnMustBetween,
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
+                WeakBatchHetFnBox.Focus();
+                return;
+            }
+            if (!Services.Analysis.AntibodyPrevalenceModel.TryParseOverrides(AntibodyPriorsBox.Text, out var priorOverrides, out var priorProblem))
+            {
+                MessageBox.Show(Strings.Format(nameof(Strings.Prefs_Msg_AntibodyPriors), priorProblem),
+                    Strings.Prefs_Msg_Validation, MessageBoxButton.OK, MessageBoxImage.Warning);
+                AntibodyPriorsBox.Focus();
+                return;
+            }
+            // Round 3 evidence settings: they change verdicts or the evidence, so they are audited as
+            // update_settings (which marks open analyses stale) and recorded with every analysis.
+            var evidenceBefore = EvidenceSettingsJson(AppSettings.Current);
+            AppSettings.Current.IdentificationRuleMode = IdRuleModeBox.SelectedItem as string ?? LabSettings.DefaultIdentificationRuleMode;
+            AppSettings.Current.RuleoutExcludedCellCount = excludedCells;
+            AppSettings.Current.WeakBatchMode = WeakBatchModeBox.SelectedItem as string ?? "Auto";
+            AppSettings.Current.WeakBatchHeterozygousFalseNegativePercent = weakHetFn;
+            AppSettings.Current.AntibodyPriorOverrides = Services.Analysis.AntibodyPrevalenceModel.Format(priorOverrides);
+            var evidenceAfter = EvidenceSettingsJson(AppSettings.Current);
+
             var before = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             var templateBefore = ReportTemplate.SnapshotJson(AppSettings.Current);
             var titerBefore = JsonSerializer.Serialize(new { AppSettings.Current.CriticalTiters,
@@ -648,10 +687,22 @@ namespace HemoIQ.Views.Dialogs
             var after = JsonSerializer.Serialize(AppSettings.Current.ClinicalSnapshot());
             if (_db != null && before != after)
                 _db.AppendAudit("update_settings", "settings", "lab", null, before, after);
+            if (_db != null && evidenceBefore != evidenceAfter)
+                _db.AppendAudit("update_settings", "settings", "lab", null, evidenceBefore, evidenceAfter);
             // Grades offered and their spellings change how results are entered: audited, though the analysis is unchanged.
             if (_db != null && entryBefore != entryAfter)
                 _db.AppendAudit("update_reaction_entry", "settings", "lab", null, entryBefore, entryAfter);
             DialogResult = true;
         }
+
+        /// <summary>The round 3 evidence settings, for the audit trail.</summary>
+        private static string EvidenceSettingsJson(LabSettings s) => JsonSerializer.Serialize(new
+        {
+            s.IdentificationRuleMode,
+            s.RuleoutExcludedCellCount,
+            s.WeakBatchMode,
+            s.WeakBatchHeterozygousFalseNegativePercent,
+            s.AntibodyPriorOverrides,
+        });
     }
 }

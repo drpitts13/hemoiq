@@ -20,8 +20,10 @@ namespace HemoIQ.Services.Analysis;
 /// smoothed share of reactive cells among the cells counted, q = (R + 1) / (N + 2). Each counted
 /// reaction contributes once, multiplied by its run's evidence weight (the weight the Fisher table
 /// uses). LR = P(observations | H1) / P(observations | H0); posterior = p·LR / (p·LR + 1 − p).
-/// Reactions are assumed independent, which overstates the evidence when the same cell is tested in
-/// several runs; the figure is support for review, not a probability of diagnosis.
+/// The same donor cell tested in several runs or panels counts once (round 3 #4), at its best run's
+/// weight. The prior is the analysis's one prevalence model (round 3 #22: the embedded table with the
+/// lab's overrides), shared with the multiple-antibody solver; in a weak batch the heterozygous
+/// false-negative rate is raised (round 3 #9). The figure is support for review, not a probability of diagnosis.
 /// </remarks>
 public sealed class LikelihoodScoringStage : IAnalysisStage
 {
@@ -30,18 +32,41 @@ public sealed class LikelihoodScoringStage : IAnalysisStage
     public string Execute(AnalysisContext context)
     {
         var result = context.RequireResult();
-        var model = LikelihoodErrorModel.From(context.Settings);
+        var model = ErrorModelFor(context);
         result.Likelihoods = new Dictionary<string, CandidateLikelihood>(StringComparer.Ordinal);
+        result.PrevalencePriors = new List<PrevalencePriorUse>();
         foreach (var antibody in result.Suspected.Keys)
         {
             var antigen = antibody.StartsWith("anti-", StringComparison.Ordinal) ? antibody[5..] : antibody;
             if (!AntigenConstants.IsKnown(antigen)) continue;
             var counts = GatherCounts(context, antigen, antibody);
             if (counts.Total <= 0) continue;
-            var (prior, fromTable) = AntibodyPriorTable.Default.PriorFor(antibody);
-            result.Likelihoods[antibody] = Compute(antibody, antigen, counts, model, prior, fromTable);
+            // The one prevalence prior (round 3 #22): the table with the lab's overrides.
+            var (prior, source) = context.Prevalence.PriorFor(antibody);
+            var likelihood = Compute(antibody, antigen, counts, model, prior, source != "default");
+            likelihood.PriorSource = source;
+            result.Likelihoods[antibody] = likelihood;
+            result.PrevalencePriors.Add(context.Prevalence.Describe(antibody));
         }
-        return $"{result.Likelihoods.Count} likelihood ratio(s) as supporting evidence; verdicts unchanged";
+        return $"{result.Likelihoods.Count} likelihood ratio(s) as supporting evidence; verdicts unchanged" +
+               (context.WeakReactivity?.IsWeak == true ? $"; weak batch, heterozygous false-negative {model.HeterozygousFalseNegative * 100:0}%" : "");
+    }
+
+    /// <summary>
+    /// The lab's error model, with the weak-batch heterozygous false-negative rate when the panel's
+    /// reactions are weak overall (round 3 #9).
+    /// </summary>
+    public static LikelihoodErrorModel ErrorModelFor(AnalysisContext context)
+    {
+        var model = LikelihoodErrorModel.From(context.Settings);
+        if (context.WeakReactivity?.IsWeak != true) return model;
+        return new LikelihoodErrorModel
+        {
+            FalsePositive = model.FalsePositive,
+            FalseNegative = model.FalseNegative,
+            HeterozygousFalseNegative = Math.Max(model.HeterozygousFalseNegative,
+                context.WeakReactivity.HeterozygousFalseNegativePercent / 100.0),
+        };
     }
 
     /// <summary>
@@ -50,8 +75,13 @@ public sealed class LikelihoodScoringStage : IAnalysisStage
     /// </summary>
     public static LikelihoodCounts GatherCounts(AnalysisContext context, string antigen, string antibody)
     {
-        var counts = new LikelihoodCounts();
-        var dosage = AntigenConstants.AntitheticalPairs.ContainsKey(antigen);
+        // Each donor counts once (round 3 #4): its best run's weight, split in proportion when the
+        // runs disagree. Variable-expression antigens (shared list, round 3 #5) count with the
+        // heterozygous rate, since a genuine antibody often misses a cell carrying them.
+        const int posFull = 0, negFull = 1, posHet = 2, negHet = 3, posNeg = 4, negNeg = 5;
+        var tally = new DonorIdentity.Tally();
+        var dosage = AntigenExpression.HasDosage(antigen);
+        var variable = AntigenExpression.IsVariable(antigen);
         foreach (var (runId, runReactions) in context.ByRun)
         {
             if (!context.Contexts.TryGetValue(runId, out var ctx)) continue;
@@ -68,24 +98,24 @@ public sealed class LikelihoodScoringStage : IAnalysisStage
                 if (!cell.HasTypedAntigen(antigen)) continue;
                 var present = ctx.IsAntigenPresent(cell, antigen);
                 var reactive = ctx.IsPositive(rxn);
+                var donor = context.DonorKey(ctx.Run.PanelId, cell);
                 if (!present)
-                {
-                    if (reactive) counts.AgNegativeReactive += weight;
-                    else counts.AgNegativeNonreactive += weight;
-                }
-                else if (dosage && !cell.IsHomozygousFor(antigen))
-                {
-                    if (reactive) counts.HeterozygousReactive += weight;
-                    else counts.HeterozygousNonreactive += weight;
-                }
+                    tally.Add(donor, reactive ? posNeg : negNeg, weight);
+                else if (variable || (dosage && !cell.IsHomozygousFor(antigen)))
+                    tally.Add(donor, reactive ? posHet : negHet, weight);
                 else
-                {
-                    if (reactive) counts.AgPositiveReactive += weight;
-                    else counts.AgPositiveNonreactive += weight;
-                }
+                    tally.Add(donor, reactive ? posFull : negFull, weight);
             }
         }
-        return counts;
+        return new LikelihoodCounts
+        {
+            AgPositiveReactive = tally.Group(posFull),
+            AgPositiveNonreactive = tally.Group(negFull),
+            HeterozygousReactive = tally.Group(posHet),
+            HeterozygousNonreactive = tally.Group(negHet),
+            AgNegativeReactive = tally.Group(posNeg),
+            AgNegativeNonreactive = tally.Group(negNeg),
+        };
     }
 
     /// <summary>The likelihood ratio and posterior for hand-built counts (see the class remarks).</summary>
@@ -141,6 +171,13 @@ public sealed class LikelihoodScoringStage : IAnalysisStage
         if (check.MeetsThreePlusThree)
         {
             check.Status = "Meets 3 + 3";
+            return check;
+        }
+        if (check.MeetsLabRule && st.RuleMetBy == "fisher" && st.IdentificationPValue is double p)
+        {
+            check.Missing = MissingFor(3, pos, neg);
+            check.Status = FormattableString.Invariant(
+                $"Meets Fisher p ≤ 0.05 (p = {p:0.000}) with {pos} + {neg} cells; 3 + 3 not met ({string.Join(" and ", check.Missing)})");
             return check;
         }
         if (check.MeetsLabRule)

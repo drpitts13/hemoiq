@@ -214,6 +214,50 @@ namespace HemoIQ.Models
         /// <summary>Chance that a heterozygous cell of a dosage antigen does not react with the antibody (1–50).</summary>
         public int LikelihoodHeterozygousFalseNegativePercent { get; set; } = 20;
 
+        // ── Evidence foundations (round 3 #3, #9, #18, #22) ───────────────────
+
+        /// <summary>
+        /// The identification rule (round 3 #18): "3+3" (N antigen-positive reactive and N antigen-negative
+        /// nonreactive cells, N = <see cref="IdentificationCellCount"/>), "Fisher" (one-sided Fisher p ≤ 0.05
+        /// on distinct cells, with at least 2 reactive antigen-positive cells), or "Either".
+        /// </summary>
+        public string IdentificationRuleMode { get; set; } = DefaultIdentificationRuleMode;
+        public const string RuleModeCells = "3+3", RuleModeFisher = "Fisher", RuleModeEither = "Either";
+        /// <summary>
+        /// "3+3", the behaviour before round 3 (#18). On the 416-case study "Either" made 10 more cases
+        /// correct with none regressing, but it turns the self-test's negative control (B1-08, anti-K on two
+        /// K+ cells) into an identification, so the change of default is left to the laboratory.
+        /// </summary>
+        public const string DefaultIdentificationRuleMode = RuleModeCells;
+        /// <summary>The method before round 3: settings files and analyses saved without the property used it.</summary>
+        public const string LegacyIdentificationRuleMode = RuleModeCells;
+        public static readonly string[] IdentificationRuleModes = { RuleModeCells, RuleModeFisher, RuleModeEither };
+
+        /// <summary>
+        /// Good-quality full-expression rule-out cells (distinct donors) needed for "Excluded" rather
+        /// than "Probably excluded" (round 3 #3), 1–5. The configured rule-out count still decides
+        /// whether the antibody is ruled out at all.
+        /// </summary>
+        public int RuleoutExcludedCellCount { get; set; } = 2;
+
+        /// <summary>
+        /// Weak-batch handling (round 3 #9): "Auto" detects a panel whose reactive cells are all weak
+        /// (strongest w+ to 1+), "On" treats every analysis as weak, "Off" never does. In a weak batch
+        /// heterozygous cells do not count as rule-outs and the likelihood uses
+        /// <see cref="WeakBatchHeterozygousFalseNegativePercent"/>.
+        /// </summary>
+        public string WeakBatchMode { get; set; } = "Auto";
+        public static readonly string[] WeakBatchModes = { "Auto", "On", "Off" };
+        /// <summary>Chance that a heterozygous cell does not react in a weak batch, in percent (1–80).</summary>
+        public int WeakBatchHeterozygousFalseNegativePercent { get; set; } = 50;
+
+        /// <summary>
+        /// The lab's own antibody prevalence priors, "anti-Kpa=0.01; anti-Lua=0.002" (round 3 #22). They
+        /// replace the embedded table's value for the solver and the likelihood. Blank uses the table.
+        /// </summary>
+        public string AntibodyPriorOverrides { get; set; } = "";
+        public const int MaxAntibodyPriorOverridesLength = 2000;
+
         // ── Clinical workflow (round 2 #11-20) ─────────────────────────────────
 
         /// <summary>
@@ -310,6 +354,13 @@ namespace HemoIQ.Models
             LikelihoodFalsePositivePercent = Math.Clamp(LikelihoodFalsePositivePercent, 1, 20);
             LikelihoodFalseNegativePercent = Math.Clamp(LikelihoodFalseNegativePercent, 1, 30);
             LikelihoodHeterozygousFalseNegativePercent = Math.Clamp(LikelihoodHeterozygousFalseNegativePercent, 1, 50);
+            if (Array.IndexOf(IdentificationRuleModes, IdentificationRuleMode) < 0)
+                IdentificationRuleMode = DefaultIdentificationRuleMode;
+            RuleoutExcludedCellCount = Math.Clamp(RuleoutExcludedCellCount, 1, 5);
+            if (Array.IndexOf(WeakBatchModes, WeakBatchMode) < 0) WeakBatchMode = "Auto";
+            WeakBatchHeterozygousFalseNegativePercent = Math.Clamp(WeakBatchHeterozygousFalseNegativePercent, 1, 80);
+            AntibodyPriorOverrides = (AntibodyPriorOverrides ?? "").Length > MaxAntibodyPriorOverridesLength
+                ? "" : Services.Analysis.AntibodyPrevalenceModel.Normalize(AntibodyPriorOverrides);
             if (MaxDatabaseSizeMb > 10240) MaxDatabaseSizeMb = 10240;
             if (BackupIntervalHours < 0) BackupIntervalHours = 0;
             if (BackupIntervalHours > MaxBackupIntervalHours) BackupIntervalHours = MaxBackupIntervalHours;
@@ -446,7 +497,25 @@ namespace HemoIQ.Models
             foreach (var c in WorklistCategories) SetWorklistCategory(c, restore || c == category);
         }
 
-        public string ClinicalSettingsJson() => JsonSerializer.Serialize(ClinicalSnapshot());
+        public string ClinicalSettingsJson()
+        {
+            var json = JsonSerializer.Serialize(ClinicalSnapshot());
+            // Round 3 settings that change verdicts or the evidence: added only when they differ from the
+            // behaviour before round 3, so an analysis saved before round 3 is stale exactly when it may differ.
+            var extras = new System.Collections.Generic.List<string>();
+            // Compared with the pre-round-3 method, so analyses saved before the default changed are stale.
+            if (IdentificationRuleMode != LegacyIdentificationRuleMode)
+                extras.Add($"\"IdentificationRuleMode\":{JsonSerializer.Serialize(IdentificationRuleMode)}");
+            if (RuleoutExcludedCellCount != 2)
+                extras.Add($"\"RuleoutExcludedCellCount\":{RuleoutExcludedCellCount}");
+            if (WeakBatchMode != "Auto")
+                extras.Add($"\"WeakBatchMode\":{JsonSerializer.Serialize(WeakBatchMode)}");
+            if (WeakBatchHeterozygousFalseNegativePercent != 50)
+                extras.Add($"\"WeakBatchHeterozygousFalseNegativePercent\":{WeakBatchHeterozygousFalseNegativePercent}");
+            if (!string.IsNullOrEmpty(AntibodyPriorOverrides))
+                extras.Add($"\"AntibodyPriorOverrides\":{JsonSerializer.Serialize(AntibodyPriorOverrides)}");
+            return extras.Count == 0 ? json : json[..^1] + "," + string.Join(",", extras) + "}";
+        }
 
         /// <summary>
         /// True when a saved analysis used a different score threshold, ID cell

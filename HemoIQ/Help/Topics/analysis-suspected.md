@@ -41,11 +41,29 @@ Confirm only after you agree with the evidence. The software does not confirm an
 
 Three more columns sit beside the Fisher score. They are supporting evidence and change nothing that is suspected or ruled out.
 
-- **LR (supporting)** is a likelihood ratio: how much more likely the reactions are if the antibody is present than if they are unrelated to the antigen. With the antibody present, an antigen-positive cell is expected to react except for a small false-negative rate (higher for a heterozygous cell of a dosage antigen) and an antigen-negative cell is expected not to react except for a small false-positive rate. Without it, every cell reacts at the panel's overall reactive rate. The rates are set in Preferences (**Likelihood errors**). Each counted reaction is treated as independent, which overstates the evidence when the same cell is tested in several runs.
-- **Posterior (model)** combines the likelihood ratio with a prior: the approximate share of that specificity among identified alloantibodies, from the embedded table antibody-priors.json, which names its sources. Specificities not in the table get a small default prior. The tooltip shows the counts, the error rates and the prior.
+- **LR (supporting)** is a likelihood ratio: how much more likely the reactions are if the antibody is present than if they are unrelated to the antigen. With the antibody present, an antigen-positive cell is expected to react except for a small false-negative rate (higher for a heterozygous cell of a dosage antigen) and an antigen-negative cell is expected not to react except for a small false-positive rate. Without it, every cell reacts at the panel's overall reactive rate. The rates are set in Preferences (**Likelihood errors**). The same donor cell tested in several runs counts once. In a weak batch (see Ruled Out) the heterozygous false-negative rate is raised to the weak-batch figure in Preferences.
+- **Posterior (model)** combines the likelihood ratio with a prior: the approximate share of that specificity among identified alloantibodies, from the embedded table antibody-priors.json, which names its sources, or from **Antibody priors** in Preferences when the lab has set one. Specificities not in the table get a small default prior. The multiple-antibody solver uses the same priors (common, less common, rare). The tooltip shows the counts, the error rates and the prior.
 - **Rule status** states the identification rule in words: **Meets 3 + 3**; **Meets lab rule 2 + 2 with 2 + 3 cells; 3 + 3 not met (…)** when Preferences uses a smaller rule; or **Not met (3 + 3): needs 1 more antigen-negative nonreactive cell**, including antigen-positive cells that should have reacted and did not. It always agrees with the green or yellow row colour.
 
 The same sentences appear in the candidate's explanation on the Explain tab. A model-based probability is not a diagnosis.
+
+## How the score is built
+
+- **Fisher term.** The one-sided Fisher exact p of the antigen against the reactions is turned into a term: 1 − p below p = 0.5, then falling in a straight line from 0.5 to 0 at p = 0.6. There is no jump at p = 0.5.
+- **Pattern term.** The share of reactive cells that carry the antigen. Reactive antigen-negative cells that carry the antigen of another suspected antibody are left out: they are that antibody's reactions, not evidence against this one. This applies only when the antibody has at least one reactive antigen-positive cell that no other suspect explains. The score is the mean of the two terms.
+- **Same donor once.** A donor cell tested in several runs or panels counts once in the 2 × 2 table and in the likelihood.
+- **Patient phenotype.** When the patient's own typing is usable (the transfusion and transplant checks do not set it aside), a patient negative for the antigen adds a little support ("Consistent with the patient phenotype"). A patient positive for the antigen marks the score down by up to 0.25, never below the threshold, and the tooltip says what that suggests: an autoantibody (especially with a reactive autocontrol), a variant (partial D; partial C, c or e; Fy GATA) or a typing error. The antibody is not excluded. A variant typing (for example weak D) changes nothing. This also separates high-incidence antibodies that tie on the cells (anti-k, Kpb, Lub, Jsb) when the patient is typed.
+- When the antibody is also scored on the cells the leading antibody leaves unexplained (the second pass), the higher of the two scores is used and the tooltip says so.
+
+## Identification rule method
+
+**Identification rule method** in Preferences chooses how **ID rule** is decided:
+
+- **3+3** (default): the cell counts from **ID cell rule**.
+- **Fisher**: one-sided Fisher exact p ≤ 0.05 on distinct donor cells, with at least 2 reactive antigen-positive cells and 1 nonreactive antigen-negative cell (AABB; Kanter). For example, 2 reactive K+ cells with 9 nonreactive K− cells give p ≈ 0.018. **Rule status** then reads "Meets Fisher p ≤ 0.05 (p = 0.018)".
+- **Either**: whichever is met. On the validation study it made 10 more of 416 cases meet the rule correctly than 3+3 and none worse, mostly anti-K, anti-Cw and others with only two antigen-positive cells on the panel. Two antigen-positive cells then suffice where the p-value allows it, so choose it as a laboratory policy.
+
+A conflicting cell stops the rule in every method. The method is recorded with the analysis and in the rule trace.
 
 ## Multiple antibodies, compound Rh antigens and workups
 

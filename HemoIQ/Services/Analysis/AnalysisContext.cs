@@ -142,6 +142,59 @@ public sealed class AnalysisContext
     /// <summary>Antibodies meeting the rule-out criteria, with their qualifying cell count.</summary>
     public Dictionary<string, int> RuledOut { get; set; } = new();
 
+    // ── Evidence foundations (round 3 #2-5, #9, #21, #22) ─────────────────
+
+    /// <summary>
+    /// How firmly each evaluated antibody is excluded (round 3 #3), set by <see cref="RuleoutStage"/>.
+    /// Every antibody in <see cref="RuledOut"/> is Excluded or ProbablyExcluded here. Later stages
+    /// (solver penalty, rule-out reconsideration) read it through <see cref="RuleoutStrengthOf"/>.
+    /// </summary>
+    public Dictionary<string, RuleoutStrength> RuleoutStrengths { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>The rule-out strength of an antibody; NotExcluded when it has no evaluation.</summary>
+    public RuleoutStrength RuleoutStrengthOf(string antibody)
+    {
+        if (RuleoutStrengths.TryGetValue(antibody, out var s)) return s;
+        var key = PatientHistory.AntibodyKey(antibody);
+        return key != null && RuleoutStrengths.TryGetValue(key, out s) ? s : RuleoutStrength.NotExcluded;
+    }
+
+    /// <summary>The weak-batch assessment (round 3 #9), set by <see cref="RuleoutStage"/>.</summary>
+    public WeakReactivityAssessment? WeakReactivity { get; set; }
+
+    /// <summary>The patient typing used in the main score (round 3 #21), keyed by antibody; set by <see cref="CandidateScoringStage"/>.</summary>
+    public Dictionary<string, PhenotypeScoreEvidence> PhenotypeEvidence { get; set; } = new(StringComparer.Ordinal);
+
+    private AntibodyPrevalenceModel? _prevalence;
+
+    /// <summary>
+    /// The one prevalence prior model of this run (round 3 #22): the embedded table with the lab's
+    /// overrides from <see cref="Settings"/>. The solver and the likelihood both read it.
+    /// </summary>
+    public AntibodyPrevalenceModel Prevalence => _prevalence ??= AntibodyPrevalenceModel.For(Settings);
+
+    private readonly Dictionary<int, Panel?> _panelInfo = new();
+
+    /// <summary>Supplies a panel's lot and expiry without a database (tests).</summary>
+    public void AddPanelInfo(Panel panel) => _panelInfo[panel.PanelId] = panel;
+
+    /// <summary>The panel record (lot number, expiry), or null for a hand-built context without one.</summary>
+    public Panel? PanelInfo(int panelId)
+    {
+        if (!_panelInfo.TryGetValue(panelId, out var panel))
+        {
+            panel = Db?.GetPanel(panelId);
+            _panelInfo[panelId] = panel;
+        }
+        return panel;
+    }
+
+    /// <summary>
+    /// The donor of a panel cell (round 3 #4), so the same donor tested in several runs or panels
+    /// counts once: see <see cref="DonorIdentity.Key"/>.
+    /// </summary>
+    public string DonorKey(int panelId, PanelCell cell) => DonorIdentity.Key(panelId, PanelInfo(panelId)?.LotNumber, cell);
+
     // ── Scoring outputs ───────────────────────────────────────────────────
 
     public Dictionary<string, double> Suspected { get; set; } = new();

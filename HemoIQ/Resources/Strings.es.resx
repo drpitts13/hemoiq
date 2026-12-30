@@ -2637,4 +2637,22 @@ Indique el motivo.</value></data>
   <data name="PurgeDatabaseDialog_Msg_Purging" xml:space="preserve"><value>depurando...</value></data>
   <data name="RestoreArchiveDialog_Msg_Restoring" xml:space="preserve"><value>restaurando...</value></data>
   <data name="ReactionSaveFlow_Msg_NotSavedPanelLotExpired" xml:space="preserve"><value>No guardado: el lote del panel ha caducado.</value></data>
+  <data name="Analysis_Strength" xml:space="preserve"><value>Solidez</value></data>
+  <data name="Analysis_Tip_RuleoutStrength" xml:space="preserve"><value>Excluido: suficientes células no reactivas homocigotas (o sin dosis) de buena calidad. Probablemente excluido: descartado solo con células heterocigotas, de expresión variable o de calidad reducida, o con pocas células. No excluido: no se cumple el criterio de descarte.</value></data>
+  <data name="Prefs_IdentificationRuleModeLabel" xml:space="preserve"><value>Método de la regla de identificación:</value></data>
+  <data name="Prefs_IdentificationRuleMode" xml:space="preserve"><value>Método de la regla de identificación</value></data>
+  <data name="Prefs_Tip_IdentificationRuleMode" xml:space="preserve"><value>3+3: los recuentos de células de arriba (N células antígeno-positivas reactivas y N antígeno-negativas no reactivas). Fisher: p exacta de Fisher unilateral ≤ 0,05 en células distintas, con al menos 2 células antígeno-positivas reactivas (AABB; Kanter). Cualquiera: la que se cumpla. Las células en conflicto impiden la regla en todos los métodos.</value></data>
+  <data name="Prefs_RuleoutExcludedCellsLabel" xml:space="preserve"><value>Células para Excluido:</value></data>
+  <data name="Prefs_RuleoutExcludedCells" xml:space="preserve"><value>Células necesarias para Excluido</value></data>
+  <data name="Prefs_Tip_RuleoutExcludedCells" xml:space="preserve"><value>Células de donante no reactivas, homocigotas (o sin dosis) y de buena calidad necesarias para que un descarte figure como Excluido en lugar de Probablemente excluido (1–5). El recuento de descarte sigue decidiendo si el anticuerpo se descarta.</value></data>
+  <data name="Prefs_WeakBatchLabel" xml:space="preserve"><value>Lote débil:</value></data>
+  <data name="Prefs_WeakBatchMode" xml:space="preserve"><value>Tratamiento de lote débil</value></data>
+  <data name="Prefs_WeakBatchHetFN" xml:space="preserve"><value>Porcentaje de falsos negativos heterocigotos en lote débil</value></data>
+  <data name="Prefs_Tip_WeakBatch" xml:space="preserve"><value>Auto: cuando todas las células reactivas son w+ a 1+, las células heterocigotas no cuentan como descartes y la verosimilitud usa el porcentaje de falsos negativos heterocigotos de la derecha. Sí: siempre. No: nunca.</value></data>
+  <data name="Prefs_AntibodyPriorsLabel" xml:space="preserve"><value>Probabilidades previas:</value></data>
+  <data name="Prefs_AntibodyPriors" xml:space="preserve"><value>Probabilidades previas de prevalencia de anticuerpos</value></data>
+  <data name="Prefs_Tip_AntibodyPriors" xml:space="preserve"><value>Las probabilidades previas de prevalencia de su laboratorio, por ejemplo anti-Kpa=0.01; anti-Lua=0.002. Sustituyen la tabla integrada para el solucionador de múltiples anticuerpos y la verosimilitud. En blanco usa la tabla integrada.</value></data>
+  <data name="Prefs_Msg_RuleoutExcludedCellsMustBetween" xml:space="preserve"><value>Células para Excluido debe ser un número entero de 1 a 5.</value></data>
+  <data name="Prefs_Msg_WeakBatchHetFnMustBetween" xml:space="preserve"><value>El porcentaje de falsos negativos heterocigotos en lote débil debe ser un número entero de 1 a 80.</value></data>
+  <data name="Prefs_Msg_AntibodyPriors" xml:space="preserve"><value>Probabilidades previas: {0}</value></data>
 </root>

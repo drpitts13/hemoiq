@@ -92,6 +92,11 @@
                 <RowDefinition Height="36"/>
                 <!-- Application log level (#47): per workstation, not transferred -->
                 <RowDefinition Height="36"/>
+                <!-- Round 3 evidence: identification rule method, rule-out strength, weak batch, priors -->
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="{loc:Str Prefs_LabNameLabel}" Grid.Row="0" VerticalAlignment="Center"/>
@@ -398,6 +403,28 @@
             <ComboBox x:Name="LogLevelBox" Grid.Row="57" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       AutomationProperties.Name="{loc:Str Prefs_LogLevel}"
                       ToolTip="{loc:Str Prefs_Tip_LowestLevelWrittenWorkstationSApplication2}"/>
+
+            <Label Content="{loc:Str Prefs_IdentificationRuleModeLabel}" Grid.Row="58" VerticalAlignment="Center" Target="{Binding ElementName=IdRuleModeBox}"
+                   ToolTip="{loc:Str Prefs_Tip_IdentificationRuleMode}"/>
+            <ComboBox x:Name="IdRuleModeBox" Grid.Row="58" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                      AutomationProperties.Name="{loc:Str Prefs_IdentificationRuleMode}" ToolTip="{loc:Str Prefs_Tip_IdentificationRuleMode}"/>
+            <Label Content="{loc:Str Prefs_RuleoutExcludedCellsLabel}" Grid.Row="59" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_RuleoutExcludedCells}"/>
+            <TextBox x:Name="RuleoutExcludedCellsBox" Grid.Row="59" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="{loc:Str Prefs_RuleoutExcludedCells}" ToolTip="{loc:Str Prefs_Tip_RuleoutExcludedCells}"/>
+            <Label Content="{loc:Str Prefs_WeakBatchLabel}" Grid.Row="60" VerticalAlignment="Center" Target="{Binding ElementName=WeakBatchModeBox}"
+                   ToolTip="{loc:Str Prefs_Tip_WeakBatch}"/>
+            <StackPanel Grid.Row="60" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <ComboBox x:Name="WeakBatchModeBox" Width="80" Margin="0,2"
+                          AutomationProperties.Name="{loc:Str Prefs_WeakBatchMode}" ToolTip="{loc:Str Prefs_Tip_WeakBatch}"/>
+                <TextBlock Text="{loc:Str Prefs_HetFN}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox x:Name="WeakBatchHetFnBox" Width="40" Margin="0,2"
+                         AutomationProperties.Name="{loc:Str Prefs_WeakBatchHetFN}" ToolTip="{loc:Str Prefs_Tip_WeakBatch}"/>
+            </StackPanel>
+            <Label Content="{loc:Str Prefs_AntibodyPriorsLabel}" Grid.Row="61" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_AntibodyPriors}"/>
+            <TextBox x:Name="AntibodyPriorsBox" Grid.Row="61" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     MaxLength="2000" AutomationProperties.Name="{loc:Str Prefs_AntibodyPriors}" ToolTip="{loc:Str Prefs_Tip_AntibodyPriors}"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>
