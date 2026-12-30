@@ -257,4 +257,25 @@ public sealed class AnalysisContext
 
     /// <summary>The stages that ran, in order.</summary>
     public List<AnalysisStageTrace> Trace { get; } = new();
+
+    // ── Round 3 wave 2: shared dosage evidence ───────────────────────────
+    // Written by the dosage work (#6, #7), which runs before the solver; read by the solver, the
+    // likelihood and rule-out reconsideration. Empty means "no dosage evidence": callers then use
+    // the lab's heterozygous false-negative rate (weak-batch rate when a weak batch was found).
+
+    /// <summary>
+    /// Per antibody, the probability that a heterozygous antigen-positive cell reads nonreactive although
+    /// the antibody is present, as estimated from this panel's dosage evidence (0 to 1).
+    /// </summary>
+    public Dictionary<string, double> HeterozygousFalseNegativeRates { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Per antibody, true when this panel shows the dosage signature (#6): every reactive antigen-positive
+    /// cell homozygous and every nonreactive antigen-positive cell heterozygous.
+    /// </summary>
+    public Dictionary<string, bool> DosageSignatures { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The heterozygous false-negative rate for <paramref name="antibody"/>, or <paramref name="fallback"/> without dosage evidence.</summary>
+    public double HeterozygousFalseNegativeRate(string antibody, double fallback) =>
+        HeterozygousFalseNegativeRates.TryGetValue(antibody, out var rate) ? rate : fallback;
 }
