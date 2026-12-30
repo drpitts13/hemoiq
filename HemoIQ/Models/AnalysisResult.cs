@@ -357,6 +357,34 @@ namespace HemoIQ.Models
         /// <summary>The patient-typing sentence for this antibody's score; empty when the typing was not used.</summary>
         public string PhenotypeNote { get; set; } = string.Empty;
 
+        /// <summary>
+        /// The set members that mask this antibody (round 3 #10): every reactive antigen-positive cell also
+        /// carries one of their antigens, and only reaction strength points to it. A masked antibody does not
+        /// meet the identification rule until it is shown on cells without those antigens. Empty otherwise.
+        /// </summary>
+        public List<string> MaskedBy { get; set; } = new();
+        /// <summary>
+        /// The set members that explain every reactive cell carrying this antibody's antigen (round 3 #15,
+        /// "anti-f explained by anti-c"), when the solver ranks it below the set. Empty otherwise.
+        /// </summary>
+        public List<string> ExplainedBy { get; set; } = new();
+        /// <summary>
+        /// Combination-aware identification rule (round 3 #17): antigen-negative cells that react because of
+        /// another antibody of the solved set; they count as unavailable rather than as failures. 0 when none.
+        /// </summary>
+        public int UnavailableNegativeCount { get; set; }
+        /// <summary>
+        /// The cells still needed for this antibody alone (round 3 #17), such as "2 more nonreactive E- cells,
+        /// also c-"; empty when the rule is met.
+        /// </summary>
+        public string CellsStillNeeded { get; set; } = string.Empty;
+        /// <summary>Antigens the cells still needed should also lack: those of the other antibodies of the solved set (#17).</summary>
+        public List<string> AvoidAntigens { get; set; } = new();
+        /// <summary>Reactive antigen-positive cells still needed for the lab's N + N rule (#17).</summary>
+        public int NeedPositiveCells { get; set; }
+        /// <summary>Nonreactive antigen-negative cells still needed for the lab's N + N rule (#17).</summary>
+        public int NeedNegativeCells { get; set; }
+
         /// <summary>The tier as shown: meeting the rule always shows as such, and a stored "meets" without the rule does not.</summary>
         [JsonIgnore]
         public IdentificationTier EffectiveTier =>

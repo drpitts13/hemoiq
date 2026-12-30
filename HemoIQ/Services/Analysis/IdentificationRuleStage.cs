@@ -19,6 +19,14 @@ namespace HemoIQ.Services.Analysis;
 /// cells stop the rule in every mode. The variable-expression antigens are the shared list
 /// (<see cref="AntigenExpression.VariableExpressionAntigens"/>), and a donor tested in several runs
 /// is one conflict (round 3 #4, #5).
+/// <para>Round 3 #17, combination-aware: for a member of the multiple-antibody solver's set, a reactive
+/// antigen-negative cell that carries the antigen of another member is unavailable (it reacts because of
+/// that antibody), not evidence against this one: it is left out of the Fisher table and counted in
+/// <see cref="SuspectedStatistics.UnavailableNegativeCount"/>. The N + N counts are unchanged (only
+/// nonreactive antigen-negative cells count). A possibly masked antibody (#10) never meets the rule here:
+/// it has not been shown on cells without the other antibodies' antigens. For every antibody short of the
+/// rule the stage records the cells still needed for it alone (antigen-negative cells must also lack the
+/// other members' antigens, or they will react), which the selected-cell recommender reads.</para>
 /// </remarks>
 public sealed class IdentificationRuleStage : IAnalysisStage
 {
@@ -43,11 +51,19 @@ public sealed class IdentificationRuleStage : IAnalysisStage
         var cellsByPanel = context.CellsByNumberByPanel();
         var panelNames = context.PanelNamesByPanel();
         var mode = AnalysisRules.IdentificationRuleMode(context.Settings);
+        var solution = context.AntibodySolution;
+        var members = solution is { Applied: true }
+            ? solution.Antibodies.Where(a => !solution.RuledOutMembers.Contains(a)).Select(a => a[5..]).ToList()
+            : new List<string>();
         foreach (var (antibody, st) in stats)
         {
             var ag = antibody.StartsWith("anti-", StringComparison.Ordinal) ? antibody[5..] : antibody;
             if (!AntigenConstants.IsKnown(ag)) continue;
             st.ConflictingCells.Clear();
+            // Co-antibodies whose reactions on this antibody's antigen-negative cells are unavailable (#17).
+            var co = members.Contains(ag) ? members.Where(m => m != ag).ToList()
+                : st.MaskedBy.Select(m => m.StartsWith("anti-", StringComparison.Ordinal) ? m[5..] : m).ToList();
+            var unavailable = new HashSet<string>(StringComparer.Ordinal);
             var seenConflict = new HashSet<string>(StringComparer.Ordinal);
             // Distinct donors per 2×2 group, for the Fisher rule.
             var reactivePos = new HashSet<string>(StringComparer.Ordinal);
@@ -70,7 +86,10 @@ public sealed class IdentificationRuleStage : IAnalysisStage
                     var present = ctx.IsAntigenPresent(cell, ag);
                     if (!destroyed)
                     {
-                        if (ctx.IsPositive(rxn)) (present ? reactivePos : reactiveNeg).Add(donor);
+                        if (ctx.IsPositive(rxn) && !present
+                            && co.Any(x => ctx.TypesAntigen(x) && cell.HasTypedAntigen(x) && ctx.IsAntigenPresent(cell, x)))
+                            unavailable.Add(donor);
+                        else if (ctx.IsPositive(rxn)) (present ? reactivePos : reactiveNeg).Add(donor);
                         else if (ctx.IsNegative(rxn)) (present ? nonreactivePos : nonreactiveNeg).Add(donor);
                     }
                     if (!present) continue;
@@ -87,6 +106,9 @@ public sealed class IdentificationRuleStage : IAnalysisStage
             // A donor both reactive and nonreactive (runs disagree) counts where it reacted.
             nonreactivePos.ExceptWith(reactivePos);
             nonreactiveNeg.ExceptWith(reactiveNeg);
+            unavailable.ExceptWith(reactiveNeg);
+            nonreactiveNeg.ExceptWith(unavailable);
+            st.UnavailableNegativeCount = unavailable.Count;
             double? p = reactivePos.Count > 0
                 ? Math.Round(AnalysisRules.FisherExactOneSided(reactivePos.Count, reactiveNeg.Count, nonreactivePos.Count, nonreactiveNeg.Count), 4)
                 : null;
@@ -94,9 +116,80 @@ public sealed class IdentificationRuleStage : IAnalysisStage
             st.RuleMode = mode;
             var metBy = AnalysisRules.IdentificationRuleMetBy(context.Settings,
                 st.PositiveAgPositiveCount, st.NegativeAgNegativeCount, p);
-            st.MeetsIdentificationRule = metBy.Length > 0 && st.ConflictingCells.Count == 0;
+            st.MeetsIdentificationRule = metBy.Length > 0 && st.ConflictingCells.Count == 0 && st.MaskedBy.Count == 0;
             st.RuleMetBy = st.MeetsIdentificationRule ? metBy : string.Empty;
+            RecordCellsStillNeeded(context.Settings, ag, st, co, reactivePos.Count, reactiveNeg.Count, nonreactivePos.Count);
         }
+    }
+
+    /// <summary>
+    /// The cells still needed for one antibody alone (#17): how many more reactive antigen-positive and
+    /// nonreactive antigen-negative cells the lab's rule needs, the antigen-negative ones also negative for
+    /// the co-antibodies' antigens (otherwise they react). A masked antibody needs antigen-positive cells
+    /// without the co-antibodies' antigens. For the Fisher rule the counts are the fewest added cells that
+    /// bring p to 0.05 or below; with "Either" the smaller of the two routes.
+    /// </summary>
+    internal static void RecordCellsStillNeeded(LabSettings settings, string ag, SuspectedStatistics st,
+        List<string> co, int reactivePositive, int reactiveNegative, int nonreactivePositive)
+    {
+        st.AvoidAntigens = co.ToList();
+        st.NeedPositiveCells = 0;
+        st.NeedNegativeCells = 0;
+        st.CellsStillNeeded = string.Empty;
+        if (st.MeetsIdentificationRule) return;
+        int n = AnalysisRules.IdentificationCellCount(settings);
+        var mode = AnalysisRules.IdentificationRuleMode(settings);
+        bool masked = st.MaskedBy.Count > 0;
+        int pos = masked ? 0 : st.PositiveAgPositiveCount;
+        int neg = st.NegativeAgNegativeCount;
+        var cells = (Pos: Math.Max(0, n - pos), Neg: Math.Max(0, n - neg));
+        (int Pos, int Neg)? fisher = FisherNeeds(masked ? 0 : reactivePositive, reactiveNegative, nonreactivePositive, neg);
+        var need = mode switch
+        {
+            LabSettings.RuleModeFisher => fisher ?? cells,
+            LabSettings.RuleModeEither => fisher is { } f && f.Pos + f.Neg < cells.Pos + cells.Neg ? f : cells,
+            _ => cells,
+        };
+        st.NeedPositiveCells = need.Pos;
+        st.NeedNegativeCells = need.Neg;
+        var parts = new List<string>();
+        var without = co.Count > 0 ? string.Join(" ", co.Select(x => x + "-")) : string.Empty;
+        if (need.Pos > 0)
+            parts.Add($"{need.Pos} more reactive {ag}+ cell(s)" + (co.Count > 0 ? $", {without}" : string.Empty));
+        if (need.Neg > 0)
+            parts.Add($"{need.Neg} more nonreactive {ag}- cell(s)" + (co.Count > 0 ? $", also {without}" : string.Empty));
+        if (parts.Count == 0 && st.ConflictingCells.Count > 0)
+            parts.Add($"a repeat of the nonreactive {ag}+ cell(s), or more homozygous {ag}+ cells");
+        if (parts.Count == 0) return;
+        var rule = mode == LabSettings.RuleModeFisher ? "Fisher p ≤ 0.05"
+            : mode == LabSettings.RuleModeEither ? $"the lab's {n} + {n} rule or Fisher p ≤ 0.05"
+            : $"the lab's {n} + {n} rule";
+        st.CellsStillNeeded = $"For {rule}: " + string.Join("; ", parts) + "." +
+            (masked ? $" Every reactive {ag}+ cell so far also carries {string.Join("/", co)}, so none counts yet." : string.Empty) +
+            (st.UnavailableNegativeCount > 0
+                ? $" {st.UnavailableNegativeCount} {ag}- cell(s) react because of {string.Join("/", co.Select(x => "anti-" + x))} and count as unavailable, not against it."
+                : string.Empty);
+    }
+
+    /// <summary>
+    /// The fewest added cells (reactive antigen-positive, then nonreactive antigen-negative) that bring the
+    /// one-sided Fisher p to <see cref="AnalysisRules.FisherRuleMaxP"/> with at least
+    /// <see cref="AnalysisRules.FisherRuleMinPositiveCells"/> reactive antigen-positive cells; null beyond 10 cells.
+    /// </summary>
+    private static (int Pos, int Neg)? FisherNeeds(int reactivePositive, int reactiveNegative, int nonreactivePositive, int nonreactiveNegative)
+    {
+        for (int total = 0; total <= 10; total++)
+        {
+            for (int addPos = 0; addPos <= total; addPos++)
+            {
+                int addNeg = total - addPos;
+                int a = reactivePositive + addPos;
+                if (a < AnalysisRules.FisherRuleMinPositiveCells || nonreactiveNegative + addNeg < 1) continue;
+                var p = AnalysisRules.FisherExactOneSided(a, reactiveNegative, nonreactivePositive, nonreactiveNegative + addNeg);
+                if (p <= AnalysisRules.FisherRuleMaxP) return (addPos, addNeg);
+            }
+        }
+        return null;
     }
 
     /// <summary>

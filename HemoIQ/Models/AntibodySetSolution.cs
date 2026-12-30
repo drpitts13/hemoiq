@@ -47,6 +47,27 @@ namespace HemoIQ.Models
         public bool PanreactiveTagWithdrawn { get; set; }
         public string Explanation { get; set; } = string.Empty;
 
+        // ── Round 3 #10-#16 ──────────────────────────────────────────────────
+
+        /// <summary>Total cost of each entry of <see cref="Alternatives"/>, in the same order (#12).</summary>
+        public List<double> AlternativeCosts { get; set; } = new();
+        /// <summary>
+        /// Members of the best set that are ruled out (probably excluded, #13). They are not added to the
+        /// suspected list by the solver; the rule-out reconsideration reads them.
+        /// </summary>
+        public List<string> RuledOutMembers { get; set; } = new();
+        /// <summary>
+        /// Possibly masked antibodies (#10): every reactive cell carrying the antigen is explained by the set,
+        /// but the reaction strengths need the antibody as well. Antibody → the reason.
+        /// </summary>
+        public Dictionary<string, string> Masked { get; set; } = new();
+        /// <summary>How a reactive autocontrol was handled (#14); empty when the autocontrol is nonreactive.</summary>
+        public string AutocontrolHandling { get; set; } = string.Empty;
+        /// <summary>The additive-strength allowance used (#11): grades a cell with two members' antigens may add.</summary>
+        public double CombinationBoostGrades { get; set; }
+        /// <summary>Common combinations (#16) in the best set, such as "anti-D + anti-C".</summary>
+        public List<string> CommonCombinations { get; set; } = new();
+
         public bool ExplainsAll => UnexplainedCells.Count == 0;
         public string Display => string.Join(" + ", Antibodies);
     }

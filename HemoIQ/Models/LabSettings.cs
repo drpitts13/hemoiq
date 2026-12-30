@@ -270,6 +270,25 @@ namespace HemoIQ.Models
         /// <summary>Anti-CD38: an untreated run panreactive at IAT whose DTT-treated run is not is left out of rule-outs and scores; the DTT run is scored.</summary>
         public bool InterferenceDttScoring { get; set; } = true;
 
+        // ── Combinations and masked antibodies (round 3 #10-#13) ─────────────
+
+        /// <summary>
+        /// The multiple-antibody solver may use a probably-excluded antibody (heterozygous or weak rule-out
+        /// cells only) at a cost penalty (#13). A firmly excluded antibody never takes part, and a ruled-out
+        /// member of the best set is only reported, never added to the suspected list.
+        /// </summary>
+        public bool SolverConsidersRuledOut { get; set; } = true;
+        /// <summary>
+        /// Strength-based unmasking (#10): an antibody whose antigen is found only on cells another antibody
+        /// explains is listed as possibly masked when those cells react more strongly than the other antibody alone.
+        /// </summary>
+        public bool SolverStrengthUnmasking { get; set; } = true;
+        /// <summary>
+        /// Additive strength model (#11): how many grades stronger (0–2) a cell carrying the antigens of two
+        /// antibodies may react than the stronger antibody alone, without counting against the pair.
+        /// </summary>
+        public int SolverCombinationBoostGrades { get; set; } = 0;
+
         // ── Clinical workflow (round 2 #11-20) ─────────────────────────────────
 
         /// <summary>
@@ -371,6 +390,7 @@ namespace HemoIQ.Models
             RuleoutExcludedCellCount = Math.Clamp(RuleoutExcludedCellCount, 1, 5);
             if (Array.IndexOf(WeakBatchModes, WeakBatchMode) < 0) WeakBatchMode = "Auto";
             WeakBatchHeterozygousFalseNegativePercent = Math.Clamp(WeakBatchHeterozygousFalseNegativePercent, 1, 80);
+            SolverCombinationBoostGrades = Math.Clamp(SolverCombinationBoostGrades, 0, 2);
             AntibodyPriorOverrides = (AntibodyPriorOverrides ?? "").Length > MaxAntibodyPriorOverridesLength
                 ? "" : Services.Analysis.AntibodyPrevalenceModel.Normalize(AntibodyPriorOverrides);
             if (MaxDatabaseSizeMb > 10240) MaxDatabaseSizeMb = 10240;
@@ -526,6 +546,12 @@ namespace HemoIQ.Models
                 extras.Add($"\"WeakBatchHeterozygousFalseNegativePercent\":{WeakBatchHeterozygousFalseNegativePercent}");
             if (!string.IsNullOrEmpty(AntibodyPriorOverrides))
                 extras.Add($"\"AntibodyPriorOverrides\":{JsonSerializer.Serialize(AntibodyPriorOverrides)}");
+            if (!SolverConsidersRuledOut)
+                extras.Add("\"SolverConsidersRuledOut\":false");
+            if (!SolverStrengthUnmasking)
+                extras.Add("\"SolverStrengthUnmasking\":false");
+            if (SolverCombinationBoostGrades != 1)
+                extras.Add($"\"SolverCombinationBoostGrades\":{SolverCombinationBoostGrades}");
             return extras.Count == 0 ? json : json[..^1] + "," + string.Join(",", extras) + "}";
         }
 
