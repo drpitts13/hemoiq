@@ -1,6 +1,6 @@
 # HemoIQ antibody identification study: accepted verdict per scenario.
-# 361 correct, 68 partial, 20 missed of 449.
-# The study test fails if the correct count drops below 361 or a Correct scenario regresses.
+# 363 correct, 68 partial, 18 missed of 449.
+# The study test fails if the correct count drops below 363 or a Correct scenario regresses.
 # Regenerate after an accepted change: HEMOIQ_STUDY_WRITE_BASELINE=1 dotnet test --filter FullyQualifiedName~AntibodyStudyTests
 B1-01 Correct
 B1-02 Correct
@@ -176,7 +176,7 @@ B5-R35 Correct
 B5-R36 Correct
 B5-R37 Correct
 B5-R38 Miss
-B5-R39 Miss
+B5-R39 Partial
 B5-R40 Correct
 B5-R41 Correct
 B5-R42 Correct
@@ -288,7 +288,7 @@ B7-R27 Correct
 B7-R28 Correct
 B7-R29 Correct
 B7-R30 Correct
-B7-R31 Partial
+B7-R31 Correct
 B7-R32 Correct
 B7-R33 Correct
 B7-R34 Correct
@@ -418,7 +418,7 @@ B9-07 Partial
 B9-08 Correct
 B9-09 Correct
 B9-10 Partial
-B10-01 Miss
+B10-01 Partial
 B10-02 Miss
 B10-03 Partial
 B10-04 Miss
@@ -431,7 +431,7 @@ B10-10 Correct
 B10-11 Correct
 B10-12 Partial
 B10-13 Partial
-B10-14 Partial
+B10-14 Correct
 B10-15 Partial
 B10-16 Correct
 B10-17 Correct
