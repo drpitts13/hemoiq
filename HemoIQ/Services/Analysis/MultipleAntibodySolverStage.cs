@@ -69,6 +69,47 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     /// cell (anti-Fya + anti-Fyb, three common antibodies) is where a set search helps most.
     /// </summary>
     private const int MinNegativeObservations = 1;
+    /// <summary>
+    /// Cost of a reactive cell the set explains only with antibodies not expected to react in the cell's
+    /// phases (see <see cref="ExpectedPhaseOf"/>): a cold-reacting antibody on a cell reactive at AHG with
+    /// IS/RT read negative, or an IgG antibody on a cell reactive only at IS/RT. Such an explanation is
+    /// worth little more than none, so it costs most of <see cref="UnexplainedCost"/>; it is kept below it
+    /// because IgG anti-N or Lewis antibodies, and IgM Rh antibodies, do occur.
+    /// </summary>
+    internal const double PhaseImplausibleCost = 3.0;
+    /// <summary>
+    /// Cost of a nonreactive cell carrying a variable-expression antigen (P1, Xga, Lea, Leb), up to as many
+    /// such cells as the antibody has reactive antigen-positive cells: weak expression explains a few misses.
+    /// Beyond that each costs <see cref="ConflictCost"/>, since a pattern of mostly nonreactive antigen-positive
+    /// cells argues against the antibody whatever the expression.
+    /// </summary>
+    internal const double VariableConflictCost = DosageConflictCost / 2;
+
+    /// <summary>
+    /// Antibodies usually IgM and cold-reacting (immediate spin or room temperature), so not expected to
+    /// react at 37 °C or AHG when IS/RT is negative: the prewarm-removable list of
+    /// <see cref="AntigenTreatmentEffects.PrewarmRemovableAntibodies"/> except anti-M, which is often IgG.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> ColdReactingAntigens = new HashSet<string>(
+        AntigenTreatmentEffects.PrewarmRemovableAntibodies.Select(a => a[5..]).Where(a => a != "M"), StringComparer.Ordinal);
+
+    /// <summary>
+    /// Antibodies usually IgG (Rh, Kell, Kidd, Duffy, Ss), so not expected to react only at IS/RT with the
+    /// AHG phase read negative.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> WarmIgGAntigens = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "D", "C", "c", "E", "e", "f", "Cw", "V", "K", "k", "Kpa", "Kpb", "Jsa", "Jsb", "Jka", "Jkb", "Fya", "Fyb", "S", "s",
+    };
+
+    /// <summary>Where an antibody to <paramref name="antigen"/> is expected to react: cold (IS/RT), warm (AHG) or either.</summary>
+    public static ExpectedPhase ExpectedPhaseOf(string antigen) =>
+        ColdReactingAntigens.Contains(antigen) ? ExpectedPhase.Cold
+        : WarmIgGAntigens.Contains(antigen) ? ExpectedPhase.Warm
+        : ExpectedPhase.Any;
+
+    /// <summary>Where an antibody is expected to react: either phase, cold (IS/RT) or warm (37 °C/AHG).</summary>
+    public enum ExpectedPhase : byte { Any, Cold, Warm }
 
     /// <summary>The common antibody combinations of #16: the pairs the separation notes cover.</summary>
     public static readonly IReadOnlyList<(string A, string B)> CommonCombinations = new[]
@@ -152,6 +193,10 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
         public double Weight { get; init; }
         public int TreatmentKey { get; init; }
         public string GradeText { get; init; } = string.Empty;
+        /// <summary>IS (or RT) was read and is negative; false when not read or when an autocontrol baseline is subtracted.</summary>
+        public bool ColdReadNegative { get; init; }
+        /// <summary>AHG (or an IAT-like phase) was read and is negative; same caveats.</summary>
+        public bool IatReadNegative { get; init; }
     }
 
     private sealed class Candidate
@@ -170,6 +215,8 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
         public bool RuledOut { get; init; }
         public RuleoutStrength RuleoutStrength { get; init; }
         public bool PatientPositive { get; init; }
+        /// <summary>Where the antibody is expected to react (cold, warm or either), for the phase-plausibility cost.</summary>
+        public ExpectedPhase Phase { get; init; }
     }
 
     /// <summary>The observations and how a reactive autocontrol was handled (#14).</summary>
@@ -242,6 +289,8 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
                     Weight = ctx.EvidenceWeight,
                     TreatmentKey = (int)ctx.Run.CellTreatment * 16 + (int)ctx.Run.SerumTreatment,
                     GradeText = $"{rxn.IS}/{rxn.C37}/{rxn.AHG}",
+                    ColdReadNegative = baseline == null && grades[0] == 0 && PhaseRead(ctx, rxn, cold: true),
+                    IatReadNegative = baseline == null && grades[2] == 0 && PhaseRead(ctx, rxn, cold: false),
                 });
             }
         }
@@ -264,6 +313,30 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
         return grades;
     }
 
+    /// <summary>True when the cold phase (IS, or an RT extra) or the IAT phase (AHG, or an IAT-like extra) was read on this run.</summary>
+    private static bool PhaseRead(RunContext ctx, Reaction rxn, bool cold)
+    {
+        if (!ReactionGrade.IsNotTested(ctx.GetInterpretedPhaseValue(rxn, cold ? "IS" : "AHG"))) return true;
+        foreach (var (phase, value) in rxn.ExtraPhases)
+        {
+            if (ExtraPhaseParser.IsDilution(phase) || !ctx.IsPhaseInterpretable(phase) || ReactionGrade.IsNotTested(value)) continue;
+            if (cold ? string.Equals(phase, "RT", StringComparison.OrdinalIgnoreCase) : ExtraPhaseParser.IsIatLike(phase)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// True when an antibody to the candidate's antigen is not expected to cause this reactive cell's
+    /// reaction: a cold-reacting antibody where IS/RT is read negative but 37 °C or AHG reacts, or an IgG
+    /// antibody where only IS/RT reacts and AHG is read negative.
+    /// </summary>
+    private static bool PhaseImplausible(Candidate m, Observation o) => m.Phase switch
+    {
+        ExpectedPhase.Cold => o.ColdReadNegative && (o.Grades[1] > 0 || o.Grades[2] > 0),
+        ExpectedPhase.Warm => o.IatReadNegative && o.Grades[1] == 0 && o.Grades[0] > 0,
+        _ => false,
+    };
+
     private static double Strength(RunContext ctx, Reaction rxn, string phase) =>
         ReactionGrade.Strength(ctx.GetInterpretedPhaseValue(rxn, phase));
 
@@ -271,8 +344,13 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     {
         if (!o.Ctx.TypesAntigen(ag) || !o.Cell.HasTypedAntigen(ag)) return Presence.Unknown;
         if (context.ExcludedFromOrdinaryScores(o.Ctx, "anti-" + ag)) return Presence.Unknown;
-        if (!o.Ctx.IsAntigenPresent(o.Cell, ag)) return Presence.Absent;
         var effect = o.Ctx.GetAntigenEffect(ag);
+        // A variable-expression antigen the treatment table only takes as destroyed (Lewis on ficin or papain, for
+        // rule-out gating; in practice Lewis antibodies often react more strongly there) is not known to be absent:
+        // reading it as absent made another antibody "explain" the Lewis antibody's enzyme reactions (anti-K in B7-R31).
+        if (effect == AntigenEffect.Destroyed && AntigenExpression.IsVariable(ag) && o.Cell.IsAntigenPositive(ag))
+            return Presence.Unknown;
+        if (!o.Ctx.IsAntigenPresent(o.Cell, ag)) return Presence.Absent;
         if (effect == AntigenEffect.Weakened) return Presence.Heterozygous;
         if (effect == AntigenEffect.Enhanced && o.Ctx.Run.CellTreatment is CellTreatment.Ficin or CellTreatment.Papain)
             return Presence.Enhanced;
@@ -329,6 +407,7 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
                     : strength == RuleoutStrength.ProbablyExcluded ? ProbablyExcludedPenalty
                     : RuledOutNotExcludedPenalty,
                 PatientPositive = typing.Usable && typing.Antigens.TryGetValue(ag, out var v) && v == "+",
+                Phase = ExpectedPhaseOf(ag),
             });
         }
         if (candidates.Count == 0) return null;
@@ -338,7 +417,8 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
         candidates = candidates
             .OrderByDescending(c => seeds.Contains(c.Antigen))
             .ThenByDescending(c => Enumerable.Range(0, obs.Count).Sum(i =>
-                obs[i].Reactive && c.Present(i) ? 1.0 : !obs[i].Reactive && c.Homozygous(i) && !c.Variable ? -1.0 : 0)
+                obs[i].Reactive && c.Present(i) ? (PhaseImplausible(c, obs[i]) ? 0.25 : 1.0)
+                : !obs[i].Reactive && c.Homozygous(i) && !c.Variable ? -1.0 : 0)
                 - c.RuledOutPenalty)
             .ThenBy(c => c.Antigen, StringComparer.Ordinal)
             .Take(MaxCandidates)
@@ -353,6 +433,7 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
             scored.Add(new ScoredSet(set, evidence, Total(context, members, evidence)));
         }
         var best = scored.OrderBy(s => s.Total).ThenBy(s => s.Set.Length).First();
+        best = PreferComponents(scored, candidates, best, out var compoundNote);
         var bestMembers = best.Set.Select(i => candidates[i]).ToList();
         var detail = new SolveDetail();
         Evaluate(obs, bestMembers, boost, detail);
@@ -370,6 +451,8 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
             StrengthEvidence = detail.Strength,
             AutocontrolHandling = observed.AutocontrolHandling,
             CombinationBoostGrades = boost,
+            PhaseImplausibleCells = detail.PhaseImplausible,
+            CompoundNote = compoundNote,
         };
         foreach (var m in bestMembers.Where(m => m.RuledOut))
             solution.RuledOutMembers.Add("anti-" + m.Antigen);
@@ -387,6 +470,49 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
         solution.CommonCombinations = CommonCombinationsIn(bestMembers.Select(m => m.Antigen).ToList());
         solution.Explanation = Explain(solution);
         return solution;
+    }
+
+    /// <summary>
+    /// Compound Rh antigens explain a pattern only when no component does (<see cref="CompoundRhAntigens"/>): when
+    /// the best set holds a compound (anti-f) and the same set with a component in its place (anti-e, or nothing
+    /// when the component is already a member) costs at most <see cref="AlternativeTolerance"/> more, the
+    /// component set is chosen and the reason recorded. A true anti-f, with nonreactive c+ f- or e+ f- cells, keeps
+    /// the compound: the component set then carries conflicts that cost more than the tolerance.
+    /// </summary>
+    private static ScoredSet PreferComponents(List<ScoredSet> scored, List<Candidate> candidates, ScoredSet best, out string note)
+    {
+        note = string.Empty;
+        static string Key(IEnumerable<int> set) => string.Join(",", set.OrderBy(i => i));
+        var byKey = new Dictionary<string, ScoredSet>(StringComparer.Ordinal);
+        foreach (var s in scored) byKey.TryAdd(Key(s.Set), s);
+        var index = candidates.Select((c, i) => (c.Antigen, i)).ToDictionary(x => x.Antigen, x => x.i, StringComparer.Ordinal);
+        var notes = new List<string>();
+        for (int round = 0; round < MaxSetSize; round++)
+        {
+            ScoredSet? swap = null;
+            string swapNote = string.Empty;
+            foreach (var member in best.Set)
+            {
+                var compound = candidates[member].Antigen;
+                if (!CompoundRhAntigens.Components.TryGetValue(compound, out var parts)) continue;
+                foreach (var part in parts)
+                {
+                    if (!index.TryGetValue(part, out var p)) continue;
+                    var key = Key(best.Set.Where(i => i != member).Append(p).Distinct());
+                    if (!byKey.TryGetValue(key, out var alt) || alt.Total > best.Total + AlternativeTolerance) continue;
+                    if (swap != null && alt.Total >= swap.Total) continue;
+                    swap = alt;
+                    swapNote = $"anti-{part} was chosen over anti-{compound}, a compound antigen ({string.Join(" + ", parts)} made in cis): " +
+                               $"the set with anti-{part} explains the cells about as well (cost {alt.Total:0.0} against {best.Total:0.0}), " +
+                               $"and every {compound}+ cell carries {part}. anti-{compound} is not excluded: a nonreactive {part}+ {compound}- cell would point to it.";
+                }
+            }
+            if (swap == null) break;
+            best = swap;
+            notes.Add(swapNote);
+        }
+        note = string.Join(" ", notes);
+        return best;
     }
 
     /// <summary>The set's total cost: evidence, priors, rule-out penalties, ordinary-score tie-breaker and the #16 discount.</summary>
@@ -516,6 +642,7 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
         public List<string> Unexplained { get; } = new();
         public List<string> Conflicts { get; } = new();
         public List<string> Strength { get; } = new();
+        public List<string> PhaseImplausible { get; } = new();
     }
 
     /// <summary>
@@ -528,6 +655,9 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
     {
         var estimates = Estimates(obs, set);
         double cost = MemberCost * set.Count;
+        // Variable-expression antigens: nonreactive antigen-positive cells and reactive ones, per member.
+        var variableMisses = new double[set.Count];
+        var variableHits = new double[set.Count];
         for (int i = 0; i < obs.Count; i++)
         {
             var o = obs[i];
@@ -553,13 +683,23 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
                     }
                     continue;
                 }
+                if (set.Where(m => m.Present(i)).All(m => PhaseImplausible(m, o)))
+                {
+                    cost += PhaseImplausibleCost * o.Weight;
+                    detail?.PhaseImplausible.Add($"{o.Label} ({PhaseText(o)}) is explained only by " +
+                        $"{string.Join(" + ", set.Where(m => m.Present(i)).Select(m => "anti-" + m.Antigen))}, " +
+                        $"{PhaseReason(set.First(m => m.Present(i)).Phase)}");
+                }
+                for (int k = 0; k < set.Count; k++)
+                    if (set[k].Variable && set[k].Present(i)) variableHits[k] += o.Weight;
                 double extra = present > 1 ? boost : 0;
                 double misfit = 0;
                 for (int p = 0; p < 3; p++)
                 {
                     var g = o.Grades[p];
                     if (g < pred[p]) misfit += pred[p] - g;
-                    else if (g > pred[p] + extra) misfit += g - pred[p] - extra;
+                    // A member whose antigen cannot be read on this cell (Lewis on ficin) may add to the grade.
+                    else if (g > pred[p] + extra && !unknown) misfit += g - pred[p] - extra;
                 }
                 cost += StrengthCost * misfit * o.Weight;
                 if (detail != null && present > 1)
@@ -567,20 +707,36 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
             }
             else
             {
-                foreach (var m in set)
+                for (int k = 0; k < set.Count; k++)
                 {
+                    var m = set[k];
                     if (!m.Present(i)) continue;
-                    if (m.Homozygous(i) && !m.Variable)
+                    if (m.Variable)
+                    {
+                        // Counted whatever the other cells' grades: a variable-expression antigen whose
+                        // positive cells are mostly nonreactive is not explained by weak expression.
+                        variableMisses[k] += o.Weight;
+                        detail?.Conflicts.Add($"{o.Label} nonreactive, {m.Antigen}+ (variable expression)");
+                    }
+                    else if (m.Homozygous(i))
                     {
                         cost += ConflictCost * o.Weight;
                         detail?.Conflicts.Add($"{o.Label} nonreactive, {m.Antigen}+");
                     }
                     else if (estimates[(m.Antigen, m.State[i], o.TreatmentKey)].Any(g => g > 0.25))
                     {
-                        cost += (m.Variable ? DosageConflictCost / 2 : DosageConflictCost) * m.HetConflictScale * o.Weight;
+                        cost += DosageConflictCost * m.HetConflictScale * o.Weight;
                     }
                 }
             }
+        }
+        // Up to as many misses as reactive antigen-positive cells cost little (weak expression); beyond that
+        // each costs a full conflict.
+        for (int k = 0; k < set.Count; k++)
+        {
+            if (variableMisses[k] <= 0) continue;
+            var allowed = Math.Min(variableMisses[k], variableHits[k]);
+            cost += VariableConflictCost * set[k].HetConflictScale * allowed + ConflictCost * (variableMisses[k] - allowed);
         }
         return cost;
     }
@@ -646,6 +802,14 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
             }
         }
     }
+
+    /// <summary>"IS 0, AHG 2+" style text of the phases that were read.</summary>
+    private static string PhaseText(Observation o) =>
+        $"IS/RT {Grade(o.Grades[0])}, 37 °C {Grade(o.Grades[1])}, AHG {Grade(o.Grades[2])}";
+
+    private static string PhaseReason(ExpectedPhase phase) => phase == ExpectedPhase.Cold
+        ? "a cold-reacting antibody not expected to react at 37 °C or AHG with IS/RT negative"
+        : "an IgG antibody not expected to react only at IS/RT with AHG negative";
 
     private static string PhaseName(int p) => p switch { 0 => "IS/RT", 1 => "37 °C", _ => "AHG" };
 
@@ -896,6 +1060,12 @@ public sealed class MultipleAntibodySolverStage : IAnalysisStage
             parts.Add($"The autocontrol reacts, so the solver used the {s.AutocontrolHandling}; confirm with an adsorbed aliquot.");
         if (s.UnexplainedCells.Count > 0)
             parts.Add($"Not explained: {string.Join("; ", s.UnexplainedCells.Take(6))}.");
+        if (s.PhaseImplausibleCells.Count > 0)
+            parts.Add($"Phase: {string.Join("; ", s.PhaseImplausibleCells.Take(4))}" +
+                      (s.PhaseImplausibleCells.Count > 4 ? $" ({s.PhaseImplausibleCells.Count} cells in all)" : string.Empty) +
+                      ". Consider another antibody, or confirm the phase of reactivity.");
+        if (s.CompoundNote.Length > 0)
+            parts.Add(s.CompoundNote);
         if (s.StrengthEvidence.Count > 0)
             parts.Add($"Reaction strength: {string.Join("; ", s.StrengthEvidence.Take(4))}.");
         if (s.Alternatives.Count > 0)

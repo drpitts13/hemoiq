@@ -453,7 +453,10 @@ namespace HemoIQ.Models
         /// demonstrated" and does not meet the identification rule. It is not ruled out. Empty otherwise.
         /// </summary>
         public List<string> NotSeparatelyDemonstratedBy { get; set; } = new();
-        /// <summary>The nonreactive cells carrying this antigen and none of the explaining antibodies' antigens; 0 when not flagged.</summary>
+        /// <summary>
+        /// The nonreactive cells carrying this antigen and none of the explaining antibodies' antigens; 0 when not flagged,
+        /// or when a passenger outside the solver's set is flagged with no such cell tested.
+        /// </summary>
         public int NotSeparatelyDemonstratedCells { get; set; }
 
         /// <summary>The tier as shown: meeting the rule always shows as such, and a stored "meets" without the rule does not.</summary>
@@ -493,8 +496,10 @@ namespace HemoIQ.Models
                     parts.Add($"possibly masked by {string.Join(" + ", MaskedBy)}");
                 if (NotSeparatelyDemonstratedBy is { Count: > 0 })
                     parts.Add($"not separately demonstrated: every reactive antigen-positive cell is explained by " +
-                              $"{string.Join(" + ", NotSeparatelyDemonstratedBy)}, and the {NotSeparatelyDemonstratedCells} " +
-                              "antigen-positive cell(s) without their antigens did not react (not ruled out)");
+                              $"{string.Join(" + ", NotSeparatelyDemonstratedBy)}, and " +
+                              (NotSeparatelyDemonstratedCells > 0
+                                  ? $"the {NotSeparatelyDemonstratedCells} antigen-positive cell(s) without their antigens did not react (not ruled out)"
+                                  : "no antigen-positive cell without their antigens has been tested (not ruled out)"));
                 if (UnavailableNegativeCount > 0)
                     parts.Add($"{UnavailableNegativeCount} antigen-negative cell(s) reacted because of another antibody (not counted)");
                 if (CellsStillNeeded.Length > 0)

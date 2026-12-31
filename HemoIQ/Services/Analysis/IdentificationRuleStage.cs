@@ -124,7 +124,10 @@ public sealed class IdentificationRuleStage : IAnalysisStage
             RecordCellsStillNeeded(context.Settings, ag, st, co, reactivePos.Count, reactiveNeg.Count, nonreactivePos.Count);
             tables[antibody] = (co, reactivePos.Count, reactiveNeg.Count, nonreactivePos.Count);
         }
-        ApplySeparateDemonstration(context, members, cellsByPanel, tables);
+        var setAll = solution is { Applied: true }
+            ? solution.Antibodies.Select(a => a[5..]).ToList()
+            : new List<string>();
+        ApplySeparateDemonstration(context, members, setAll, cellsByPanel, tables);
     }
 
     /// <summary>
@@ -141,8 +144,17 @@ public sealed class IdentificationRuleStage : IAnalysisStage
     /// ficin), and as absent on a run that removes that explaining antibody (prewarm, adsorption). A masked
     /// antibody, with no cell of its own tested, is left to the masking check. Nothing here rules an antibody
     /// out or changes a score.
+    /// <para>Round 3 follow-up (B10 review): the explainers of an antibody outside the solver's set include the
+    /// set's ruled-out members (<see cref="AntibodySetSolution.RuledOutMembers"/>), the best fit of the panel; they
+    /// still never meet the rule themselves here. For two kinds of passenger outside the set, condition (2) is not
+    /// needed, and with every reactive cell explained by the set it is not separately demonstrated even when none
+    /// of its own cells was tested (0 cells): a compound Rh antigen whose component is an explainer (anti-f beside
+    /// anti-c or anti-e: an f+ c- cell does not exist), and a variable-expression antigen (Lewis, P1, Xga) reacting
+    /// only where a set member explains the reaction. Other antibodies keep both conditions: anti-E beside anti-c,
+    /// or anti-C beside anti-e, with no E+ c- or C+ e- cell tested, looks the same whether it is present or absent,
+    /// and is left to the masking check and the cells still needed.</para>
     /// </summary>
-    private static void ApplySeparateDemonstration(AnalysisContext context, List<string> members,
+    private static void ApplySeparateDemonstration(AnalysisContext context, List<string> members, List<string> setAll,
         Dictionary<int, Dictionary<string, PanelCell>> cellsByPanel,
         Dictionary<string, (List<string> Co, int ReactivePos, int ReactiveNeg, int NonreactivePos)> tables)
     {
@@ -156,11 +168,12 @@ public sealed class IdentificationRuleStage : IAnalysisStage
         {
             if (!st.MeetsIdentificationRule || !tables.ContainsKey(antibody)) continue;
             var ag = antibody[5..];
-            var candidates = pool.Where(y => !string.Equals(y, ag, StringComparison.Ordinal) && AntigenConstants.IsKnown(y)).ToList();
+            bool outsideSet = setAll.Count > 0 && !setAll.Contains(ag);
+            var candidates = (outsideSet ? setAll : pool)
+                .Where(y => !string.Equals(y, ag, StringComparison.Ordinal) && AntigenConstants.IsKnown(y)).ToList();
             if (candidates.Count == 0) continue;
             var cells = Observations(context, cellsByPanel, antibody, candidates);
             var reactive = cells.Where(c => c.Reactive && c.Has(ag) == true).ToList();
-            bool outsideSet = members.Count > 0 && !members.Contains(ag);
             var explainers = outsideSet
                 ? candidates.Where(y => reactive.Any(c => c.Has(y) == true)).ToList()
                 : candidates.Where(y => cells.Any(c => c.Reactive && c.Has(y) == true && c.Has(ag) == false)).ToList();
@@ -173,7 +186,7 @@ public sealed class IdentificationRuleStage : IAnalysisStage
             var own = cells.Where(c => c.Has(ag) == true && explainers.All(y => c.Has(y) == false)).ToList();
             if (own.Any(c => c.Reactive)) continue;
             var nonreactive = own.Where(c => c.Nonreactive).Select(c => c.Donor).Distinct(StringComparer.Ordinal).Count();
-            if (nonreactive == 0) continue;
+            if (nonreactive == 0 && !(outsideSet && OwnCellNotNeeded(ag, explainers))) continue;
             var by = explainers.Where(y => reactive.Any(c => c.Has(y) == true)).ToList();
             flagged.Add((antibody, by, nonreactive));
         }
@@ -189,6 +202,14 @@ public sealed class IdentificationRuleStage : IAnalysisStage
             RecordCellsStillNeeded(context.Settings, antibody[5..], st, co, t.ReactivePos, t.ReactiveNeg, t.NonreactivePos);
         }
     }
+
+    /// <summary>
+    /// True when a passenger outside the set is not separately demonstrated without any own cell tested: a compound
+    /// Rh antigen with a component among the explainers, or a variable-expression antigen.
+    /// </summary>
+    private static bool OwnCellNotNeeded(string ag, List<string> explainers) =>
+        AntigenExpression.IsVariable(ag)
+        || (CompoundRhAntigens.Components.TryGetValue(ag, out var parts) && parts.Any(p => explainers.Contains(p, StringComparer.Ordinal)));
 
     /// <summary>One tested cell for the separate-demonstration check: reactive or not, and which antigens it carries.</summary>
     private sealed record CellObservation(string Donor, bool Reactive, bool Nonreactive, Func<string, bool?> Has);
