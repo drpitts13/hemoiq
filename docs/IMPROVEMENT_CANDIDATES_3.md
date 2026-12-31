@@ -22,7 +22,7 @@ Written 2026-12-30. These are proposals aimed at hard identifications: hidden co
 
 Each item lists the study cases it targets. Effort: **S** is under a day, **M** is 1–3 days, **L** is more than 3 days.
 
-**Status (2026-12-30):** all 31 items are built, 19 in full and 12 partly (4, 8, 10, 11, 12, 14, 19, 23, 24, 25, 27, 30; each item says what is missing). Study after round 3: 361 / 449 correct, 68 partial, 20 missed. On the original 416 cases it is 346 / 416 correct (was 309), with no earlier case worse. No present antibody is ruled out on a clean reading (all 5 false rule-outs are deliberately planted reading errors). Absent antibodies that meet the identification rule fall from 151 to 104 cases; 6 of them also pass separation.
+**Status (2026-12-30):** all 31 items are built, 19 in full and 12 partly (4, 8, 10, 11, 12, 14, 19, 23, 24, 25, 27, 30; each item says what is missing). Study after round 3 and the B10 follow-up fixes: 366 / 449 correct, 69 partial, 14 missed (before the fixes: 361 / 68 / 20). On the original 416 cases it is 347 / 416 correct (was 309), with no earlier case worse; B10 is 19 / 33. No present antibody is ruled out at all (the 5 planted reading errors are now caught by reconsideration: 9 reconsiderations, all of a present antibody). Absent antibodies that meet the identification rule fall from 151 to 63 cases; 3 of them also pass separation (anti-E × 2, anti-C × 1), a picture the cell pattern cannot separate from a true antibody hidden under a linked one.
 
 ---
 
