@@ -46,6 +46,24 @@ namespace HemoIQ.Models
         public string AnalyzedBy { get; set; } = string.Empty;
         public string OperatorNote { get; set; } = string.Empty;
 
+        // ── Identification rule in force (round 3 #31) ────────────────────────
+
+        /// <summary>
+        /// The identification rule this analysis used, in words ("1 + 1", "Fisher p ≤ 0.05", "3 + 3 or Fisher p ≤ 0.05"):
+        /// the lab's rule, or the specimen's per-analysis override. Empty for a result not made by the analyzer.
+        /// </summary>
+        public string IdentificationRuleUsed { get; set; } = string.Empty;
+        /// <summary>N of the rule used (1 to 3); 0 when not recorded.</summary>
+        public int IdentificationRuleCellCount { get; set; }
+        /// <summary>The method used: "3+3" (cell count), "Fisher" or "Either"; empty when not recorded.</summary>
+        public string IdentificationRuleMethod { get; set; } = string.Empty;
+        /// <summary>The lab-wide rule from Preferences, in words, for comparison with an override.</summary>
+        public string LabIdentificationRule { get; set; } = string.Empty;
+        /// <summary>True when the rule was overridden for this analysis only.</summary>
+        public bool IdentificationRuleOverridden { get; set; }
+        /// <summary>The override (values, who, when and why) when <see cref="IdentificationRuleOverridden"/>; null otherwise.</summary>
+        public IdentificationRuleOverride? IdentificationRuleOverride { get; set; }
+
         // ── Special-panel inference outputs ───────────────────────────────────
 
         /// <summary>
@@ -103,6 +121,18 @@ namespace HemoIQ.Models
         public List<WorkupRecommendation> WorkupRecommendations { get; set; } = new();
 
         /// <summary>
+        /// Interference found before rule-outs and scoring (cold autoantibody, HTLA, rouleaux, anti-CD38) and the
+        /// cells or runs those stages read as not read because of it (round 3 #23–#25). Evidence for review.
+        /// </summary>
+        public List<InterferenceAdjustment> InterferenceAdjustments { get; set; } = new();
+
+        /// <summary>The passive anti-D assessment when anti-D is suspected within the RhIG window (round 3 #26), else null.</summary>
+        public PassiveAntiDFinding? PassiveAntiD { get; set; }
+
+        /// <summary>Per adsorbed aliquot: antibodies removed, expected to remain, and completeness (round 3 #27).</summary>
+        public List<AdsorptionAssessment> AdsorptionAssessments { get; set; } = new();
+
+        /// <summary>
         /// The pipeline stages that produced this result, in order, with elapsed time and a short
         /// summary for each. Diagnostic only: not serialized and not part of the stored snapshot.
         /// </summary>
@@ -116,6 +146,64 @@ namespace HemoIQ.Models
         /// </summary>
         [JsonIgnore]
         public LabSettings? SettingsUsed { get; set; }
+
+        // ── Evidence foundations (round 3) ────────────────────────────────────
+
+        /// <summary>
+        /// How firmly each evaluated antibody is excluded (round 3 #3): Excluded, ProbablyExcluded or
+        /// NotExcluded. An antibody missing here is not excluded (see <see cref="RuleoutStrengthOf"/>).
+        /// </summary>
+        public Dictionary<string, RuleoutStrength> RuleoutStrengths { get; set; } = new();
+
+        /// <summary>The rule-out strength of an antibody; NotExcluded when it was not evaluated.</summary>
+        public RuleoutStrength RuleoutStrengthOf(string antibody)
+        {
+            foreach (var (key, value) in RuleoutStrengths)
+                if (Services.RuleoutPolicy.SameAntibody(key, antibody)) return value;
+            foreach (var e in RuleoutEvaluations)
+                if (Services.RuleoutPolicy.SameAntibody(e.Antibody, antibody)) return RuleoutStrengthText.Of(e);
+            return RuleoutStrength.NotExcluded;
+        }
+
+        /// <summary>The weak-reactivity (weak batch) assessment of round 3 #9; null on older results.</summary>
+        public WeakReactivityAssessment? WeakReactivity { get; set; }
+
+        /// <summary>The patient's typing as used in the main score, per antibody (round 3 #21).</summary>
+        public Dictionary<string, PhenotypeScoreEvidence> PhenotypeEvidence { get; set; } = new();
+
+        /// <summary>The prevalence priors this analysis used for the suspected antibodies (round 3 #22).</summary>
+        public List<PrevalencePriorUse> PrevalencePriors { get; set; } = new();
+
+        // ── Preponderance of evidence (round 3 #1, #6-#8, #19) ────────────────
+
+        /// <summary>
+        /// The grade-aware (ordinal) likelihood of every candidate antibody, ruled-out ones included
+        /// (round 3 #19): the "preponderance of evidence" figure, with the panel's dosage rates, enzyme
+        /// enhancement and each donor counted once. Keyed by antibody. Evidence for review, not a diagnosis.
+        /// </summary>
+        public Dictionary<string, CandidateLikelihood> EvidenceLikelihoods { get; set; } = new();
+
+        /// <summary>
+        /// Ruled-out antibodies whose evidence strongly favours them on the cells the best explaining set
+        /// leaves unexplained (round 3 #1): "ruled out, but evidence suggests a false-negative rule-out".
+        /// Each is also in <see cref="Suspected"/> (ranked below every antibody that is not ruled out) and
+        /// stays in <see cref="RuledOut"/>; none meets the identification rule on this alone.
+        /// </summary>
+        public List<ReconsideredRuleout> ReconsideredRuleouts { get; set; } = new();
+
+        /// <summary>The dosage evidence per antibody and run group (round 3 #6, #7).</summary>
+        public List<DosageAssessment> DosageAssessments { get; set; } = new();
+
+        /// <summary>Enzyme comparisons of enzyme-enhanced antigens (round 3 #8).</summary>
+        public List<EnzymeEnhancementObservation> EnzymeEnhancements { get; set; } = new();
+
+        /// <summary>The reconsideration of <paramref name="antibody"/>, or null when it was not reconsidered.</summary>
+        public ReconsideredRuleout? ReconsideredRuleoutFor(string antibody)
+        {
+            foreach (var r in ReconsideredRuleouts ?? new List<ReconsideredRuleout>())
+                if (string.Equals(r.Antibody, antibody, System.StringComparison.Ordinal)) return r;
+            return null;
+        }
     }
 
     /// <summary>
@@ -158,6 +246,13 @@ namespace HemoIQ.Models
         /// </summary>
         public List<string> Alternatives { get; set; } = new();
         public bool IsAmbiguous => Alternatives.Count > 0;
+        /// <summary>
+        /// True when the finding was added to the suspected list (round 3 #12: the multiple-antibody solver
+        /// applies the findings its best set uses, or every finding when it does not apply).
+        /// </summary>
+        public bool Applied { get; set; } = true;
+        /// <summary>Why the solver did not apply the finding; empty when applied.</summary>
+        public string SolverNote { get; set; } = string.Empty;
         public string Explanation { get; set; } = string.Empty;
     }
 
@@ -304,6 +399,66 @@ namespace HemoIQ.Models
         /// <summary>Why the candidate is in its tier.</summary>
         public string TierReason { get; set; } = string.Empty;
 
+        /// <summary>
+        /// One-sided Fisher p on distinct donor cells (reactive or not, antigen present or not), used by
+        /// the "Fisher p ≤ 0.05" identification rule (round 3 #18); null when not computed.
+        /// </summary>
+        public double? IdentificationPValue { get; set; }
+        /// <summary>"cells" (N + N), "fisher" (p ≤ 0.05), or empty when the rule is not met.</summary>
+        public string RuleMetBy { get; set; } = string.Empty;
+        /// <summary>The identification rule method for this analysis: "3+3" (cell count), "Fisher" or "Either" (round 3 #18).</summary>
+        public string RuleMode { get; set; } = string.Empty;
+        /// <summary>The change the patient's own typing made to the combined score (round 3 #21); 0 when none.</summary>
+        public double PhenotypeAdjustment { get; set; }
+        /// <summary>The patient-typing sentence for this antibody's score; empty when the typing was not used.</summary>
+        public string PhenotypeNote { get; set; } = string.Empty;
+
+        /// <summary>
+        /// The set members that mask this antibody (round 3 #10): every reactive antigen-positive cell also
+        /// carries one of their antigens, and only reaction strength points to it. A masked antibody does not
+        /// meet the identification rule until it is shown on cells without those antigens. Empty otherwise.
+        /// </summary>
+        public List<string> MaskedBy { get; set; } = new();
+        /// <summary>
+        /// The set members that explain every reactive cell carrying this antibody's antigen (round 3 #15,
+        /// "anti-f explained by anti-c"), when the solver ranks it below the set. Empty otherwise.
+        /// </summary>
+        public List<string> ExplainedBy { get; set; } = new();
+        /// <summary>
+        /// The members of <see cref="ExplainedBy"/> whose antigen this one usually travels with (round 3 #15:
+        /// C with D on R1, S with M, P1/Xga/Leb on most cells): a linked passenger, ranked below the rest.
+        /// </summary>
+        public List<string> LinkedTo { get; set; } = new();
+        /// <summary>
+        /// Combination-aware identification rule (round 3 #17): antigen-negative cells that react because of
+        /// another antibody of the solved set; they count as unavailable rather than as failures. 0 when none.
+        /// </summary>
+        public int UnavailableNegativeCount { get; set; }
+        /// <summary>
+        /// The cells still needed for this antibody alone (round 3 #17), such as "2 more nonreactive E- cells,
+        /// also c-"; empty when the rule is met.
+        /// </summary>
+        public string CellsStillNeeded { get; set; } = string.Empty;
+        /// <summary>Antigens the cells still needed should also lack: those of the other antibodies of the solved set (#17).</summary>
+        public List<string> AvoidAntigens { get; set; } = new();
+        /// <summary>Reactive antigen-positive cells still needed for the lab's N + N rule (#17).</summary>
+        public int NeedPositiveCells { get; set; }
+        /// <summary>Nonreactive antigen-negative cells still needed for the lab's N + N rule (#17).</summary>
+        public int NeedNegativeCells { get; set; }
+        /// <summary>
+        /// Round 3 (clinical safety): the antibodies that explain every reactive cell carrying this antibody's
+        /// antigen, each shown on reactive cells of its own without this antigen, while the cells carrying this
+        /// antigen and none of theirs did not react (<see cref="NotSeparatelyDemonstratedCells"/>). The cell
+        /// counts would meet the rule, but no reaction is this antibody's own: it is "not separately
+        /// demonstrated" and does not meet the identification rule. It is not ruled out. Empty otherwise.
+        /// </summary>
+        public List<string> NotSeparatelyDemonstratedBy { get; set; } = new();
+        /// <summary>
+        /// The nonreactive cells carrying this antigen and none of the explaining antibodies' antigens; 0 when not flagged,
+        /// or when a passenger outside the solver's set is flagged with no such cell tested.
+        /// </summary>
+        public int NotSeparatelyDemonstratedCells { get; set; }
+
         /// <summary>The tier as shown: meeting the rule always shows as such, and a stored "meets" without the rule does not.</summary>
         [JsonIgnore]
         public IdentificationTier EffectiveTier =>
@@ -321,7 +476,10 @@ namespace HemoIQ.Models
             $"{IdentificationRequired} + {IdentificationRequired}";
 
         public string IdentificationStatus =>
-            MeetsIdentificationRule ? $"Meets {IdentificationRuleLabel}"
+            MeetsIdentificationRule && RuleMetBy == "fisher" && IdentificationPValue is double p
+                ? $"Meets Fisher p ≤ 0.05 (p = {p.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)})"
+            : MeetsIdentificationRule ? $"Meets {IdentificationRuleLabel}"
+            : NotSeparatelyDemonstratedBy is { Count: > 0 } ? "Not separately demonstrated"
             : EffectiveTier == IdentificationTier.Probable ? "Incomplete (probable)" : "Incomplete";
 
         /// <summary>Why the rule is not met although the cell counts are; empty otherwise.</summary>
@@ -333,6 +491,19 @@ namespace HemoIQ.Models
                 var parts = new List<string>();
                 if (ConflictingCells.Count > 0)
                     parts.Add($"{ConflictingCells.Count} antigen-positive cell(s) did not react ({string.Join("; ", ConflictingCells)})");
+                // Round 3 #10, #17: a possibly masked antibody, cells unavailable because of a co-antibody, and the cells still needed.
+                if (MaskedBy.Count > 0)
+                    parts.Add($"possibly masked by {string.Join(" + ", MaskedBy)}");
+                if (NotSeparatelyDemonstratedBy is { Count: > 0 })
+                    parts.Add($"not separately demonstrated: every reactive antigen-positive cell is explained by " +
+                              $"{string.Join(" + ", NotSeparatelyDemonstratedBy)}, and " +
+                              (NotSeparatelyDemonstratedCells > 0
+                                  ? $"the {NotSeparatelyDemonstratedCells} antigen-positive cell(s) without their antigens did not react (not ruled out)"
+                                  : "no antigen-positive cell without their antigens has been tested (not ruled out)"));
+                if (UnavailableNegativeCount > 0)
+                    parts.Add($"{UnavailableNegativeCount} antigen-negative cell(s) reacted because of another antibody (not counted)");
+                if (CellsStillNeeded.Length > 0)
+                    parts.Add(CellsStillNeeded.TrimEnd('.'));
                 return string.Join("; ", parts);
             }
         }
@@ -375,6 +546,18 @@ namespace HemoIQ.Models
         /// </summary>
         public List<RuleoutDetail> DosageExcludedCells { get; set; } = new();
         public List<ReactiveConflictCell> ConflictingReactiveCells { get; set; } = new();
+
+        /// <summary>
+        /// How firmly the antibody is excluded (round 3 #3); null on results saved before it existed
+        /// (read those through <see cref="RuleoutStrengthText.Of"/>).
+        /// </summary>
+        public RuleoutStrength? Strength { get; set; }
+        /// <summary>Why the antibody has its strength, in one sentence.</summary>
+        public string StrengthReason { get; set; } = string.Empty;
+        /// <summary>Distinct donor cells counted that are good quality and of full expression.</summary>
+        public int StrongCellCount { get; set; }
+        /// <summary>Nonreactive antigen-positive cells not counted because their result is invalid (failed check cell).</summary>
+        public List<RuleoutDetail> InvalidCells { get; set; } = new();
     }
 
     /// <summary>
@@ -407,6 +590,18 @@ namespace HemoIQ.Models
         public string C37 { get; set; } = "NT";
         public string AHG { get; set; } = "NT";
         public string CC { get; set; } = "NT";
+
+        /// <summary>The rule-out quality of this cell (round 3 #2); Good on results saved before it existed.</summary>
+        public RuleoutQuality Quality { get; set; }
+        /// <summary>Why the quality is reduced or invalid; empty when good.</summary>
+        public List<string> QualityReasons { get; set; } = new();
+        /// <summary>
+        /// The donor this cell comes from (round 3 #4): the donor id, or lot and cell number, or panel and
+        /// cell number. The same donor tested in several runs or panels counts once.
+        /// </summary>
+        public string DonorKey { get; set; } = string.Empty;
+        /// <summary>True when the cell has full expression: homozygous for a dosage antigen, or an antigen without dosage, and not of variable expression.</summary>
+        public bool FullExpression { get; set; }
     }
 
     public class SuspectedEvidence
@@ -443,6 +638,12 @@ namespace HemoIQ.Models
         public int Ab2Only { get; set; }
         public int Neither { get; set; }
         public double CombinationScore { get; set; }
+        /// <summary>One of the common combinations of round 3 #16 (anti-D + anti-C, c + E, Fya + Fyb, ...).</summary>
+        public bool CommonPattern { get; set; }
+        /// <summary>For a common combination: every reactive cell carries one of the antigens and every nonreactive cell lacks both.</summary>
+        public bool PatternFits { get; set; }
+        /// <summary>For a common combination: how well the pattern fits and how to tell the pair apart; empty otherwise.</summary>
+        public string SeparationNote { get; set; } = string.Empty;
     }
 
     /// <summary>
@@ -480,6 +681,12 @@ namespace HemoIQ.Models
         public string LikelihoodNote { get; set; } = string.Empty;
         /// <summary>Why the second pass over unexplained cells added this antibody; empty otherwise.</summary>
         public string ResidualNote { get; set; } = string.Empty;
+        /// <summary>
+        /// Plain-language reasoning in one line (round 3 #29), such as "anti-Jka: ruled out on 1 heterozygous cell
+        /// (probably excluded); dosage pattern present; evidence favours anti-Jka 14:1; next: retest with a
+        /// homozygous Jka+ Jkb- cell." Empty on analyses saved before it existed.
+        /// </summary>
+        public string Reasoning { get; set; } = string.Empty;
     }
 
     public class PatientTypingConsideration
@@ -505,6 +712,13 @@ namespace HemoIQ.Models
         public bool FillsSeparation { get; set; }
         /// <summary>True when the cell is homozygous for an antigen whose rule-out is held up by dosage.</summary>
         public bool CompletesRuleout { get; set; }
+        /// <summary>
+        /// Round 3 #28: true when the cell is a full-expression cell for a doubtful rule-out (reconsidered, or
+        /// probably excluded on heterozygous or reduced-quality cells): nonreactive it confirms, reactive it overturns.
+        /// </summary>
+        public bool TestsDoubtfulRuleout { get; set; }
+        /// <summary>Round 3 #28: true when the cell carries a masked (or not separately demonstrated) antibody's antigen and none of the antigens hiding it.</summary>
+        public bool SeparatesHiddenAntibody { get; set; }
         public bool IsExpired { get; set; }
         public bool IsExpiringSoon { get; set; }
         public string? ExpirationDate { get; set; }
@@ -519,5 +733,17 @@ namespace HemoIQ.Models
         public int HomozygousCount { get; set; }
         public int HeterozygousCount { get; set; }
         public string Severity { get; set; } = "medium";
+        /// <summary>"untreated" or "enzyme" (round 3 #7); empty on older results.</summary>
+        public string Group { get; set; } = string.Empty;
+        /// <summary>The phase of the strongest grade trend (round 3 #7); empty on older results.</summary>
+        public string Phase { get; set; } = string.Empty;
+        /// <summary>One-sided Mann–Whitney p of the grade trend (round 3 #7); null on older results.</summary>
+        public double? TrendPValue { get; set; }
+        /// <summary>The dosage signature (round 3 #6): reactive cells all homozygous, nonreactive cells all heterozygous.</summary>
+        public bool Signature { get; set; }
+        /// <summary>The heterozygous false-negative rate estimated for the antibody from this panel (round 3 #7); null when none.</summary>
+        public double? HeterozygousFalseNegativeRate { get; set; }
+        /// <summary>One sentence for the result and the report (round 3 #6, #7); empty on older results.</summary>
+        public string Explanation { get; set; } = string.Empty;
     }
 }

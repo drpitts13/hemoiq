@@ -217,6 +217,55 @@ public class ViewBindingTests
         Assert.NotNull(view!.FindName("HeatMapRows"));
     });
 
+    /// <summary>Round 3 #31: the identification rule row binds, and an override set there is shown after re-analysis.</summary>
+    [Theory]
+    [MemberData(nameof(UiLanguageScope.All), MemberType = typeof(UiLanguageScope))]
+    public void AnalysisView_RuleOverrideRow_BindsAndShowsTheOverride(string language) => OnSta(() =>
+    {
+        using var uiLanguage = new UiLanguageScope(language);
+        using var iso = new IsolatedDatabase();
+        Seed(iso, "BIND-O1", analyze: true);
+        var labN = HemoIQ.Services.AppSettings.Current.IdentificationCellCount;
+        var vm = new AnalysisViewModel(iso.Db, iso.Analyzer, DetachedMain(), iso.Session);
+        Assert.True(vm.RuleOverride.HasBanner);
+        Assert.False(vm.RuleOverride.IsOverridden);
+        Assert.False(vm.RuleOverride.HasSavedOverride);
+
+        AnalysisView? view = null;
+        var errors = ShowAndCollectErrors(() => view = new AnalysisView { DataContext = vm }, v =>
+        {
+            ((Expander)((FrameworkElement)v).FindName("RuleOverrideExpander")).IsExpanded = true;
+            Flush();
+            // No reason: refused, nothing saved.
+            vm.RuleOverride.SelectedCellCount = vm.RuleOverride.CellCountChoices.Single(c => c.Count == 1);
+            vm.RuleOverride.ApplyCommand.Execute(null);
+            Assert.Null(iso.Db.GetIdentificationRuleOverride("BIND-O1"));
+            Assert.NotEmpty(vm.RuleOverride.StatusText);
+            // With a reason: saved, and the analysis is out of date until it runs again.
+            vm.RuleOverride.Reason = "Only one E- cell available";
+            vm.RuleOverride.ApplyCommand.Execute(null);
+            Flush();
+        });
+
+        Assert.True(errors.Count == 0, "Binding errors:\n" + string.Join("\n", errors));
+        Assert.Equal(1, iso.Db.GetIdentificationRuleOverride("BIND-O1")!.CellCount);
+        Assert.True(vm.RuleOverride.HasSavedOverride);
+        Assert.True(vm.IsStale);
+        Assert.Equal(labN, HemoIQ.Services.AppSettings.Current.IdentificationCellCount);
+        var cellBox = (ComboBox)view!.FindName("RuleCellCountBox");
+        Assert.Same(vm.RuleOverride.CellCountChoices, cellBox.ItemsSource);
+        Assert.Equal("1 + 1", ((RuleCellCountChoice)cellBox.SelectedItem).Display);
+        Assert.False(string.IsNullOrEmpty(System.Windows.Automation.AutomationProperties.GetName(cellBox)));
+
+        iso.Analyzer.AnalyzeSpecimen("BIND-O1");
+        vm.Refresh();
+        vm.RefreshStaleState();
+        Assert.False(vm.IsStale);
+        Assert.True(vm.RuleOverride.IsOverridden);
+        Assert.Contains("1 + 1", vm.RuleOverride.BannerText);
+        Assert.Contains("Only one E- cell available", vm.RuleOverride.BannerText);
+    });
+
     [Fact]
     public void AntigramPopOut_LaysOutTheGrid_AndFollowsTheReactionsGrid() => OnSta(() =>
     {

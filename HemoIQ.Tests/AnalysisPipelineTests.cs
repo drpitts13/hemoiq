@@ -193,8 +193,8 @@ public class AnalysisPipelineTests
 
     private static readonly string[] DocumentedStages =
     {
-        "InputAssembly", "AdsorptionPairing", "RuleOut", "CandidateScoring", "ResidualAntibodies",
-        "MultipleAntibodySolver", "IdentificationRule", "PatternMatching", "SuspectedEvidence", "AntibodyCombinations",
+        "InputAssembly", "AdsorptionPairing", "Interference", "RuleOut", "DosageEvidence", "CandidateScoring", "ResidualAntibodies",
+        "MultipleAntibodySolver", "IdentificationRule", "RuleoutReconsideration", "PatternMatching", "SuspectedEvidence", "AntibodyCombinations",
         "PhaseProbabilities", "DosageEffects", "TreatmentInferences", "LockCheck", "Coverage",
         "AcsEvaluation", "ResultAssembly", "PatientHistory", "SpecialReactionNotes", "ReactionPatterns",
         "MultipleAntibodySeparation", "SelectedCells", "WorkupPlan", "TreatmentComparisons", "LikelihoodScoring", "Explanations", "ClinicalWorkup", "Persist",
@@ -213,6 +213,34 @@ public class AnalysisPipelineTests
             .ToList();
         Assert.Equal(Enumerable.Range(1, DocumentedStages.Length), rows.Select(r => r.Order));
         Assert.Equal(DocumentedStages, rows.Select(r => r.Name));
+    }
+
+    /// <summary>
+    /// Every stage class's "Stage N." comment states its place in the pipeline (and so in the table in
+    /// docs/fda-510k/architecture.md), and no other "Stage N" number in the stage sources names a different one.
+    /// </summary>
+    [Fact]
+    public void StageNumberComments_MatchThePipelineOrder()
+    {
+        var dir = Path.Combine(RepoRoot(), "HemoIQ", "Services", "Analysis");
+        var problems = new List<string>();
+        for (int i = 0; i < AnalysisPipeline.Stages.Count; i++)
+        {
+            var type = AnalysisPipeline.Stages[i].GetType().Name;
+            var file = Path.Combine(dir, type + ".cs");
+            Assert.True(File.Exists(file), $"{type}.cs not found");
+            var text = File.ReadAllText(file);
+            var numbers = Regex.Matches(text, @"/// Stage (\d+)[. ]").Select(m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            if (numbers.Count == 0) problems.Add($"{type}: no 'Stage {i + 1}.' comment");
+            else if (numbers.Any(n => n != i + 1)) problems.Add($"{type}: says stage {string.Join("/", numbers)}, runs as stage {i + 1}");
+        }
+        // A reference to another stage by number, such as "the solver (stage 8)", must name that stage's place too.
+        var byNumber = AnalysisPipeline.Stages.Select((s, i) => (s.Name, Number: i + 1)).ToDictionary(x => x.Number, x => x.Name);
+        foreach (var file in Directory.GetFiles(dir, "*.cs"))
+            foreach (Match m in Regex.Matches(File.ReadAllText(file), @"solver \(stage (\d+)\)"))
+                if (byNumber[int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)] != "MultipleAntibodySolver")
+                    problems.Add($"{Path.GetFileName(file)}: '{m.Value}'");
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
 
     [Fact]

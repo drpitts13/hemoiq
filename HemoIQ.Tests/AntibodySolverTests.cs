@@ -139,7 +139,7 @@ public class AntibodySolverTests
     }
 
     [Fact]
-    public void Solver_DoesNotRun_WithAReactiveAutocontrol()
+    public void Solver_DoesNotRun_WhenNoCellReactsAboveTheReactiveAutocontrol()
     {
         var context = RhPanel(r2r2: "2+", rr: "2+", r1r: "2+");
         context.Reactions.Add(Rx("AC", "2+"));
@@ -190,7 +190,8 @@ public class AntibodySolverTests
     [Fact]
     public void GapPlan_NamesUntestedInventoryCells_AndSelectedCellVials()
     {
-        var (r, iso) = Analyze("B1-08", i => i.Db.AddSelectedCell(new SelectedCellVial
+        // B1-08 (anti-K alone) now meets the default Either rule through Fisher, so a combination case is used.
+        var (r, iso) = Analyze("B1-29", i => i.Db.AddSelectedCell(new SelectedCellVial
         {
             CellLabel = "K+k- donor 77",
             LotNumber = "SEL-1",

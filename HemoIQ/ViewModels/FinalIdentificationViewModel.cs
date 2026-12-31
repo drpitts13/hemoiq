@@ -304,8 +304,12 @@ namespace HemoIQ.ViewModels
             _main.SetStatus(Strings.FinalIdentification_Msg_ConfirmedIdentificationCleared);
         }
 
+        /// <summary>Raised after Confirm ID or Clear changed the stored final call, so the screen can refresh what depends on it.</summary>
+        public event Action? FinalCallChanged;
+
         private void RefreshDependentTabs()
         {
+            FinalCallChanged?.Invoke();
             _main.SpecimensVM.Refresh();
             _main.ReportsVM.Refresh();
             _main.AnalyticsVM.Refresh();

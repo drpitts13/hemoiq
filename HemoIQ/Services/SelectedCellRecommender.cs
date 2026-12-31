@@ -25,7 +25,8 @@ namespace HemoIQ.Services
         {
             var candidates = ResolveCandidates(result);
             if (candidates.Count == 0 && !NeedsRareNegativeCell(result) && !HasSeparationShortfall(result) &&
-                !HasDosageBlockedRuleout(result) && !NeutralizationParser.FavorsSolubleSubstanceFollowUp(result))
+                !HasDosageBlockedRuleout(result) && !NeutralizationParser.FavorsSolubleSubstanceFollowUp(result) &&
+                DoubtfulRuleouts(result).Count == 0 && HiddenAntibodies(result).Count == 0)
                 return new();
 
             var tested = new HashSet<(int, string)>(alreadyTested);
@@ -58,7 +59,8 @@ namespace HemoIQ.Services
 
             foreach (var ab in result.Suspected.Keys.OrderByDescending(k => result.Suspected[k]))
             {
-                if (result.RuledOut.ContainsKey(ab)) continue;
+                // A reconsidered rule-out (round 3 #1) is a candidate: a cell that confirms or overturns it helps.
+                if (result.RuledOut.ContainsKey(ab) && result.ReconsideredRuleoutFor(ab) == null) continue;
                 if (seen.Add(ab)) list.Add(ab);
             }
 
@@ -86,12 +88,23 @@ namespace HemoIQ.Services
             {
                 var ag = AntigenOf(antibody);
                 if (!cell.HasTypedAntigen(ag)) continue;
+                // Round 3 #17: the cells still needed for an antibody of a combination must also lack the
+                // other antibodies' antigens: an antigen-negative cell carrying one of them will react, and
+                // an antigen-positive one shows nothing of this antibody alone.
+                var avoid = AvoidAntigens(result, antibody);
+                bool clear = avoid.Count > 0 && avoid.All(x => cell.HasTypedAntigen(x) && cell.GetAntigen(x) == "-");
+                bool blocked = avoid.Count > 0 && avoid.Any(x => cell.HasTypedAntigen(x) && cell.GetAntigen(x) == "+");
                 if (cell.GetAntigen(ag) == "+")
                 {
                     present.Add(antibody);
                     var homo = IsHomozygous(cell, ag);
                     score += homo ? 3 : 1;
-                    if (NeedsMoreAgPositive(result, antibody))
+                    if (clear && NeedsMoreAgPositive(result, antibody))
+                    {
+                        score += 3;
+                        reasons.Add($"{ag}+ {string.Join(" ", avoid.Select(x => x + "-"))} may add a reactive cell showing {antibody} alone");
+                    }
+                    else if (NeedsMoreAgPositive(result, antibody))
                     {
                         score += 1;
                         reasons.Add(homo
@@ -106,7 +119,12 @@ namespace HemoIQ.Services
                 else
                 {
                     absent.Add(antibody);
-                    if (NeedsMoreAgNegative(result, antibody))
+                    if (clear && NeedsMoreAgNegative(result, antibody))
+                    {
+                        score += 2;
+                        reasons.Add($"{ag}- {string.Join(" ", avoid.Select(x => x + "-"))} may add a nonreactive cell for {antibody}");
+                    }
+                    else if (!blocked && NeedsMoreAgNegative(result, antibody))
                     {
                         score += 1;
                         reasons.Add($"{ag}- may add a nonreactive cell for {antibody}");
@@ -115,7 +133,8 @@ namespace HemoIQ.Services
             }
 
             if (present.Count == 0 && absent.Count == 0 && !NeedsRareNegativeCell(result) &&
-                !HasDosageBlockedRuleout(result) && !NeutralizationParser.FavorsSolubleSubstanceFollowUp(result))
+                !HasDosageBlockedRuleout(result) && !NeutralizationParser.FavorsSolubleSubstanceFollowUp(result) &&
+                DoubtfulRuleouts(result).Count == 0 && HiddenAntibodies(result).Count == 0)
                 return null;
 
             foreach (var plus in present)
@@ -138,6 +157,8 @@ namespace HemoIQ.Services
             ApplyPatientCompatibility(cell, candidates, result, ref score, reasons);
             var separation = ApplySeparationShortfalls(cell, result, ref score);
             var completion = ApplyDosageRuleoutCompletion(cell, result, ref score);
+            var doubtful = ApplyDoubtfulRuleouts(cell, result, ref score);
+            var hidden = ApplyHiddenAntibodies(cell, result, ref score);
 
             if (LooksLikeSelectedCellVial(panel))
             {
@@ -172,6 +193,10 @@ namespace HemoIQ.Services
                 explanation += " It " + string.Join("; it ", separation) + ".";
             if (completion.Count > 0)
                 explanation += " It " + string.Join("; it ", completion) + ".";
+            if (doubtful.Count > 0)
+                explanation += " It " + string.Join("; it ", doubtful) + ".";
+            if (hidden.Count > 0)
+                explanation += " It " + string.Join("; it ", hidden) + ".";
             return new SelectedCellRecommendation
             {
                 PanelId = panel.PanelId,
@@ -183,6 +208,8 @@ namespace HemoIQ.Services
                 Distinguishes = distinguishes,
                 FillsSeparation = separation.Count > 0,
                 CompletesRuleout = completion.Count > 0,
+                TestsDoubtfulRuleout = doubtful.Count > 0,
+                SeparatesHiddenAntibody = hidden.Count > 0,
                 Explanation = explanation,
                 IsExpired = panel.IsExpired,
                 IsExpiringSoon = !panel.IsExpired && panel.IsExpiringSoon,
@@ -303,6 +330,130 @@ namespace HemoIQ.Services
             return notes;
         }
 
+        // ── Round 3 #28: cells for doubtful rule-outs and for masked antibodies ──────────
+
+        /// <summary>Score for a full-expression cell that would confirm or overturn a doubtful rule-out.</summary>
+        public const int DoubtfulRuleoutScore = 5;
+        /// <summary>Extra score when that cell also lacks every suspected antibody's antigen, so a reaction is its own.</summary>
+        public const int CleanCellBonus = 2;
+        /// <summary>Score for a cell carrying a masked antibody's antigen and none of the masking antigens.</summary>
+        public const int HiddenAntibodyScore = 6;
+        /// <summary>Doubtful rule-outs and hidden antibodies considered per analysis, most important first.</summary>
+        public const int MaxFollowUps = 4;
+
+        /// <summary>A rule-out a further cell could confirm or overturn, with why it is doubtful.</summary>
+        public sealed record DoubtfulRuleout(string Antibody, string Antigen, string Why, bool Reconsidered);
+
+        /// <summary>
+        /// Rule-outs that are doubtful (round 3 #28): reconsidered (evidence suggests a false-negative rule-out,
+        /// #1), or only "probably excluded" (#3): on heterozygous or variable-expression cells, on reduced-quality
+        /// cells (expired cell, method mismatch, phase not tested) or with a failed check cell. Reconsidered first.
+        /// </summary>
+        public static List<DoubtfulRuleout> DoubtfulRuleouts(AnalysisResult result)
+        {
+            var list = new List<DoubtfulRuleout>();
+            foreach (var ab in result.RuledOut.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            {
+                var ag = AntigenOf(ab);
+                if (!AntigenConstants.IsKnown(ag)) continue;
+                var reconsidered = result.ReconsideredRuleoutFor(ab);
+                var e = result.RuleoutEvaluations.FirstOrDefault(x => string.Equals(x.Antibody, ab, StringComparison.Ordinal));
+                var strength = result.RuleoutStrengths != null && result.RuleoutStrengths.TryGetValue(ab, out var s) ? s
+                    : e != null ? RuleoutStrengthText.Of(e) : RuleoutStrength.Excluded;
+                if (reconsidered == null && strength != RuleoutStrength.ProbablyExcluded) continue;
+                list.Add(new DoubtfulRuleout(ab, ag, DoubtReason(e, reconsidered), reconsidered != null));
+            }
+            return list.OrderByDescending(d => d.Reconsidered).Take(MaxFollowUps).ToList();
+        }
+
+        private static string DoubtReason(RuleoutEvaluation? e, ReconsideredRuleout? reconsidered)
+        {
+            var reasons = new List<string>();
+            if (reconsidered != null)
+                reasons.Add($"evidence suggests a false-negative rule-out ({reconsidered.LikelihoodRatioDisplay}:1)");
+            if (e != null && e.Cells.Count > 0)
+            {
+                if (e.Cells.All(c => !c.FullExpression && !c.IsHomozygous)) reasons.Add("ruled out only on heterozygous or variable-expression cells");
+                var reduced = e.Cells.Where(c => c.Quality != RuleoutQuality.Good).SelectMany(c => c.QualityReasons).Distinct(StringComparer.Ordinal).Take(2).ToList();
+                if (reduced.Count > 0) reasons.Add("ruled out on a reduced-quality cell (" + string.Join("; ", reduced) + ")");
+            }
+            if (e is { InvalidCells.Count: > 0 }) reasons.Add("a rule-out cell's check cell did not react");
+            if (reasons.Count == 0 && e != null && !string.IsNullOrWhiteSpace(e.StrengthReason)) reasons.Add(e.StrengthReason.TrimEnd('.'));
+            return reasons.Count == 0 ? "probably excluded only" : string.Join("; ", reasons);
+        }
+
+        /// <summary>
+        /// A full-expression antigen-positive cell (homozygous for a dosage antigen, or an antigen without dosage)
+        /// for a doubtful rule-out: nonreactive, it confirms the rule-out on a strong cell; reactive, it overturns it.
+        /// A cell carrying a suspected antibody's antigen is skipped, as it would react for that antibody.
+        /// </summary>
+        private static List<string> ApplyDoubtfulRuleouts(PanelCell cell, AnalysisResult result, ref int score)
+        {
+            var notes = new List<string>();
+            var doubtful = DoubtfulRuleouts(result);
+            if (doubtful.Count == 0) return notes;
+            var others = result.Suspected.Keys.Where(k => !result.RuledOut.ContainsKey(k)).Select(AntigenOf)
+                .Where(AntigenConstants.IsKnown).Distinct(StringComparer.Ordinal).ToList();
+            foreach (var d in doubtful)
+            {
+                if (!cell.HasTypedAntigen(d.Antigen) || !cell.IsAntigenPositive(d.Antigen)) continue;
+                bool full = Analysis.AntigenExpression.IsVariable(d.Antigen)
+                    || Analysis.AntigenExpression.IsFullExpression(cell, d.Antigen);
+                if (!full) continue;
+                var competing = others.Where(o => !string.Equals(o, d.Antigen, StringComparison.Ordinal)).ToList();
+                if (competing.Any(o => cell.HasTypedAntigen(o) && cell.IsAntigenPositive(o))) continue;
+                bool clean = competing.Count > 0 && competing.All(o => cell.HasTypedAntigen(o) && cell.GetAntigen(o) == "-");
+                score += DoubtfulRuleoutScore + (clean ? CleanCellBonus : 0);
+                var phenotype = AntigenConstants.AntitheticalPairs.TryGetValue(d.Antigen, out var partner) && cell.HasTypedAntigen(partner)
+                    ? $"homozygous {d.Antigen}+ {partner}-"
+                    : $"{d.Antigen}+";
+                var enzyme = AntigenTreatmentEffects.GetCellEffect(CellTreatment.Ficin, d.Antigen) == AntigenEffect.Enhanced
+                    ? $" (tested enzyme-treated it would also enhance {d.Antibody})" : string.Empty;
+                notes.Add($"is {phenotype}" + (clean ? $" and negative for {string.Join(", ", competing)}" : string.Empty) +
+                          $"; nonreactive, it would confirm the rule-out of {d.Antibody} on a full-expression cell, and reactive, " +
+                          $"it would overturn it{enzyme}. Why the rule-out is doubtful: {d.Why}");
+            }
+            return notes;
+        }
+
+        /// <summary>
+        /// Antibodies hidden behind others (round 3 #28): possibly masked (#10), or not separately demonstrated
+        /// (every reactive cell carrying the antigen is explained by another antibody), with the antigens a cell
+        /// must lack to show the antibody alone.
+        /// </summary>
+        public static List<(string Antibody, string Antigen, List<string> Avoid, string Kind)> HiddenAntibodies(AnalysisResult result)
+        {
+            var list = new List<(string, string, List<string>, string)>();
+            foreach (var (ab, st) in result.SuspectedStatistics.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            {
+                var ag = AntigenOf(ab);
+                if (!AntigenConstants.IsKnown(ag) || st.MeetsIdentificationRule) continue;
+                var by = st.MaskedBy.Count > 0 ? st.MaskedBy
+                    : st.NotSeparatelyDemonstratedBy is { Count: > 0 } n ? n : null;
+                if (by == null) continue;
+                var avoid = by.Select(AntigenOf).Where(a => !string.Equals(a, ag, StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
+                if (avoid.Count == 0) continue;
+                list.Add((ab, ag, avoid, st.MaskedBy.Count > 0 ? "possibly masked" : "not separately demonstrated"));
+            }
+            return list.Take(MaxFollowUps).ToList();
+        }
+
+        /// <summary>A cell positive for a hidden antibody's antigen and typed negative for every antigen hiding it.</summary>
+        private static List<string> ApplyHiddenAntibodies(PanelCell cell, AnalysisResult result, ref int score)
+        {
+            var notes = new List<string>();
+            foreach (var (ab, ag, avoid, kind) in HiddenAntibodies(result))
+            {
+                if (!cell.HasTypedAntigen(ag) || !cell.IsAntigenPositive(ag)) continue;
+                if (!avoid.All(a => cell.HasTypedAntigen(a) && cell.GetAntigen(a) == "-")) continue;
+                score += HiddenAntibodyScore + (cell.IsHomozygousFor(ag) ? 1 : 0);
+                var hiders = string.Join(" + ", avoid.Select(a => "anti-" + a));
+                notes.Add($"is {ag}+ {string.Join(" ", avoid.Select(a => a + "-"))}: reactive, it would show {ab} apart from {hiders} " +
+                          $"({ab} is {kind}); nonreactive, it would argue against {ab}");
+            }
+            return notes;
+        }
+
         public static bool NeedsRareNegativeCell(AnalysisResult result) =>
             result.ReactionPatterns.Any(p =>
                 p.Kind is ReactionPatternClassifier.Htla or ReactionPatternClassifier.HighPrevalence);
@@ -417,12 +568,21 @@ namespace HemoIQ.Services
         private static bool NeedsMoreAgPositive(AnalysisResult result, string antibody) =>
             result.SuspectedStatistics.TryGetValue(antibody, out var stats) &&
             !stats.MeetsIdentificationRule &&
-            stats.PositiveAgPositiveCount < stats.IdentificationRequired;
+            (stats.PositiveAgPositiveCount < stats.IdentificationRequired || stats.NeedPositiveCells > 0);
 
         private static bool NeedsMoreAgNegative(AnalysisResult result, string antibody) =>
             result.SuspectedStatistics.TryGetValue(antibody, out var stats) &&
             !stats.MeetsIdentificationRule &&
-            stats.NegativeAgNegativeCount < stats.IdentificationRequired;
+            (stats.NegativeAgNegativeCount < stats.IdentificationRequired || stats.NeedNegativeCells > 0);
+
+        /// <summary>
+        /// The antigens the cells still needed for <paramref name="antibody"/> should also lack (round 3 #17):
+        /// those of the other antibodies of the solved set, or of the antibodies masking it.
+        /// </summary>
+        internal static List<string> AvoidAntigens(AnalysisResult result, string antibody) =>
+            result.SuspectedStatistics.TryGetValue(antibody, out var stats) && !stats.MeetsIdentificationRule
+                ? stats.AvoidAntigens.Where(a => !string.Equals(a, AntigenOf(antibody), StringComparison.Ordinal)).ToList()
+                : new List<string>();
 
         private static string AntigenOf(string antibody) =>
             antibody.StartsWith("anti-", StringComparison.OrdinalIgnoreCase)

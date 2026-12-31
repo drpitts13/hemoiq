@@ -4,7 +4,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 28. When the run stores its result, replaces the specimen's rule-outs and suspected
+/// Stage 31. When the run stores its result, replaces the specimen's rule-outs and suspected
 /// antibodies and saves the analysis snapshot (software version, clinical settings, input
 /// fingerprint, rule trace, operator, adsorption audit, additional testing). A preview run
 /// stores nothing. The stage trace is not part of the snapshot.
@@ -40,7 +40,7 @@ public sealed class PersistStage : IAnalysisStage
     {
         var db = context.Database;
         var settings = context.Settings;
-        var settingsJson = JsonSerializer.Serialize(settings.ClinicalSnapshot());
+        var settingsJson = settings.ClinicalSettingsJson(); // includes the round 3 evidence settings and priors
         var fingerprint = AntibodyAnalyzer.ComputeInputFingerprint(context.Reactions, context.Runs);
         db.SaveAnalysisSnapshot(
             context.SpecimenId,
@@ -57,7 +57,7 @@ public sealed class PersistStage : IAnalysisStage
                 result.Acs.SuggestedCombinedResult
             }),
             AnalysisRuleTrace.EngineVersion,
-            AnalysisRuleTrace.Serialize(db.GetAllRules(), settings),
+            AnalysisRuleTrace.Serialize(db.GetAllRules(), settings, context.RuleOverride),
             result.AnalyzedBy,
             JsonSerializer.Serialize(new AdsorptionAudit
             {

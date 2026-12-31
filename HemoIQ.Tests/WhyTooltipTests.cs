@@ -51,7 +51,8 @@ public class WhyTooltipTests
         foreach (var row in AnalysisRowMapper.SuspectedRows(result))
         {
             var exp = result.CandidateExplanations.Single(e => RuleoutPolicy.SameAntibody(e.Antibody, row.Antibody));
-            Assert.Equal(WhyTooltip.Wrap(exp.Narrative), row.Why);
+            Assert.Equal(WhyTooltip.Wrap(WhyTooltip.Text(exp)), row.Why);
+            Assert.StartsWith(row.Antibody + ":", row.Why);
             Assert.Contains(WhyTooltip.Heading, row.ToolTipText);
             Assert.StartsWith(row.MeetsIdentificationRule ? "Meets" : "Does not yet", row.ToolTipText);
         }
@@ -62,7 +63,7 @@ public class WhyTooltipTests
             Assert.False(string.IsNullOrEmpty(row.Why), row.Antibody);
             // Same words as the Explain tab (wrapping only adds line breaks).
             var exp = WhyTooltip.Find(result, row.Antibody)!;
-            Assert.StartsWith(Flat(row.Why).Replace(WhyTooltip.MoreText, "", StringComparison.Ordinal)[..40], Flat(exp.Narrative));
+            Assert.StartsWith(Flat(row.Why).Replace(WhyTooltip.MoreText, "", StringComparison.Ordinal)[..40], Flat(WhyTooltip.Text(exp)));
             Assert.StartsWith(row.Explanation, row.ToolTipText);
         }
     }

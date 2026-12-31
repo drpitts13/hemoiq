@@ -92,10 +92,21 @@ public static class RuleSandbox
             .ToList();
     }
 
-    /// <summary>The analysis of one specimen with the given rules in memory; nothing is stored.</summary>
-    public static AnalysisResult Analyze(DatabaseService db, string specimenId, IReadOnlyList<Rule>? rules)
+    /// <summary>
+    /// The analysis of one specimen with the given rules in memory; nothing is stored. Like the analyzer,
+    /// the specimen's per-analysis identification-rule override (round 3 #31) is applied to a copy of the
+    /// lab settings (<paramref name="settings"/>, or the current ones), so the sandbox compares the case as
+    /// it is actually analyzed.
+    /// </summary>
+    public static AnalysisResult Analyze(DatabaseService db, string specimenId, IReadOnlyList<Rule>? rules, LabSettings? settings = null)
     {
-        var context = new AnalysisContext(specimenId, db, updateDb: false);
+        var lab = (settings ?? AppSettings.Current).Clone();
+        var ruleOverride = db.GetIdentificationRuleOverride(specimenId);
+        var context = new AnalysisContext(specimenId, db, updateDb: false, IdentificationRuleOverrides.Apply(lab, ruleOverride))
+        {
+            RuleOverride = ruleOverride,
+            LabIdentificationRule = ruleOverride == null ? null : IdentificationRuleOverrides.RuleText(lab),
+        };
         var stages = AnalysisPipeline.Stages.Where(s => s is not PersistStage).ToList();
         foreach (var stage in stages)
         {
@@ -106,6 +117,8 @@ public static class RuleSandbox
         }
         var result = context.Result ?? new AnalysisResult { SpecimenId = specimenId };
         result.StageTrace = context.Trace;
+        result.SettingsUsed = context.Settings;
+        IdentificationRuleOverrides.Record(result, context.Settings, context.RuleOverride, context.LabIdentificationRule);
         return result;
     }
 
@@ -123,12 +136,14 @@ public static class RuleSandbox
                                         string.Join(", ", unknown) + ".");
 
         var run = new RuleSandboxRun { Scope = scope };
+        // One copy of the lab settings for the whole run, so every case is analyzed with the same values.
+        var lab = AppSettings.Current.Clone();
         foreach (var id in specimenIds.Distinct(StringComparer.Ordinal))
         {
             var specimen = db.GetSpecimen(id);
             if (specimen == null) continue;
-            var current = Analyze(db, id, null);
-            var proposedResult = Analyze(db, id, proposed);
+            var current = Analyze(db, id, null, lab);
+            var proposedResult = Analyze(db, id, proposed, lab);
             var final = RuleSandboxCase.FinalIdAntibodies(specimen.FinalAntibodies);
             run.Cases.Add(new RuleSandboxCase
             {

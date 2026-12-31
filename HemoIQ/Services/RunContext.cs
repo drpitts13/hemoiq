@@ -26,7 +26,7 @@ namespace HemoIQ.Services
             _nonInterpretablePhases = new HashSet<string>(
                 AntigenTreatmentEffects.GetNonInterpretablePhases(run.SerumTreatment),
                 StringComparer.OrdinalIgnoreCase);
-            _absorbedAntibodies = AntigenTreatmentEffects.GetAbsorbedAntibodies(run.SerumTreatment);
+            _absorbedAntibodies = AdsorptionModel.RemovedAntibodies(run);
             _extraAntigens = extraAntigens != null
                 ? new HashSet<string>(extraAntigens, StringComparer.Ordinal)
                 : new HashSet<string>(StringComparer.Ordinal);
@@ -156,6 +156,27 @@ namespace HemoIQ.Services
             CellTreatment.DTT    => 0.8,
             _                    => 1.0,
         };
+
+        /// <summary>
+        /// The weight of an enzyme-treated run as evidence about an antigen that ficin or papain
+        /// enhances (round 3 #8): full weight, since the treatment makes such an antigen react more
+        /// strongly and a reaction or a homozygous nonreactive cell on it is at least as informative as
+        /// on untreated cells. Used by the likelihood and the rule-out reconsideration.
+        /// </summary>
+        public const double EnzymeEnhancedEvidenceWeight = 1.0;
+
+        /// <summary>True for a ficin- or papain-treated run.</summary>
+        public bool IsEnzymeTreated => Run.CellTreatment is CellTreatment.Ficin or CellTreatment.Papain;
+
+        /// <summary>
+        /// <see cref="EvidenceWeight"/> for one antigen: an enzyme run reading an antigen the enzyme
+        /// enhances carries <see cref="EnzymeEnhancedEvidenceWeight"/> (round 3 #8); every other run
+        /// and antigen keeps <see cref="EvidenceWeight"/>.
+        /// </summary>
+        public double EvidenceWeightFor(string antigen) =>
+            IsEnzymeTreated && GetAntigenEffect(antigen) == AntigenEffect.Enhanced
+                ? EnzymeEnhancedEvidenceWeight
+                : EvidenceWeight;
 
         // ── Helpers ───────────────────────────────────────────────────────────
 

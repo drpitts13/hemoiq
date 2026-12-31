@@ -83,7 +83,7 @@ namespace HemoIQ.ViewModels
                 var runId = _db.AddPanelRun(
                     specimen.AccessionNumber, panel.PanelId,
                     dlg.SelectedCellTreatment, dlg.SelectedSerumTreatment,
-                    dlg.RunLabel);
+                    dlg.RunLabel, dlg.AdsorbingPhenotype, dlg.AdsorptionCompletenessCode);
 
                 int copied = 0;
                 if (dlg.CopyGradesFromCurrentRun)

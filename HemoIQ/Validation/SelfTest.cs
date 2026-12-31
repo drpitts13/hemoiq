@@ -64,7 +64,9 @@ namespace HemoIQ.Validation
         /// The study score of this release: counted from the per-scenario baseline embedded in the program
         /// (Validation/Study/study-baseline.txt, the same file the study test gates on; docs/antibody-study/report.md
         /// shows the same score). The self-test fails when the installed software does worse: fewer correct,
-        /// more missed, a baseline-Correct scenario no longer Correct, or any present antibody ruled out.
+        /// more missed, a baseline-Correct scenario no longer Correct, or any present antibody ruled out on clean
+        /// readings (the study's planted reading errors, <see cref="StudyScenario.HasPlantedReadingError"/>, are
+        /// meant to provoke false rule-outs and are gated by their per-scenario verdicts instead).
         /// </summary>
         public static StudyScore StudyBaseline
         {
@@ -81,8 +83,9 @@ namespace HemoIQ.Validation
 
         /// <summary>
         /// Known-answer cases from the study: the scenario and the verdict this release must give.
-        /// Anti-K on panel A is the negative control: two K+ cells cannot meet 3+3, so it must stay Partial
-        /// (suspected, not identified).
+        /// Anti-K on panel A has only two K+ cells: it cannot meet 3+3 but meets the default "Either" rule
+        /// through Fisher p ≤ 0.05. Anti-e on panel A is the negative control: panel A has a single e-negative
+        /// cell, so neither rule is met and it must stay Partial (suspected, not identified).
         /// </summary>
         public static IReadOnlyList<(string ScenarioId, StudyVerdict Expected, string What)> KnownAnswers { get; } = new[]
         {
@@ -91,7 +94,8 @@ namespace HemoIQ.Validation
             ("B1-10", StudyVerdict.Correct, "anti-Fya"),
             ("B1-15", StudyVerdict.Correct, "anti-S"),
             ("B1-17", StudyVerdict.Correct, "cold anti-M"),
-            ("B1-08", StudyVerdict.Partial, "anti-K with only two K+ cells is suspected but not identified (3+3 not met)"),
+            ("B1-08", StudyVerdict.Correct, "anti-K with only two K+ cells meets the default rule through Fisher p ≤ 0.05"),
+            ("B1-07", StudyVerdict.Partial, "anti-e with a single e-negative cell is suspected but not identified (no rule met)"),
         };
 
         /// <summary>An empty database in memory, with its own session and default settings.</summary>
@@ -160,8 +164,8 @@ namespace HemoIQ.Validation
                     regressions = Study.StudyBaseline.Regressions(EmbeddedBaseline.Value, outcomes);
                     var b = StudyBaseline;
                     var ok = regressions.Count == 0 && study.Correct >= b.Correct && study.Missed <= b.Missed && study.FalseRuleOuts == 0;
-                    return (ok, $"{study.Correct} correct, {study.Partial} partial, {study.Missed} missed, {study.FalseRuleOuts} false rule-out(s); " +
-                                $"release baseline {b.Correct}/{b.Partial}/{b.Missed}, no false rule-out" +
+                    return (ok, $"{study.Correct} correct, {study.Partial} partial, {study.Missed} missed, {study.FalseRuleOuts} false rule-out(s) on clean readings; " +
+                                $"release baseline {b.Correct}/{b.Partial}/{b.Missed}, no false rule-out on clean readings" +
                                 (regressions.Count > 0 ? "; regressed: " + string.Join("; ", regressions.Take(5)) : ""));
                 }, progress));
             }
@@ -202,7 +206,8 @@ namespace HemoIQ.Validation
                 outcomes.Count(o => o.Verdict == StudyVerdict.Correct),
                 outcomes.Count(o => o.Verdict == StudyVerdict.Partial),
                 outcomes.Count(o => o.Verdict == StudyVerdict.Miss),
-                outcomes.Count(o => o.FalselyRuledOut.Count > 0));
+                // False rule-outs on clean readings; planted reading errors (round 3 #30) are expected to cause some.
+                outcomes.Count(o => o.FalselyRuledOut.Count > 0 && !o.Scenario.HasPlantedReadingError));
 
         private static SelfTestCheck Check(string id, string name, Func<(bool Ok, string Detail)> body, IProgress<string>? progress)
         {

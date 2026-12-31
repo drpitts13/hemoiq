@@ -31,6 +31,9 @@ namespace HemoIQ.Services
 
     public class ReportService
     {
+        /// <summary>Reasoning lines (round 3 #29) printed on the clinical report; the rest are on the Explain tab.</summary>
+        public const int MaxReasoningLines = 15;
+
         private readonly DatabaseService _db;
 
         private readonly ISettingsProvider _settings;
@@ -587,6 +590,10 @@ namespace HemoIQ.Services
         {
             var s = ctx.Specimen;
             var analysis = ctx.Analysis;
+            // Round 3 #31: the identification rule in force, and who overrode it for this analysis and why.
+            var ruleLine = IdentificationRuleOverrides.Banner(analysis);
+            if (ruleLine.Length > 0)
+                sb.AppendLine(ruleLine);
             if (s.HasFinalCall)
             {
                 sb.AppendLine("Analyzer suspected (for reference):");
@@ -640,7 +647,7 @@ namespace HemoIQ.Services
                 {
                     sb.AppendLine("Ruled out (configured criteria met):");
                     foreach (var ev in met.OrderBy(e => e.Antibody))
-                        sb.AppendLine("  " + ev.Explanation);
+                        sb.AppendLine($"  [{RuleoutStrengthText.Display(RuleoutStrengthText.Of(ev))}] " + ev.Explanation);
                 }
                 if (pending.Count > 0)
                 {
@@ -654,6 +661,9 @@ namespace HemoIQ.Services
                 sb.AppendLine("Ruled out:");
                 sb.AppendLine("  " + string.Join(", ", analysis.RuledOut.Keys.OrderBy(x => x)));
             }
+            if (analysis.WeakReactivity?.IsWeak == true && !string.IsNullOrEmpty(analysis.WeakReactivity.Explanation))
+                sb.AppendLine(analysis.WeakReactivity.Explanation);
+            AppendReconsideredRuleouts(sb, analysis);
             // A confirmed call is checked as confirmed; otherwise the antibodies meeting the ID rule.
             var separation = s.HasFinalCall
                 ? ctx.Analyzer.EvaluateFinalCall(s.AccessionNumber, s.FinalAntibodies, AnalysisSettings)
@@ -681,6 +691,17 @@ namespace HemoIQ.Services
                 sb.AppendLine("Ordinary probability and pattern scores excluded these reactions:");
                 foreach (var exclusion in analysis.AdsorptionScoreExclusions)
                     sb.AppendLine("  " + exclusion);
+            }
+            // Round 3 #29: one plain-language line per antibody, before the full narratives.
+            var reasoning = analysis.CandidateExplanations.Where(e => !string.IsNullOrWhiteSpace(e.Reasoning)).ToList();
+            if (reasoning.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("Reasoning per antibody (evidence for review, not a diagnosis):");
+                foreach (var exp in reasoning.Take(MaxReasoningLines))
+                    sb.AppendLine("  • " + exp.Reasoning);
+                if (reasoning.Count > MaxReasoningLines)
+                    sb.AppendLine($"  … and {reasoning.Count - MaxReasoningLines} more on the Explain tab.");
             }
             if (analysis.CandidateExplanations.Count > 0)
             {
@@ -756,6 +777,9 @@ namespace HemoIQ.Services
         private static void AppendSuspectedAndRuleouts(StringBuilder sb, AnalysisResult result)
         {
             var suspected = SpecimenPatternEvidence.SuspectedRows(result);
+            var ruleLine = IdentificationRuleOverrides.Banner(result);
+            if (ruleLine.Length > 0)
+                sb.AppendLine(ruleLine);
             sb.AppendLine($"SUSPECTED ANTIBODIES ({suspected.Count}):");
             foreach (var a in suspected)
                 sb.AppendLine($"  {a.Antibody}  {a.Probability * 100:F1}%");
@@ -831,7 +855,7 @@ namespace HemoIQ.Services
             var snap = _db.GetLatestAnalysisSnapshot(specimenId);
             var version = snap?.SoftwareVersion ?? SoftwareIdentity.Version;
             var settingsText = snap?.SettingsJson
-                ?? $"threshold={settings.ProbabilityThreshold:0.00}; idRule={settings.IdentificationRuleLabel}; acs={settings.AcsRuleoutCount}";
+                ?? $"threshold={settings.ProbabilityThreshold:0.00}; idRule={IdentificationRuleOverrides.RuleText(_db.EffectiveAnalysisSettings(specimenId, settings))}; acs={settings.AcsRuleoutCount}";
             var fingerprint = snap == null ? "n/a" : snap.InputFingerprint;
             var rules = snap?.RuleEngineVersion == null
                 ? ""
@@ -845,10 +869,27 @@ namespace HemoIQ.Services
             return $"Software {version}{rules}{who}{absorption}  Settings: {settingsText}  Input fingerprint: {fingerprint}";
         }
 
+        /// <summary>
+        /// Rule-outs the evidence questions (round 3 #1): the reason, the evidence and the retest
+        /// recommendation for each, after the rule-out list.
+        /// </summary>
+        public static void AppendReconsideredRuleouts(StringBuilder sb, AnalysisResult analysis)
+        {
+            var list = analysis.ReconsideredRuleouts ?? new List<ReconsideredRuleout>();
+            if (list.Count == 0) return;
+            sb.AppendLine("Ruled out, but evidence suggests a false-negative rule-out (not identified; retest):");
+            foreach (var r in list)
+                sb.AppendLine($"  {r.Antibody}: {r.Reason}");
+        }
+
         private static string FormatSuspectedAntibodyLine(string antibody, double probability,
             AnalysisResult analysis)
         {
             analysis.SuspectedStatistics.TryGetValue(antibody, out var stats);
+            // A reconsidered rule-out (round 3 #1) is marked as such, never as an identification.
+            if (analysis.ReconsideredRuleoutFor(antibody) is { } reconsidered)
+                return $"  {antibody}  {probability * 100:F1}%  Ruled out; evidence suggests a false-negative rule-out " +
+                       $"({reconsidered.LikelihoodRatioDisplay}:1). Not identified.";
             var id = stats != null ? $"  {stats.IdentificationDetail}" : "";
             return $"  {antibody}  {probability * 100:F1}%{id}";
         }

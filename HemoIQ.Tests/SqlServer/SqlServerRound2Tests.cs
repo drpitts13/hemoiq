@@ -42,6 +42,14 @@ public class SqlServerRound2Tests
     }
 
     [SqlServerFact]
+    public void AdsorbingPhenotype_RoundTripsAndIsAudited()
+    {
+        // Round 3 #27 (migration 17) on SQL Server.
+        using var t = new IsolatedDatabase(sqlServer: true);
+        InterferenceTests.AdsorptionPhenotypeRoundTrip(t.Db);
+    }
+
+    [SqlServerFact]
     public void EveryEdit_RefusesAStaleSave()
     {
         using var t = new IsolatedDatabase(sqlServer: true);

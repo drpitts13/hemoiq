@@ -92,6 +92,19 @@
                 <RowDefinition Height="36"/>
                 <!-- Application log level (#47): per workstation, not transferred -->
                 <RowDefinition Height="36"/>
+                <!-- Round 3 evidence: identification rule method, rule-out strength, weak batch, priors -->
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <RowDefinition Height="36"/>
+                <!-- Interference before scoring (round 3 #23-#25) -->
+                <RowDefinition Height="Auto"/>
+                <!-- Rule-out reconsideration (round 3 #1) -->
+                <RowDefinition Height="36"/>
+                <!-- Combinations and masked antibodies (round 3 #10, #11, #13) -->
+                <RowDefinition Height="Auto"/>
+                <!-- Single-cell rule-out reconsideration threshold (round 3 follow-up) -->
+                <RowDefinition Height="36"/>
             </Grid.RowDefinitions>
 
             <Label Content="{loc:Str Prefs_LabNameLabel}" Grid.Row="0" VerticalAlignment="Center"/>
@@ -398,6 +411,64 @@
             <ComboBox x:Name="LogLevelBox" Grid.Row="57" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
                       AutomationProperties.Name="{loc:Str Prefs_LogLevel}"
                       ToolTip="{loc:Str Prefs_Tip_LowestLevelWrittenWorkstationSApplication2}"/>
+
+            <Label Content="{loc:Str Prefs_IdentificationRuleModeLabel}" Grid.Row="58" VerticalAlignment="Center" Target="{Binding ElementName=IdRuleModeBox}"
+                   ToolTip="{loc:Str Prefs_Tip_IdentificationRuleMode}"/>
+            <ComboBox x:Name="IdRuleModeBox" Grid.Row="58" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                      DisplayMemberPath="Display" SelectedValuePath="Name"
+                      AutomationProperties.Name="{loc:Str Prefs_IdentificationRuleMode}" ToolTip="{loc:Str Prefs_Tip_IdentificationRuleMode}"/>
+            <Label Content="{loc:Str Prefs_RuleoutExcludedCellsLabel}" Grid.Row="59" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_RuleoutExcludedCells}"/>
+            <TextBox x:Name="RuleoutExcludedCellsBox" Grid.Row="59" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="{loc:Str Prefs_RuleoutExcludedCells}" ToolTip="{loc:Str Prefs_Tip_RuleoutExcludedCells}"/>
+            <Label Content="{loc:Str Prefs_WeakBatchLabel}" Grid.Row="60" VerticalAlignment="Center" Target="{Binding ElementName=WeakBatchModeBox}"
+                   ToolTip="{loc:Str Prefs_Tip_WeakBatch}"/>
+            <StackPanel Grid.Row="60" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <ComboBox x:Name="WeakBatchModeBox" Width="80" Margin="0,2"
+                          AutomationProperties.Name="{loc:Str Prefs_WeakBatchMode}" ToolTip="{loc:Str Prefs_Tip_WeakBatch}"/>
+                <TextBlock Text="{loc:Str Prefs_HetFN}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox x:Name="WeakBatchHetFnBox" Width="40" Margin="0,2"
+                         AutomationProperties.Name="{loc:Str Prefs_WeakBatchHetFN}" ToolTip="{loc:Str Prefs_Tip_WeakBatch}"/>
+            </StackPanel>
+            <Label Content="{loc:Str Prefs_AntibodyPriorsLabel}" Grid.Row="61" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_AntibodyPriors}"/>
+            <TextBox x:Name="AntibodyPriorsBox" Grid.Row="61" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     MaxLength="2000" AutomationProperties.Name="{loc:Str Prefs_AntibodyPriors}" ToolTip="{loc:Str Prefs_Tip_AntibodyPriors}"/>
+            <Label Content="{loc:Str Prefs_InterferenceLabel}" Grid.Row="62" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_InterferenceBeforeScoring}"/>
+            <WrapPanel Grid.Row="62" Grid.Column="1" VerticalAlignment="Center" Margin="0,4"
+                       ToolTip="{loc:Str Prefs_Tip_InterferenceBeforeScoring}">
+                <CheckBox x:Name="InterferenceColdCheck" Content="{loc:Str Prefs_InterferenceCold}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceCold}"/>
+                <CheckBox x:Name="InterferenceHtlaCheck" Content="{loc:Str Prefs_InterferenceHtla}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceHtla}"/>
+                <CheckBox x:Name="InterferenceRouleauxCheck" Content="{loc:Str Prefs_InterferenceRouleaux}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceRouleaux}"/>
+                <CheckBox x:Name="InterferenceDttCheck" Content="{loc:Str Prefs_InterferenceDtt}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceDtt}"/>
+                <CheckBox x:Name="InterferenceCd38BaselineCheck" Content="{loc:Str Prefs_InterferenceCd38Baseline}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_InterferenceCd38Baseline}"/>
+            </WrapPanel>
+            <Label Content="{loc:Str Prefs_ReconsiderationLabel}" Grid.Row="63" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_Reconsideration}"/>
+            <TextBox x:Name="ReconsiderationRatioBox" Grid.Row="63" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="{loc:Str Prefs_Reconsideration}" ToolTip="{loc:Str Prefs_Tip_Reconsideration}"/>
+            <Label Content="{loc:Str Prefs_SolverLabel}" Grid.Row="64" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_Solver}"/>
+            <WrapPanel Grid.Row="64" Grid.Column="1" VerticalAlignment="Center" Margin="0,4"
+                       ToolTip="{loc:Str Prefs_Tip_Solver}">
+                <CheckBox x:Name="SolverRuledOutCheck" Content="{loc:Str Prefs_SolverRuledOut}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_SolverRuledOut}" ToolTip="{loc:Str Prefs_Tip_SolverRuledOut}"/>
+                <CheckBox x:Name="SolverUnmaskingCheck" Content="{loc:Str Prefs_SolverUnmasking}" Margin="0,2,12,2"
+                          AutomationProperties.Name="{loc:Str Prefs_SolverUnmasking}" ToolTip="{loc:Str Prefs_Tip_SolverUnmasking}"/>
+                <TextBlock Text="{loc:Str Prefs_SolverBoost}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <ComboBox x:Name="SolverBoostBox" Width="50" Margin="0,2"
+                          AutomationProperties.Name="{loc:Str Prefs_SolverBoost}" ToolTip="{loc:Str Prefs_Tip_SolverBoost}"/>
+            </WrapPanel>
+            <Label Content="{loc:Str Prefs_ReconsiderationSingleCellLabel}" Grid.Row="65" VerticalAlignment="Center"
+                   ToolTip="{loc:Str Prefs_Tip_ReconsiderationSingleCell}"/>
+            <TextBox x:Name="ReconsiderationSingleCellBox" Grid.Row="65" Grid.Column="1" VerticalAlignment="Center" Margin="0,2"
+                     AutomationProperties.Name="{loc:Str Prefs_ReconsiderationSingleCell}" ToolTip="{loc:Str Prefs_Tip_ReconsiderationSingleCell}"/>
         </Grid>
         </ScrollViewer>
     </DockPanel>

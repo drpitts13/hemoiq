@@ -168,6 +168,27 @@ namespace HemoIQ.Services
             Int("likelihoodFalsePositivePercent", 1, 20, s => s.LikelihoodFalsePositivePercent, (s, v) => s.LikelihoodFalsePositivePercent = v),
             Int("likelihoodFalseNegativePercent", 1, 30, s => s.LikelihoodFalseNegativePercent, (s, v) => s.LikelihoodFalseNegativePercent = v),
             Int("likelihoodHeterozygousFalseNegativePercent", 1, 50, s => s.LikelihoodHeterozygousFalseNegativePercent, (s, v) => s.LikelihoodHeterozygousFalseNegativePercent = v),
+            // Round 3 evidence foundations (#3, #9, #18, #22).
+            Text("identificationRuleMode", 10, s => s.IdentificationRuleMode, (s, v) => s.IdentificationRuleMode = v,
+                v => Array.IndexOf(LabSettings.IdentificationRuleModes, v) >= 0 ? null : "must be 3+3, Fisher or Either"),
+            Int("ruleoutExcludedCellCount", 1, 5, s => s.RuleoutExcludedCellCount, (s, v) => s.RuleoutExcludedCellCount = v),
+            Text("weakBatchMode", 10, s => s.WeakBatchMode, (s, v) => s.WeakBatchMode = v,
+                v => Array.IndexOf(LabSettings.WeakBatchModes, v) >= 0 ? null : "must be Auto, On or Off"),
+            Int("weakBatchHeterozygousFalseNegativePercent", 1, 80, s => s.WeakBatchHeterozygousFalseNegativePercent, (s, v) => s.WeakBatchHeterozygousFalseNegativePercent = v),
+            Text("antibodyPriorOverrides", LabSettings.MaxAntibodyPriorOverridesLength, s => s.AntibodyPriorOverrides,
+                (s, v) => s.AntibodyPriorOverrides = Analysis.AntibodyPrevalenceModel.Normalize(v),
+                v => Analysis.AntibodyPrevalenceModel.TryParseOverrides(v, out _, out var problem) ? null : problem),
+            Bool("interferenceSetAsideCold", s => s.InterferenceSetAsideCold, (s, v) => s.InterferenceSetAsideCold = v),
+            Bool("interferenceSetAsideHtla", s => s.InterferenceSetAsideHtla, (s, v) => s.InterferenceSetAsideHtla = v),
+            Bool("interferenceSetAsideRouleaux", s => s.InterferenceSetAsideRouleaux, (s, v) => s.InterferenceSetAsideRouleaux = v),
+            Bool("interferenceDttScoring", s => s.InterferenceDttScoring, (s, v) => s.InterferenceDttScoring = v),
+            Bool("interferenceSetAsideAntiCd38Baseline", s => s.InterferenceSetAsideAntiCd38Baseline, (s, v) => s.InterferenceSetAsideAntiCd38Baseline = v),
+            Int("reconsiderationLikelihoodRatio", 0, LabSettings.MaxReconsiderationLikelihoodRatio, s => s.ReconsiderationLikelihoodRatio, (s, v) => s.ReconsiderationLikelihoodRatio = v),
+            Int("reconsiderationSingleCellLikelihoodRatio", 0, LabSettings.MaxReconsiderationLikelihoodRatio, s => s.ReconsiderationSingleCellLikelihoodRatio, (s, v) => s.ReconsiderationSingleCellLikelihoodRatio = v),
+            // Combinations and masked antibodies (round 3 #10, #11, #13).
+            Bool("solverConsidersRuledOut", s => s.SolverConsidersRuledOut, (s, v) => s.SolverConsidersRuledOut = v),
+            Bool("solverStrengthUnmasking", s => s.SolverStrengthUnmasking, (s, v) => s.SolverStrengthUnmasking = v),
+            Int("solverCombinationBoostGrades", 0, 2, s => s.SolverCombinationBoostGrades, (s, v) => s.SolverCombinationBoostGrades = v),
         };
 
         /// <summary>
@@ -256,11 +277,11 @@ namespace HemoIQ.Services
             if (preview.Changes.Count == 0) return;
             if (preview.Changes.Any(c => c.Name == ReauthenticationSetting))
                 AccessControl.DemandAdministrator(db, "change whether a Windows password is required to confirm and review identifications");
-            var clinicalBefore = JsonSerializer.Serialize(settings.ClinicalSnapshot());
+            var clinicalBefore = settings.ClinicalSettingsJson();
             var templateBefore = ReportTemplate.SnapshotJson(settings);
             var before = preview.Changes.ToDictionary(c => c.Name, c => c.Before);
             foreach (var change in preview.Changes) change.Set(settings);
-            var clinicalAfter = JsonSerializer.Serialize(settings.ClinicalSnapshot());
+            var clinicalAfter = settings.ClinicalSettingsJson();
             if (clinicalBefore != clinicalAfter)
                 db.AppendAudit("update_settings", "settings", "lab", "Imported from " + (fileName ?? "a Preferences file"),
                     clinicalBefore, clinicalAfter);

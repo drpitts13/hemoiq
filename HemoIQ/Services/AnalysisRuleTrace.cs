@@ -15,7 +15,28 @@ namespace HemoIQ.Services
     {
         public const string EngineVersion = "2";
 
-        public static string Serialize(IEnumerable<Rule> rules, LabSettings settings)
+        /// <param name="ruleOverride">
+        /// The specimen's per-analysis identification rule override (round 3 #31), already applied to
+        /// <paramref name="settings"/>; recorded with who set it, when and why. Without one the trace is
+        /// exactly as before.
+        /// </param>
+        public static string Serialize(IEnumerable<Rule> rules, LabSettings settings, IdentificationRuleOverride? ruleOverride = null)
+        {
+            var json = SerializeCore(rules, settings);
+            if (ruleOverride == null) return json;
+            var extra = JsonSerializer.Serialize(new
+            {
+                ruleOverride.CellCount,
+                ruleOverride.RuleMode,
+                ruleOverride.Reason,
+                ruleOverride.SetBy,
+                ruleOverride.SetAt,
+                RuleInForce = IdentificationRuleOverrides.RuleText(settings),
+            });
+            return json[..^1] + ",\"IdentificationRuleOverride\":" + extra + "}";
+        }
+
+        private static string SerializeCore(IEnumerable<Rule> rules, LabSettings settings)
         {
             var payload = new
             {
@@ -25,6 +46,13 @@ namespace HemoIQ.Services
                 AcsAntigens = settings.AcsAntigenList(),
                 settings.IdentificationCellCount,
                 settings.SeparationCellCount,
+                // Round 3: the identification rule, rule-out strength, weak batch and the prevalence prior.
+                settings.IdentificationRuleMode,
+                settings.RuleoutExcludedCellCount,
+                settings.WeakBatchMode,
+                settings.WeakBatchHeterozygousFalseNegativePercent,
+                settings.AntibodyPriorOverrides,
+                AntibodyPriorTableVersion = Analysis.AntibodyPriorTable.Default.Version,
                 Rules = (rules ?? Array.Empty<Rule>())
                     .OrderBy(r => r.Antibody, StringComparer.OrdinalIgnoreCase)
                     .Select(r => new
@@ -54,6 +82,12 @@ namespace HemoIQ.Services
                 .Append(string.Join(", anti-", settings.AcsAntigenList()))
                 .Append("; identification rule is ")
                 .Append(settings.IdentificationRuleLabel)
+                .Append(settings.IdentificationRuleMode switch
+                {
+                    LabSettings.RuleModeFisher => " replaced by Fisher p ≤ 0.05",
+                    LabSettings.RuleModeEither => " or Fisher p ≤ 0.05",
+                    _ => "",
+                })
                 .Append(settings.SeparationCellCount > 0
                     ? $"; multiple-antibody separation suggests {settings.SeparationCellCount} isolated reactive cell(s) per co-identified antibody"
                     : "; multiple-antibody separation check is off")

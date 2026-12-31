@@ -261,6 +261,7 @@
   <data name="Analysis_Separation" xml:space="preserve"><value>Separation</value></data>
   <data name="Analysis_LRSupporting" xml:space="preserve"><value>LR (supporting)</value></data>
   <data name="Analysis_PosteriorModel" xml:space="preserve"><value>Posterior (model)</value></data>
+  <data name="Analysis_EvidenceRatio" xml:space="preserve"><value>Evidence (grades)</value></data>
   <data name="Analysis_RuleStatus" xml:space="preserve"><value>Rule status</value></data>
   <data name="Analysis_SupportingCells" xml:space="preserve"><value>Supporting cells</value></data>
   <data name="Analysis_Panel" xml:space="preserve"><value>Panel</value></data>
@@ -306,6 +307,7 @@
   <data name="Analysis_Ab1Only" xml:space="preserve"><value>Ab1 Only</value></data>
   <data name="Analysis_Ab2Only" xml:space="preserve"><value>Ab2 Only</value></data>
   <data name="Analysis_Neither" xml:space="preserve"><value>Neither</value></data>
+  <data name="Analysis_Reasoning" xml:space="preserve"><value>Reasoning</value></data>
   <data name="Analysis_Dosage" xml:space="preserve"><value>Dosage</value></data>
   <data name="Analysis_HomozygousVsHeterozygousReactionStrength" xml:space="preserve"><value>Homozygous vs heterozygous reaction strength for suspected antibodies.</value></data>
   <data name="Analysis_Antigen" xml:space="preserve"><value>Antigen</value></data>
@@ -2637,4 +2639,80 @@ Enter the reason.</value></data>
   <data name="PurgeDatabaseDialog_Msg_Purging" xml:space="preserve"><value>purging...</value></data>
   <data name="RestoreArchiveDialog_Msg_Restoring" xml:space="preserve"><value>restoring...</value></data>
   <data name="ReactionSaveFlow_Msg_NotSavedPanelLotExpired" xml:space="preserve"><value>Not saved: the panel lot has expired.</value></data>
+  <data name="Analysis_Strength" xml:space="preserve"><value>Strength</value></data>
+  <data name="Analysis_Tip_RuleoutStrength" xml:space="preserve"><value>Excluded: enough good-quality homozygous (or no-dosage) nonreactive cells. Probably excluded: ruled out only on heterozygous, variable-expression or reduced-quality cells, or on too few cells. Not excluded: the rule-out criterion is not met.</value></data>
+  <data name="Prefs_IdentificationRuleModeLabel" xml:space="preserve"><value>Identification rule method:</value></data>
+  <data name="Prefs_IdentificationRuleMode" xml:space="preserve"><value>Identification rule method</value></data>
+  <data name="Prefs_RuleModeCells" xml:space="preserve"><value>Cell count (N+N)</value></data>
+  <data name="Prefs_RuleModeFisher" xml:space="preserve"><value>Fisher p ≤ 0.05</value></data>
+  <data name="Prefs_RuleModeEither" xml:space="preserve"><value>Either (cell count or Fisher)</value></data>
+  <data name="Prefs_Tip_IdentificationRuleMode" xml:space="preserve"><value>Cell count (N+N): the cell counts above (N antigen-positive reactive and N antigen-negative nonreactive cells). Fisher: one-sided Fisher exact p ≤ 0.05 on distinct cells, with at least 2 reactive antigen-positive cells (AABB; Kanter). Either: whichever is met. Conflicting cells stop the rule in every method.</value></data>
+  <data name="Prefs_RuleoutExcludedCellsLabel" xml:space="preserve"><value>Cells for Excluded:</value></data>
+  <data name="Prefs_RuleoutExcludedCells" xml:space="preserve"><value>Cells needed for Excluded</value></data>
+  <data name="Prefs_Tip_RuleoutExcludedCells" xml:space="preserve"><value>Good-quality homozygous (or no-dosage) nonreactive donor cells needed before a rule-out shows as Excluded rather than Probably excluded (1–5). The rule-out count still decides whether the antibody is ruled out.</value></data>
+  <data name="Prefs_WeakBatchLabel" xml:space="preserve"><value>Weak batch:</value></data>
+  <data name="Prefs_WeakBatchMode" xml:space="preserve"><value>Weak batch handling</value></data>
+  <data name="Prefs_WeakBatchHetFN" xml:space="preserve"><value>Weak batch heterozygous false-negative percent</value></data>
+  <data name="Prefs_Tip_WeakBatch" xml:space="preserve"><value>Auto: when every reactive cell is w+ to 1+, heterozygous cells are not counted as rule-outs and the likelihood uses the heterozygous false-negative percent at the right. On: always. Off: never.</value></data>
+  <data name="Prefs_AntibodyPriorsLabel" xml:space="preserve"><value>Antibody priors:</value></data>
+  <data name="Prefs_AntibodyPriors" xml:space="preserve"><value>Antibody prevalence priors</value></data>
+  <data name="Prefs_Tip_AntibodyPriors" xml:space="preserve"><value>Your laboratory's prevalence priors, for example anti-Kpa=0.01; anti-Lua=0.002. They replace the built-in table for the multiple-antibody solver and the likelihood. Blank uses the built-in table.</value></data>
+  <data name="Prefs_Msg_RuleoutExcludedCellsMustBetween" xml:space="preserve"><value>Cells for Excluded must be a whole number from 1 to 5.</value></data>
+  <data name="Prefs_Msg_WeakBatchHetFnMustBetween" xml:space="preserve"><value>The weak-batch heterozygous false-negative percent must be a whole number from 1 to 80.</value></data>
+  <data name="Prefs_ReconsiderationLabel" xml:space="preserve"><value>Reconsider rule-outs at:</value></data>
+  <data name="Prefs_Reconsideration" xml:space="preserve"><value>Likelihood ratio to reconsider a rule-out</value></data>
+  <data name="Prefs_Tip_Reconsideration" xml:space="preserve"><value>Rule-out reconsideration: the grade-aware likelihood ratio, on the cells the best explaining set leaves unexplained, at which a ruled-out antibody is shown as "ruled out, but evidence suggests a false-negative rule-out" and returns to the suspected list with a retest recommendation (ten times this when the rule-out is Excluded). It is never identified on this alone. 0 turns it off; otherwise 2 to 1,000,000 (default 100).</value></data>
+  <data name="Prefs_Msg_ReconsiderationMustBetween" xml:space="preserve"><value>The rule-out reconsideration ratio must be 0 (off) or a whole number from 2 to 1,000,000.</value></data>
+  <data name="Prefs_ReconsiderationSingleCellLabel" xml:space="preserve"><value>Single-cell rule-outs at:</value></data>
+  <data name="Prefs_ReconsiderationSingleCell" xml:space="preserve"><value>Likelihood ratio to reconsider a rule-out that rests on one cell</value></data>
+  <data name="Prefs_Tip_ReconsiderationSingleCell" xml:space="preserve"><value>The lower reconsideration ratio for a rule-out that rests on ONE cell whose result is of reduced quality (failed check cell, expired reagent, weaker method), or which is the only nonreactive antigen-positive cell among at least 5 reactive ones (a possible reading or clerical error). Never above the main ratio; ten times this when the rule-out is Excluded. 0 uses the main ratio for every rule-out; otherwise 2 to 1,000,000 (default 10, "strong" evidence).</value></data>
+  <data name="Prefs_Msg_ReconsiderationSingleCellMustBetween" xml:space="preserve"><value>The single-cell reconsideration ratio must be 0 (use the main ratio) or a whole number from 2 to 1,000,000.</value></data>
+  <data name="Prefs_Msg_AntibodyPriors" xml:space="preserve"><value>Antibody priors: {0}</value></data>
+  <data name="PanelRunDialog_Msg_AbsorbedPhenotypedCells" xml:space="preserve"><value>Absorbed: phenotyped allogeneic cells</value></data>
+  <data name="PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells" xml:space="preserve"><value>Serum: absorbed with allogeneic cells of the phenotype recorded below. Antibodies to antigens typed + on those cells count as removed; antigens typed − are expected to remain.</value></data>
+  <data name="PanelRunDialog_AdsorbingPhenotypeLabel" xml:space="preserve"><value>Adsorbing cells:</value></data>
+  <data name="PanelRunDialog_AdsorbingPhenotype" xml:space="preserve"><value>Adsorbing cells' phenotype</value></data>
+  <data name="PanelRunDialog_Tip_AdsorbingPhenotype" xml:space="preserve"><value>Antigens of the adsorbing cells, for example R1R1 K- Jk(a-) Fy(a+b-). Antigens typed + count as removed from the aliquot, antigens typed − are expected to remain, untyped antigens are unknown. Only for an adsorbed aliquot.</value></data>
+  <data name="PanelRunDialog_AdsorptionCompletenessLabel" xml:space="preserve"><value>Completeness:</value></data>
+  <data name="PanelRunDialog_AdsorptionCompleteness" xml:space="preserve"><value>Adsorption completeness</value></data>
+  <data name="PanelRunDialog_Tip_AdsorptionCompleteness" xml:space="preserve"><value>Whether the adsorption was shown to be complete (for example the last adsorbed aliquot is nonreactive with the adsorbing cells). Only for an adsorbed aliquot.</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessNotRecorded" xml:space="preserve"><value>Not recorded</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessComplete" xml:space="preserve"><value>Complete</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessIncomplete" xml:space="preserve"><value>Incomplete</value></data>
+  <data name="Prefs_InterferenceLabel" xml:space="preserve"><value>Interference before scoring:</value></data>
+  <data name="Prefs_Tip_InterferenceBeforeScoring" xml:space="preserve"><value>When a picture is found before rule-outs and scoring, read the interfering reactions as not read (no conflict, no rule-out). Switched off, the picture is still reported and every reaction is read as entered.</value></data>
+  <data name="Prefs_InterferenceCold" xml:space="preserve"><value>Cold autoantibody</value></data>
+  <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
+  <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
+  <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: score the DTT run</value></data>
+  <data name="Prefs_InterferenceCd38Baseline" xml:space="preserve"><value>Anti-CD38: set aside the drug baseline</value></data>
+  <data name="Analysis_RuleInForce" xml:space="preserve"><value>Identification rule in force</value></data>
+  <data name="Analysis_RuleInForceLab" xml:space="preserve"><value>Identification rule: {0} (lab default).</value></data>
+  <data name="Analysis_RuleInForceOverridden" xml:space="preserve"><value>Identification rule for this analysis: {0}, overridden by {1} on {2}: {3}. Lab default: {4}.</value></data>
+  <data name="Analysis_ChangeRuleForAnalysis" xml:space="preserve"><value>Change the identification rule for this analysis</value></data>
+  <data name="Analysis_Tip_ChangeRuleForAnalysis" xml:space="preserve"><value>Use a different identification rule (for example 1 + 1) for this specimen's analysis only. The lab-wide rule in Preferences does not change.</value></data>
+  <data name="Analysis_RuleCellCountLabel" xml:space="preserve"><value>Cells (N + N):</value></data>
+  <data name="Analysis_RuleCellCount" xml:space="preserve"><value>Cells (N + N)</value></data>
+  <data name="Analysis_RuleMethodLabel" xml:space="preserve"><value>Method:</value></data>
+  <data name="Analysis_RuleMethod" xml:space="preserve"><value>Method</value></data>
+  <data name="Analysis_RuleReasonLabel" xml:space="preserve"><value>Reason:</value></data>
+  <data name="Analysis_RuleReason" xml:space="preserve"><value>Reason for the identification rule of this analysis</value></data>
+  <data name="Analysis_ApplyRuleOverride" xml:space="preserve"><value>Use for this analysis</value></data>
+  <data name="Analysis_ClearRuleOverride" xml:space="preserve"><value>Return to lab default</value></data>
+  <data name="Analysis_Tip_ApplyRuleOverride" xml:space="preserve"><value>Saves this rule for this specimen's analysis only, with the reason, in the audit log. Run Analysis again to apply it.</value></data>
+  <data name="Analysis_Tip_ClearRuleOverride" xml:space="preserve"><value>Removes this analysis's own rule so it uses the lab-wide rule again. Needs a reason; audited.</value></data>
+  <data name="Analysis_RuleOverrideLocked" xml:space="preserve"><value>The identification is confirmed or the investigation is cancelled, so the rule cannot change. Clear the confirmation (or reinstate the investigation) with a reason first.</value></data>
+  <data name="Analysis_RuleOverrideNoneSaved" xml:space="preserve"><value>This analysis uses the lab-wide identification rule from Preferences.</value></data>
+  <data name="Analysis_RuleOverrideSaved" xml:space="preserve"><value>Saved for this analysis: {0}, set by {1} on {2}: {3}</value></data>
+  <data name="Analysis_RuleChoiceLabDefault" xml:space="preserve"><value>Lab default ({0})</value></data>
+  <data name="Analysis_Msg_RuleOverrideSaved" xml:space="preserve"><value>Identification rule for {0} saved for this analysis only. Run Analysis again to apply it.</value></data>
+  <data name="Analysis_Msg_RuleOverrideCleared" xml:space="preserve"><value>{0} uses the lab's identification rule again. Run Analysis again to apply it.</value></data>
+  <data name="Prefs_SolverLabel" xml:space="preserve"><value>Combinations:</value></data>
+  <data name="Prefs_Tip_Solver" xml:space="preserve"><value>How the multiple-antibody solver searches for a set of antibodies that explains the panel. Its findings are evidence for review; nothing is identified automatically.</value></data>
+  <data name="Prefs_SolverRuledOut" xml:space="preserve"><value>Consider probably-excluded antibodies</value></data>
+  <data name="Prefs_Tip_SolverRuledOut" xml:space="preserve"><value>An antibody ruled out only on heterozygous or weak cells may join the solver's set at a penalty. It is reported for review of the rule-out cells, never added back to the suspected list. A firmly excluded antibody never takes part.</value></data>
+  <data name="Prefs_SolverUnmasking" xml:space="preserve"><value>Look for masked antibodies</value></data>
+  <data name="Prefs_Tip_SolverUnmasking" xml:space="preserve"><value>List an antibody as possibly masked when cells carrying its antigen, all explained by another antibody, react more strongly than that antibody alone.</value></data>
+  <data name="Prefs_SolverBoost" xml:space="preserve"><value>Mixture boost (grades):</value></data>
+  <data name="Prefs_Tip_SolverBoost" xml:space="preserve"><value>How many grades stronger a cell with the antigens of two antibodies may react than the stronger antibody alone. 0 (default) reads each cell with its strongest antibody.</value></data>
 </root>

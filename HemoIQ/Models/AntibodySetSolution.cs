@@ -47,6 +47,41 @@ namespace HemoIQ.Models
         public bool PanreactiveTagWithdrawn { get; set; }
         public string Explanation { get; set; } = string.Empty;
 
+        // ── Round 3 #10-#16 ──────────────────────────────────────────────────
+
+        /// <summary>Total cost of each entry of <see cref="Alternatives"/>, in the same order (#12).</summary>
+        public List<double> AlternativeCosts { get; set; } = new();
+        /// <summary>
+        /// Members of the best set that are ruled out (probably excluded, #13). They are not added to the
+        /// suspected list by the solver; the rule-out reconsideration reads them.
+        /// </summary>
+        public List<string> RuledOutMembers { get; set; } = new();
+        /// <summary>
+        /// Possibly masked antibodies (#10): every reactive cell carrying the antigen is explained by the set,
+        /// but the reaction strengths need the antibody as well. Antibody → the reason.
+        /// </summary>
+        public Dictionary<string, string> Masked { get; set; } = new();
+        /// <summary>How a reactive autocontrol was handled (#14); empty when the autocontrol is nonreactive.</summary>
+        public string AutocontrolHandling { get; set; } = string.Empty;
+        /// <summary>The additive-strength allowance used (#11): grades a cell with two members' antigens may add.</summary>
+        public double CombinationBoostGrades { get; set; }
+        /// <summary>Common combinations (#16) in the best set, such as "anti-D + anti-C".</summary>
+        public List<string> CommonCombinations { get; set; } = new();
+
+        // ── Round 3 follow-up (B10 review) ──────────────────────────────────
+
+        /// <summary>
+        /// Reactive cells the set explains only with antibodies not expected to react in the cell's phases:
+        /// a cold-reacting antibody (anti-N, anti-P1, Lewis, anti-Lua) on cells reactive at 37 °C or AHG with
+        /// IS/RT read negative, or an IgG antibody on cells reactive only at IS/RT with AHG read negative.
+        /// </summary>
+        public List<string> PhaseImplausibleCells { get; set; } = new();
+        /// <summary>
+        /// Why a set with a component Rh antigen was chosen over an equally good set with the compound
+        /// (anti-e rather than anti-f beside anti-C); empty when no such choice was made.
+        /// </summary>
+        public string CompoundNote { get; set; } = string.Empty;
+
         public bool ExplainsAll => UnexplainedCells.Count == 0;
         public string Display => string.Join(" + ", Antibodies);
     }

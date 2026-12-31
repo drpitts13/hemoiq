@@ -104,6 +104,10 @@ namespace HemoIQ.Data
                 db => db.MigrateReportingViews()),
             new Migration(16, ProficiencyMigrationDescription,
                 db => db.MigrateProficiencySurveys()),
+            new Migration(17, AdsorbingPhenotypeMigrationDescription,
+                db => db.MigrateAdsorbingPhenotype()),
+            new Migration(18, RuleOverrideMigrationDescription,
+                db => db.MigrateIdentificationRuleOverrides()),
         };
 
         /// <summary>

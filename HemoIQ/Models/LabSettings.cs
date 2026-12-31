@@ -214,6 +214,114 @@ namespace HemoIQ.Models
         /// <summary>Chance that a heterozygous cell of a dosage antigen does not react with the antibody (1–50).</summary>
         public int LikelihoodHeterozygousFalseNegativePercent { get; set; } = 20;
 
+        // ── Evidence foundations (round 3 #3, #9, #18, #22) ───────────────────
+
+        /// <summary>
+        /// The identification rule (round 3 #18): "3+3" (N antigen-positive reactive and N antigen-negative
+        /// nonreactive cells, N = <see cref="IdentificationCellCount"/>), "Fisher" (one-sided Fisher p ≤ 0.05
+        /// on distinct cells, with at least 2 reactive antigen-positive cells), or "Either".
+        /// </summary>
+        public string IdentificationRuleMode { get; set; } = DefaultIdentificationRuleMode;
+        public const string RuleModeCells = "3+3", RuleModeFisher = "Fisher", RuleModeEither = "Either";
+        /// <summary>
+        /// "Either" (3+3, or Fisher p ≤ 0.05 on distinct cells), chosen by the laboratory owner on 2026-12-30.
+        /// On the 416-case study it made 10 more cases correct with none regressing, mostly anti-K and anti-Cw
+        /// on panels with only two antigen-positive cells. A lab that wants the classic rule only sets "3+3".
+        /// </summary>
+        public const string DefaultIdentificationRuleMode = RuleModeEither;
+        /// <summary>The method before round 3: settings files and analyses saved without the property used it.</summary>
+        public const string LegacyIdentificationRuleMode = RuleModeCells;
+        public static readonly string[] IdentificationRuleModes = { RuleModeCells, RuleModeFisher, RuleModeEither };
+
+        /// <summary>
+        /// Good-quality full-expression rule-out cells (distinct donors) needed for "Excluded" rather
+        /// than "Probably excluded" (round 3 #3), 1–5. The configured rule-out count still decides
+        /// whether the antibody is ruled out at all.
+        /// </summary>
+        public int RuleoutExcludedCellCount { get; set; } = 2;
+
+        /// <summary>
+        /// Weak-batch handling (round 3 #9): "Auto" detects a panel whose reactive cells are all weak
+        /// (strongest w+ to 1+), "On" treats every analysis as weak, "Off" never does. In a weak batch
+        /// heterozygous cells do not count as rule-outs and the likelihood uses
+        /// <see cref="WeakBatchHeterozygousFalseNegativePercent"/>.
+        /// </summary>
+        public string WeakBatchMode { get; set; } = "Auto";
+        public static readonly string[] WeakBatchModes = { "Auto", "On", "Off" };
+        /// <summary>Chance that a heterozygous cell does not react in a weak batch, in percent (1–80).</summary>
+        public int WeakBatchHeterozygousFalseNegativePercent { get; set; } = 50;
+
+        /// <summary>
+        /// The lab's own antibody prevalence priors, "anti-Kpa=0.01; anti-Lua=0.002" (round 3 #22). They
+        /// replace the embedded table's value for the solver and the likelihood. Blank uses the table.
+        /// </summary>
+        public string AntibodyPriorOverrides { get; set; } = "";
+        public const int MaxAntibodyPriorOverridesLength = 2000;
+
+        /// <summary>
+        /// Rule-out reconsideration (round 3 #1): the likelihood ratio, on the cells the best explaining
+        /// set leaves unexplained, at which a ruled-out antibody is marked "ruled out, but evidence suggests
+        /// a false-negative rule-out" and returns to the suspected list (ten times this for a rule-out
+        /// whose strength is Excluded). 0 turns reconsideration off; otherwise 2 to 1,000,000. The default,
+        /// 100, is "decisive" on the usual evidence scale, so only strong evidence questions a rule-out.
+        /// </summary>
+        public int ReconsiderationLikelihoodRatio { get; set; } = DefaultReconsiderationLikelihoodRatio;
+        public const int DefaultReconsiderationLikelihoodRatio = 100;
+        public const int MaxReconsiderationLikelihoodRatio = 1_000_000;
+        /// <summary>
+        /// The lower reconsideration ratio for a rule-out that rests on ONE donor cell whose result is of reduced
+        /// quality, or which is the only nonreactive antigen-positive cell among at least 5 reactive
+        /// antigen-positive cells (a possible reading or clerical error). Never above
+        /// <see cref="ReconsiderationLikelihoodRatio"/>; ten times this for an Excluded rule-out. 0 uses
+        /// <see cref="ReconsiderationLikelihoodRatio"/> for every rule-out; otherwise 2 to 1,000,000. The default,
+        /// 10, is "strong" evidence on the same (Jeffreys) scale on which the main default of 100 is "decisive":
+        /// one doubtful cell is weaker evidence against than several concordant ones, so less is needed to
+        /// question it. In the study the single-cell rule-outs of present antibodies reach 17:1 and more, and
+        /// those of absent antibodies stay below 8:1.
+        /// </summary>
+        public int ReconsiderationSingleCellLikelihoodRatio { get; set; } = DefaultReconsiderationSingleCellLikelihoodRatio;
+        public const int DefaultReconsiderationSingleCellLikelihoodRatio = 10;
+        // ── Interference before scoring (round 3 #23–#25) ─────────────────────
+        // Each switch decides whether a detected picture changes how rule-outs and scores read the
+        // reactions. Off, the picture is still reported and every reaction is read as entered.
+
+        /// <summary>Cold autoantibody: cells reacting only at IS/RT (with a cold-reactive autocontrol) are not read for rule-outs or scores.</summary>
+        public bool InterferenceSetAsideCold { get; set; } = true;
+        /// <summary>HTLA-like: weak (w+ to 1+) IAT-only reactions, with every cell reactive and the autocontrol nonreactive, are not read as conflicts or rule-outs.</summary>
+        public bool InterferenceSetAsideHtla { get; set; } = true;
+        /// <summary>Rouleaux: cells reacting only at IS/37 °C (AHG nonreactive, autocontrol reactive) are not read for rule-outs or scores.</summary>
+        public bool InterferenceSetAsideRouleaux { get; set; } = true;
+        /// <summary>Anti-CD38: an untreated run panreactive at IAT whose DTT-treated run is not is left out of rule-outs and scores; the DTT run is scored.</summary>
+        public bool InterferenceDttScoring { get; set; } = true;
+        /// <summary>
+        /// Anti-CD38 with therapy recorded and no DTT run that resolves it: the baseline IAT reactions (within one grade
+        /// of the modal grade) are not read as conflicts, so a subset reacting more strongly (a possible alloantibody,
+        /// anti-K) is scored on its own cells. Applied only when such a stronger subset is present.
+        /// </summary>
+        public bool InterferenceSetAsideAntiCd38Baseline { get; set; } = true;
+
+        // ── Combinations and masked antibodies (round 3 #10-#13) ─────────────
+
+        /// <summary>
+        /// The multiple-antibody solver may use a probably-excluded antibody (heterozygous or weak rule-out
+        /// cells only) at a cost penalty (#13). A firmly excluded antibody never takes part, and a ruled-out
+        /// member of the best set is only reported, never added to the suspected list.
+        /// </summary>
+        public bool SolverConsidersRuledOut { get; set; } = true;
+        /// <summary>
+        /// Strength-based unmasking (#10): an antibody whose antigen is found only on cells another antibody
+        /// explains is listed as possibly masked when those cells react more strongly than the other antibody alone.
+        /// </summary>
+        public bool SolverStrengthUnmasking { get; set; } = true;
+        /// <summary>
+        /// Additive strength model (#11): how many grades stronger (0–2) a cell carrying the antigens of two
+        /// antibodies may react than the stronger antibody alone, without counting against the pair. The
+        /// default 0 reads a cell as reacting with its strongest antibody: tuned on the study, where 1 hid
+        /// anti-E beside anti-c + anti-Jka (the extra grade was put down to the pair). A lab whose technique
+        /// shows mixtures adding up can set 1.
+        /// </summary>
+        public int SolverCombinationBoostGrades { get; set; } = 0;
+
         // ── Clinical workflow (round 2 #11-20) ─────────────────────────────────
 
         /// <summary>
@@ -310,6 +418,18 @@ namespace HemoIQ.Models
             LikelihoodFalsePositivePercent = Math.Clamp(LikelihoodFalsePositivePercent, 1, 20);
             LikelihoodFalseNegativePercent = Math.Clamp(LikelihoodFalseNegativePercent, 1, 30);
             LikelihoodHeterozygousFalseNegativePercent = Math.Clamp(LikelihoodHeterozygousFalseNegativePercent, 1, 50);
+            if (Array.IndexOf(IdentificationRuleModes, IdentificationRuleMode) < 0)
+                IdentificationRuleMode = DefaultIdentificationRuleMode;
+            RuleoutExcludedCellCount = Math.Clamp(RuleoutExcludedCellCount, 1, 5);
+            if (Array.IndexOf(WeakBatchModes, WeakBatchMode) < 0) WeakBatchMode = "Auto";
+            WeakBatchHeterozygousFalseNegativePercent = Math.Clamp(WeakBatchHeterozygousFalseNegativePercent, 1, 80);
+            ReconsiderationLikelihoodRatio = ReconsiderationLikelihoodRatio <= 0 ? 0
+                : Math.Clamp(ReconsiderationLikelihoodRatio, 2, MaxReconsiderationLikelihoodRatio);
+            ReconsiderationSingleCellLikelihoodRatio = ReconsiderationSingleCellLikelihoodRatio <= 0 ? 0
+                : Math.Clamp(ReconsiderationSingleCellLikelihoodRatio, 2, MaxReconsiderationLikelihoodRatio);
+            SolverCombinationBoostGrades = Math.Clamp(SolverCombinationBoostGrades, 0, 2);
+            AntibodyPriorOverrides = (AntibodyPriorOverrides ?? "").Length > MaxAntibodyPriorOverridesLength
+                ? "" : Services.Analysis.AntibodyPrevalenceModel.Normalize(AntibodyPriorOverrides);
             if (MaxDatabaseSizeMb > 10240) MaxDatabaseSizeMb = 10240;
             if (BackupIntervalHours < 0) BackupIntervalHours = 0;
             if (BackupIntervalHours > MaxBackupIntervalHours) BackupIntervalHours = MaxBackupIntervalHours;
@@ -446,7 +566,35 @@ namespace HemoIQ.Models
             foreach (var c in WorklistCategories) SetWorklistCategory(c, restore || c == category);
         }
 
-        public string ClinicalSettingsJson() => JsonSerializer.Serialize(ClinicalSnapshot());
+        public string ClinicalSettingsJson()
+        {
+            var json = JsonSerializer.Serialize(ClinicalSnapshot());
+            // Round 3 settings that change verdicts or the evidence: added only when they differ from the
+            // behaviour before round 3, so an analysis saved before round 3 is stale exactly when it may differ.
+            var extras = new System.Collections.Generic.List<string>();
+            // Compared with the pre-round-3 method, so analyses saved before the default changed are stale.
+            if (IdentificationRuleMode != LegacyIdentificationRuleMode)
+                extras.Add($"\"IdentificationRuleMode\":{JsonSerializer.Serialize(IdentificationRuleMode)}");
+            if (RuleoutExcludedCellCount != 2)
+                extras.Add($"\"RuleoutExcludedCellCount\":{RuleoutExcludedCellCount}");
+            if (WeakBatchMode != "Auto")
+                extras.Add($"\"WeakBatchMode\":{JsonSerializer.Serialize(WeakBatchMode)}");
+            if (WeakBatchHeterozygousFalseNegativePercent != 50)
+                extras.Add($"\"WeakBatchHeterozygousFalseNegativePercent\":{WeakBatchHeterozygousFalseNegativePercent}");
+            if (!string.IsNullOrEmpty(AntibodyPriorOverrides))
+                extras.Add($"\"AntibodyPriorOverrides\":{JsonSerializer.Serialize(AntibodyPriorOverrides)}");
+            if (ReconsiderationLikelihoodRatio != DefaultReconsiderationLikelihoodRatio)
+                extras.Add($"\"ReconsiderationLikelihoodRatio\":{ReconsiderationLikelihoodRatio}");
+            if (ReconsiderationSingleCellLikelihoodRatio != DefaultReconsiderationSingleCellLikelihoodRatio)
+                extras.Add($"\"ReconsiderationSingleCellLikelihoodRatio\":{ReconsiderationSingleCellLikelihoodRatio}");
+            if (!SolverConsidersRuledOut)
+                extras.Add("\"SolverConsidersRuledOut\":false");
+            if (!SolverStrengthUnmasking)
+                extras.Add("\"SolverStrengthUnmasking\":false");
+            if (SolverCombinationBoostGrades != 0)
+                extras.Add($"\"SolverCombinationBoostGrades\":{SolverCombinationBoostGrades}");
+            return extras.Count == 0 ? json : json[..^1] + "," + string.Join(",", extras) + "}";
+        }
 
         /// <summary>
         /// True when a saved analysis used a different score threshold, ID cell

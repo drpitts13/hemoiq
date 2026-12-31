@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 9. Lists, for each suspected antibody, the reactive cells that carry its antigen
+/// Stage 12. Lists, for each suspected antibody, the reactive cells that carry its antigen
 /// (supporting) and the reactive cells that lack it (conflicting), with phase grades, and the
 /// pattern quality (supporting / all reactive).
 /// </summary>

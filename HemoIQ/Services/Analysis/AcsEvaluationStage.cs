@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 16. Decides whether the specimen can result as All Clinically Significant antibodies
+/// Stage 19. Decides whether the specimen can result as All Clinically Significant antibodies
 /// ruled out: every configured antigen ruled out the required number of times, with antibodies
 /// scoring at or above the ACS cutoff listed as exceptions.
 /// </summary>
@@ -13,7 +13,11 @@ public sealed class AcsEvaluationStage : IAnalysisStage
 
     public string Execute(AnalysisContext context)
     {
-        context.Acs = Evaluate(context.ObservedRuleouts, context.AllScores, context.Settings);
+        // A rule-out the evidence questions (round 3 #1) does not count towards ACS until it is retested.
+        var ruleouts = context.ReconsideredRuleouts.Count == 0 ? context.ObservedRuleouts
+            : context.ObservedRuleouts.Where(kv => !context.ReconsideredRuleouts.ContainsKey(kv.Key))
+                .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+        context.Acs = Evaluate(ruleouts, context.AllScores, context.Settings);
         var acs = context.Acs;
         return acs.IsEligible ? "ACS eligible"
             : acs.IsEligibleWithException ? $"ACS eligible with {acs.Exceptions.Count} exception(s)"

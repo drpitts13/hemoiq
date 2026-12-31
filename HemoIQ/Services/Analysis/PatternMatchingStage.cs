@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 8. For each antibody that is not ruled out, counts reactive cells that carry the
+/// Stage 11. For each antibody that is not ruled out, counts reactive cells that carry the
 /// antigen (matches) and reactive cells that lack it (mismatches), with the same run gating as
 /// the ordinary scores. Sorted by confidence (matches / reactive cells), highest first.
 /// </summary>
@@ -27,7 +27,8 @@ public sealed class PatternMatchingStage : IAnalysisStage
         foreach (var ag in context.Antigens)
         {
             var antibody = $"anti-{ag}";
-            if (context.RuledOut.ContainsKey(antibody)) continue;
+            // A reconsidered rule-out (round 3 #1) is matched like a suspect.
+            if (context.SkipsAsRuledOut(antibody)) continue;
 
             int matches = 0, mismatches = 0;
             foreach (var (runId, runReactions) in context.ByRun)

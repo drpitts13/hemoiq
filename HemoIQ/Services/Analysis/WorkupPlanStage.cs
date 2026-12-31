@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 23. Turns the evidence into a workup:
+/// Stage 26. Turns the evidence into a workup:
 /// <list type="bullet">
 /// <item>withdraws the Panreactive / HighPrevalence tags when the multiple-antibody solver
 /// explains the cells with a small set of common antibodies, and reports cold reactivity on an
@@ -341,6 +341,13 @@ public sealed class WorkupPlanStage : IAnalysisStage
                 continue;
             }
             if (st.Tier == IdentificationTier.Probable && st.TierReason.Length > 0) continue;
+            // A reconsidered rule-out (round 3 #1) keeps its reason: still ruled out, evidence suggests a false negative.
+            if (context.ReconsideredRuleouts.TryGetValue(antibody, out var reconsidered))
+            {
+                st.Tier = IdentificationTier.Possible;
+                st.TierReason = reconsidered.Reason;
+                continue;
+            }
             bool explaining = members.Contains(antibody) || (members.Count == 0 && antibody == top);
             if (explaining && st.ConflictingCells.Count == 0 && st.PositiveAgPositiveCount > 0
                 && result.Suspected.TryGetValue(antibody, out var score) && score >= 0.6)
@@ -358,7 +365,6 @@ public sealed class WorkupPlanStage : IAnalysisStage
                     : solution?.Demoted.TryGetValue(antibody, out var why) == true ? $"Not excluded. {why}" : "Not excluded; the evidence does not single it out.";
             }
         }
-        _ = context;
     }
 
     // ── Gap plans ─────────────────────────────────────────────────────────

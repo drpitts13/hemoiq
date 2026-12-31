@@ -15,11 +15,14 @@ public static class AnalysisPipeline
     {
         new InputAssemblyStage(),
         new AdsorptionPairingStage(),
+        new InterferenceStage(),
         new RuleoutStage(),
+        new DosageEvidenceStage(),
         new CandidateScoringStage(),
         new ResidualAntibodyStage(),
         new MultipleAntibodySolverStage(),
         new IdentificationRuleStage(),
+        new RuleoutReconsiderationStage(),
         new PatternMatchingStage(),
         new SuspectedEvidenceStage(),
         new AntibodyCombinationStage(),
@@ -60,6 +63,7 @@ public static class AnalysisPipeline
         var result = context.Result ?? new AnalysisResult { SpecimenId = context.SpecimenId };
         result.StageTrace = context.Trace;
         result.SettingsUsed = context.Settings;
+        IdentificationRuleOverrides.Record(result, context.Settings, context.RuleOverride, context.LabIdentificationRule);
         return result;
     }
 

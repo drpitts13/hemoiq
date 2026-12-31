@@ -164,6 +164,29 @@ HemoIQ checks the manifest's signature with a key built into the program, and ig
 
 **Likelihood errors (%)** sets the error model of the supporting likelihood ratio on the Suspected Antibodies tab: **FP**, the chance that an antigen-negative cell reacts although the antibody is present (1–20, default 2); **FN**, the chance that a full-expression antigen-positive cell does not react (1–30, default 5); and **Het FN**, the same for a heterozygous cell of a dosage antigen (1–50, default 20). These figures change only the supporting likelihood ratio and posterior, never which antibodies are suspected or ruled out, so changing them does not mark analyses out of date. Changes are written to the audit log (update_likelihood_model) and are included in the Preferences export.
 
+## Evidence settings
+
+- **Identification rule method** is **Cell count (N+N)** (the ID cell rule above, where the lab sets N from 1 to 3, so 1+1, 2+2 or 3+3), **Fisher** (one-sided Fisher exact p ≤ 0.05 with at least 2 reactive antigen-positive cells) or **Either** (whichever is met). The default is **Either**; choose 3+3 for the classic rule only. See Suspected Antibodies. This is the lab-wide rule: staff who may record results can use a different rule (for example 1 + 1) for one specimen's analysis on the Analysis tab, with a reason. That override is audited and never changes these Preferences.
+- **Cells for Excluded** (1–5, default 2) is how many good-quality, full-expression nonreactive donor cells a rule-out needs to show as **Excluded** rather than **Probably excluded**. It does not change whether an antibody is ruled out.
+- **Weak batch** is **Auto** (default: when every reactive cell is w+ to 1+), **On** or **Off**. In a weak batch heterozygous cells are not counted as rule-outs, and the likelihood uses the **Het FN** figure beside it (1–80, default 50).
+- **Antibody priors** replaces the built-in prevalence table for chosen specificities, for example anti-Kpa=0.01; anti-Lua=0.002. Each prior is between 0 and 1. Leave it blank to use the built-in table. The multiple-antibody solver and the likelihood both use it.
+
+These settings change the analysis: a change is written to the audit log (update_settings), marks open analyses out of date, is recorded with each analysis and is included in the Preferences export.
+
+## Interference before scoring
+
+**Interference before scoring** has one switch per adjustment: **Cold autoantibody**, **HTLA**, **Rouleaux**, and **Anti-CD38: score the DTT run**. All are on by default. When a switch is on and the picture is found, the interfering reactions are read as not tested before rule-outs and scores (Special Panels explains each picture). When it is off, the picture is still reported and every reaction is read as entered. The switches are included in the Preferences export.
+
+## Combinations
+
+**Combinations** controls the multiple-antibody solver (see Combinations):
+
+- **Consider probably-excluded antibodies** (on by default) lets an antibody ruled out only on heterozygous or weak cells take part at a penalty. It is reported for review of the rule-out cells, never added back to the suspected list.
+- **Look for masked antibodies** (on by default) lists an antibody as possibly masked when cells carrying its antigen react more strongly than the antibody that explains them.
+- **Mixture boost (grades)** (0 to 2, default 0) is how many grades stronger a cell with two antibodies' antigens may react than the stronger antibody alone.
+
+The settings are lab-wide, recorded in each result's settings copy and audited, and included in the Preferences export.
+
 ## Theme and language
 
 These two settings belong to this workstation. They are not part of the Preferences export, and they apply as soon as you choose **Save**, without restarting.

@@ -3,7 +3,7 @@ using HemoIQ.Models;
 namespace HemoIQ.Services.Analysis;
 
 /// <summary>
-/// Stage 17. Creates the <see cref="AnalysisResult"/> from the rule-out, scoring and evidence
+/// Stage 20. Creates the <see cref="AnalysisResult"/> from the rule-out, scoring and evidence
 /// outputs, with the rule engine version, the rule configuration note and the operator. Later
 /// stages add review notes, patterns, separation, recommendations and suggestions to it.
 /// </summary>
@@ -38,6 +38,13 @@ public sealed class ResultAssemblyStage : IAnalysisStage
             RuleConfigurationNote = AnalysisRuleTrace.Explain(context.Rules, settings),
             AnalyzedBy = AnalysisRuleTrace.ResolveOperator(settings),
             OperatorNote = AnalysisRuleTrace.FormatOperatorNote(settings),
+            RuleoutStrengths = context.RuleoutStrengths,
+            WeakReactivity = context.WeakReactivity,
+            PhenotypeEvidence = context.PhenotypeEvidence,
+            ReconsideredRuleouts = context.ReconsideredRuleouts.Values.OrderBy(r => r.Antibody, StringComparer.Ordinal).ToList(),
+            DosageAssessments = context.DosageAssessments.ToList(),
+            EnzymeEnhancements = context.Antigens.Where(EnzymeEnhancementEvidence.IsEnhanced)
+                .SelectMany(context.EnzymeEnhancementsFor).ToList(),
         };
         return $"result for {context.SpecimenId}: {context.Suspected.Count} suspected, {context.RuledOut.Count} ruled out";
     }

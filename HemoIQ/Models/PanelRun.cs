@@ -25,6 +25,16 @@ namespace HemoIQ.Models
 
         public string CreatedDate { get; set; } = string.Empty;
 
+        /// <summary>
+        /// The adsorbing cells' phenotype for an adsorbed aliquot (round 3 #27), as typed, for example
+        /// "R1R1 K- Jk(a-) Fy(a+b-) S+s-". Antibodies to antigens typed + on these cells count as removed;
+        /// antibodies to antigens typed − are expected to remain. Blank: the fixed R1R1/R2R2/rr lists apply.
+        /// </summary>
+        public string AdsorbingPhenotype { get; set; } = string.Empty;
+
+        /// <summary>An <see cref="AdsorptionCompleteness"/> code: blank (not recorded), "complete" or "incomplete".</summary>
+        public string AdsorptionCompleteness { get; set; } = Models.AdsorptionCompleteness.NotRecorded;
+
         // Navigation — populated by DatabaseService when needed
         public string PanelName { get; set; } = string.Empty;
 

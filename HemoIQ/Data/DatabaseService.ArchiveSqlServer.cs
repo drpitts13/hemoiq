@@ -76,6 +76,7 @@ namespace HemoIQ.Data
             ["audit_events"] = "the audit log stays complete in the live database",
             ["audit_keys"] = "the audit log's key periods stay with the audit log",
             ["security_settings"] = "the laboratory's sign-in mode is configuration, not patient data",
+            ["identification_rule_overrides"] = "a working setting for open analyses; each stored analysis snapshot (archived) records the rule used, who overrode it and why, and the audit log keeps every change",
             ["signatures"] = "electronic signature records are kept with the audit log for the retention period (21 CFR 11.10(c)); a purge does not remove them",
         };
 

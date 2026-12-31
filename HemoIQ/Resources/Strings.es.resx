@@ -261,6 +261,7 @@
   <data name="Analysis_Separation" xml:space="preserve"><value>Separación</value></data>
   <data name="Analysis_LRSupporting" xml:space="preserve"><value>RV (a favor)</value></data>
   <data name="Analysis_PosteriorModel" xml:space="preserve"><value>Posterior (modelo)</value></data>
+  <data name="Analysis_EvidenceRatio" xml:space="preserve"><value>Evidencia (grados)</value></data>
   <data name="Analysis_RuleStatus" xml:space="preserve"><value>Estado de la regla</value></data>
   <data name="Analysis_SupportingCells" xml:space="preserve"><value>Células de apoyo</value></data>
   <data name="Analysis_Panel" xml:space="preserve"><value>Panel</value></data>
@@ -306,6 +307,7 @@
   <data name="Analysis_Ab1Only" xml:space="preserve"><value>Solo Ac1</value></data>
   <data name="Analysis_Ab2Only" xml:space="preserve"><value>Solo Ac2</value></data>
   <data name="Analysis_Neither" xml:space="preserve"><value>Ninguno</value></data>
+  <data name="Analysis_Reasoning" xml:space="preserve"><value>Razonamiento</value></data>
   <data name="Analysis_Dosage" xml:space="preserve"><value>Efecto de dosis</value></data>
   <data name="Analysis_HomozygousVsHeterozygousReactionStrength" xml:space="preserve"><value>Intensidad de reacción homocigota frente a heterocigota para los anticuerpos sospechados.</value></data>
   <data name="Analysis_Antigen" xml:space="preserve"><value>Antígeno</value></data>
@@ -2637,4 +2639,80 @@ Indique el motivo.</value></data>
   <data name="PurgeDatabaseDialog_Msg_Purging" xml:space="preserve"><value>depurando...</value></data>
   <data name="RestoreArchiveDialog_Msg_Restoring" xml:space="preserve"><value>restaurando...</value></data>
   <data name="ReactionSaveFlow_Msg_NotSavedPanelLotExpired" xml:space="preserve"><value>No guardado: el lote del panel ha caducado.</value></data>
+  <data name="Analysis_Strength" xml:space="preserve"><value>Solidez</value></data>
+  <data name="Analysis_Tip_RuleoutStrength" xml:space="preserve"><value>Excluido: suficientes células no reactivas homocigotas (o sin dosis) de buena calidad. Probablemente excluido: descartado solo con células heterocigotas, de expresión variable o de calidad reducida, o con pocas células. No excluido: no se cumple el criterio de descarte.</value></data>
+  <data name="Prefs_IdentificationRuleModeLabel" xml:space="preserve"><value>Método de la regla de identificación:</value></data>
+  <data name="Prefs_IdentificationRuleMode" xml:space="preserve"><value>Método de la regla de identificación</value></data>
+  <data name="Prefs_RuleModeCells" xml:space="preserve"><value>Recuento de células (N+N)</value></data>
+  <data name="Prefs_RuleModeFisher" xml:space="preserve"><value>Fisher p ≤ 0,05</value></data>
+  <data name="Prefs_RuleModeEither" xml:space="preserve"><value>Cualquiera (recuento de células o Fisher)</value></data>
+  <data name="Prefs_Tip_IdentificationRuleMode" xml:space="preserve"><value>Recuento de células (N+N): los recuentos de células de arriba (N células antígeno-positivas reactivas y N antígeno-negativas no reactivas). Fisher: p exacta de Fisher unilateral ≤ 0,05 en células distintas, con al menos 2 células antígeno-positivas reactivas (AABB; Kanter). Cualquiera: la que se cumpla. Las células en conflicto impiden la regla en todos los métodos.</value></data>
+  <data name="Prefs_RuleoutExcludedCellsLabel" xml:space="preserve"><value>Células para Excluido:</value></data>
+  <data name="Prefs_RuleoutExcludedCells" xml:space="preserve"><value>Células necesarias para Excluido</value></data>
+  <data name="Prefs_Tip_RuleoutExcludedCells" xml:space="preserve"><value>Células de donante no reactivas, homocigotas (o sin dosis) y de buena calidad necesarias para que un descarte figure como Excluido en lugar de Probablemente excluido (1–5). El recuento de descarte sigue decidiendo si el anticuerpo se descarta.</value></data>
+  <data name="Prefs_WeakBatchLabel" xml:space="preserve"><value>Lote débil:</value></data>
+  <data name="Prefs_WeakBatchMode" xml:space="preserve"><value>Tratamiento de lote débil</value></data>
+  <data name="Prefs_WeakBatchHetFN" xml:space="preserve"><value>Porcentaje de falsos negativos heterocigotos en lote débil</value></data>
+  <data name="Prefs_Tip_WeakBatch" xml:space="preserve"><value>Auto: cuando todas las células reactivas son w+ a 1+, las células heterocigotas no cuentan como descartes y la verosimilitud usa el porcentaje de falsos negativos heterocigotos de la derecha. Sí: siempre. No: nunca.</value></data>
+  <data name="Prefs_AntibodyPriorsLabel" xml:space="preserve"><value>Probabilidades previas:</value></data>
+  <data name="Prefs_AntibodyPriors" xml:space="preserve"><value>Probabilidades previas de prevalencia de anticuerpos</value></data>
+  <data name="Prefs_Tip_AntibodyPriors" xml:space="preserve"><value>Las probabilidades previas de prevalencia de su laboratorio, por ejemplo anti-Kpa=0.01; anti-Lua=0.002. Sustituyen la tabla integrada para el solucionador de múltiples anticuerpos y la verosimilitud. En blanco usa la tabla integrada.</value></data>
+  <data name="Prefs_Msg_RuleoutExcludedCellsMustBetween" xml:space="preserve"><value>Células para Excluido debe ser un número entero de 1 a 5.</value></data>
+  <data name="Prefs_Msg_WeakBatchHetFnMustBetween" xml:space="preserve"><value>El porcentaje de falsos negativos heterocigotos en lote débil debe ser un número entero de 1 a 80.</value></data>
+  <data name="Prefs_ReconsiderationLabel" xml:space="preserve"><value>Reconsiderar descartes a:</value></data>
+  <data name="Prefs_Reconsideration" xml:space="preserve"><value>Razón de verosimilitud para reconsiderar un descarte</value></data>
+  <data name="Prefs_Tip_Reconsideration" xml:space="preserve"><value>Reconsideración de descartes: la razón de verosimilitud por grados, en las células que el mejor conjunto explicativo deja sin explicar, a partir de la cual un anticuerpo descartado se muestra como "descartado, pero la evidencia sugiere un descarte falso negativo" y vuelve a la lista de sospechosos con una recomendación de repetir la prueba (diez veces este valor si el descarte es Excluido). Nunca se identifica solo por esto. 0 la desactiva; si no, de 2 a 1.000.000 (100 por defecto).</value></data>
+  <data name="Prefs_Msg_ReconsiderationMustBetween" xml:space="preserve"><value>La razón de reconsideración de descartes debe ser 0 (desactivada) o un número entero de 2 a 1.000.000.</value></data>
+  <data name="Prefs_ReconsiderationSingleCellLabel" xml:space="preserve"><value>Descartes de una célula a:</value></data>
+  <data name="Prefs_ReconsiderationSingleCell" xml:space="preserve"><value>Razón de verosimilitud para reconsiderar un descarte basado en una sola célula</value></data>
+  <data name="Prefs_Tip_ReconsiderationSingleCell" xml:space="preserve"><value>La razón de reconsideración más baja para un descarte que se basa en UNA sola célula cuyo resultado es de calidad reducida (célula control negativa, reactivo caducado, método menos sensible), o que es la única célula antígeno positiva no reactiva entre al menos 5 reactivas (un posible error de lectura o de registro). Nunca mayor que la razón principal; diez veces este valor si el descarte es Excluido. 0 usa la razón principal para todos los descartes; si no, de 2 a 1.000.000 (10 por defecto, evidencia "fuerte").</value></data>
+  <data name="Prefs_Msg_ReconsiderationSingleCellMustBetween" xml:space="preserve"><value>La razón de reconsideración de una sola célula debe ser 0 (usar la razón principal) o un número entero de 2 a 1.000.000.</value></data>
+  <data name="Prefs_Msg_AntibodyPriors" xml:space="preserve"><value>Probabilidades previas: {0}</value></data>
+  <data name="PanelRunDialog_Msg_AbsorbedPhenotypedCells" xml:space="preserve"><value>Adsorbido: células alogénicas fenotipadas</value></data>
+  <data name="PanelRunDialog_Msg_SerumAbsorbedPhenotypedCells" xml:space="preserve"><value>Suero: adsorbido con células alogénicas del fenotipo registrado abajo. Los anticuerpos contra antígenos + en esas células se cuentan como eliminados; los antígenos − deberían permanecer.</value></data>
+  <data name="PanelRunDialog_AdsorbingPhenotypeLabel" xml:space="preserve"><value>Fenotipo de las células adsorbentes:</value></data>
+  <data name="PanelRunDialog_AdsorbingPhenotype" xml:space="preserve"><value>Fenotipo de las células adsorbentes</value></data>
+  <data name="PanelRunDialog_Tip_AdsorbingPhenotype" xml:space="preserve"><value>Antígenos de las células adsorbentes, por ejemplo R1R1 K- Jk(a-) Fy(a+b-). Los antígenos + se cuentan como eliminados de la alícuota, los antígenos − deberían permanecer, los no tipificados son desconocidos. Solo para una alícuota adsorbida.</value></data>
+  <data name="PanelRunDialog_AdsorptionCompletenessLabel" xml:space="preserve"><value>Adsorción completa:</value></data>
+  <data name="PanelRunDialog_AdsorptionCompleteness" xml:space="preserve"><value>Integridad de la adsorción</value></data>
+  <data name="PanelRunDialog_Tip_AdsorptionCompleteness" xml:space="preserve"><value>Si se demostró que la adsorción fue completa (por ejemplo, la última alícuota adsorbida no reacciona con las células adsorbentes). Solo para una alícuota adsorbida.</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessNotRecorded" xml:space="preserve"><value>No registrado</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessComplete" xml:space="preserve"><value>Completa</value></data>
+  <data name="PanelRunDialog_Msg_CompletenessIncomplete" xml:space="preserve"><value>Incompleta</value></data>
+  <data name="Prefs_InterferenceLabel" xml:space="preserve"><value>Interferencia antes de puntuar:</value></data>
+  <data name="Prefs_Tip_InterferenceBeforeScoring" xml:space="preserve"><value>Cuando se encuentra un patrón antes de las exclusiones y la puntuación, las reacciones interferentes se leen como no leídas (sin conflicto ni exclusión). Desactivado, el patrón se informa igualmente y cada reacción se lee tal como se registró.</value></data>
+  <data name="Prefs_InterferenceCold" xml:space="preserve"><value>Autoanticuerpo frío</value></data>
+  <data name="Prefs_InterferenceHtla" xml:space="preserve"><value>HTLA</value></data>
+  <data name="Prefs_InterferenceRouleaux" xml:space="preserve"><value>Rouleaux</value></data>
+  <data name="Prefs_InterferenceDtt" xml:space="preserve"><value>Anti-CD38: puntuar la serie DTT</value></data>
+  <data name="Prefs_InterferenceCd38Baseline" xml:space="preserve"><value>Anti-CD38: apartar la reactividad basal del fármaco</value></data>
+  <data name="Analysis_RuleInForce" xml:space="preserve"><value>Regla de identificación vigente</value></data>
+  <data name="Analysis_RuleInForceLab" xml:space="preserve"><value>Regla de identificación: {0} (predeterminada del laboratorio).</value></data>
+  <data name="Analysis_RuleInForceOverridden" xml:space="preserve"><value>Regla de identificación para este análisis: {0}, cambiada por {1} el {2}: {3}. Predeterminada del laboratorio: {4}.</value></data>
+  <data name="Analysis_ChangeRuleForAnalysis" xml:space="preserve"><value>Cambiar la regla de identificación para este análisis</value></data>
+  <data name="Analysis_Tip_ChangeRuleForAnalysis" xml:space="preserve"><value>Use una regla de identificación diferente (por ejemplo 1 + 1) solo para el análisis de esta muestra. La regla de todo el laboratorio en Preferencias no cambia.</value></data>
+  <data name="Analysis_RuleCellCountLabel" xml:space="preserve"><value>Células (N + N):</value></data>
+  <data name="Analysis_RuleCellCount" xml:space="preserve"><value>Células (N + N)</value></data>
+  <data name="Analysis_RuleMethodLabel" xml:space="preserve"><value>Método:</value></data>
+  <data name="Analysis_RuleMethod" xml:space="preserve"><value>Método</value></data>
+  <data name="Analysis_RuleReasonLabel" xml:space="preserve"><value>Motivo:</value></data>
+  <data name="Analysis_RuleReason" xml:space="preserve"><value>Motivo de la regla de identificación de este análisis</value></data>
+  <data name="Analysis_ApplyRuleOverride" xml:space="preserve"><value>Usar para este análisis</value></data>
+  <data name="Analysis_ClearRuleOverride" xml:space="preserve"><value>Volver a la predeterminada</value></data>
+  <data name="Analysis_Tip_ApplyRuleOverride" xml:space="preserve"><value>Guarda esta regla solo para el análisis de esta muestra, con el motivo, en el registro de auditoría. Vuelva a ejecutar el análisis para aplicarla.</value></data>
+  <data name="Analysis_Tip_ClearRuleOverride" xml:space="preserve"><value>Quita la regla propia de este análisis para que vuelva a usar la regla de todo el laboratorio. Requiere un motivo; se audita.</value></data>
+  <data name="Analysis_RuleOverrideLocked" xml:space="preserve"><value>La identificación está confirmada o el estudio está cancelado, por lo que la regla no puede cambiar. Primero borre la confirmación (o reactive el estudio) con un motivo.</value></data>
+  <data name="Analysis_RuleOverrideNoneSaved" xml:space="preserve"><value>Este análisis usa la regla de identificación de todo el laboratorio definida en Preferencias.</value></data>
+  <data name="Analysis_RuleOverrideSaved" xml:space="preserve"><value>Guardada para este análisis: {0}, establecida por {1} el {2}: {3}</value></data>
+  <data name="Analysis_RuleChoiceLabDefault" xml:space="preserve"><value>Predeterminada del laboratorio ({0})</value></data>
+  <data name="Analysis_Msg_RuleOverrideSaved" xml:space="preserve"><value>Regla de identificación de {0} guardada solo para este análisis. Vuelva a ejecutar el análisis para aplicarla.</value></data>
+  <data name="Analysis_Msg_RuleOverrideCleared" xml:space="preserve"><value>{0} vuelve a usar la regla de identificación del laboratorio. Vuelva a ejecutar el análisis para aplicarla.</value></data>
+  <data name="Prefs_SolverLabel" xml:space="preserve"><value>Combinaciones:</value></data>
+  <data name="Prefs_Tip_Solver" xml:space="preserve"><value>Cómo busca el solucionador de anticuerpos múltiples un conjunto de anticuerpos que explique el panel. Sus hallazgos son evidencia para revisar; nada se identifica automáticamente.</value></data>
+  <data name="Prefs_SolverRuledOut" xml:space="preserve"><value>Considerar anticuerpos probablemente excluidos</value></data>
+  <data name="Prefs_Tip_SolverRuledOut" xml:space="preserve"><value>Un anticuerpo excluido solo con células heterocigotas o débiles puede entrar en el conjunto del solucionador con una penalización. Se informa para revisar las células de exclusión y nunca se vuelve a añadir a la lista de sospechados. Un anticuerpo excluido con firmeza nunca participa.</value></data>
+  <data name="Prefs_SolverUnmasking" xml:space="preserve"><value>Buscar anticuerpos enmascarados</value></data>
+  <data name="Prefs_Tip_SolverUnmasking" xml:space="preserve"><value>Indicar un anticuerpo como posiblemente enmascarado cuando las células con su antígeno, todas explicadas por otro anticuerpo, reaccionan con más fuerza que ese anticuerpo solo.</value></data>
+  <data name="Prefs_SolverBoost" xml:space="preserve"><value>Refuerzo de mezcla (grados):</value></data>
+  <data name="Prefs_Tip_SolverBoost" xml:space="preserve"><value>Cuántos grados más fuerte puede reaccionar una célula con los antígenos de dos anticuerpos que el anticuerpo más fuerte solo. 0 (predeterminado) lee cada célula con su anticuerpo más fuerte.</value></data>
 </root>

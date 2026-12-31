@@ -15,7 +15,8 @@ public static class AnalysisRules
         ctx.AbsorbedAntibodies.Any(a => RuleoutPolicy.SameAntibody(a, antibody));
 
     public static bool IsAdsorptionRun(RunContext ctx) =>
-        ctx.IsAutoAdsorbed || ctx.AbsorbedAntibodies.Count > 0;
+        ctx.IsAutoAdsorbed || ctx.AbsorbedAntibodies.Count > 0
+        || ctx.Run.SerumTreatment == SerumTreatment.AlloAdsorption;
 
     /// <summary>
     /// An adsorbed aliquot is not ordinary panel evidence for specificities
@@ -82,6 +83,56 @@ public static class AnalysisRules
         if (required < 1 || required > 3) required = 3;
         return required;
     }
+
+    // ── Identification rule (round 3 #18) ─────────────────────────────────
+
+    /// <summary>Largest one-sided Fisher p that meets the "Fisher p ≤ 0.05" identification rule (AABB; Kanter).</summary>
+    public const double FisherRuleMaxP = 0.05;
+
+    /// <summary>
+    /// Reactive antigen-positive donor cells the Fisher rule needs at least. With one reactive cell
+    /// and 19 nonreactive antigen-negative cells p is already 0.05, but a single reactive cell is not
+    /// an identification; two reactive cells with 9 nonreactive (Kanter's anti-K example) give p ≈ 0.018.
+    /// </summary>
+    public const int FisherRuleMinPositiveCells = 2;
+
+    /// <summary>The lab's identification rule mode, "3+3", "Fisher" or "Either" (unknown text reads as "3+3").</summary>
+    public static string IdentificationRuleMode(LabSettings settings) =>
+        Array.IndexOf(LabSettings.IdentificationRuleModes, settings.IdentificationRuleMode) >= 0
+            ? settings.IdentificationRuleMode : LabSettings.DefaultIdentificationRuleMode;
+
+    /// <summary>
+    /// Whether the cell evidence meets the lab's identification rule (before conflicting cells are
+    /// considered), and by which route: "cells" (N + N) or "fisher" (p ≤ 0.05 with at least
+    /// <see cref="FisherRuleMinPositiveCells"/> reactive antigen-positive cells). Empty when not met.
+    /// </summary>
+    public static string IdentificationRuleMetBy(LabSettings settings, int positive, int negative, double? fisherP)
+    {
+        var n = IdentificationCellCount(settings);
+        var mode = IdentificationRuleMode(settings);
+        bool cells = positive >= n && negative >= n;
+        bool fisher = fisherP is double p && p <= FisherRuleMaxP && positive >= FisherRuleMinPositiveCells && negative >= 1;
+        return mode switch
+        {
+            LabSettings.RuleModeFisher => fisher ? "fisher" : "",
+            LabSettings.RuleModeEither => cells ? "cells" : fisher ? "fisher" : "",
+            _ => cells ? "cells" : "",
+        };
+    }
+
+    /// <summary>
+    /// The Fisher part of the combined score (round 3 #20), continuous in p: 1 − p below p = 0.5
+    /// (unchanged from before round 3), then a straight line from 0.5 down to 0 at
+    /// <see cref="FisherRampEnd"/>, and 0 above. Before round 3 it dropped from 0.5 to 0 at p = 0.5, so
+    /// a table at p = 0.4999 scored 0.5 and one at p = 0.5 scored nothing.
+    /// </summary>
+    public static double FisherComponent(double p) =>
+        p < 0.5 ? 1 - p
+        : p < FisherRampEnd ? 0.5 * (FisherRampEnd - p) / (FisherRampEnd - 0.5)
+        : 0.0;
+
+    /// <summary>Where <see cref="FisherComponent"/> reaches 0.</summary>
+    public const double FisherRampEnd = 0.6;
 
     // ── Fisher's Exact Test ───────────────────────────────────────────────
 

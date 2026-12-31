@@ -63,6 +63,18 @@ namespace HemoIQ.Services
                 .ToList();
             if (notRuledOut.Count > 0)
                 needs.Add($"Not yet ruled out: {Names(notRuledOut)}.");
+            // Round 3 #3: clinically significant exclusions resting only on heterozygous, variable-expression
+            // or reduced-quality cells (no good full-expression cell at all). An exclusion that is merely
+            // short of the "excluded" cell count is shown on the Ruled out tab, not listed here.
+            var acsAntibodies = (settings ?? result.SettingsUsed ?? AppSettings.Current).AcsAntigenList()
+                .Select(ag => "anti-" + ag).ToHashSet(System.StringComparer.Ordinal);
+            var probably = RuleoutStrengthText.ProbablyExcluded(result.RuleoutEvaluations)
+                .Where(e => e.StrongCellCount == 0 && acsAntibodies.Contains(e.Antibody))
+                .Select(e => e.Antibody)
+                .Where(ab => !identified.Contains(ab) && !short_.Contains(ab))
+                .ToList();
+            if (probably.Count > 0)
+                needs.Add($"Probably excluded only (heterozygous, variable-expression or reduced-quality rule-out cells): {Names(probably)}.");
 
             var separation = result.SeparationEvaluations.Where(e => !e.MeetsCriterion).Select(e => e.Antibody).ToList();
             if (separation.Count > 0)

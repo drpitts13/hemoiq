@@ -63,8 +63,30 @@ namespace HemoIQ.Models
         public double Prior { get; set; }
         /// <summary>True when the prior came from the table; false for the default prior.</summary>
         public bool PriorFromTable { get; set; }
+        /// <summary>"lab" (a Preferences override), "table" or "default" (round 3 #22); empty on older results.</summary>
+        public string PriorSource { get; set; } = string.Empty;
         public double Posterior { get; set; }
         public string ErrorModel { get; set; } = string.Empty;
+
+        // ── Ordinal ("preponderance of evidence") likelihood, round 3 #19 ──────
+
+        /// <summary>"binary" (reactive or not; the suspected-antibody figure) or "ordinal" (grade-aware); empty on older results.</summary>
+        public string Model { get; set; } = string.Empty;
+        /// <summary>True when the grades varied enough to be read (strong against weak reactions).</summary>
+        public bool GradesUsed { get; set; }
+        /// <summary>The heterozygous false-negative rate used for this antibody (the panel's dosage estimate or the lab's rate).</summary>
+        public double HeterozygousFalseNegativeUsed { get; set; }
+        /// <summary>True when the rate came from this panel's dosage evidence (round 3 #7).</summary>
+        public bool DosageRateFromPanel { get; set; }
+        /// <summary>Donor cells nonreactive untreated but reactive after ficin or papain, read as reactive (round 3 #8).</summary>
+        public int EnzymeEnhancedCells { get; set; }
+        /// <summary>Distinct donor cells read.</summary>
+        public int DonorCells { get; set; }
+        /// <summary>
+        /// Antigen-positive readings by tube AHG only for an antibody that reacts only by PEG, gel or solid phase in
+        /// this specimen, read as low-sensitivity evidence (round 3 follow-up; 0 on older results).
+        /// </summary>
+        public int LowSensitivityReadings { get; set; }
 
         public string LikelihoodRatioDisplay => LikelihoodMath.FormatRatio(LikelihoodRatio);
 
@@ -82,7 +104,7 @@ namespace HemoIQ.Models
             FormattableString.Invariant(
                 $"{Counts.AgNegativeReactive:0.#} Ag− reactive, {Counts.AgNegativeNonreactive:0.#} Ag− nonreactive; {ErrorModel}); ") +
             FormattableString.Invariant(
-                $"with a {(PriorFromTable ? "population" : "default")} prior of {Prior:0.0##} the posterior is {PosteriorDisplay}. ") +
+                $"with a {(PriorSource == "lab" ? "laboratory" : PriorFromTable ? "population" : "default")} prior of {Prior:0.0##} the posterior is {PosteriorDisplay}. ") +
             "Model-based support beside the Fisher score, not a diagnosis";
     }
 

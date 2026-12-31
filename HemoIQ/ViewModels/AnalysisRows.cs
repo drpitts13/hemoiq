@@ -30,6 +30,12 @@ namespace HemoIQ.ViewModels
         public string Tier { get; set; } = "-";
         /// <summary>Why the candidate is in its tier, and any ranking note, shown as a tooltip.</summary>
         public string TierReason { get; set; } = string.Empty;
+        /// <summary>The grade-aware "preponderance of evidence" likelihood ratio (round 3 #19); "-" when not computed.</summary>
+        public string EvidenceRatio { get; set; } = "-";
+        /// <summary>The grade-aware likelihood sentence, shown as a tooltip.</summary>
+        public string EvidenceDetail { get; set; } = string.Empty;
+        /// <summary>True when the antibody is ruled out but the evidence suggests a false-negative rule-out (round 3 #1).</summary>
+        public bool Reconsidered { get; set; }
 
         /// <summary>The Explain Analysis text of this antibody (round 2 #39); empty when there is none.</summary>
         public string Why { get; set; } = string.Empty;
@@ -49,6 +55,14 @@ namespace HemoIQ.ViewModels
         public bool IsClinicallySignificant { get; set; }
         public string Status { get; set; } = string.Empty;
         public string Explanation { get; set; } = string.Empty;
+        /// <summary>Excluded, Probably excluded or Not excluded (round 3 #3); empty for results without evaluations.</summary>
+        public string Strength { get; set; } = string.Empty;
+        /// <summary>True when the antibody is ruled out only as probably excluded.</summary>
+        public bool IsProbablyExcluded { get; set; }
+        /// <summary>True when the evidence suggests a false-negative rule-out (round 3 #1): the antibody is back on the suspected list.</summary>
+        public bool Reconsidered { get; set; }
+
+        public const string ReconsideredStatus = "Ruled out, reconsider";
 
         /// <summary>The Explain Analysis text of this antibody (round 2 #39); empty when there is none.</summary>
         public string Why { get; set; } = string.Empty;
@@ -72,6 +86,8 @@ namespace HemoIQ.ViewModels
                     : evaluation.ObservedCount == 0 && evaluation.DosageExcludedCells.Count > 0 ? BlockedByDosage
                     : "In progress",
                 Explanation = evaluation.Explanation,
+                Strength = RuleoutStrengthText.Display(RuleoutStrengthText.Of(evaluation)),
+                IsProbablyExcluded = RuleoutStrengthText.Of(evaluation) == RuleoutStrength.ProbablyExcluded,
             };
         }
 
@@ -140,6 +156,13 @@ namespace HemoIQ.ViewModels
         public int Ab1Only { get; set; }
         public int Ab2Only { get; set; }
         public int Neither { get; set; }
+        /// <summary>
+        /// For a common combination (round 3 #16): whether its usual pattern fits and the cells that would
+        /// separate the pair; empty for other pairs.
+        /// </summary>
+        public string SeparationNote { get; set; } = string.Empty;
+        /// <summary>The note as a tooltip; null (no tooltip) when there is none.</summary>
+        public string? SeparationToolTip => string.IsNullOrWhiteSpace(SeparationNote) ? null : WhyTooltip.Wrap(SeparationNote);
     }
 
     public class GatedRuleoutRow
@@ -215,6 +238,8 @@ namespace HemoIQ.ViewModels
         /// not Ag−-but-reactive pattern conflicts from the Suspected Antibodies tab.
         /// </summary>
         public string Conflicting { get; set; } = string.Empty;
+        /// <summary>The plain-language reasoning line (round 3 #29); empty on analyses saved before it.</summary>
+        public string Reasoning { get; set; } = string.Empty;
         public string Narrative { get; set; } = string.Empty;
     }
 
@@ -265,7 +290,10 @@ namespace HemoIQ.ViewModels
         public string RunLabel { get; set; } = string.Empty;
         public string CellNumber { get; set; } = string.Empty;
         public string Zygosity { get; set; } = string.Empty;
-        /// <summary>"Yes" when the cell counted toward the rule-out; "No (dosage)" when left out for zygosity.</summary>
+        /// <summary>
+        /// "Yes" when the cell counted toward the rule-out ("Yes (reduced: …)" for a reduced-quality cell);
+        /// "No (dosage)" when left out for zygosity; "No (check cell)" when the check cell did not react.
+        /// </summary>
         public string Counted { get; set; } = string.Empty;
         public string IS { get; set; } = string.Empty;
         public string C37 { get; set; } = string.Empty;
